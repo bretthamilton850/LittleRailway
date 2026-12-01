@@ -152,15 +152,16 @@ func physics(dt: float) -> void:
 	if tr.closed:
 		s = fposmod(s, tr.L)
 	else:
-		var lo := 0.3
+		var lo := 0.3 - tr.ext0
 		var hi := tr.L - 0.3
-		var back := s - dir * train.length
+		var front := s + dir * train.ahead
+		var back := s - dir * train.behind()
 		var fix := 0.0
 		if dir > 0:
-			if s > hi: fix = hi - s
+			if front > hi: fix = hi - front
 			elif back < lo: fix = lo - back
 		else:
-			if s < lo: fix = lo - s
+			if front < lo: fix = lo - front
 			elif back > hi: fix = hi - back
 		if fix != 0:
 			s += fix

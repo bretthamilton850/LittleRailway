@@ -82,6 +82,19 @@ class Veh extends Node3D:
 
 var vehs: Array = []
 var length := 0.0
+var propel := false   # the engine is pushing: its wagons go ahead of it instead of behind
+var ahead := 0.0      # how far the consist reaches in front of the engine's front (pushed wagons)
+
+## behind the engine's front (everything when pulling, the engine and tender when pushing)
+func behind() -> float:
+	return length - ahead
+
+func set_propel(on: bool) -> void:
+	propel = on
+	ahead = 0.0
+	if on:
+		for v in wagons():
+			ahead += v.len + 0.5
 
 func build(job: Dictionary) -> void:
 	var pk := LR.veh_pack
@@ -126,8 +139,18 @@ func build(job: Dictionary) -> void:
 func place(s: float, dir: int, turn = null) -> void:
 	var tr := LR.track
 	var off := 0.0
+	if propel:
+		var fo := 0.5
+		for v in vehs:
+			if v.vkind == "logcar" or v.vkind == "ore":
+				var c: float = s + dir * (fo + v.len / 2)
+				v.transform = tr.veh_xform(c + dir * v.bh, c - dir * v.bh)
+				v.sc = c
+				fo += v.len + 0.5
 	for k in vehs.size():
 		var v: Veh = vehs[k]
+		if propel and (v.vkind == "logcar" or v.vkind == "ore"):
+			continue
 		if turn and k == turn.n:
 			off += turn.gap
 		var c := s - dir * (off + v.len / 2)

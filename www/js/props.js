@@ -7,7 +7,9 @@ function logBundle(g,len,o={}){const R=rng(o.seed||3);const rows=o.rows||[[-.5,0
   for(const[x,y]of rows){const r=.27+R()*.05;g.cz(r,len+R()*.6,{c:0x6e4a2b,r:.95,mode:2,at:[x,y+r,0]},12);for(const s of[1,-1])g.cz(r*.92,.03,{c:0xc89b62,r:.9,at:[x,y+r,s*(len/2+.31)]},12)}}
 function shed(g,F,w,d,h,o={}){const P=lp=>placeIn(F,lp);g.box(w,h,d,{c:o.c||0x8a6a4a,r:.9,mode:o.mode||2,R:F.R,at:P([0,h/2,0])});g.add(roofP(),{c:o.roof||0x5a5d62,r:.6,m:.3,mode:6,s:[w+.8,o.rh||1.6,d+.8],R:F.R,at:P([0,h,0])});
   if(o.door)g.box(.1,h*.7,d*.4,{c:0x3a2a1c,R:F.R,at:P([w/2+.05,h*.35,0])})}
-function ttFlags(){flagRange(0,25.4,F_TT);flagRange(TR.L-25.4,TR.L,F_TT);for(const s of[12.6,TR.L-12.6]){const F=frS(s,0,0);flatSpot(F,14,F.at[1]-.6)}}
+function ttFlags(){flagRange(0,25.4,F_TT);flagRange(TR.L-25.4,TR.L,F_TT);for(const s of[12.6,TR.L-12.6]){const F=frS(s,0,0);flatSpot(F,14,F.at[1]-.6)}
+  /* level ground for the short siding beyond the home turntable (the steam engine pushes its wagons onto it) */
+  const p0=trackAt(0),t0=tanAt(0);for(const d of[6,16,26,36,46,54])flatSpot({at:[p0[0]-t0[0]*d,0,p0[2]-t0[2]*d]},8,p0[1]-.6)}
 function flatSpot(F,r,y){(SC.flatSpots=SC.flatSpots||[]).push([F.at[0],F.at[2],r,y])}
 function applyFlatSpots(x,z,h){for(const[fx,fz,r,y]of SC.flatSpots||[]){const d=Math.hypot(x-fx,z-fz);if(d<r+30)h=lerp(y,h,sstep(r,r+30,d))}return h}
 function addBoats(n,R,area,col){const bg=new GB();bg.box(2.2,.9,6,{c:col||0xf7f7f2,r:.5,at:[0,.3,0]});bg.cyl(.01,1.1,1.6,4,{c:col||0xf7f7f2,r:.5,rot:[Math.PI/2,Math.PI/4,0],s:[1,1,.9],at:[0,.3,3.6]});bg.box(2.25,.2,6.05,{c:0x1d5fa8,at:[0,.15,0]});

@@ -11,6 +11,7 @@ var L := 0.0
 var N := 0
 var ds := 2.0
 var closed := false
+var ext0 := 0.0   # extra straight track beyond s = 0 (the siding past the home turntable)
 var P: PackedVector3Array
 var T: PackedVector3Array
 var Rt: PackedVector3Array
@@ -59,6 +60,8 @@ func s_dist(a: float, b: float) -> float:
 	return fposmod(b - a, L) if closed else b - a
 
 func at(s: float) -> Vector3:
+	if s < 0.0 and ext0 > 0.0 and not closed:
+		return P[0] + T[0] * maxf(s, -ext0)
 	var f := wrap_s(s) / ds
 	var i := int(floor(f))
 	return P[idx(i)].lerp(P[idx(i + 1)], f - i)
