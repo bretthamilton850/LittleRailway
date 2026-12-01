@@ -129,3 +129,10 @@ func drag(dx: float, dy: float) -> Array:
 	t.pressed = false
 	Input.parse_input_event(t)
 	return [g.yaw, g.pitch, g.cy, g.cp, g.ly, g.lp]
+
+func sfx_state() -> Array:
+	var playing := []
+	for k in LR.sfx.loops:
+		if LR.sfx.loops[k].playing:
+			playing.append(k)
+	return [g.v, LR.sfx.rpm, LR.sfx.pending.size(), playing]

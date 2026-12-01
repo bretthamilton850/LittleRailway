@@ -315,6 +315,8 @@ async def export_ui(pg):
     for f in os.listdir(UI):
         if f.endswith('.png'): os.replace(os.path.join(UI, f), os.path.join(UI, f[:-4] + '.pngd'))
     print('ui', len(os.listdir(UI)), 'files; sounds', len(meta['clips']))
+    import subprocess   # the engine, rail and horn sounds are synthesised separately
+    subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'make_sounds.py')], check=True)
 
 async def main():
     os.makedirs(OUT, exist_ok=True)

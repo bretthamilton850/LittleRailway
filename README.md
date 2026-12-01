@@ -28,6 +28,8 @@ pip install playwright numpy pillow && playwright install chromium
 python3 tools/export_godot.py            # or name parts: vehicles logging country mining mountain sydney ui
 ```
 
+The Godot version's engine, rail-joint and horn sounds are synthesised by `tools/make_sounds.py` (numpy + scipy); the `ui` export step runs it for you.
+
 ## Get it on your phone
 
 Every push to `main` builds an Android app automatically:

@@ -12,6 +12,12 @@ var horn_p: AudioStreamPlayer
 var horn_held := false
 var horn_fade := 0.0
 var pv := 0.0
+var rpm := 275.0
+var joint := -1
+var pending: Array = []   # [time, volume] rail-joint clicks still to play
+var axles: Array = []    # distance of each axle behind the front of the train, and how loud it is
+var axle_train = null
+var chuff_k := 0
 const MASTER := 0.7
 
 func _ready() -> void:
@@ -20,13 +26,13 @@ func _ready() -> void:
 	rate = int(meta.rate)
 	for k in meta.clips:
 		gains[k] = float(meta.clips[k].gain)
-	for k in ["wind", "hiss", "brake_rub", "diesel_a", "diesel_b", "elec_a", "elec_b", "squeal"]:
+	for k in ["wind", "hiss", "brake_rub", "squeal", "steam_work", "steam_hiss", "diesel_idle", "diesel_mid", "diesel_full", "elec_motor", "elec_inverter", "rumble"]:
 		var p := AudioStreamPlayer.new()
 		p.stream = clip(k, true)
 		p.volume_db = -80
 		add_child(p)
 		loops[k] = p
-	for i in 10:
+	for i in 24:
 		var p := AudioStreamPlayer.new()
 		add_child(p)
 		pool.append(p)
@@ -88,12 +94,14 @@ func horn_on() -> void:
 		return
 	horn_held = true
 	horn_p.stream = clip("horn_" + LR.eng.id)
-	horn_p.volume_db = vol("horn_" + LR.eng.id, 1.0)
+	horn_p.volume_db = vol("horn_" + LR.eng.id, 0.85)
+	horn_p.pitch_scale = 1.0
+	horn_fade = 0.0
 	horn_p.play()
 
 func horn_off() -> void:
 	horn_held = false
-	horn_fade = 0.35 if LR.eng.id == "steam" else 0.2
+	horn_fade = 0.4 if LR.eng.id == "steam" else 0.25
 
 func horn_tap() -> void:
 	horn_on()
@@ -124,42 +132,98 @@ func stop_all() -> void:
 	horn_p.stop()
 	horn_held = false
 
+func _axles(tr: Train) -> void:
+	axles.clear()
+	var off := 0.0
+	for k in mini(3, tr.vehs.size()):
+		var v: Train.Veh = tr.vehs[k]
+		var loud: float = [1.0, 0.7, 0.45][k]
+		for b in [v.len / 2 - v.bh, v.len / 2 + v.bh]:
+			for a in [-1.25, 1.25]:
+				axles.append([off + b + a, loud])
+		off += v.len + 0.5
+	axles.sort_custom(func(x, y): return x[0] < y[0])
+	axle_train = tr
+
+func _mix(name: String, k: float, pitch := 1.0) -> void:
+	_loop(name, k, pitch)
+
 func update(dt: float) -> void:
 	var g := LR.game
 	if g == null:
 		return
 	if horn_fade > 0 and not horn_held:
 		horn_fade -= dt
-		horn_p.volume_db -= dt * 120
+		horn_p.volume_db -= dt * 70
+		if LR.eng.id == "steam":
+			horn_p.pitch_scale = maxf(0.94, horn_p.pitch_scale - dt * 0.12)
 		if horn_fade <= 0:
 			horn_p.stop()
+			horn_p.pitch_scale = 1.0
 	var av := absf(g.v)
 	var e: String = LR.eng.id
 	var t := g.time
-	_loop("wind", minf(0.22, pow(av / 45, 2) * 0.22))
-	var dg := (0.07 + 0.09 * g.thr) if e == "diesel" else 0.0
-	_loop("diesel_a", dg, (34 + g.thr * 26 + av / LR.eng.vmax * 12) / 47.0)
-	_loop("diesel_b", dg, (68 + g.thr * 52) / 94.0)
-	var eg := (0.012 + 0.035 * minf(1, av / 8) * (0.5 + g.thr * 0.5)) if e == "electric" else 0.0
-	_loop("elec_a", eg, (120 + av * 9) / 120.0)
-	_loop("elec_b", eg, (240 + av * 14) / 240.0)
-	_loop("hiss", (0.012 + 0.02 * g.brk) if e == "steam" else 0.008 * g.brk)
-	_loop("brake_rub", g.brk * minf(1, av / 12) * 0.2)
+	var thr: float = 0.0 if g.lock else g.thr
+	var ss := func(a: float, b: float, x: float) -> float: return smoothstep(a, b, x)
+	# air and wheels
+	_mix("wind", minf(0.22, pow(av / 45, 2) * 0.22))
+	_mix("rumble", ss.call(0.5, 25.0, av) * 0.5, 0.7 + av / 50.0)
+	# steam: an exhaust beat four times per turn of the 2 m driving wheels
+	if e == "steam":
+		if thr > 0 or av > 0.4:
+			g.chuff += dt * maxf(av, thr * 1.2) / 6.38 * 4.0
+			if g.chuff >= 1:
+				g.chuff = fmod(g.chuff, 1.0)
+				chuff_k = (chuff_k + 1 + randi() % 2) % 4
+				play("chuff%d" % chuff_k, (0.12 + 0.88 * thr) * (1.0 - 0.55 * ss.call(14.0, 30.0, av)) * 0.9, 0.92 + randf() * 0.16)
+		_mix("steam_work", thr * ss.call(9.0, 24.0, av) * 0.35, 0.9 + av / 80.0)
+		_mix("steam_hiss", (0.25 if thr > 0 and av < 3 else 0.0) + 0.03)
+	else:
+		_mix("steam_work", 0)
+		_mix("steam_hiss", 0)
+	# diesel: the engine revs up and down with the power notch
+	if e == "diesel":
+		rpm = move_toward(rpm, 275.0 + 525.0 * thr, dt * 160.0)
+		var vol := 0.45 + 0.4 * thr
+		var wi := clampf((520.0 - rpm) / 245.0, 0, 1)
+		var wf := clampf((rpm - 520.0) / 280.0, 0, 1)
+		var wm := 1.0 - wi - wf
+		_mix("diesel_idle", vol * wi, rpm / 275.0)
+		_mix("diesel_mid", vol * wm, rpm / 520.0)
+		_mix("diesel_full", vol * wf, rpm / 800.0)
+	else:
+		for k in ["diesel_idle", "diesel_mid", "diesel_full"]:
+			_mix(k, 0)
+	# electric: traction motors whine with speed, the inverter sings in steps when pulling away
+	if e == "electric":
+		_mix("elec_motor", ss.call(0.3, 4.0, av) * (0.18 + 0.32 * thr), 0.35 + av / 36.0 * 2.4)
+		_mix("elec_inverter", (1.0 - ss.call(13.0, 22.0, av)) * 0.22 * thr, 0.6 + floor(av / 2.2) * 0.08)
+	else:
+		_mix("elec_motor", 0)
+		_mix("elec_inverter", 0)
+	_mix("hiss", 0.008 * g.brk)
+	_mix("brake_rub", g.brk * minf(1, av / 12) * 0.2)
 	var sq := exp(-pow((av - 2.2) / 2.0, 2)) * g.brk * (0.6 + 0.4 * sin(t * 2.3 + sin(t * 5.1))) if av > 0.2 else 0.0
-	_loop("squeal", sq * 0.05, (2800 + 380 * sin(t * 1.7) + av * 60) / 3000.0)
+	_mix("squeal", sq * 0.05, (2800 + 380 * sin(t * 1.7) + av * 60) / 3000.0)
 	if pv > 0.35 and av < 0.05 and g.brk > 0.2:
 		play("stop_thud")
 	pv = av
-	if e == "steam" and (g.thr > 0 or av > 0.5):
-		g.chuff += dt * (maxf(av, g.thr * 1.5) / (TAU * 0.82)) * 4
-		if g.chuff >= 1:
-			g.chuff = fmod(g.chuff, 1.0)
-			play("chuff", (0.08 + 0.18 * g.thr) / 0.5, 0.86 + randf() * 0.28)
-	g.clack += av * dt
-	if g.clack > 18 and av > 1:
-		g.clack = 0
-		var vv := minf(0.12, av / 40 * 0.12) / 0.5
-		play("click", vv)
-		var gap := 2.4 / av
-		if gap < 0.5:
-			get_tree().create_timer(gap).timeout.connect(play.bind("click", vv * 0.8))
+	# rail joints every 18.3 m: each axle clicks over the joint in turn (di-dum ... di-dum)
+	if axle_train != g.train:
+		_axles(g.train)
+		joint = int(g.dist / 18.3)
+	var jn := int(g.dist / 18.3)
+	if jn != joint:
+		joint = jn
+		if av > 1.0:
+			var base := minf(1.0, av / 14.0) * 0.55
+			for ax in axles:
+				pending.append([ax[0] / av, base * ax[1]])
+	var keep := []
+	for p in pending:
+		p[0] -= dt
+		if p[0] <= 0:
+			play("clack%d" % (randi() % 3), p[1], 0.94 + randf() * 0.12)
+		elif p[0] < 3.0:
+			keep.append(p)
+	pending = keep

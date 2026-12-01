@@ -67,7 +67,7 @@ function buildTerrain(){let mn=[1e9,1e9],mx=[-1e9,-1e9];for(const p of TR.P){mn=
   const M=SC.margin||800;TST=SC.cell||20;GX0=Math.floor((mn[0]-M)/TST)*TST;GZ0=Math.floor((mn[1]-M)/TST)*TST;GNX=Math.ceil((mx[0]-mn[0]+2*M)/TST);GNZ=Math.ceil((mx[1]-mn[1]+2*M)/TST);
   const W=GNX+1,n=W*(GNZ+1);HF=new Float32Array(n);const DT=new Float32Array(n);
   for(let r=0;r<=GNZ;r++)for(let c=0;c<=GNX;c++){const x=GX0+c*TST,z=GZ0+r*TST;let h=SC.nat(x,z);const[d,k]=nearestTrack(x,z);
-    if(k>=0&&!(TR.flag[k]&(F_TUN|F_BRIDGE)))h=lerp(TR.P[k][1]-.6,h,sstep(5.5,SC.flatW||40,d));if(SC.post)h=SC.post(x,z,h,d,k);HF[r*W+c]=h;DT[r*W+c]=k>=0?d:999}
+    if(k>=0&&!(TR.flag[k]&(F_TUN|F_BRIDGE)))h=lerp(TR.P[k][1]-.65,h,sstep(TST*1.05,TST*1.05+(SC.flatW||40),d));  /* every terrain cell the track crosses sits below the ballast */if(SC.post)h=SC.post(x,z,h,d,k);HF[r*W+c]=h;DT[r*W+c]=k>=0?d:999}
   const p=new Float32Array(n*3),nn=new Float32Array(n*3),c=new Float32Array(n*3),m=new Float32Array(n*3),u=new Float32Array(n*2);const G=SC.g;GRASSW=new Float32Array(n);
   const H=(r,cc)=>HF[clamp(r,0,GNZ)*W+clamp(cc,0,GNX)];
   for(let r=0;r<=GNZ;r++)for(let cc=0;cc<=GNX;cc++){const k=r*W+cc,x=GX0+cc*TST,z=GZ0+r*TST,h=HF[k];p.set([x,h,z],k*3);
