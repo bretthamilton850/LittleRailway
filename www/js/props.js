@@ -170,18 +170,19 @@ function buildChalet(st){const F=onGround(frS(st.s,16,0),-.4),P=lp=>placeIn(F,lp
 
 /* ---------- scene: mountain express ---------- */
 function sceneMountain(){const raw=[[0,22,2500],[-500,24,2420],[-900,34,2050],[-1050,55,1400],[-950,85,700],[-1100,120,0],[-1000,160,-700],[-750,195,-1400],[-400,220,-2000],[0,228,-2260],[400,222,-2050],[800,200,-1450],[1050,165,-750],[1000,125,0],[1100,90,700],[950,60,1400],[850,35,2050],[450,24,2420]];
-  const pts=raw.map(([x,y,z])=>[x*.72,y,z*.72]);
+  /* climb about 430 m from the city to the chalet, up into the snow */
+  const pts=raw.map(([x,y,z])=>[x*.72,22+(y-22)*2.1,z*.72]);
   return{id:'mountain',closed:true,cell:22,margin:900,water:0,water3:0x123f55,wshallow:0x3f8f9a,grass:true,snow:false,
   sky:{top:0x3e78c4,hor:0xd2e2f0,sun:[-.4,.62,.5],sunC:0xfff3e4,gnd:0x7a8a70,cloud:.6,exp:.82,fog:1/2600},
-  g:{snowL:300,sandL:.8},tp:{grassA:0x3a5a2a,grassB:0x6a8a3a,dry:0x9a9058,rock:0x6e6a66,snow:0xf4f6fa,sand:0xa89a80,grav:0x77706a},pts,
-  nat(x,z){const p=sstep(1500,-1500,z);let h=24+190*p+fbm(x/300,z/300,4,81)*(30+60*p)+fbm(x/80,z/80,3,82)*3;
-    h+=sstep(700,1250,Math.abs(x))*(180+260*p)*(.6+.4*Math.abs(fbm(x/250,z/250,3,83)));h+=sstep(-1500,-2100,z)*260*(.6+.4*fbm(x/200,z/200,2,84));
+  g:{snowL:255,sandL:.8},tp:{grassA:0x3a5a2a,grassB:0x6a8a3a,dry:0x9a9058,rock:0x6e6a66,snow:0xdde3ec,sand:0xa89a80,grav:0x77706a},pts,
+  nat(x,z){const p=sstep(1500,-1500,z);let h=24+410*p+fbm(x/300,z/300,4,81)*(30+110*p)+fbm(x/80,z/80,3,82)*(3+5*p);
+    h+=sstep(650,1250,Math.abs(x))*(200+620*p)*(.6+.4*Math.abs(fbm(x/250,z/250,3,83)));h+=sstep(-1450,-2150,z)*560*(.6+.4*fbm(x/200,z/200,2,84));
     const lk=Math.hypot(x/330,(z-150)/520);if(lk<1.4)h=lerp(h,-7,1-sstep(.75,1.35,lk));return h},
   flags(){},flatStations:true,post:(x,z,h)=>applyFlatSpots(x,z,h),
   paveF(x,z){return .45*Math.max(1-sstep(200,320,Math.hypot(x,z-1800)),1-sstep(280,440,Math.hypot(x,z-2100)))},grassK(x,z){return 1-this.paveF(x,z)/.92},
   stations:[{name:'Grand Central City',at:[0,1800],len:160,style:'terminal'},{name:'Alpine Chalet',at:[0,-1627],len:150,style:'chalet'}],
-  rocks:{n:1200,cols:[0x8d8c88,0x7a7a78,0x9c9a94,0x6c6b68],size:[.5,3],dens:(x,z,h)=>h<1?0:.25+.75*sstep(80,260,h)},
-  trees:{n:8000,t:[['pine',.6],['round',.25],['bush',.15]],pick:(x,z,h,t)=>h>200?'snowpine':h<70&&t==='pine'?'round':t,dens:(x,z,h)=>h<1||h>330?0:z>1500?.15:.4+.6*sstep(-.15,.25,fbm(x/260,z/260,3,85))},
+  rocks:{n:1200,cols:[0x8d8c88,0x7a7a78,0x9c9a94,0x6c6b68],size:[.5,3],dens:(x,z,h)=>h<1?0:.25+.75*sstep(120,460,h)},
+  trees:{n:8000,t:[['pine',.6],['round',.25],['bush',.15]],pick:(x,z,h,t)=>h>235?'snowpine':h<70&&t==='pine'?'round':t,dens:(x,z,h)=>h<1||h>520?0:h>420?.25:z>1500?.15:.4+.6*sstep(-.15,.25,fbm(x/260,z/260,3,85))},
   decorate(R){const city=STN[0],ch=STN[1];buildTerminal(city);buildChalet(ch);const F=frS(city.s,-10,0),T0=TR.T[sI(city.s)];buildDistrict(F.at[0],F.at[2]+300,{radius:360,hmax:140,yaw:Math.atan2(T0[0],T0[2]),tree:'round'});{const cp=F.at;buildTrackside(0,TR.L,{w:s=>{const p=trackAt(s);return 1-sstep(350,700,Math.hypot(p[0]-cp[0],p[2]-cp[2]-200))},gap:26,towers:.6})}
     for(const st of[city])buildTown(st.s,30,{spread:900,lat0:120,lat1:300});addBoats(5,R,[-400,-600,400,1000],0xf2f0e8)}}}
 
