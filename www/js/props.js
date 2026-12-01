@@ -178,11 +178,11 @@ function sceneMountain(){const raw=[[0,22,2500],[-500,24,2420],[-900,34,2050],[-
     h+=sstep(700,1250,Math.abs(x))*(180+260*p)*(.6+.4*Math.abs(fbm(x/250,z/250,3,83)));h+=sstep(-1500,-2100,z)*260*(.6+.4*fbm(x/200,z/200,2,84));
     const lk=Math.hypot(x/330,(z-150)/520);if(lk<1.4)h=lerp(h,-7,1-sstep(.75,1.35,lk));return h},
   flags(){},flatStations:true,post:(x,z,h)=>applyFlatSpots(x,z,h),
-  paveF(x,z){return .92*Math.max(1-sstep(200,320,Math.hypot(x,z-1800)),1-sstep(280,440,Math.hypot(x,z-2100)))},grassK(x,z){return 1-this.paveF(x,z)/.92},
+  paveF(x,z){return .45*Math.max(1-sstep(200,320,Math.hypot(x,z-1800)),1-sstep(280,440,Math.hypot(x,z-2100)))},grassK(x,z){return 1-this.paveF(x,z)/.92},
   stations:[{name:'Grand Central City',at:[0,1800],len:160,style:'terminal'},{name:'Alpine Chalet',at:[0,-1627],len:150,style:'chalet'}],
   rocks:{n:1200,cols:[0x8d8c88,0x7a7a78,0x9c9a94,0x6c6b68],size:[.5,3],dens:(x,z,h)=>h<1?0:.25+.75*sstep(80,260,h)},
   trees:{n:8000,t:[['pine',.6],['round',.25],['bush',.15]],pick:(x,z,h,t)=>h>200?'snowpine':h<70&&t==='pine'?'round':t,dens:(x,z,h)=>h<1||h>330?0:z>1500?.15:.4+.6*sstep(-.15,.25,fbm(x/260,z/260,3,85))},
-  decorate(R){const city=STN[0],ch=STN[1];buildTerminal(city);buildChalet(ch);const F=frS(city.s,-10,0);buildCity(F.at[0],F.at[2]+300,80,{radius:340,h0:20,h1:120});
+  decorate(R){const city=STN[0],ch=STN[1];buildTerminal(city);buildChalet(ch);const F=frS(city.s,-10,0),T0=TR.T[sI(city.s)];buildDistrict(F.at[0],F.at[2]+300,{radius:360,hmax:140,yaw:Math.atan2(T0[0],T0[2]),tree:'round'});{const cp=F.at;buildTrackside(0,TR.L,{w:s=>{const p=trackAt(s);return 1-sstep(350,700,Math.hypot(p[0]-cp[0],p[2]-cp[2]-200))},gap:26,towers:.6})}
     for(const st of[city])buildTown(st.s,30,{spread:900,lat0:120,lat1:300});addBoats(5,R,[-400,-600,400,1000],0xf2f0e8)}}}
 
 /* ---------- Sydney: T1 North Shore Line ---------- */
@@ -215,10 +215,10 @@ let URB=[];
 function sceneSydney(){URB=[['Central',650],['Town Hall',550],['Wynyard',550],['North Sydney',380],['St Leonards',260],['Chatswood',360],['Hornsby',240]].map(([n,r])=>{const q=SYD.find(e=>e[0]===n);const[x,z]=sydXY(q[1],q[2]);return[x,z,r]});const pts=SYD.map(([n,lat,lon,y])=>{const[x,z]=sydXY(lat,lon);return[x,y,z]});
   const stations=[];return{id:'sydney',closed:false,cell:24,margin:700,flatW:36,water:0,water3:0x0e4466,wshallow:0x2a8a9a,grass:true,
   sky:{top:0x2f7ad6,hor:0xc6def2,sun:[.45,.7,.5],sunC:0xfff2dc,gnd:0x6d7a50,cloud:.5,exp:.84,fog:1/3200},
-  paveF(x,z){let w=0;for(const[cx,cz,r]of URB)w=Math.max(w,1-sstep(r*.55,r,Math.hypot(x-cx,z-cz)));return w*.92},grassK(x,z){let w=0;for(const[cx,cz,r]of URB)w=Math.max(w,1-sstep(r*.55,r,Math.hypot(x-cx,z-cz)));return 1-w},
-  g:{snowL:-999,sandL:1.2},tp:{grassA:0x3b5a2a,grassB:0x5f7a36,dry:0x8a8456,rock:0x8f7a5e,snow:0xffffff,sand:0xd9c08a,grav:0x7f776c},pts,
+  paveF(x,z){let w=0;for(const[cx,cz,r]of URB)w=Math.max(w,1-sstep(r*.55,r,Math.hypot(x-cx,z-cz)));return w*.45},grassK(x,z){let w=0;for(const[cx,cz,r]of URB)w=Math.max(w,1-sstep(r*.55,r,Math.hypot(x-cx,z-cz)));return 1-.6*w},
+  g:{snowL:-999,sandL:1.2},tp:{grassA:0x3b5a2a,grassB:0x5f7a36,dry:0x8a8456,rock:0x8f7a5e,snow:0xffffff,sand:0xd9c08a,grav:0x8e8c86},pts,
   nat(x,z){const[lat]=sydLL(x,z);const ys=SYD.filter(q=>q[0]);let h=40;for(let k=0;k<ys.length-1;k++){const a=ys[k],b=ys[k+1];if(lat>=a[1]&&lat<=b[1]||lat<=a[1]&&lat>=b[1]){h=lerp(a[3],b[3],(lat-a[1])/(b[1]-a[1]));break}}
-    if(lat<-33.8832)h=18;if(lat>-33.7030)h=104;if(lat<-33.858)h=Math.max(h,30);h+=6+fbm(x/400,z/400,4,91)*22+fbm(x/90,z/90,3,92)*3;
+    if(lat<-33.8832)h=18;if(lat>-33.7030)h=104;if(lat<-33.858)h=Math.max(h,30);let u=0;for(const[cx,cz,r]of URB)u=Math.max(u,1-sstep(r*.7,r*1.3,Math.hypot(x-cx,z-cz)));h+=6+fbm(x/400,z/400,4,91)*22*(1-.8*u)+fbm(x/90,z/90,3,92)*3*(1-u);
     const hd=harbourDepth(x,z);if(hd>-40)h=lerp(h,-14,sstep(-30,30,hd));return h},
   flags(){const sOf=name=>{const q=SYD.find(r=>r[0]===name);const[x,z]=sydXY(q[1],q[2]);return nearestS(x,z)};
     for(const r of SYD)if(r[0]){const s=sOf(r[0]);stations.push({name:r[0],s,len:172,style:r[0]==='Town Hall'||r[0]==='Wynyard'?'under':'sydney',under:r[0]==='Town Hall'||r[0]==='Wynyard',sign:'#1c2b4a',signText:'#ffffff',people0:9})}
@@ -228,8 +228,10 @@ function sceneSydney(){URB=[['Central',650],['Town Hall',550],['Wynyard',550],['
   rocks:{n:350,cols:[0xc8a070,0xb88f5e,0xd4b07e],size:[.5,2],dens:(x,z,h,d)=>{const[lat]=sydLL(x,z);return lat<-33.8?0:.6}},
   trees:{n:8000,t:[['gum',.5],['round',.35],['bush',.15]],dens:(x,z,h,d)=>{if(h<1.5)return 0;const[lat]=sydLL(x,z);if(lat<-33.86)return .05;return .55}},
   decorate(R){buildHarbourBridge();buildOperaHouse();buildCentral(STN[0]);
-    const at=n=>{const q=SYD.find(r=>r[0]===n);return sydXY(q[1],q[2])};const cbd=at('Town Hall'),wy=at('Wynyard');buildCity((cbd[0]+wy[0])/2+120,(cbd[1]+wy[1])/2,90,{radius:460,h0:30,h1:150,w:20,wv:18});
-    for(const[n,c,r,h]of[['North Sydney',30,260,110],['Chatswood',18,230,90],['St Leonards',14,200,80],['Hornsby',8,200,40]]){const p=at(n);buildCity(p[0]+60,p[1],c,{radius:r,h0:20,h1:h})}
+    const at=n=>{const q=SYD.find(r=>r[0]===n);return sydXY(q[1],q[2])};const cbd=at('Town Hall'),wy=at('Wynyard');buildDistrict((cbd[0]+wy[0])/2+90,(cbd[1]+wy[1])/2,{radius:520,hmax:175,yaw:-.12,tree:'round'});
+    const cen=at('Central');buildDistrict(cen[0]+40,cen[1]-60,{radius:260,hmax:80,yaw:-.12,towers:.5});
+    {const urb=s=>{const p=trackAt(s);let u=0;for(const[cx,cz,r]of URB)u=Math.max(u,1-sstep(r*.6,r*1.15,Math.hypot(p[0]-cx,p[2]-cz)));return u};buildTrackside(0,TR.L,{w:urb,gap:22})}
+    for(const[n,r,h,tw]of[['North Sydney',300,130,1],['Chatswood',260,110,.9],['St Leonards',200,95,.8],['Hornsby',180,45,.3]]){const p=at(n);buildDistrict(p[0]+50,p[1],{radius:r,hmax:h,towers:tw,yaw:.2})}
     for(const st of STN)if(!st.under&&!['Central','Milsons Point','North Sydney'].includes(st.name))buildTown(st.s,22,{spread:300,walls:[0xa85a3c,0xb7614a,0xc9a37a,0xece4d4,0x9a5236],roofs:[0xa8402e,0x9c3a2c,0x7a3a2a,0x5a5d66]});
     addBoats(10,R,[-1200,-1200,800,-780],0x2f6b3a)}}}
 

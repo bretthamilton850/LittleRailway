@@ -81,7 +81,7 @@ function buildHorn(){$('#hornL').textContent=HT==='steam'?'WHISTLE':'HORN'}
   const up=()=>{if(id===null)return;id=null;w.classList.remove('pull');set(0);AU.hornOff()};w.addEventListener('pointerup',up);w.addEventListener('pointercancel',up)}
 
 /* ---------- cameras, direction, mission panel ---------- */
-function setCam(m){CAM.mode=m;CAM.snap=true;CAM.ts=null;CAM.cy=0;CAM.cp=-.12;document.querySelectorAll('#camCol .cb').forEach(b=>b.classList.toggle('on',+b.dataset.cam===m))}
+function setCam(m){CAM.mode=m;CAM.snap=true;CAM.ts=null;CAM.cy=0;CAM.cp=-.12;CAM.ly=0;CAM.lp=0;document.querySelectorAll('#camCol .cb').forEach(b=>b.classList.toggle('on',+b.dataset.cam===m))}
 $('#camCol').addEventListener('click',e=>{const b=e.target.closest('.cb');if(b)setCam(+b.dataset.cam)});
 $('#dirB').addEventListener('click',()=>{if(!G)return;if(Math.abs(G.v)>.4){toast('Stop the train first!');return}G.gear*=-1;AU.notch();toast(G.gear>0?'Going forwards':'Going backwards');updHUD(true)});
 let misTimer=null;function showMission(sec=6){const m=$('#mbox');m.classList.add('show');clearTimeout(misTimer);misTimer=setTimeout(()=>m.classList.remove('show'),sec*1000)}

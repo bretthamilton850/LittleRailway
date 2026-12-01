@@ -67,8 +67,21 @@ void fragment(){
     else if(mode < 6.5){ alb*=.93+.12*vn(tc*2.5); ro=clamp(ro+(vn(tc*5.)-.5)*.18,.04,1.); }
     else if(mode < 7.5){ h=vn(tc*3.)*.6+vn(tc*11.)*.4; alb*=.78+.25*vn(tc*.9)+.2*vn(tc*7.); bs=.03; }
     else if(mode < 8.5){ vec2 b=tc/vec2(.3,.18); float row=floor(b.y); b.x+=mod(row,2.)*.5; vec2 f=fract(b); h=f.y*.8+vn(tc*20.)*.2; alb*=.78+.35*hash(vec2(floor(b.x),row)); bs=.02; }
-    else if(mode < 9.5){ if(an.y<.7){ vec2 b=vec2(tc.x/1.7,P.y/3.5); vec2 cl=floor(b),f=fract(b); float w=step(.16,f.x)*step(f.x,.84)*step(.28,f.y)*step(f.y,.9); float id=hash(cl);
-      alb=mix(alb*(.85+.3*vn(tc*.3)),vec3(.09,.12,.15)*(.8+.4*hash(cl+3.))+vec3(.2,.17,.1)*step(.88,id),w); ro=mix(ro,.1,w); me=mix(me,.5,w); h=w*.4; bs=.01; } }
+    else if(mode < 9.5){ if(an.y<.7){
+      // facade: horizontal coordinate runs along the wall whatever way the building faces
+      vec2 hn=normalize(N.xz+1e-5); float hx=dot(P.xz,vec2(-hn.y,hn.x)); float st=ro; vec3 glass=vec3(.07,.1,.13); float w=0.;
+      if(st<.3){ // curtain wall: tall glass, thin mullions, a spandrel band per floor
+        vec2 b=vec2(hx/1.5,P.y/3.6); vec2 f=fract(b); w=step(.05,f.x)*step(f.x,.95)*step(.24,f.y)*step(f.y,.97);
+        glass=mix(alb*.35,vec3(.06,.09,.12),.5)*(.85+.3*hash(floor(b)+7.)); alb=mix(alb*.55,glass,w); ro=mix(.35,.06,w); me=mix(.5,.7,w);
+      } else if(st<.6){ // office: punched windows
+        vec2 b=vec2(hx/2.4,P.y/3.5); vec2 cl=floor(b),f=fract(b); w=step(.14,f.x)*step(f.x,.86)*step(.28,f.y)*step(f.y,.9); float id=hash(cl);
+        alb=mix(alb*(.88+.24*vn(vec2(hx,P.y)*.3)),vec3(.08,.11,.14)*(.8+.4*hash(cl+3.))+vec3(.22,.18,.1)*step(.9,id),w); ro=mix(.7,.08,w); me=mix(0.,.5,w);
+      } else { // heritage: tall narrow windows with white frames
+        vec2 b=vec2(hx/3.,P.y/4.); vec2 cl=floor(b),f=fract(b); w=step(.32,f.x)*step(f.x,.68)*step(.2,f.y)*step(f.y,.84);
+        float fr=step(.28,f.x)*step(f.x,.72)*step(.16,f.y)*step(f.y,.88)*(1.-w);
+        alb=mix(alb*(.85+.25*vn(vec2(hx,P.y)*.5)),vec3(.07,.09,.1),w); alb=mix(alb,vec3(.8,.78,.72),fr); ro=mix(ro,.1,w); me=mix(me,.4,w);
+      }
+      h=w*.4; bs=.01; } }
     else { vec2 b=tc/vec2(.2,.2); vec2 f=fract(b); float m=step(.06,f.x)*step(.06,f.y); alb=mix(vec3(.3),alb*(.92+.1*hash(floor(b))),m); ro=mix(.8,.12,m); h=m*.4; bs=.008; }
     N = bumpN(N, P, h*bs*clamp(1.-d/detail_far,0.,1.));
   }

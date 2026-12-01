@@ -385,6 +385,17 @@ func _touch_as_mouse(e: InputEvent) -> InputEvent:
 		return m
 	return e
 
+func is_over_control(p: Vector2) -> bool:
+	if pause_m.visible or fade_r.modulate.a > 0.05:
+		return true
+	var list: Array = cams + [dir_b, pause_b, mis_b, lever, brake_c, horn]
+	if act_b.visible:
+		list.append(act_b)
+	for c in list:
+		if c.visible and c.get_global_rect().grow(6).has_point(p):
+			return true
+	return false
+
 func busy() -> bool:
 	return lever_drag or horn_held or brake_on
 

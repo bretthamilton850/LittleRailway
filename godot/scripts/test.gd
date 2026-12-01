@@ -112,3 +112,20 @@ func leaf_dbg(p: String, v) -> Array:
 				out.append([m.get_shader_parameter("tex"), m.get_shader_parameter("tex").get_image().get_pixel(128, 128) if m.get_shader_parameter("tex") else null])
 				m.set_shader_parameter(p, v)
 	return out
+
+func drag(dx: float, dy: float) -> Array:
+	var t := InputEventScreenTouch.new()
+	t.index = 0
+	t.position = Vector2(450, 200)
+	t.pressed = true
+	Input.parse_input_event(t)
+	for k in 5:
+		var d := InputEventScreenDrag.new()
+		d.index = 0
+		d.position = Vector2(450 + dx * (k + 1) / 5.0, 200 + dy * (k + 1) / 5.0)
+		d.relative = Vector2(dx / 5.0, dy / 5.0)
+		Input.parse_input_event(d)
+	t = t.duplicate()
+	t.pressed = false
+	Input.parse_input_event(t)
+	return [g.yaw, g.pitch, g.cy, g.cp, g.ly, g.lp]

@@ -18,8 +18,11 @@ function autoDrive(dt){const A=G.auto,it=A.list[0];if(!it){G.auto=null;G.v=0;A.d
   const want=Math.sign(rem)*Math.min(3,Math.sqrt(2*.45*Math.abs(rem)));G.v+=clamp(want-G.v,-1.5*dt,1.5*dt)}
 function physics(dt){const E=ENG,n=TRAIN.length-1;G.brk=G.brkHold?Math.min(1,G.brk+dt*3):Math.max(0,G.brk-dt*4);
   if(G.auto)autoDrive(dt);
-  else{const av=Math.abs(G.v);const thr=G.lock?0:G.thr;const a=thr*E.acc/(1+.09*n)*Math.max(0,1-(av/E.vmax)**2)*G.gear;
-    const dec=G.brk*E.brk/(1+.03*n)+.035+.00022*av*av+(thr===0?.015:0)+(G.lock?3:0);
+  else{/* the lever sets a target speed: the train speeds up to it, or eases back down when you pull the lever back */
+    const av=Math.abs(G.v);const thr=G.lock?0:G.thr;const tgt=thr*E.vmax,sv=G.v*G.gear;let a=0;
+    let dec=G.brk*E.brk/(1+.03*n)+(G.lock?3:0);
+    if(thr>0&&sv<tgt-.1)a=E.acc/(1+.09*n)*Math.max(.2,1-(av/E.vmax)**2)*(.35+.65*thr)*G.gear;
+    else if(sv>tgt+.1||thr===0)dec+=.045+.00022*av*av+Math.min(.9,.3+.03*Math.max(0,sv-tgt));
     let v=G.v+a*dt;if(v!==0){const s=Math.sign(v);const v2=v-s*dec*dt;v=Math.sign(v2)!==s?0:v2}G.v=v}
   G.s+=G.v*G.dir*dt;G.dist+=Math.abs(G.v*dt);
   if(TR.closed)G.s=mod(G.s,TR.L);
@@ -56,6 +59,7 @@ function updateCam(dt){const e=TRAIN[0],M=e.M;const ep=[M[12],M[13],M[14]],Z=[M[
     if(rel<-trainLen-60||rel>420){CAM.ts={s:pick(130+Math.random()*60),side:-CAM.ts.side};rel=0}
     let F=frS(CAM.ts.s,CAM.ts.side*10,0);if(inFlag(CAM.ts.s,F_BRIDGE))F=frS(CAM.ts.s,CAM.ts.side*4.5,0);const ty=trackAt(CAM.ts.s)[1],gy=Math.max(heightAt(F.at[0],F.at[2]),ty);eye=[F.at[0],Math.max(gy+1.8,ty+3.2),F.at[2]];
     const mid=TRAIN[Math.min(1,TRAIN.length-1)].M;tgt=lerp3(add3(ep,[0,2,0]),[mid[12],mid[13]+2,mid[14]],.4);fovy=.75;near=.3;CAM.pos=eye.slice()}
+  if((tun||CAM.mode===2)&&(CAM.ly||CAM.lp)){const dv=nrm3(sub3(tgt,eye));const yw=Math.atan2(dv[0],dv[2])+CAM.ly,pt=clamp(Math.asin(clamp(dv[1],-1,1))+CAM.lp,-1.2,1.2);tgt=add3(eye,[Math.sin(yw)*Math.cos(pt)*20,Math.sin(pt)*20,Math.cos(yw)*Math.cos(pt)*20])}
   CAM.snap=false;camEye=eye;const asp=cv.width/cv.height;const V=lookAt(eye,tgt,up);const Pm=persp(fovy,asp,near,5000);VP=m4mul(Pm,V);PLN=planes(VP);
   camF=nrm3(sub3(tgt,eye));camR=nrm3(cross3(camF,up));camU=cross3(camR,camF)}
 
@@ -180,6 +184,18 @@ function drawMini(){if(!miniBase)return;const c=$('#mini'),x=c.getContext('2d');
 const KEYS={};addEventListener('keydown',e=>{if(!G||!running)return;KEYS[e.code]=true;if(e.code==='KeyH')AU.horn();if(e.code==='KeyC')setCam((CAM.mode+1)%3);if(e.code==='KeyR')$('#dirB').click();if(e.code==='Enter'&&J.act)$('#actB').click();if(e.code==='Space'){if(!G.brkHold)AU.brakeApply();G.brkHold=true;e.preventDefault()}});
 addEventListener('keyup',e=>{KEYS[e.code]=false;if(e.code==='Space'&&G){if(G.brkHold)AU.brakeRelease();G.brkHold=false}});
 function keyInput(dt){if(KEYS.KeyW||KEYS.ArrowUp)setLever(G.thr+dt*.8);if(KEYS.KeyS||KEYS.ArrowDown)setLever(G.thr-dt*.8)}
+
+/* ---------- drag on the scene to look around; pinch to zoom ---------- */
+const PTR=new Map();let pinch0=0;
+cv.addEventListener('pointerdown',e=>{if(!running||paused)return;PTR.set(e.pointerId,[e.clientX,e.clientY]);pinch0=0;try{cv.setPointerCapture(e.pointerId)}catch(_){}});
+cv.addEventListener('pointermove',e=>{if(!PTR.has(e.pointerId))return;const o=PTR.get(e.pointerId),dx=e.clientX-o[0],dy=e.clientY-o[1];PTR.set(e.pointerId,[e.clientX,e.clientY]);
+  if(PTR.size>=2){const[a,b]=[...PTR.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch0)CAM.dist=clamp(CAM.dist*pinch0/Math.max(d,1),8,120);pinch0=d;return}
+  if(CAM.mode===1){CAM.cy=clamp(CAM.cy-dx*.005,-2.8,2.8);CAM.cp=clamp(CAM.cp-dy*.004,-.9,.7)}
+  else if(CAM.mode===0&&!CAM.tun){CAM.yaw-=dx*.006;CAM.pitch=clamp(CAM.pitch+dy*.004,.02,1.35)}
+  else{CAM.ly=(CAM.ly||0)-dx*.005;CAM.lp=clamp((CAM.lp||0)-dy*.004,-.9,.9)}});
+for(const t of['pointerup','pointercancel'])cv.addEventListener(t,e=>{PTR.delete(e.pointerId);pinch0=0});
+cv.addEventListener('wheel',e=>{CAM.dist=clamp(CAM.dist*(e.deltaY>0?1.1:.9),8,120);e.preventDefault()},{passive:false});
+cv.style.touchAction='none';
 
 /* ---------- main loop ---------- */
 let last=0;

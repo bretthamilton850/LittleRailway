@@ -38,6 +38,10 @@ var snap := true
 var ts = null
 var in_tun := false
 var free_cam = null    # [eye, target] for tests
+var ly := 0.0          # pan / tilt added to the trackside and tunnel views
+var lp := 0.0
+var touches := {}      # finger index -> position, for fingers that started on the 3D view
+var pinch := 0.0
 
 # smoke and particles
 const SMK_N := 160
@@ -115,10 +119,17 @@ func physics(dt: float) -> void:
 	if auto != null:
 		auto_drive(dt)
 	else:
+		# the lever sets a target speed: the train speeds up to it, or eases back down when the lever is pulled back
 		var av := absf(v)
 		var th := 0.0 if lock else thr
-		var a: float = th * E.acc / (1 + 0.09 * n) * maxf(0, 1 - pow(av / E.vmax, 2)) * gear
-		var dec: float = brk * E.brk / (1 + 0.03 * n) + 0.035 + 0.00022 * av * av + (0.015 if th == 0 else 0.0) + (3.0 if lock else 0.0)
+		var tgt: float = th * E.vmax
+		var sv := v * gear
+		var a := 0.0
+		var dec: float = brk * E.brk / (1 + 0.03 * n) + (3.0 if lock else 0.0)
+		if th > 0 and sv < tgt - 0.1:
+			a = E.acc / (1 + 0.09 * n) * maxf(0.2, 1 - pow(av / E.vmax, 2)) * (0.35 + 0.65 * th) * gear
+		elif sv > tgt + 0.1 or th == 0:
+			dec += 0.045 + 0.00022 * av * av + minf(0.9, 0.3 + 0.03 * maxf(0, sv - tgt))
 		var nv := v + a * dt
 		if nv != 0:
 			var sg := signf(nv)
@@ -208,6 +219,8 @@ func set_cam(m: int) -> void:
 	ts = null
 	cy = 0
 	cp = -0.12
+	ly = 0
+	lp = 0
 	if train.vehs[0].inter:
 		train.vehs[0].inter.visible = m == 1
 
@@ -277,6 +290,11 @@ func update_cam(dt: float) -> void:
 		tgt = (ep + Vector3(0, 2, 0)).lerp(mid + Vector3(0, 2, 0), 0.4)
 		fovy = 0.75
 		cpos = eye
+	if (tn or cam_mode == 2) and (ly != 0 or lp != 0):
+		var dv := (tgt - eye).normalized()
+		var yw0 := atan2(dv.x, dv.z) + ly
+		var pt0 := clampf(asin(clampf(dv.y, -1, 1)) + lp, -1.2, 1.2)
+		tgt = eye + Vector3(sin(yw0) * cos(pt0), sin(pt0), cos(yw0) * cos(pt0)) * 20.0
 	if free_cam != null:
 		eye = free_cam[0]
 		tgt = free_cam[1]
@@ -311,25 +329,46 @@ func _process(dt: float) -> void:
 	update_cam(dt)
 	smoke_draw()
 
+## Drag a finger on the scene to look around (orbit outside, pan and tilt in the cab and trackside views); pinch to zoom.
+func _input(ev: InputEvent) -> void:
+	if not running or paused:
+		return
+	if ev is InputEventScreenTouch:
+		if ev.pressed:
+			if not LR.hud.is_over_control(ev.position):
+				touches[ev.index] = ev.position
+				pinch = 0.0
+		else:
+			touches.erase(ev.index)
+			pinch = 0.0
+	elif ev is InputEventScreenDrag and touches.has(ev.index):
+		touches[ev.index] = ev.position
+		if touches.size() >= 2:
+			var k: Array = touches.keys()
+			var dd: float = touches[k[0]].distance_to(touches[k[1]])
+			if pinch > 0:
+				cdist = clampf(cdist * pinch / maxf(dd, 1), 8, 120)
+			pinch = dd
+			return
+		var r: Vector2 = ev.relative
+		if cam_mode == 1:
+			cy = clampf(cy - r.x * 0.005, -2.8, 2.8)
+			cp = clampf(cp - r.y * 0.004, -0.9, 0.7)
+		elif cam_mode == 0 and not in_tun:
+			yaw -= r.x * 0.006
+			pitch = clampf(pitch + r.y * 0.004, 0.02, 1.35)
+		else:
+			ly -= r.x * 0.005
+			lp = clampf(lp - r.y * 0.004, -0.9, 0.9)
+
 func _unhandled_input(ev: InputEvent) -> void:
 	if not running or paused:
 		return
-	if ev is InputEventScreenDrag:
-		if LR.hud.busy():
-			return
-		if cam_mode == 1:
-			cy = clampf(cy - ev.relative.x * 0.005, -2.6, 2.6)
-			cp = clampf(cp - ev.relative.y * 0.004, -0.8, 0.6)
-		elif cam_mode == 0:
-			yaw -= ev.relative.x * 0.006
-			pitch = clampf(pitch + ev.relative.y * 0.004, 0.02, 1.3)
-	elif ev is InputEventMagnifyGesture:
-		cdist = clampf(cdist / ev.factor, 10, 90)
-	elif ev is InputEventMouseButton and ev.pressed:
+	if ev is InputEventMouseButton and ev.pressed:
 		if ev.button_index == MOUSE_BUTTON_WHEEL_UP:
-			cdist = clampf(cdist * 0.9, 10, 90)
+			cdist = clampf(cdist * 0.9, 8, 120)
 		elif ev.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			cdist = clampf(cdist * 1.1, 10, 90)
+			cdist = clampf(cdist * 1.1, 8, 120)
 	elif ev is InputEventKey and ev.pressed and not ev.echo:
 		match ev.keycode:
 			KEY_H: LR.sfx.horn_tap()
