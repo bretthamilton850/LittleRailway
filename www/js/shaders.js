@@ -163,7 +163,7 @@ void main(){vec2 p=vW.xz;vec2 g=vec2(0.);float t=uTime;
   vec2 D[5]=vec2[5](vec2(.8,.6),vec2(-.6,.8),vec2(.3,-.95),vec2(-.9,-.4),vec2(.1,.99));float Wf[5]=float[5](.19,.31,.57,.83,1.7);float A[5]=float[5](.22,.13,.08,.05,.025);
   for(int i=0;i<5;i++){float ph=dot(D[i],p)*Wf[i]+t*(1.1+float(i)*.45);g+=D[i]*Wf[i]*A[i]*cos(ph);}
   g+=(vec2(vn(p*1.3+t*.5),vn(p*1.3-t*.45+7.))-.5)*.3;
-  float dep=max(vW.y-th(p),0.);float dist=length(uCam-vW);g*=mix(1.,.35,smoothstep(80.,500.,dist));
+  float gnd=th(p);if(gnd>vW.y+.3)discard;float dep=max(vW.y-gnd,0.);float dist=length(uCam-vW);g*=mix(1.,.35,smoothstep(80.,500.,dist));
   vec3 N=normalize(vec3(-g.x,1.,-g.y));vec3 V=(uCam-vW)/dist;float fr=.02+.98*pow(1.-max(dot(N,V),0.),5.);
   vec3 R=reflect(-V,N);R.y=abs(R.y);vec3 refl=skyCol(R,0.);
   float shd=shadowF();vec3 lightc=uSunCol*.18*(.4+.6*shd)+uTop*.4+uHor*.3;

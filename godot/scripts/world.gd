@@ -9,7 +9,10 @@ var env: Environment
 var sun: DirectionalLight3D
 var sun_energy := 3.6
 var fog_base := 0.0005
-var amb_base := 0.85
+var amb_base := 0.8
+var sat_base := 1.2
+var exp_k := 0.9
+var fog_col := Color.WHITE
 var stations: Array = []     # {name,s,ps,PL,i0,n,under,people:[idx]}
 var sites: Dictionary = {}
 var anims: Array = []
@@ -103,17 +106,21 @@ func _environment() -> void:
 	psm.sky_energy_multiplier = 1.0
 	sky.sky_material = psm
 	env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	# flat sky-coloured ambient like the web version (sky ambient picked up the sun disc and washed everything out)
+	var amb := LRData.lin(s.top) * 0.55 + LRData.lin(s.hor) * 0.45
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = amb.linear_to_srgb()
 	env.ambient_light_energy = amb_base
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = float(s.exp) * 1.6
+	env.tonemap_exposure = float(s.exp) * exp_k
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.3
+	env.adjustment_saturation = sat_base
 	env.adjustment_contrast = 1.08
 	fog_base = float(s.get("fog", 1.0 / 1500.0)) * 0.3
 	env.fog_enabled = true
-	env.fog_light_color = LRData.col(int(s.hor))
+	fog_col = LRData.col(int(s.hor))
+	env.fog_light_color = fog_col
 	env.fog_density = fog_base
 	env.fog_sky_affect = 0.0
 	env.fog_aerial_perspective = 0.0
@@ -147,9 +154,12 @@ func _smoke_mat() -> void:
 
 ## tunnel darkness 0..1
 func set_tunnel(k: float) -> void:
-	sun.light_energy = sun_energy * (1.0 - 0.88 * k)
-	env.ambient_light_energy = amb_base * (1.0 - 0.72 * k)
-	env.fog_density = fog_base * (1.0 + k * 12.0)
+	# underground: no sun, dim grey ambient, no bright sky reflections
+	sun.light_energy = sun_energy * (1.0 - k)
+	env.ambient_light_energy = amb_base * (1.0 - 0.6 * k)
+	env.background_energy_multiplier = 1.0 - 0.92 * k
+	env.fog_density = fog_base * (1.0 + k * 4.0)
+	env.fog_light_color = fog_col.lerp(Color(0.05, 0.05, 0.055), k)
 	if smoke_mat:
 		smoke_mat.set_shader_parameter("dark", 1.0 - 0.8 * k)
 
