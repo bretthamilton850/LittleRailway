@@ -1,0 +1,150 @@
+class_name Train
+extends Node3D
+## The engine and its wagons, placed along the track each frame (placeTrain / partMatrix in the web version).
+
+class Veh extends Node3D:
+	var len := 10.0
+	var bh := 3.0
+	var cab = null        # Vector3 or null
+	var smoke = null      # Vector3 or null
+	var rod := {}
+	var vkind := ""
+	var parts: Array = [] # {n, kind, x,y,z, r, side, a}
+	var inter: GeometryInstance3D
+	var load := 0.0
+	var wa := 0.0
+	var sc := 0.0
+	var is_eng := false
+
+	func _init(pack: Dictionary, d: Dictionary) -> void:
+		len = d.len
+		bh = d.bh
+		if d.cab != null:
+			cab = LR.v3(d.cab)
+		if d.smoke != null:
+			smoke = LR.v3(d.smoke)
+		rod = d.rod if d.rod != null else {}
+		vkind = d.kind
+		for k in ["body", "dec", "glass"]:
+			var n := LRData.node(pack, int(d[k]))
+			if n:
+				add_child(n)
+		inter = LRData.node(pack, int(d.inter))
+		if inter:
+			inter.visible = false
+			add_child(inter)
+		for p in d.parts:
+			var n := LRData.node(pack, int(p.m))
+			add_child(n)
+			parts.append({"n": n, "kind": p.kind, "x": p.get("x", 0.0), "y": p.get("y", 0.0), "z": p.get("z", 0.0), "r": p.get("r", 1.0), "side": p.get("side", 1), "a": 0.0})
+		update_parts()
+
+	func seg(a: Vector3, b: Vector3) -> Transform3D:
+		var d := b - a
+		var L := d.length()
+		var s := d.y / L
+		var c := d.z / L
+		return Transform3D(Basis(Vector3(1, 0, 0), Vector3(0, c, -s), Vector3(0, s * L, c * L)), (a + b) / 2)
+
+	func update_parts() -> void:
+		for p in parts:
+			var n: Node3D = p.n
+			match p.kind:
+				"wheel":
+					n.transform = Transform3D(Basis(Vector3(1, 0, 0), p.a), Vector3(p.x, p.y, p.z))
+				"load":
+					if vkind == "ore":
+						n.visible = load > 0.02
+						n.position = Vector3(p.x, p.y - 2.0 * (1.0 - load), p.z)
+					else:
+						n.visible = load >= 1.0
+						n.position = Vector3(p.x, p.y, p.z)
+				_:
+					if rod.is_empty():
+						continue
+					var sx: float = p.side
+					var R := rod
+					var a: float = wa + (0.0 if sx > 0 else PI / 2)
+					var rc: float = R.rc
+					var wy: float = R.wy
+					var pin := Vector3(sx * R.px, wy + rc * cos(a), R.wz + rc * sin(a))
+					if p.kind == "crod":
+						n.transform = Transform3D(Basis(), Vector3(sx * R.px, pin.y, R.wmid + rc * sin(a)))
+					elif p.kind == "ecc":
+						var e := Vector3(sx * R.ex, wy + R.erc * cos(a + PI / 2), R.wz + R.erc * sin(a + PI / 2))
+						n.transform = seg(e, Vector3(sx * R.ex, R.link[1], R.link[0]))
+					else:
+						var dy: float = pin.y - R.cy
+						var cz: float = pin.z + sqrt(maxf(R.lr * R.lr - dy * dy, 0.0))
+						if p.kind == "conrod":
+							n.transform = seg(Vector3(sx * R.cx2, pin.y, pin.z), Vector3(sx * R.cx2, R.cy, cz))
+						else:
+							n.transform = Transform3D(Basis(), Vector3(sx * R.cx, R.cy, cz))
+
+var vehs: Array = []
+var length := 0.0
+
+func build(job: Dictionary) -> void:
+	var pk := LR.veh_pack
+	var V: Dictionary = pk.meta.vehicles
+	var id: String = job.eng
+	var keys := [id]
+	if id == "steam":
+		keys.append("tender")
+	var ci := 0
+	for c in job.cars:
+		if c == "coach":
+			keys.append("coach|%s|%d" % [id, ci % 2])
+			ci += 1
+		else:
+			keys.append(c)
+	if id == "electric":
+		keys.append("rearcab")
+	for k in keys:
+		var v := Veh.new(pk, V[k])
+		add_child(v)
+		vehs.append(v)
+	vehs[0].is_eng = true
+	length = 0.0
+	for v in vehs:
+		length += v.len
+	length += (vehs.size() - 1) * 0.5
+
+## G.s is always the front of the engine; dir is which way along the track it faces.
+func place(s: float, dir: int, turn = null) -> void:
+	var tr := LR.track
+	var off := 0.0
+	for k in vehs.size():
+		var v: Veh = vehs[k]
+		if turn and k == turn.n:
+			off += turn.gap
+		var c := s - dir * (off + v.len / 2)
+		v.transform = tr.veh_xform(c + dir * v.bh, c - dir * v.bh)
+		v.sc = c
+		off += v.len + 0.5
+	if turn:
+		var rot := Basis(Vector3.UP, turn.tt.ang)
+		for k in turn.n:
+			var v: Veh = vehs[k]
+			var t: Transform3D = v.transform
+			v.transform = Transform3D(rot * t.basis, turn.tt.C + rot * (t.origin - turn.tt.C))
+
+func spin(dv: float) -> void:
+	for v in vehs:
+		for p in v.parts:
+			if p.kind == "wheel":
+				p.a += dv / p.r
+		v.update_parts()
+	var e: Veh = vehs[0]
+	e.wa += dv / (e.rod.wy if not e.rod.is_empty() else 0.82)
+
+func offset_of(v) -> float:
+	var off := 0.0
+	for q in vehs:
+		if q == v:
+			return off + q.len / 2
+		off += q.len + 0.5
+	return 0.0
+
+func wagons() -> Array:
+	return vehs.filter(func(v): return v.vkind == "logcar" or v.vkind == "ore")

@@ -1,0 +1,114 @@
+extends Node
+## Scripted test runs for headless checks:  godot --path . -- test=res://steps.json  (or an absolute path)
+## Steps: ["start", job] ["wait", s] ["sim", s] ["do", expr] ["print", expr] ["shot", name] ["quit"]
+
+var main
+var g: GameCtl:
+	get: return LR.game
+var j: Jobs:
+	get: return LR.jobs
+var w: World:
+	get: return LR.world
+var hud: Hud:
+	get: return LR.hud
+var tr: Track:
+	get: return LR.track
+
+func setp(o: Object, p: String, v) -> bool:
+	o.set(p, v)
+	return true
+
+func teleport(s: float) -> bool:
+	g.s = s
+	g.v = 0
+	g.place()
+	g.snap = true
+	return true
+
+func sim(sec: float) -> bool:
+	for k in int(sec * 20):
+		g.sim_step(0.05)
+	return true
+
+func run(m, path: String) -> void:
+	main = m
+	var steps = JSON.parse_string(FileAccess.get_file_as_string(path))
+	DirAccess.make_dir_recursive_absolute("/tmp/gshots")
+	for st in steps:
+		match st[0]:
+			"start":
+				await main.start(st[1])
+			"wait":
+				await get_tree().create_timer(st[1]).timeout
+			"sim":
+				sim(st[1])
+			"do", "print":
+				var e := Expression.new()
+				if e.parse(st[1]) != OK:
+					print("PARSE ERR ", st[1], " ", e.get_error_text())
+					continue
+				var r = e.execute([], self)
+				if e.has_execute_failed():
+					print("EXEC ERR ", st[1], " ", e.get_error_text())
+				elif st[0] == "print":
+					print(st[1], " => ", r)
+			"shot":
+				await RenderingServer.frame_post_draw
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_png("/tmp/gshots/%s.png" % st[1])
+				print("shot ", st[1], "  fps ", Engine.get_frames_per_second())
+			"quit":
+				get_tree().quit()
+
+func dbg_terrain():
+	var m = LR.world.get_child(60).mesh.surface_get_material(0)
+	return [m.shader.code.length(), Mats.TERRAIN.length(), m == Mats.terrain_mat, Mats.cache.keys(), m.get_shader_parameter("grassA")]
+
+func hide_water() -> bool:
+	for c in LR.world.get_children():
+		if c is MeshInstance3D and Mats.water_mats.has(c.mesh.surface_get_material(0)):
+			c.visible = false
+	return true
+
+func hide_terrain() -> bool:
+	for c in LR.world.get_children():
+		if c is MeshInstance3D and c.mesh.surface_get_material(0) == Mats.terrain_mat:
+			c.visible = false
+	return true
+
+func plain_terrain() -> bool:
+	var sm := StandardMaterial3D.new()
+	sm.albedo_color = Color(1, 0, 0)
+	sm.cull_mode = BaseMaterial3D.CULL_BACK
+	for c in LR.world.get_children():
+		if c is MeshInstance3D and c.mesh.surface_get_material(0) == Mats.terrain_mat:
+			c.material_override = sm
+	return true
+
+func look_tree(k: int) -> Array:
+	var n = null
+	for c in LR.world.get_children():
+		if c is MultiMeshInstance3D and c.multimesh.instance_count > 3 and c != LR.world.grass_mi:
+			n = c
+			k -= 1
+			if k < 0:
+				break
+	var t: Transform3D = n.multimesh.get_instance_transform(0)
+	g.free_cam = [t.origin + Vector3(8, 5, 8), t.origin + Vector3(0, 3, 0)]
+	return [t, n.multimesh.get_instance_custom_data(0), n.multimesh.instance_count]
+
+func no_inst() -> bool:
+	for c in LR.world.get_children():
+		if c is MultiMeshInstance3D and c != LR.world.grass_mi:
+			c.multimesh.mesh.surface_get_material(0).set_shader_parameter("instanced", false)
+	return true
+
+func leaf_dbg(p: String, v) -> Array:
+	var out := []
+	for c in LR.world.get_children():
+		if c is MultiMeshInstance3D and c != LR.world.grass_mi:
+			var m = c.multimesh.mesh.surface_get_material(0)
+			if m.get_shader_parameter("use_tex"):
+				out.append([m.get_shader_parameter("tex"), m.get_shader_parameter("tex").get_image().get_pixel(128, 128) if m.get_shader_parameter("tex") else null])
+				m.set_shader_parameter(p, v)
+	return out

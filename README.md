@@ -16,12 +16,25 @@ A message warns you to slow down in time for each stop, and a big button pops up
 
 The Sydney line follows the real station order and spacing, shrunk to about half size so the trip takes a few minutes.
 
+## Two versions
+
+- **Web version** (`www/`): the original, plain HTML and JavaScript with its own WebGL 2 renderer, wrapped as an Android app with Capacitor.
+- **Godot version** (`godot/`): the same game ported to [Godot 4.3](https://godotengine.org) for smoother running on phones. It installs as a separate app called *Little Railway* with the id `com.littlerailway.godot`, so you can keep both.
+
+The Godot version doesn't rebuild the worlds itself yet. `tools/export_godot.py` runs the web version in a headless browser and bakes every engine, carriage, route, prop, HUD picture and sound into `godot/data/`. If you change a route or a model in `www/`, run it again:
+
+```bash
+pip install playwright numpy pillow && playwright install chromium
+python3 tools/export_godot.py            # or name parts: vehicles logging country mining mountain sydney ui
+```
+
 ## Get it on your phone
 
 Every push to `main` builds an Android app automatically:
 
-1. On your phone, open this repo's **Releases** page and tap **Little Railway (latest build)**.
-2. Download `LittleRailway.apk` and open it. Android will ask to allow installs from your browser the first time.
+1. On your phone, open this repo's **Releases** page.
+2. For the Godot version, tap **Little Railway, Godot version (latest build)** and download `LittleRailway-Godot.apk`. For the web version, tap **Little Railway (latest build)** and download `LittleRailway.apk`.
+3. Open the file. Android will ask to allow installs from your browser the first time.
 
 The build is also attached to each run on the **Actions** tab.
 

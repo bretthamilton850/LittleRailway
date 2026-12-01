@@ -1,0 +1,602 @@
+class_name Hud
+extends Control
+## Driving HUD. The gauges, lever, brake and pull-cord artwork were captured from the web version
+## (data/ui/*.pngd) and are placed using the same layout (data/ui/layout.json, measured on a 915x412 screen).
+
+const REF := Vector2(915, 412)
+var lay: Dictionary
+var theme_id := "steam"
+var tex := {}
+
+var gauge: Control
+var lever: Control
+var brake_c: Control
+var horn: Control
+var mini: Control
+var cams: Array = []
+var dir_b: TextureRect
+var pause_b: TextureRect
+var mis_b: TextureRect
+var pax: Label
+var mbox: PanelContainer
+var m_title: Label
+var m_text: Label
+var m_dist: Label
+var toast_p: PanelContainer
+var toast_l: Label
+var act_b: Button
+var fade_r: ColorRect
+var fade_l: Label
+var pause_m: Control
+var snd_b: Button
+var q_b: Button
+
+var brake_on := false
+var horn_pull := 0.0
+var lever_drag := false
+var mis_timer: SceneTreeTimer
+var toast_tw: Tween
+var mini_pts := PackedVector2Array()
+var mini_map := {}
+var hud_t := 0
+
+signal to_menu
+signal restart
+
+func _ready() -> void:
+	LR.hud = self
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lay = JSON.parse_string(FileAccess.get_file_as_string("res://data/ui/layout.json"))
+	for k in ["cam0_on", "cam0_off", "cam1_on", "cam1_off", "cam2_on", "cam2_off", "dir_fwd", "dir_rev", "pause", "mission"]:
+		tex[k] = LRData.ui_texture(k)
+	for e in ["steam", "diesel", "electric"]:
+		for k in ["gauge", "needle", "lever", "handle", "brake", "brake_on", "cord", "hornh"]:
+			tex[k + "_" + e] = LRData.ui_texture(k + "_" + e)
+	_build()
+
+# ---------- layout helpers: anchor to the nearest screen edge, like the CSS did ----------
+func _place(c: Control, r: Array, h := "", v := "") -> void:
+	var x: float = r[0]
+	var y: float = r[1]
+	var w: float = r[2]
+	var hh: float = r[3]
+	if h == "":
+		h = "L" if x + w / 2 < REF.x * 0.4 else ("R" if x + w / 2 > REF.x * 0.6 else "C")
+	if v == "":
+		v = "T" if y + hh / 2 < REF.y * 0.35 else ("B" if y + hh / 2 > REF.y * 0.65 else "M")
+	var ax = {"L": 0.0, "C": 0.5, "R": 1.0}[h]
+	var ay = {"T": 0.0, "M": 0.5, "B": 1.0}[v]
+	c.anchor_left = ax
+	c.anchor_right = ax
+	c.anchor_top = ay
+	c.anchor_bottom = ay
+	c.offset_left = x - REF.x * ax
+	c.offset_right = x + w - REF.x * ax
+	c.offset_top = y - REF.y * ay
+	c.offset_bottom = y + hh - REF.y * ay
+
+func _rect(r: Array, base: Array) -> Rect2:
+	return Rect2(r[0] - base[0], r[1] - base[1], r[2], r[3])
+
+func _panel(col: Color, radius: int) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = col
+	sb.set_corner_radius_all(radius)
+	sb.shadow_color = Color(0, 0, 0, 0.13)
+	sb.shadow_offset = Vector2(0, 3)
+	sb.shadow_size = 1
+	return sb
+
+func _label(sz: int, col: Color, bold := true) -> Label:
+	var l := Label.new()
+	l.add_theme_font_override("font", LR.font if bold else LR.font)
+	l.add_theme_font_size_override("font_size", sz)
+	l.add_theme_color_override("font_color", col)
+	return l
+
+func _tex_button(k: String, r: Array, cb: Callable) -> TextureRect:
+	var t := TextureRect.new()
+	t.texture = tex[k]
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = TextureRect.STRETCH_SCALE
+	t.mouse_filter = Control.MOUSE_FILTER_STOP
+	_place(t, r)
+	t.gui_input.connect(func(e):
+		if (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT):
+			cb.call())
+	add_child(t)
+	return t
+
+func _build() -> void:
+	# camera buttons, direction, pause, mission
+	for k in 3:
+		cams.append(_tex_button("cam%d_off" % k, lay.cam[k], set_cam.bind(k)))
+	dir_b = _tex_button("dir_fwd", lay.dirB, toggle_dir)
+	pause_b = _tex_button("pause", lay.pause, open_pause)
+	mis_b = _tex_button("mission", lay.misB, show_mission.bind(5))
+	pax = _label(13, Color("#1c2433"))
+	var pp := PanelContainer.new()
+	var sb := _panel(Color(1, 1, 1, 0.85), 12)
+	sb.content_margin_left = 10
+	sb.content_margin_right = 10
+	pp.add_theme_stylebox_override("panel", sb)
+	pp.add_child(pax)
+	pp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_place(pp, [lay.pax[0], lay.pax[1], lay.pax[2] + 40, lay.pax[3]], "L", "T")
+	add_child(pp)
+	# map
+	mini = Control.new()
+	mini.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mini.draw.connect(_draw_mini)
+	_place(mini, lay.mini, "R", "M")
+	add_child(mini)
+	# gauge, lever, brake, horn (rebuilt per engine theme)
+	gauge = Control.new()
+	gauge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	gauge.draw.connect(_draw_gauge)
+	add_child(gauge)
+	lever = Control.new()
+	lever.mouse_filter = Control.MOUSE_FILTER_STOP
+	lever.draw.connect(_draw_lever)
+	lever.gui_input.connect(_lever_input)
+	add_child(lever)
+	brake_c = Control.new()
+	brake_c.mouse_filter = Control.MOUSE_FILTER_STOP
+	brake_c.draw.connect(func(): brake_c.draw_texture_rect(tex[("brake_on_" if brake_on else "brake_") + theme_id], Rect2(Vector2(0, 3 if brake_on else 0), brake_c.size), false))
+	brake_c.gui_input.connect(func(e):
+		e = _touch_as_mouse(e)
+		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+			brake(e.pressed))
+	add_child(brake_c)
+	horn = Control.new()
+	horn.mouse_filter = Control.MOUSE_FILTER_STOP
+	horn.draw.connect(_draw_horn)
+	horn.gui_input.connect(_horn_input)
+	add_child(horn)
+	# mission panel
+	mbox = PanelContainer.new()
+	var ms := _panel(Color(1, 1, 1, 0.95), 18)
+	ms.content_margin_left = 18
+	ms.content_margin_right = 18
+	ms.content_margin_top = 6
+	ms.content_margin_bottom = 8
+	mbox.add_theme_stylebox_override("panel", ms)
+	mbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 0)
+	m_title = _label(16, Color("#2a6aa8"))
+	m_text = _label(16, Color("#1c2433"))
+	m_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	m_dist = _label(21, Color("#1c2433"))
+	for l in [m_title, m_text, m_dist]:
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		vb.add_child(l)
+	mbox.add_child(vb)
+	_place(mbox, [REF.x / 2 - 210, 8, 420, 80], "C", "T")
+	mbox.modulate.a = 0
+	add_child(mbox)
+	# toast
+	toast_p = PanelContainer.new()
+	var ts := _panel(Color("#1c2433e8"), 22)
+	ts.content_margin_left = 24
+	ts.content_margin_right = 24
+	ts.content_margin_top = 10
+	ts.content_margin_bottom = 12
+	toast_p.add_theme_stylebox_override("panel", ts)
+	toast_p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	toast_l = _label(26, Color.WHITE)
+	toast_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	toast_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	toast_p.add_child(toast_l)
+	toast_p.modulate.a = 0
+	add_child(toast_p)
+	# action button
+	act_b = Button.new()
+	act_b.add_theme_font_override("font", LR.font)
+	act_b.add_theme_font_size_override("font_size", 22)
+	for st in ["normal", "hover", "pressed", "focus"]:
+		var b := _panel(Color("#ffc23a") if st != "pressed" else Color("#f5a623"), 22)
+		b.shadow_color = Color("#b86e00")
+		b.shadow_size = 0
+		b.shadow_offset = Vector2(0, 5 if st != "pressed" else 1)
+		b.border_width_bottom = 0
+		b.content_margin_left = 30
+		b.content_margin_right = 30
+		b.content_margin_top = 12
+		b.content_margin_bottom = 14
+		act_b.add_theme_stylebox_override(st, b)
+	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		act_b.add_theme_color_override(c, Color("#3a2400"))
+	act_b.pressed.connect(func(): LR.jobs.press_action())
+	act_b.visible = false
+	add_child(act_b)
+	# fade
+	fade_r = ColorRect.new()
+	fade_r.color = Color("#0b1320")
+	fade_r.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	fade_r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fade_r.modulate.a = 0
+	fade_l = _label(22, Color.WHITE)
+	fade_l.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	fade_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	fade_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	fade_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	fade_r.add_child(fade_l)
+	add_child(fade_r)
+	_build_pause()
+
+func _build_pause() -> void:
+	pause_m = ColorRect.new()
+	pause_m.color = Color(0.05, 0.1, 0.2, 0.55)
+	pause_m.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	pause_m.visible = false
+	var pc := PanelContainer.new()
+	var ps := _panel(Color(1, 1, 1, 0.97), 24)
+	for m in ["content_margin_left", "content_margin_right", "content_margin_top", "content_margin_bottom"]:
+		ps.set(m, 22)
+	pc.add_theme_stylebox_override("panel", ps)
+	pc.set_anchors_preset(Control.PRESET_CENTER)
+	pc.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	pc.grow_vertical = Control.GROW_DIRECTION_BOTH
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 8)
+	var h := _label(26, Color("#1c2433"))
+	h.text = "Paused"
+	h.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(h)
+	var info := _label(14, Color("#4a6a8a"))
+	info.name = "Info"
+	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(info)
+	var mk := func(t: String, col: Color, cb: Callable) -> Button:
+		var b := Button.new()
+		b.text = t
+		b.custom_minimum_size = Vector2(250, 44)
+		b.add_theme_font_override("font", LR.font)
+		b.add_theme_font_size_override("font_size", 18)
+		for st in ["normal", "hover", "pressed", "focus"]:
+			b.add_theme_stylebox_override(st, _panel(col.darkened(0.1 if st == "pressed" else 0.0), 14))
+		for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+			b.add_theme_color_override(c, Color.WHITE if col.get_luminance() < 0.6 else Color("#1c2433"))
+		b.pressed.connect(cb)
+		vb.add_child(b)
+		return b
+	mk.call("Keep driving", Color("#2c9c4a"), close_pause)
+	mk.call("Start again", Color("#2f7fd8"), func(): close_pause(); restart.emit())
+	snd_b = mk.call("Sound: on", Color("#e8edf3"), func():
+		LR.sfx.set_on(not LR.sfx.on)
+		snd_b.text = "Sound: " + ("on" if LR.sfx.on else "off"))
+	q_b = mk.call("Graphics: " + ["Fast", "Good", "Best"][LR.quality], Color("#e8edf3"), func():
+		LR.quality = (LR.quality + 1) % 3
+		q_b.text = "Graphics: " + ["Fast", "Good", "Best"][LR.quality] + " (restart to apply)"
+		Settings.save())
+	mk.call("Choose another train", Color("#e5392b"), func(): close_pause(); to_menu.emit())
+	pc.add_child(vb)
+	pause_m.add_child(pc)
+	add_child(pause_m)
+
+func open_pause() -> void:
+	if LR.game == null:
+		return
+	LR.game.paused = true
+	var j := LR.jobs
+	pause_m.get_node("PanelContainer/VBoxContainer/Info").text = "%s · %s" % [LR.job.name, LR.eng.name] + (" · %d loads delivered" % j.count if LR.job.kind == "freight" else " · %d passengers" % j.pax)
+	pause_m.visible = true
+
+func close_pause() -> void:
+	pause_m.visible = false
+	if LR.game:
+		LR.game.paused = false
+
+# ---------- per-engine theme ----------
+func apply_theme(id: String) -> void:
+	theme_id = id
+	var L: Dictionary = lay[id]
+	_place(gauge, L.gauge, "C", "B")
+	_place(lever, L.lever, "R", "B")
+	_place(brake_c, L.brake, "R", "B")
+	_place(horn, [L.hornW[0] - 10, 0, L.hornW[2] + 20, L.hornW[3] + 30], "R", "T")
+	var g: Array = L.gauge
+	_place(act_b, [REF.x / 2 - 150, g[1] - 70, 300, 56], "C", "B")
+	act_b.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	set_cam(0)
+	queue_redraw_all()
+
+func queue_redraw_all() -> void:
+	for c in [gauge, lever, brake_c, horn, mini]:
+		c.queue_redraw()
+
+# ---------- gauge ----------
+func _ga(v: float, mx: float) -> float:
+	return -135.0 + 270.0 * clampf(v / mx, 0, 1.03)
+
+func _draw_gauge() -> void:
+	if LR.game == null:
+		return
+	var g := LR.game
+	var kmh := absf(g.v) * 3.6
+	var mx: float = LR.eng.dial
+	var L: Dictionary = lay[theme_id]
+	var base: Array = L.gauge
+	var sz := gauge.size
+	gauge.draw_texture_rect(tex["gauge_" + theme_id], Rect2(Vector2.ZERO, sz), false)
+	if theme_id == "electric":
+		var f := LR.mono
+		var nr := _rect(L.num, base)
+		var num := str(int(round(kmh)))
+		var fs := 49
+		var w := f.get_string_size(num, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		gauge.draw_string(f, Vector2(nr.position.x + nr.size.x - w, nr.position.y + nr.size.y * 0.5 + fs * 0.36), num, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("#7dffb0"))
+		var on := int(round(clampf(kmh / mx, 0, 1) * 32))
+		var lim: float = LR.eng.vmax * 3.6 / mx * 32
+		var bars: Array = L.bars
+		for k in bars.size():
+			var r := _rect(bars[k], base)
+			gauge.draw_rect(r, (Color("#ffc93c") if k >= lim else Color("#3dff8a")) if k < on else Color("#1f2a24"))
+		var foot := [[L.dir, "F" if g.gear > 0 else "R", Color("#7dffb0")], [L.pw, ("P%d" % int(round(g.thr * 4))) if g.thr > 0 else "0", Color("#7dffb0")],
+			[L.br, ("B%d" % maxi(1, int(round(g.brk * 7)))) if g.brk > 0.05 else "0", Color("#ff6a5c")]]
+		for e in foot:
+			var r := _rect(e[0], base)
+			gauge.draw_string(f, Vector2(r.position.x, r.position.y + r.size.y * 0.8), e[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, e[2])
+		return
+	if theme_id == "steam" and L.dirtext != null:
+		var r := _rect(L.dirtext, base)
+		gauge.draw_string(LR.font, Vector2(r.position.x + r.size.x / 2 - 9, r.position.y + r.size.y), "FWD" if g.gear > 0 else "REV", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#f1d48a"))
+	if theme_id == "diesel":
+		var rf := _rect(L.lampF, base)
+		var rr := _rect(L.lampR, base)
+		gauge.draw_circle(rf.get_center(), rf.size.x / 2, Color("#7dff6a") if g.gear > 0 else Color("#2a3a20"))
+		gauge.draw_circle(rr.get_center(), rr.size.x / 2, Color("#ff5a3c") if g.gear < 0 else Color("#3a2020"))
+	gauge.draw_set_transform(sz / 2, deg_to_rad(_ga(kmh, mx)), Vector2.ONE)
+	gauge.draw_texture_rect(tex["needle_" + theme_id], Rect2(-sz / 2, sz), false)
+	gauge.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+
+# ---------- power lever ----------
+func notches() -> int:
+	return 20 if theme_id == "steam" else (8 if theme_id == "diesel" else 4)
+
+func _lever_y(t: float) -> float:
+	var H := lever.size.y
+	var pad := 24.0
+	return H - (pad + t * (H - 2 * pad))
+
+func _draw_lever() -> void:
+	lever.draw_texture_rect(tex["lever_" + theme_id], Rect2(Vector2.ZERO, lever.size), false)
+	if LR.game == null:
+		return
+	var L: Dictionary = lay[theme_id]
+	var hw: float = L.handle[2]
+	var hh: float = L.handle[3]
+	var y := _lever_y(LR.game.thr)
+	lever.draw_texture_rect(tex["handle_" + theme_id], Rect2((lever.size.x - hw) / 2, y - hh / 2, hw, hh), false)
+
+## extra fingers (index > 0) arrive as touch events; the first finger arrives as emulated mouse events
+func _touch_as_mouse(e: InputEvent) -> InputEvent:
+	if e is InputEventScreenTouch and e.index > 0:
+		var m := InputEventMouseButton.new()
+		m.button_index = MOUSE_BUTTON_LEFT
+		m.pressed = e.pressed
+		m.position = e.position
+		return m
+	if e is InputEventScreenDrag and e.index > 0:
+		var m := InputEventMouseMotion.new()
+		m.position = e.position
+		return m
+	return e
+
+func busy() -> bool:
+	return lever_drag or horn_held or brake_on
+
+func _lever_input(e: InputEvent) -> void:
+	e = _touch_as_mouse(e)
+	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+		lever_drag = e.pressed
+	if (e is InputEventMouseButton and e.pressed) or (e is InputEventMouseMotion and lever_drag):
+		var H := lever.size.y
+		set_lever((H - 24.0 - e.position.y) / (H - 48.0))
+
+func set_lever(val: float) -> void:
+	var g := LR.game
+	if g == null:
+		return
+	var n := notches()
+	var t = round(clampf(val, 0, 1) * n) / n
+	if t != g.thr:
+		LR.sfx.notch()
+	g.thr = t
+	lever.queue_redraw()
+
+# ---------- brake ----------
+func brake(on: bool) -> void:
+	var g := LR.game
+	if g == null:
+		return
+	if on and not g.brk_hold:
+		LR.sfx.brake_apply()
+		if g.thr > 0:
+			set_lever(0)
+	if not on and g.brk_hold:
+		LR.sfx.brake_release()
+	g.brk_hold = on
+	brake_on = on
+	brake_c.queue_redraw()
+
+# ---------- whistle / horn pull ----------
+var horn_y0 := 0.0
+var horn_held := false
+
+func _draw_horn() -> void:
+	var L: Dictionary = lay[theme_id]
+	var W: Array = L.hornW
+	var Hh: Array = L.hornH
+	var ox := 10.0
+	var hy: float = Hh[1] + horn_pull
+	var cord: Texture2D = tex["cord_" + theme_id]
+	horn.draw_texture_rect(cord, Rect2(ox, 0, W[2], hy + 4), false)
+	horn.draw_texture_rect(tex["hornh_" + theme_id], Rect2(ox + Hh[0] - W[0], hy, Hh[2], Hh[3]), false)
+
+func _horn_input(e: InputEvent) -> void:
+	e = _touch_as_mouse(e)
+	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+		if e.pressed:
+			horn_held = true
+			horn_y0 = e.position.y
+			horn_pull = 26
+			LR.sfx.horn_on()
+		else:
+			horn_held = false
+			horn_pull = 0
+			LR.sfx.horn_off()
+		horn.queue_redraw()
+	elif e is InputEventMouseMotion and horn_held:
+		horn_pull = clampf(26 + e.position.y - horn_y0, 14, 44)
+		horn.queue_redraw()
+
+# ---------- cameras and direction ----------
+func set_cam(m: int) -> void:
+	if LR.game:
+		LR.game.set_cam(m)
+	for k in cams.size():
+		cams[k].texture = tex["cam%d_%s" % [k, "on" if k == m else "off"]]
+
+func toggle_dir() -> void:
+	var g := LR.game
+	if g == null:
+		return
+	if absf(g.v) > 0.4:
+		toast("Stop the train first!")
+		return
+	g.gear *= -1
+	LR.sfx.notch()
+	toast("Going forwards" if g.gear > 0 else "Going backwards")
+	update_hud(true)
+
+# ---------- mission panel, toast, action, fade ----------
+func show_mission(sec := 6.0) -> void:
+	var tw := create_tween()
+	tw.tween_property(mbox, "modulate:a", 1.0, 0.3)
+	if mis_timer and mis_timer.timeout.is_connected(_hide_mission):
+		mis_timer.timeout.disconnect(_hide_mission)
+	mis_timer = get_tree().create_timer(sec)
+	mis_timer.timeout.connect(_hide_mission)
+
+func _hide_mission() -> void:
+	create_tween().tween_property(mbox, "modulate:a", 0.0, 0.35)
+
+func toast(t: String) -> void:
+	toast_l.text = t
+	var vs := get_viewport_rect().size
+	var tw := LR.font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
+	var fits := tw + 4 < vs.x * 0.66
+	toast_l.autowrap_mode = TextServer.AUTOWRAP_OFF if fits else TextServer.AUTOWRAP_WORD_SMART
+	toast_l.custom_minimum_size.x = 0.0 if fits else vs.x * 0.66
+	toast_l.size = Vector2.ZERO
+	toast_p.reset_size()
+	toast_p.size = toast_p.get_combined_minimum_size()
+	toast_p.position = Vector2((vs.x - toast_p.size.x) / 2, vs.y * 0.34 - toast_p.size.y / 2)
+	if toast_tw:
+		toast_tw.kill()
+	toast_tw = create_tween()
+	toast_tw.tween_property(toast_p, "modulate:a", 1.0, 0.2)
+	toast_tw.tween_interval(2.6)
+	toast_tw.tween_property(toast_p, "modulate:a", 0.0, 0.25)
+
+func show_action(label: String) -> void:
+	act_b.text = label
+	act_b.visible = true
+	act_b.pivot_offset = act_b.size / 2
+
+func hide_action() -> void:
+	act_b.visible = false
+
+func fade(text: String, mid: Callable) -> void:
+	fade_l.text = text
+	fade_r.mouse_filter = Control.MOUSE_FILTER_STOP
+	var tw := create_tween()
+	tw.tween_property(fade_r, "modulate:a", 1.0, 0.8)
+	tw.tween_interval(0.2)
+	tw.tween_callback(mid)
+	tw.tween_interval(0.4)
+	tw.tween_property(fade_r, "modulate:a", 0.0, 0.8)
+	tw.tween_callback(func(): fade_r.mouse_filter = Control.MOUSE_FILTER_IGNORE)
+
+func update_hud(force := false) -> void:
+	gauge.queue_redraw()
+	lever.queue_redraw()
+	if act_b.visible:
+		act_b.scale = Vector2.ONE * (1.0 + 0.04 * sin(Time.get_ticks_msec() / 220.0))
+	hud_t -= 1
+	if hud_t > 0 and not force:
+		return
+	hud_t = 6
+	var g := LR.game
+	var j := LR.jobs
+	if g == null or j == null:
+		return
+	dir_b.texture = tex["dir_fwd" if g.gear > 0 else "dir_rev"]
+	pax.text = ("Loads delivered: %d" % j.count) if LR.job.kind == "freight" else ("Passengers: %d" % j.pax)
+	m_title.text = LR.job.name
+	var ht := j.hud_text()
+	m_text.text = ht[0]
+	m_dist.text = ht[1]
+	m_dist.visible = ht[1] != ""
+	mini.queue_redraw()
+
+# ---------- track map ----------
+func build_mini() -> void:
+	var tr := LR.track
+	var mn := Vector2(1e9, 1e9)
+	var mx := Vector2(-1e9, -1e9)
+	for p in tr.P:
+		mn = Vector2(minf(mn.x, p.x), minf(mn.y, p.z))
+		mx = Vector2(maxf(mx.x, p.x), maxf(mx.y, p.z))
+	mini_map = {"mn": mn, "sc": 196.0 / maxf(mx.x - mn.x, mx.y - mn.y), "off": Vector2((236 - (mx.x - mn.x) * 196.0 / maxf(mx.x - mn.x, mx.y - mn.y)) / 2, (236 - (mx.y - mn.y) * 196.0 / maxf(mx.x - mn.x, mx.y - mn.y)) / 2)}
+	mini_pts = PackedVector2Array()
+	var step := maxi(1, tr.N / 400)
+	for k in range(0, tr.N, step):
+		mini_pts.append(_mm(tr.P[k]))
+	mini_pts.append(_mm(tr.P[tr.N - 1]))
+	if tr.closed:
+		mini_pts.append(mini_pts[0])
+	mini.queue_redraw()
+
+func _mm(p: Vector3) -> Vector2:
+	var k: float = mini.size.x / 236.0
+	return (mini_map.off + (Vector2(p.x, p.z) - mini_map.mn) * mini_map.sc) * k
+
+func _draw_mini() -> void:
+	mini.draw_style_box(_panel(Color(1, 1, 1, 0.88), 16), Rect2(Vector2.ZERO, mini.size))
+	if mini_pts.is_empty() or LR.game == null:
+		return
+	var k: float = mini.size.x / 236.0
+	mini.draw_polyline(mini_pts, Color("#c9d3de"), 9 * k, true)
+	mini.draw_polyline(mini_pts, Color("#5b6577"), 4 * k, true)
+	var tr := LR.track
+	var w := LR.world
+	for zn in [["load", Color("#3cae4a")], ["unload", Color("#2f7fd8")]]:
+		if w.sites.has(zn[0]):
+			var z: Dictionary = w.sites[zn[0]]
+			var pts := PackedVector2Array()
+			var ss: float = z.c - z.half
+			while ss <= z.c + z.half:
+				pts.append(_mm(tr.at(ss)))
+				ss += 6
+			if pts.size() > 1:
+				mini.draw_polyline(pts, zn[1], 9 * k)
+	for t in w.turntables():
+		mini.draw_circle(_mm(t.C), 7 * k, Color("#1c2433"))
+	var j := LR.jobs
+	var tg = w.stations[j.next] if LR.job.kind != "freight" and j.next >= 0 and j.next < w.stations.size() else null
+	var r0 := 5.0 if w.stations.size() > 8 else 8.0
+	for st in w.stations:
+		var q := _mm(tr.at(st.ps + st.PL / 2))
+		var on: bool = st == tg
+		mini.draw_circle(q, (r0 + 4 + 2) * k if on else (r0 + 2) * k, Color.WHITE)
+		mini.draw_circle(q, (r0 + 4) * k if on else r0 * k, Color("#ffc93c") if on else Color("#2f7fd8"))
+	if LR.job.kind == "freight" and j.tgt != null:
+		mini.draw_arc(_mm(tr.at(j.tgt)), 11 * k, 0, TAU, 24, Color("#ffc93c"), 4 * k)
+	var g := LR.game
+	var q := _mm(tr.at(g.s - g.dir * g.train.length / 2))
+	mini.draw_circle(q, 12 * k, Color.WHITE)
+	mini.draw_circle(q, 10 * k, Color("#e5392b"))

@@ -1,0 +1,253 @@
+class_name Mats
+## Shaders ported from www/js/shaders.js. Vertex data:
+##   COLOR.rgb = sqrt(linear albedo), COLOR.a = metalness   (terrain: sqrt(grass,rock,snow), a = ao)
+##   UV2 = (mode*2 + roughness, emissive)                    (terrain: sand, gravel)
+## Procedural material modes: 1 gravel 2 wood 3 concrete 4 brick 5 asphalt 6 paint 7 stone 8 roof 9 windows 10 tiles
+
+const NOISE := """
+float hash(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
+vec2 hash22(vec2 p){vec3 p3=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));p3+=dot(p3,p3.yzx+33.33);return fract((p3.xx+p3.yz)*p3.zy);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+vec3 bumpN(vec3 N,vec3 p,float h){vec3 dx=dFdx(p),dy=dFdy(p);float hx=dFdx(h),hy=dFdy(h);vec3 r1=cross(dy,N),r2=cross(N,dx);float det=dot(dx,r1);
+  if(abs(det)<1e-9)return N;vec3 g=sign(det)*(hx*r1+hy*r2);return normalize(abs(det)*N-g);}
+"""
+
+const LIT := """
+shader_type spatial;
+render_mode {RM};
+uniform sampler2D tex : source_color, filter_linear_mipmap, repeat_disable;
+uniform bool use_tex = false;
+uniform bool flipv = false;
+uniform bool instanced = false;
+uniform float at = 0.0;
+uniform float wind = 0.0;
+uniform float leaf = 0.0;
+uniform float alpha = 1.0;
+uniform vec3 tint = vec3(1.0);
+uniform float detail_far = 70.0;
+varying vec3 wpos;
+varying vec3 wnrm;
+varying vec3 vcol;
+varying float metal;
+varying vec2 matv;
+{NOISE}
+void vertex(){
+  vcol = COLOR.rgb*COLOR.rgb*tint; metal = COLOR.a; matv = UV2;
+  if(wind > 0.0){
+    vec3 o = MODEL_MATRIX[3].xyz; float hh = max(VERTEX.y, 0.0);
+    float s = sin(TIME*1.3+o.x*.05+o.z*.07)*.6+sin(TIME*2.3+o.x*.11)*.4;
+    vec3 off = vec3(.8,0.,.5)*s*wind*hh*hh*.004;
+    off += vec3(sin(TIME*5.+VERTEX.x*2.+o.z), sin(TIME*4.3+VERTEX.z*2.+o.x), cos(TIME*5.7+VERTEX.y*2.))*wind*.035*min(hh*.15,1.);
+    VERTEX += (inverse(MODEL_MATRIX)*vec4(off,0.)).xyz;
+  }
+  if(flipv) UV.y = 1.0-UV.y;
+  wpos = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+  wnrm = normalize(mat3(MODEL_MATRIX)*NORMAL);
+}
+void fragment(){
+  vec3 N = normalize(wnrm); if(!FRONT_FACING) N = -N;
+  float mode = floor(matv.x*.5+.001); float ro = clamp(matv.x-mode*2.,.04,1.); float me = metal; float em = matv.y;
+  vec3 alb = vcol;
+  if(use_tex){
+    vec4 t = texture(tex, UV);
+    if(at > 0.0){ vec2 fw = fwidth(UV)*vec2(textureSize(tex,0)); float lod = max(log2(max(max(fw.x,fw.y),1e-4)),0.); if(t.a*(1.+lod*.45) < at) discard; }
+    alb *= t.rgb;
+  }
+  vec3 P = wpos; float d = length(CAMERA_POSITION_WORLD - P);
+  if(mode > .5 && d < detail_far*1.5){
+    float h = 0., bs = 0.; vec3 an = abs(N); vec2 tc = an.y>.7 ? P.xz : (an.x>an.z ? P.zy : P.xy);
+    if(mode < 1.5){ vec2 q=P.xz*6.5; vec2 cl=floor(q),f=fract(q); float md=9.,id=0.;
+      for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){ vec2 g=vec2(float(i),float(j)); vec2 r=g+hash22(cl+g)-f; float dd=dot(r,r); if(dd<md){md=dd;id=hash(cl+g+.5);} }
+      h=1.-sqrt(md)*1.3; alb*=.6+.7*id; alb*=mix(vec3(1.),vec3(1.1,.97,.84),step(.72,fract(id*7.))); bs=.04; }
+    else if(mode < 2.5){ h=vn(tc*vec2(2.,26.))*.6+vn(tc*9.)*.4; alb*=.74+.45*vn(tc*vec2(1.3,17.)); bs=.014; }
+    else if(mode < 3.5){ h=vn(tc*14.)*.5+vn(tc*41.)*.5; alb*=.84+.2*vn(tc*1.7)+.12*vn(tc*12.); bs=.012; }
+    else if(mode < 4.5){ vec2 b=tc/vec2(.25,.085); float row=floor(b.y); b.x+=mod(row,2.)*.5; vec2 f=fract(b); float m=step(.05,f.x)*step(.09,f.y);
+      float id=hash(vec2(floor(b.x),row)); alb=mix(vec3(.42,.40,.37),alb*(.72+.55*id),m); h=m*.7+vn(tc*30.)*.2; bs=.02; }
+    else if(mode < 5.5){ h=vn(tc*30.); alb*=.8+.4*hash(floor(tc*70.)); bs=.008; }
+    else if(mode < 6.5){ alb*=.93+.12*vn(tc*2.5); ro=clamp(ro+(vn(tc*5.)-.5)*.18,.04,1.); }
+    else if(mode < 7.5){ h=vn(tc*3.)*.6+vn(tc*11.)*.4; alb*=.78+.25*vn(tc*.9)+.2*vn(tc*7.); bs=.03; }
+    else if(mode < 8.5){ vec2 b=tc/vec2(.3,.18); float row=floor(b.y); b.x+=mod(row,2.)*.5; vec2 f=fract(b); h=f.y*.8+vn(tc*20.)*.2; alb*=.78+.35*hash(vec2(floor(b.x),row)); bs=.02; }
+    else if(mode < 9.5){ if(an.y<.7){ vec2 b=vec2(tc.x/3.1,P.y/3.5); vec2 cl=floor(b),f=fract(b); float w=step(.12,f.x)*step(f.x,.88)*step(.22,f.y)*step(f.y,.86); float id=hash(cl);
+      alb=mix(alb*(.85+.3*vn(tc*.3)),vec3(.05,.08,.11)+vec3(.12,.1,.06)*step(.85,id),w); ro=mix(ro,.06,w); me=mix(me,.35,w); h=w*.4; bs=.01; } }
+    else { vec2 b=tc/vec2(.2,.2); vec2 f=fract(b); float m=step(.06,f.x)*step(.06,f.y); alb=mix(vec3(.3),alb*(.92+.1*hash(floor(b))),m); ro=mix(.8,.12,m); h=m*.4; bs=.008; }
+    N = bumpN(N, P, h*bs*clamp(1.-d/detail_far,0.,1.));
+  }
+  NORMAL = normalize((VIEW_MATRIX*vec4(N,0.)).xyz);
+  ALBEDO = alb; ROUGHNESS = ro; METALLIC = me; EMISSION = alb*em*1.0;
+  {TAIL}
+}
+"""
+
+const TERRAIN := """
+shader_type spatial;
+render_mode cull_back;
+uniform vec3 grassA; uniform vec3 grassB; uniform vec3 dry; uniform vec3 rockC; uniform vec3 snowC; uniform vec3 sandC; uniform vec3 gravC;
+varying vec3 wpos; varying vec3 w0v; varying vec3 w1v;
+{NOISE}
+void vertex(){ w0v = COLOR.rgb*COLOR.rgb; w1v = vec3(UV2, COLOR.a); wpos = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz; }
+void fragment(){
+  vec3 P = wpos; float d = length(CAMERA_POSITION_WORLD-P);
+  vec3 N = normalize((INV_VIEW_MATRIX*vec4(NORMAL,0.)).xyz);
+  float m1=vn(P.xz*.011),m2=vn(P.xz*.045+3.),f1=vn(P.xz*1.9),f2=vn(P.xz*7.3),f3=vn(P.xz*23.);
+  vec3 gc=mix(grassA,grassB,smoothstep(.2,.8,m2)); gc=mix(gc,dry,smoothstep(.55,.85,m1)*.55); gc*=(.7+.36*f1)*(.86+.22*f2); float hg=f2*.5+f3*.5;
+  float rs=vn(vec2((P.x+P.z)*.12,P.y*1.6))*.6+vn(vec2(P.x*.5-P.z*.4,P.y*5.))*.4; vec3 rc=rockC*(.55+.7*rs)*(.85+.3*f1); float hr=rs*1.4+f2*.6;
+  vec3 sc=snowC*(.9+.1*f1); float hs=f1*.4+f2*.2;
+  vec3 sd=sandC*(.86+.18*f2+.08*f1); float hd=sin(P.x*2.7+P.z*.8+vn(P.xz*.4)*7.)*.25+f3*.3+.4;
+  vec3 gv=gravC*(.55+.8*hash(floor(P.xz*11.))); float hv=f3;
+  vec3 w0=vec3(w0v.x*(1.+hg*1.5),w0v.y*(1.+hr*1.5),w0v.z*(1.+hs*1.5)); vec2 w1=vec2(w1v.x*(1.+hd*1.5),w1v.y*(1.+hv*1.5));
+  float mx=max(max(max(w0.x,w0.y),max(w0.z,w1.x)),w1.y); w0=max(w0-mx*.55,0.); w1=max(w1-mx*.55,0.); float ws=w0.x+w0.y+w0.z+w1.x+w1.y+1e-4; w0/=ws; w1/=ws;
+  vec3 alb=gc*w0.x+rc*w0.y+sc*w0.z+sd*w1.x+gv*w1.y; float h=hg*w0.x+hr*w0.y*2.+hs*w0.z+hd*w1.x+hv*w1.y;
+  ALBEDO = alb; ROUGHNESS = .95*w0.x+.82*w0.y+.5*w0.z+.92*w1.x+.9*w1.y;
+  N = bumpN(N,P,h*.05*clamp(1.-d/90.,0.,1.));
+  NORMAL = normalize((VIEW_MATRIX*vec4(N,0.)).xyz);
+  AO = w1v.z; AO_LIGHT_AFFECT = .5;
+}
+"""
+
+const WATER := """
+shader_type spatial;
+render_mode blend_mix, depth_draw_never, cull_disabled, unshaded;
+uniform vec3 water_col; uniform vec3 shallow_col; uniform vec3 sky_top; uniform vec3 sky_hor; uniform vec3 sky_gnd; uniform vec3 sun_dir; uniform vec3 sun_col;
+uniform sampler2D hf : filter_nearest; uniform vec3 hfi;
+varying vec3 wpos;
+{NOISE}
+vec3 skyCol(vec3 d){ float yy=max(d.y,0.); vec3 c=mix(sky_hor,sky_top,pow(yy,.5)); c=mix(c,sky_hor*1.12,exp(-yy*14.)*.55); return mix(c,sky_gnd*.5+sky_hor*.3,smoothstep(0.,-.3,d.y)); }
+float th(vec2 p){ vec2 g=(p-hfi.xy)/hfi.z; vec2 S=vec2(textureSize(hf,0)); g=clamp(g,vec2(0.),S-1.001); ivec2 i=ivec2(floor(g)); vec2 f=g-vec2(i);
+  float a=texelFetch(hf,i,0).x,b=texelFetch(hf,i+ivec2(1,0),0).x,c=texelFetch(hf,i+ivec2(0,1),0).x,d=texelFetch(hf,i+ivec2(1,1),0).x; return mix(mix(a,b,f.x),mix(c,d,f.x),f.y); }
+void vertex(){ wpos=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz; }
+void fragment(){
+  vec2 p=wpos.xz; vec2 g=vec2(0.); float t=TIME;
+  vec2 D[5]=vec2[5](vec2(.8,.6),vec2(-.6,.8),vec2(.3,-.95),vec2(-.9,-.4),vec2(.1,.99)); float Wf[5]=float[5](.19,.31,.57,.83,1.7); float A[5]=float[5](.22,.13,.08,.05,.025);
+  for(int i=0;i<5;i++){ float ph=dot(D[i],p)*Wf[i]+t*(1.1+float(i)*.45); g+=D[i]*Wf[i]*A[i]*cos(ph); }
+  g+=(vec2(vn(p*1.3+t*.5),vn(p*1.3-t*.45+7.))-.5)*.3;
+  float dep=max(wpos.y-th(p),0.); float dist=length(CAMERA_POSITION_WORLD-wpos); g*=mix(1.,.35,smoothstep(80.,500.,dist));
+  vec3 N=normalize(vec3(-g.x,1.,-g.y)); vec3 V=(CAMERA_POSITION_WORLD-wpos)/dist; float fr=.02+.98*pow(1.-max(dot(N,V),0.),5.);
+  vec3 R=reflect(-V,N); R.y=abs(R.y); vec3 refl=skyCol(R);
+  vec3 lightc=sun_col*.18+sky_top*.4+sky_hor*.3;
+  vec3 body=mix(shallow_col*lightc*1.6, water_col*lightc, 1.-exp(-dep*.45));
+  vec3 col=mix(body,refl,clamp(fr+.04,0.,1.))+sun_col*pow(max(dot(R,sun_dir),0.),400.)*6.;
+  float foam=smoothstep(.5,.0,dep)*smoothstep(.35,.75,vn(p*3.+t*.6)+vn(p*1.1-t*.3)*.5); col=mix(col,vec3(.9)*(sun_col*.3+sky_top*.5+sky_hor*.4),foam*.8);
+  float a=clamp(1.-exp(-dep*1.6),0.,1.); a=max(a,fr*.9); a=clamp(a+foam,0.,1.);
+  ALBEDO=col; ALPHA=a;
+}
+"""
+
+const GRASS := """
+shader_type spatial;
+render_mode cull_disabled, skip_vertex_transform;
+uniform sampler2D hf : filter_nearest; uniform vec3 hfi; uniform vec3 cam; uniform float sp; uniform float R; uniform int n; uniform float water_y;
+uniform vec3 grassA; uniform vec3 grassB; uniform vec3 dry;
+varying vec3 wpos; varying float vt; varying vec3 vc;
+{NOISE}
+vec4 hfs(vec2 p){ vec2 g=(p-hfi.xy)/hfi.z; vec2 S=vec2(textureSize(hf,0)); g=clamp(g,vec2(0.),S-1.001); ivec2 i=ivec2(floor(g)); vec2 f=g-vec2(i);
+  vec4 a=texelFetch(hf,i,0),b=texelFetch(hf,i+ivec2(1,0),0),c=texelFetch(hf,i+ivec2(0,1),0),d=texelFetch(hf,i+ivec2(1,1),0); return mix(mix(a,b,f.x),mix(c,d,f.x),f.y); }
+void vertex(){
+  int ix=INSTANCE_ID%n, iz=INSTANCE_ID/n; vec2 base=floor(cam.xz/sp)*sp; vec2 cell=floor(base/sp)+vec2(float(ix),float(iz))-float(n/2);
+  vec2 p=cell*sp+(vec2(hash(cell),hash(cell+17.3))-.5)*sp*.95; float dist=length(p-cam.xz);
+  vec4 t=hfs(p); float s=clamp(t.y*1.4-.2,0.,1.)*smoothstep(2.8,4.2,t.z)*(1.-smoothstep(R*.55,R,dist))*step(water_y+.35,t.x)*(.65+.7*hash(cell+5.1));
+  float a=hash(cell+9.7)*6.2832; float ca=cos(a),sa=sin(a); vec3 lp=vec3(VERTEX.x*ca-VERTEX.z*sa,VERTEX.y,VERTEX.x*sa+VERTEX.z*ca);
+  float hgt=VERTEX.y/.62; float wv=sin(TIME*1.9+p.x*.31+p.y*.23)*.6+sin(TIME*3.3+p.x*.9)*.25+.35; lp.xz+=vec2(.55,.35)*wv*hgt*hgt*.32;
+  vec3 w=vec3(p.x,t.x-.04,p.y)+lp*s; wpos=w; vt=hgt; vc=vec3(.85+.3*hash(cell+3.3),1.,.9+.2*hash(cell+1.7));
+  vec3 nn=normalize(mix(vec3(0,1,0),vec3(NORMAL.x*ca-NORMAL.z*sa,NORMAL.y,NORMAL.x*sa+NORMAL.z*ca),.35));
+  NORMAL=normalize((VIEW_MATRIX*vec4(nn,0.)).xyz);
+  VERTEX=(VIEW_MATRIX*vec4(w,1.)).xyz;
+  if(s<.02) VERTEX=vec3(0.,0.,1e6);
+}
+void fragment(){
+  vec3 P=wpos; float m1=vn(P.xz*.011),m2=vn(P.xz*.045+3.),f1=vn(P.xz*1.9);
+  vec3 gc=mix(grassA,grassB,smoothstep(.2,.8,m2)); gc=mix(gc,dry,smoothstep(.55,.85,m1)*.55); gc*=(.78+.42*f1)*vc;
+  ALBEDO=gc*(.32+.6*vt); ROUGHNESS=.8; AO=.55+.45*vt; AO_LIGHT_AFFECT=.3;
+}
+"""
+
+const SMOKE := """
+shader_type spatial;
+render_mode blend_mix, depth_draw_never, cull_disabled, unshaded, shadows_disabled;
+uniform vec3 sun_col; uniform vec3 sky_top; uniform vec3 sky_hor; uniform vec3 sun_dir; uniform float dark = 1.0;
+varying vec2 vc; varying vec4 cd;
+{NOISE}
+void vertex(){
+  vec3 c=MODEL_MATRIX[3].xyz; float s=length(MODEL_MATRIX[0].xyz);
+  vec3 w=c+(INV_VIEW_MATRIX[0].xyz*VERTEX.x+INV_VIEW_MATRIX[1].xyz*VERTEX.y)*s;
+  vc=VERTEX.xy; cd=INSTANCE_CUSTOM;
+  POSITION=PROJECTION_MATRIX*VIEW_MATRIX*vec4(w,1.);
+}
+void fragment(){
+  float r=length(vc); float n=vn(vc*2.2+cd.z*13.)*.55+vn(vc*5.+cd.z*7.)*.3+vn(vc*11.)*.15;
+  float a=smoothstep(1.,.1,r+(n-.5)*.8)*cd.x; if(a<.004) discard;
+  vec3 l=sun_col*(.17+.12*vc.y+.1*dot(normalize(vec3(vc,.6)),sun_dir))+sky_top*.3+sky_hor*.3;
+  vec3 c=vec3(cd.y)*l*(.7+.35*n)*mix(vec3(1.),vec3(1.45,.72,.48),cd.w)*dark;
+  ALBEDO=c; ALPHA=a;
+}
+"""
+
+static var cache := {}
+static var water_mats: Array[ShaderMaterial] = []
+
+static func shader(key: String, code: String) -> Shader:
+	if not cache.has(key):
+		var s := Shader.new()
+		s.code = code
+		cache[key] = s
+	return cache[key]
+
+static func lit_shader(cull: String, blend: bool) -> Shader:
+	var rm := cull + (", blend_mix, depth_draw_opaque" if blend else "")
+	var tail := "ALPHA = alpha;" if blend else ""
+	return shader("lit|" + rm, LIT.replace("{RM}", rm).replace("{NOISE}", NOISE).replace("{TAIL}", tail))
+
+## Material for a mesh record (exported flags: tex, at, alpha, ds, leaf, wind, water, terrain)
+static func for_record(pack: Dictionary, r: Dictionary, instanced := false) -> Material:
+	if r.get("terrain", false):
+		return terrain(pack)
+	if r.get("water", false):
+		return water(pack, r)
+	var blend: bool = r.get("alpha", 1.0) < 1.0
+	var key := "%s|%s|%s|%s|%s|%s|%s|%s" % [pack.name, r.get("tex", -1), r.get("at", 0), r.get("alpha", 1), r.get("ds", false), r.get("leaf", 0), r.get("wind", 0), instanced]
+	if cache.has(key):
+		return cache[key]
+	var m := ShaderMaterial.new()
+	m.shader = lit_shader("cull_disabled" if r.get("ds", false) else "cull_back", blend)
+	var tex := LRData.texture(pack, int(r.get("tex", -1)))
+	if tex:
+		m.set_shader_parameter("tex", tex)
+		m.set_shader_parameter("use_tex", true)
+		m.set_shader_parameter("flipv", int(pack.meta.textures[int(r.tex)].flip) == 1)
+	m.set_shader_parameter("at", r.get("at", 0.0))
+	m.set_shader_parameter("wind", r.get("wind", 0.0))
+	m.set_shader_parameter("leaf", r.get("leaf", 0.0))
+	m.set_shader_parameter("alpha", r.get("alpha", 1.0))
+	m.set_shader_parameter("instanced", instanced)
+	if blend:
+		m.render_priority = 1
+	cache[key] = m
+	return m
+
+static var terrain_mat: ShaderMaterial
+
+static func terrain(pack: Dictionary) -> ShaderMaterial:
+	if terrain_mat and terrain_mat.get_meta("pack", "") == pack.name:
+		return terrain_mat
+	var m := ShaderMaterial.new()
+	m.shader = shader("terrain", TERRAIN.replace("{NOISE}", NOISE))
+	var tp: Dictionary = pack.meta.sc.tp
+	for k in [["grassA", "grassA"], ["grassB", "grassB"], ["dry", "dry"], ["rockC", "rock"], ["snowC", "snow"], ["sandC", "sand"], ["gravC", "grav"]]:
+		var c := LRData.lin(tp[k[1]])
+		m.set_shader_parameter(k[0], Vector3(c.r, c.g, c.b))
+	m.set_meta("pack", pack.name)
+	terrain_mat = m
+	return m
+
+static func water(pack: Dictionary, r: Dictionary) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = shader("water", WATER.replace("{NOISE}", NOISE))
+	var c: Array = r.get("col", [0.02, 0.1, 0.12])
+	var s: Array = r.get("sh", c)
+	m.set_shader_parameter("water_col", Vector3(c[0], c[1], c[2]))
+	m.set_shader_parameter("shallow_col", Vector3(s[0], s[1], s[2]))
+	m.render_priority = 2
+	water_mats.append(m)
+	return m
+
+static func v(c: Color) -> Vector3:
+	return Vector3(c.r, c.g, c.b)

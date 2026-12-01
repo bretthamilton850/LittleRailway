@@ -1,0 +1,343 @@
+class_name GameCtl
+extends Node3D
+## Driving: physics, cameras, smoke and particles. Ported from game.js.
+
+var world: World
+var train: Train
+var cam: Camera3D
+var time := 0.0
+var running := false
+var paused := false
+
+# driving state (G in the web version)
+var s := 0.0
+var v := 0.0
+var thr := 0.0
+var brk := 0.0
+var brk_hold := false
+var gear := 1
+var dir := 1
+var t := 0.0
+var lock := false
+var auto = null          # {list:[{front,pause,t,on_pause}], done}
+var dist := 0.0
+var smoke_t := 0.0
+var chuff := 0.0
+var clack := 0.0
+var tun := 0.0
+
+# camera
+var cam_mode := 0
+var yaw := -0.55
+var pitch := 0.22
+var cdist := 24.0
+var cy := 0.0
+var cp := -0.12
+var cpos := Vector3.ZERO
+var snap := true
+var ts = null
+var in_tun := false
+var free_cam = null    # [eye, target] for tests
+
+# smoke and particles
+const SMK_N := 160
+var smk: Array = []
+var smk_mm: MultiMesh
+
+func start(job: Dictionary) -> void:
+	LR.game = self
+	world = World.new()
+	LR.world = world
+	add_child(world)
+	world.build(job.id)
+	train = Train.new()
+	add_child(train)
+	train.build(job)
+	cam = Camera3D.new()
+	cam.far = 5000
+	add_child(cam)
+	cam.current = true
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
+	var q := QuadMesh.new()
+	q.size = Vector2(2, 2)
+	q.material = world.smoke_mat
+	mm.mesh = q
+	mm.instance_count = SMK_N
+	mm.visible_instance_count = 0
+	smk_mm = mm
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mmi.custom_aabb = AABB(Vector3(-1e5, -1e3, -1e5), Vector3(2e5, 2e3, 2e5))
+	add_child(mmi)
+	cam_mode = 0
+	yaw = -0.55
+	pitch = 0.22
+	cdist = clampf(train.length * 0.35, 22, 40)
+	snap = true
+	running = true
+
+func reset_state() -> void:
+	s = 0; v = 0; thr = 0; brk = 0; brk_hold = false; gear = 1; dir = 1; t = 0
+	lock = false; auto = null; dist = 0; smoke_t = 0; chuff = 0; clack = 0
+
+func place() -> void:
+	train.place(s, dir, LR.jobs.turn if LR.jobs else null)
+
+# ---------- physics ----------
+func auto_drive(dt: float) -> void:
+	var A: Dictionary = auto
+	if A.list.is_empty():
+		auto = null
+		v = 0
+		A.done.call()
+		return
+	var it: Dictionary = A.list[0]
+	var rem: float = (it.front - s) * dir
+	if absf(rem) < 0.15 and absf(v) < 0.35:
+		s = it.front
+		v = 0
+		it.t = it.get("t", 0.0) + dt
+		if it.has("on_pause"):
+			it.on_pause.call(dt)
+		if it.t >= it.pause:
+			A.list.pop_front()
+		return
+	var want := signf(rem) * minf(3.0, sqrt(2 * 0.45 * absf(rem)))
+	v += clampf(want - v, -1.5 * dt, 1.5 * dt)
+
+func physics(dt: float) -> void:
+	var E: Dictionary = LR.eng
+	var n := train.vehs.size() - 1
+	brk = minf(1, brk + dt * 3) if brk_hold else maxf(0, brk - dt * 4)
+	if auto != null:
+		auto_drive(dt)
+	else:
+		var av := absf(v)
+		var th := 0.0 if lock else thr
+		var a: float = th * E.acc / (1 + 0.09 * n) * maxf(0, 1 - pow(av / E.vmax, 2)) * gear
+		var dec: float = brk * E.brk / (1 + 0.03 * n) + 0.035 + 0.00022 * av * av + (0.015 if th == 0 else 0.0) + (3.0 if lock else 0.0)
+		var nv := v + a * dt
+		if nv != 0:
+			var sg := signf(nv)
+			var v2 := nv - sg * dec * dt
+			nv = 0.0 if signf(v2) != sg else v2
+		v = nv
+	var tr := LR.track
+	s += v * dir * dt
+	dist += absf(v * dt)
+	if tr.closed:
+		s = fposmod(s, tr.L)
+	else:
+		var lo := 0.3
+		var hi := tr.L - 0.3
+		var back := s - dir * train.length
+		var fix := 0.0
+		if dir > 0:
+			if s > hi: fix = hi - s
+			elif back < lo: fix = lo - back
+		else:
+			if s < lo: fix = lo - s
+			elif back > hi: fix = hi - back
+		if fix != 0:
+			s += fix
+			if absf(v) > 1.5:
+				LR.sfx.bump(absf(v))
+				LR.hud.toast("Bump! That's the end of the line")
+			v = 0
+	place()
+	train.spin(v * dt)
+
+# ---------- smoke and particles ----------
+func spawn_p(p: Vector3, vel: Vector3, o := {}) -> void:
+	if smk.size() >= SMK_N:
+		smk.pop_front()
+	var q := {"p": p, "v": vel, "age": 0.0, "life": 1.6, "s0": 0.5, "s1": 0.9, "sh": 0.4, "a": 0.9, "sd": randf(), "g": 9.8, "tint": 1.0}
+	q.merge(o, true)
+	smk.append(q)
+
+func smoke_update(dt: float) -> void:
+	var e: Train.Veh = train.vehs[0]
+	if e.smoke != null and not (LR.jobs and LR.jobs.turn):
+		var st = LR.eng.id == "steam"
+		var rate := (5 + thr * 22 + absf(v) * 0.6) if st else (1.5 + thr * 12)
+		smoke_t += dt * rate
+		while smoke_t > 1:
+			smoke_t -= 1
+			var p: Vector3 = e.global_transform * e.smoke
+			var fw := e.global_transform.basis.z
+			var vel := Vector3((randf() - 0.5) * 0.8, (3.2 if st else 2.0) + randf() * 1.5 + thr * 2, (randf() - 0.5) * 0.8) + fw * v * 0.25 * dir
+			spawn_p(p + Vector3((randf() - 0.5) * 0.3, 0, (randf() - 0.5) * 0.3), vel, {"life": (3.2 + randf()) if st else 1.8, "s0": 0.7 if st else 0.35, "s1": 6.5 if st else 2.6,
+				"sh": (0.92 - thr * 0.35) if st else 0.22, "a": 0.55 if st else 0.35, "g": 0.0, "tint": 0.0})
+	var keep := []
+	for q in smk:
+		q.age += dt
+		if q.g > 0:
+			q.v.y -= q.g * dt
+		else:
+			q.v.y *= 1 - dt * 0.35
+			q.v.x = q.v.x * (1 - dt * 0.5) + 0.6 * dt
+			q.v.z *= 1 - dt * 0.5
+		q.p += q.v * dt
+		if q.age < q.life:
+			keep.append(q)
+	smk = keep
+
+func smoke_draw() -> void:
+	var eye := cam.global_position
+	var arr := smk.duplicate()
+	arr.sort_custom(func(a, b): return a.p.distance_squared_to(eye) > b.p.distance_squared_to(eye))
+	smk_mm.visible_instance_count = arr.size()
+	for k in arr.size():
+		var q: Dictionary = arr[k]
+		var f: float = q.age / q.life
+		var sz := lerpf(q.s0, q.s1, sqrt(f))
+		smk_mm.set_instance_transform(k, Transform3D(Basis.from_scale(Vector3(sz, sz, sz)), q.p))
+		smk_mm.set_instance_custom_data(k, Color(q.a * (1 - f) * minf(1, q.age * 6), q.sh, q.sd, q.tint))
+
+# ---------- camera ----------
+func in_tunnel() -> bool:
+	var tr := LR.track
+	return tr.in_flag(s, Track.F_TUN) and tr.in_flag(s + dir * 15, Track.F_TUN)
+
+func set_cam(m: int) -> void:
+	cam_mode = m
+	snap = true
+	ts = null
+	cy = 0
+	cp = -0.12
+	if train.vehs[0].inter:
+		train.vehs[0].inter.visible = m == 1
+
+func update_cam(dt: float) -> void:
+	var tr := LR.track
+	var e: Train.Veh = train.vehs[0]
+	var M := e.global_transform
+	var ep := M.origin
+	var Z := M.basis.z
+	var eye: Vector3
+	var tgt: Vector3
+	var up := Vector3.UP
+	var fovy := 0.95
+	var near := 0.3
+	var tn = cam_mode != 1 and not (LR.jobs and LR.jobs.turn) and in_tunnel()
+	if tn != in_tun:
+		in_tun = tn
+		snap = true
+		ts = null
+	if tn:
+		var a := tr.at(s + dir * 15)
+		var want := Vector3(a.x, a.y + 3.1, a.z)
+		cpos = want if snap else cpos.lerp(want, 1 - exp(-dt * 5))
+		eye = cpos
+		tgt = ep - Z * 6 + Vector3(0, 1.6, 0)
+		fovy = 1.0
+	elif cam_mode == 0:
+		var h := atan2(Z.x, Z.z)
+		var yw := h + PI + yaw
+		var cpch := cos(pitch)
+		tgt = ep + Vector3(0, 2.4, 0)
+		var want := tgt + Vector3(sin(yw) * cpch * cdist, sin(pitch) * cdist, cos(yw) * cpch * cdist)
+		want.y = maxf(want.y, tr.height_at(want.x, want.z) + 1.3)
+		cpos = want if snap else cpos.lerp(want, 1 - exp(-dt * 7))
+		eye = cpos
+	elif cam_mode == 1:
+		eye = M * e.cab
+		eye.y += sin(t * 7.3) * 0.006 * minf(1, absf(v) / 15)
+		var cpp := cos(cp)
+		var d := M.basis * Vector3(sin(cy) * cpp, sin(cp), cos(cy) * cpp)
+		tgt = eye + d
+		up = M.basis.y
+		fovy = 1.12
+		near = 0.05
+	else:
+		var dr := dir * (-1 if v < -0.2 else 1)
+		var pick := func(k: float) -> float:
+			var ss := s + dr * k
+			if not tr.closed:
+				ss = clampf(ss, 20, tr.L - 20)
+			var tries := 0
+			while tr.in_flag(ss, Track.F_TUN | Track.F_TT) and tries < 40:
+				ss += dr * 20
+				tries += 1
+			return ss
+		if ts == null:
+			ts = {"s": pick.call(140.0), "side": 1 if randf() < 0.5 else -1}
+		var rel: float = (fposmod(ts.s - s + tr.L / 2, tr.L) - tr.L / 2) if tr.closed else (ts.s - s)
+		rel *= dr
+		if rel < -train.length - 60 or rel > 420:
+			ts = {"s": pick.call(130 + randf() * 60), "side": -ts.side}
+		var F := tr.fr_s(ts.s, ts.side * (4.5 if tr.in_flag(ts.s, Track.F_BRIDGE) else 10.0), 0)
+		var ty := tr.at(ts.s).y
+		var gy := maxf(tr.height_at(F.origin.x, F.origin.z), ty)
+		eye = Vector3(F.origin.x, maxf(gy + 1.8, ty + 3.2), F.origin.z)
+		var mid: Vector3 = train.vehs[mini(1, train.vehs.size() - 1)].global_position
+		tgt = (ep + Vector3(0, 2, 0)).lerp(mid + Vector3(0, 2, 0), 0.4)
+		fovy = 0.75
+		cpos = eye
+	if free_cam != null:
+		eye = free_cam[0]
+		tgt = free_cam[1]
+		up = Vector3.UP
+	snap = false
+	cam.fov = rad_to_deg(fovy)
+	cam.near = near
+	if eye.distance_to(tgt) > 0.01:
+		cam.look_at_from_position(eye, tgt, up)
+
+# ---------- main step ----------
+func sim_step(dt: float) -> void:
+	time += dt
+	physics(dt)
+	LR.jobs.update(dt)
+	if LR.jobs.turn:
+		place()
+	smoke_update(dt)
+	world.tick(dt, cam.global_position if cam else Vector3.ZERO, time)
+	var k := 1.0 if (not LR.jobs.turn and in_tunnel()) else 0.0
+	tun = lerpf(tun, k, 1 - exp(-dt * 3))
+	world.set_tunnel(tun)
+
+func _process(dt: float) -> void:
+	if not running:
+		return
+	dt = minf(dt, 0.05)
+	if not paused:
+		sim_step(dt)
+		LR.sfx.update(dt)
+		LR.hud.update_hud()
+	update_cam(dt)
+	smoke_draw()
+
+func _unhandled_input(ev: InputEvent) -> void:
+	if not running or paused:
+		return
+	if ev is InputEventScreenDrag:
+		if LR.hud.busy():
+			return
+		if cam_mode == 1:
+			cy = clampf(cy - ev.relative.x * 0.005, -2.6, 2.6)
+			cp = clampf(cp - ev.relative.y * 0.004, -0.8, 0.6)
+		elif cam_mode == 0:
+			yaw -= ev.relative.x * 0.006
+			pitch = clampf(pitch + ev.relative.y * 0.004, 0.02, 1.3)
+	elif ev is InputEventMagnifyGesture:
+		cdist = clampf(cdist / ev.factor, 10, 90)
+	elif ev is InputEventMouseButton and ev.pressed:
+		if ev.button_index == MOUSE_BUTTON_WHEEL_UP:
+			cdist = clampf(cdist * 0.9, 10, 90)
+		elif ev.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			cdist = clampf(cdist * 1.1, 10, 90)
+	elif ev is InputEventKey and ev.pressed and not ev.echo:
+		match ev.keycode:
+			KEY_H: LR.sfx.horn_tap()
+			KEY_C: LR.hud.set_cam((cam_mode + 1) % 3)
+			KEY_R: LR.hud.toggle_dir()
+			KEY_ENTER: LR.jobs.press_action()
+			KEY_W, KEY_UP: LR.hud.set_lever(thr + 0.25)
+			KEY_S, KEY_DOWN: LR.hud.set_lever(thr - 0.25)
+			KEY_SPACE: LR.hud.brake(true)
+	elif ev is InputEventKey and not ev.pressed and ev.keycode == KEY_SPACE:
+		LR.hud.brake(false)
