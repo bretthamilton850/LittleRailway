@@ -27,7 +27,8 @@ The game is plain HTML and JavaScript with its own WebGL 2 renderer. There's no 
 | `www/js/shaders.js` | All GLSL: lighting, terrain, grass, water, sky and post-processing |
 | `www/js/core.js` | Maths, WebGL setup, shadow maps, HDR render targets and the geometry builder |
 | `www/js/world.js` | Locations, track, terrain, stations, trees, houses and people |
-| `www/js/trains.js` | Engine and wagon models |
+| `www/js/trains.js` | Wagons, wheels, bogies and shared vehicle parts |
+| `www/js/engines.js` | Detailed locomotive models and their painted details |
 | `www/js/game.js` | Driving, missions, cameras, rendering, audio, HUD and menus |
 | `capacitor.config.json` | Wraps the web game as an Android app ([Capacitor](https://capacitorjs.com)) |
 | `.github/workflows/android.yml` | Builds the APK on GitHub |

@@ -88,14 +88,14 @@ function drawM(P,m,M,tint){gl.bindVertexArray(m.vao);const u=P.u;gl.uniformMatri
 gl.useProgram(PD.p);gl.uniform1i(PD.u.uTex,1);
 function partMatrix(v,p){const sx=p.side||1;
   if(p.kind==='wheel')return m4mul(v.M,m4R(eul([p.a||0,0,0]),[p.x,p.y,p.z]));
-  const a=v.wa+(sx>0?0:PI/2),rc=.36,wy=.82;const pin=[sx*.9,wy+rc*Math.cos(a),2.75+rc*Math.sin(a)];
-  if(p.kind==='crod')return m4mul(v.M,m4R(eul([0,0,0]),[sx*.9,pin[1],.95+rc*Math.sin(a)]));
-  const Lr=1.05,dy=pin[1]-.88,cz=pin[2]+Math.sqrt(Lr*Lr-dy*dy);
-  if(p.kind==='conrod')return m4mul(v.M,m4R(eul([Math.atan2(dy,cz-pin[2]),0,0]),[sx*.98,(pin[1]+.88)/2,(pin[2]+cz)/2]));
-  return m4mul(v.M,m4R(eul([0,0,0]),[sx*1.12,.88,cz]))}
+  const R=v.rod,a=v.wa+(sx>0?0:PI/2),rc=R.rc,wy=R.wy;const pin=[sx*R.px,wy+rc*Math.cos(a),R.wz+rc*Math.sin(a)];
+  if(p.kind==='crod')return m4mul(v.M,m4R(eul([0,0,0]),[sx*R.px,pin[1],R.wmid+rc*Math.sin(a)]));
+  const dy=pin[1]-R.cy,cz=pin[2]+Math.sqrt(R.lr*R.lr-dy*dy);
+  if(p.kind==='conrod')return m4mul(v.M,m4R(eul([Math.atan2(dy,cz-pin[2]),0,0]),[sx*R.cx2,(pin[1]+R.cy)/2,(pin[2]+cz)/2]));
+  return m4mul(v.M,m4R(eul([0,0,0]),[sx*R.cx,R.cy,cz]))}
 function buildDrawList(){const L=[];for(const s of STATIC)L.push(s);for(const t of TREES)L.push({m:t,M:I4});
   if(PEOPLE){L.push({m:PEOPLE.a,M:I4});L.push({m:PEOPLE.b,M:I4})}
-  for(const v of TRAIN){L.push({m:v.body,M:v.M});for(const p of v.parts)L.push({m:p.m,M:partMatrix(v,p)});if(v.isEng&&v.inter&&CAM.mode===1)L.push({m:v.inter,M:v.M})}
+  for(const v of TRAIN){L.push({m:v.body,M:v.M});if(v.dec)L.push({m:v.dec,M:v.M});for(const p of v.parts)L.push({m:p.m,M:partMatrix(v,p)});if(v.isEng&&v.inter&&CAM.mode===1)L.push({m:v.inter,M:v.M})}
   if(CROSS){for(const g of CROSS.gates){const M=m4R(mulR(g.R,eul([-CROSS.ang,0,0])),g.at);L.push({m:CROSS.arm,M});g.lights.forEach((lp,k)=>{const on=CROSS.on&&((TIME*2|0)%2===k);L.push({m:CROSS.lmp,M:m4R(g.R,lp),tint:on?[1,1,1]:[.18,.12,.12]})})}}
   if(WINDMILL)L.push({m:WINDMILL.m,M:m4R(mulR(WINDMILL.R,eul([0,0,WINDMILL.a])),WINDMILL.at)});
   for(const b of BOATS){const y=Math.sin(TIME*1.1+b.ph)*.25;L.push({m:b.m,M:m4R(mulR(eul([0,b.yaw,0]),eul([Math.sin(TIME*.9+b.ph)*.05,0,Math.sin(TIME*.7+b.ph)*.06])),[b.x,LOC.water+y,b.z])})}
@@ -284,7 +284,7 @@ function makeThumbs(){OUT=0;NC=1;const ow=cv.width,oh=cv.height;cv.width=400;cv.
     camF=nrm3(sub3(tgt,eye));camR=nrm3(cross3(camF,[0,1,0]));camU=cross3(camR,camF);const M0=m4R([1,0,0,0,1,0,0,0,1],[0,.12,0]);veh.M=M0;
     gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,400,250);gl.clearColor(.85,.92,.98,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     gl.useProgram(PS.p);globals(PS);const t=Math.tan(fovy/2);gl.uniform3fv(PS.u.uCF,camF);gl.uniform3fv(PS.u.uCR,sc3(camR,t*1.6));gl.uniform3fv(PS.u.uCU,sc3(camU,t));gl.uniform1f(PS.u.uCloud,0);gl.depthMask(false);gl.disable(gl.DEPTH_TEST);gl.bindVertexArray(FSVAO);gl.drawArrays(gl.TRIANGLES,0,3);gl.depthMask(true);gl.enable(gl.DEPTH_TEST);
-    gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,SH[1].tex);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,SH[1].tex);gl.activeTexture(gl.TEXTURE0);gl.useProgram(PL.p);globals(PL,[I4,I4]);gl.enable(gl.CULL_FACE);drawM(PL,gm,I4);drawM(PL,veh.body,M0);for(const p of veh.parts){drawM(PL,p.m,partMatrix(veh,p))}
+    gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,SH[1].tex);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,SH[1].tex);gl.activeTexture(gl.TEXTURE0);gl.useProgram(PL.p);globals(PL,[I4,I4]);gl.enable(gl.CULL_FACE);drawM(PL,gm,I4);drawM(PL,veh.body,M0);if(veh.dec)drawM(PL,veh.dec,M0);for(const p of veh.parts){drawM(PL,p.m,partMatrix(veh,p))}
     if(veh.glass){gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);drawM(PL,veh.glass,M0);gl.disable(gl.BLEND)}THUMB[key]=cv.toDataURL('image/jpeg',.85)};
   for(const e of ENGINES){const v=buildEngineV(e.id);shot(v,e.id);for(const c of CARS)shot(buildCar(c.id,e.id),c.id+'|'+e.id)}
   freeRL(RL);RL={b:[],v:[],t:[]};cv.width=ow;cv.height=oh;LOC=null}
