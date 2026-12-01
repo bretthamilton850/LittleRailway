@@ -234,6 +234,9 @@ static func terrain(pack: Dictionary) -> ShaderMaterial:
 	var tp: Dictionary = pack.meta.sc.tp
 	for k in [["grassA", "grassA"], ["grassB", "grassB"], ["dry", "dry"], ["rockC", "rock"], ["snowC", "snow"], ["sandC", "sand"], ["gravC", "grav"]]:
 		var c := LRData.lin(tp[k[1]])
+		if pack.name == "mining":   # the red desert reads too bright and orange under Godot's lighting
+			var l := (c.r + c.g + c.b) / 3.0
+			c = Color(lerpf(c.r, l, 0.25), lerpf(c.g, l, 0.25), lerpf(c.b, l, 0.25)) * 0.7
 		m.set_shader_parameter(k[0], Vector3(c.r, c.g, c.b))
 	m.set_meta("pack", pack.name)
 	terrain_mat = m

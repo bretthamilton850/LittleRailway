@@ -109,7 +109,15 @@ def emit(W, P, N, C, Mm, U, I, textured, terrain=False):
     else:         # c = linear albedo; m = mode*2+rough, metal, emissive
         rec['c'] = W.put(enc_c8(C, Mm[:, 1]), 'c8'); rec['m'] = W.put(Mm[:, [0, 2]].astype(np.float32), 'v2')
     if textured: rec['u'] = W.put(U.astype(np.float32), 'v2')
-    rec['i'] = W.put(I.reshape(-1, 3)[:, [0, 2, 1]].astype(np.int32).reshape(-1), 'i32')   # Godot treats clockwise as front-facing
+    T = I.reshape(-1, 3).astype(np.int64)
+    # Some parts were built mirrored, which turns their triangles inside out (missing walls and roofs).
+    # Wind every triangle so it faces the way its vertex normals point...
+    cr = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])
+    nn = N[T[:, 0]] + N[T[:, 1]] + N[T[:, 2]]
+    bad = np.einsum('ij,ij->i', cr, nn) < 0
+    T[bad] = T[bad][:, [0, 2, 1]]
+    # ...then reverse them all, because Godot treats clockwise as front-facing
+    rec['i'] = W.put(T[:, [0, 2, 1]].astype(np.int32).reshape(-1), 'i32')
     return rec
 
 PROPS = ('tex', 'at', 'alpha', 'ds', 'leaf', 'wind', 'cast', 'water', 'terrain', 'col', 'sh')
