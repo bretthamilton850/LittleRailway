@@ -19,7 +19,7 @@ const LOCS=[
     const r=Math.hypot(x+300,z);h+=sstep(650,1050,r)*(x<150?130:0)*(.6+.4*fbm(x/180,z/180,2,4));return h},
   water:0,sky:{top:0x2c7bd6,hor:0xc5e4f7,sun:[.62,.5,-.25],sunC:0xfff0cc,gnd:0x8a8a5a,cloud:.6,exp:.84,fog:1/1500},
   g:{g1:0x4f8a30,g2:0x7ea543,rock:0x8a7e6e,snow:0xffffff,sand:0xe2cc93,bed:0x8f8474,snowL:999,sandL:2.6},
-  trees:{n:1100,t:[['round',.4],['palm',.45],['bush',.15]]},grass:true,wshallow:0x3fb5b0,tp:{grassA:0x3c5f2a,grassB:0x627f36,dry:0x9c9160,rock:0x8a7e6e,snow:0xffffff,sand:0xe3cc98,grav:0x8c8273},houses:26,crossing:.56,stations:[[.02,'Seagull Bay'],[.35,'Sandy Cove'],[.68,'Harbour']],boats:true,water3:0x0c3f66}
+  trees:{n:1100,t:[['round',.4],['palm',.45],['bush',.15]]},grass:true,wshallow:0x3fb5b0,tp:{grassA:0x3c5f2a,grassB:0x5e7d35,dry:0x7f7d4e,rock:0x8a7e6e,snow:0xffffff,sand:0xe3cc98,grav:0x8c8273},houses:26,crossing:.56,stations:[[.02,'Seagull Bay'],[.35,'Sandy Cove'],[.68,'Harbour']],boats:true,water3:0x0c3f66}
 ];
 const ENGINES=[
  {id:'steam',name:'Rosie',type:'Steam engine',blurb:'Puff puff! A green steam engine with a coal tender.',vmax:25,acc:.7,brk:1.15,dial:100,sp:35,pw:60},

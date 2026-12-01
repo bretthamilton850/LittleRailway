@@ -46,9 +46,9 @@ function buildTender(){const v=newV(7.2,2.3),g=v.g;const GR=0x1f6b3d;g.box(2.0,.
   g.box(2.72,.1,6.4,{c:0x1d1e20,r:.5,at:[0,3.0,-.1]});g.box(2.72,.18,6.4,{c:0xb52a20,r:.4,at:[0,1.28,-.1]});
   const R=rng(5);for(let k=0;k<26;k++)g.box(.6+R()*.5,.4,.6+R()*.5,{c:0x141414,r:.55,m:.1,at:[(R()-.5)*1.9,3.08+R()*.25,.4+R()*2.5],rot:[R(),R(),R()]});g.box(2.4,.3,3,{c:0x141414,r:.6,at:[0,3.05,1.4]});
   g.cyl(.3,.3,.3,12,{c:0x1d1e20,at:[0,3.1,-2.3]});couplers(v,'buffer');wheels(v,[-2.2,0,2.2],.5,0xb52a20,true);for(const sx of[-1,1])g.box(.14,.5,6,{c:0x1d1e20,r:.6,at:[sx*1.0,.75,0]});return v}
-function buildDiesel(){const v=newV(17.6,5.6),g=v.g;const Y=0xf2b705,BL=0x1f4fa8,DG=0x34373b;const Ym={c:Y,r:.38,m:.15};
+function buildDiesel(){const v=newV(17.6,5.6),g=v.g;const Y=0xe8ac12,BL=0x1f4a98,DG=0x34373b;const Ym={c:Y,r:.38,m:.15};
   g.box(2.85,.36,17.2,{c:DG,r:.6,m:.3,at:[0,1.32,0]});g.box(2.9,.24,17.2,{c:Y,r:.4,at:[0,1.08,0]});
-  g.box(2.1,2.0,10.4,{...Ym,at:[0,2.5,-2.6]});g.box(2.14,.28,10.44,{c:BL,r:.35,at:[0,1.85,-2.6]});
+  {const Yl=lin(Y);g.add(loftP([{z:-7.8,w:2.1,h:2.0,yc:2.5,e:9},{z:2.6,w:2.1,h:2.0,yc:2.5,e:9}],48,()=>[Yl,.38,.15,0],true,true))}g.box(2.14,.28,10.44,{c:BL,r:.35,at:[0,1.85,-2.6]});
   for(let z=-7;z<1.5;z+=1.6)for(const sx of[-1,1])g.box(.03,.9,1.1,{c:0x3d4044,r:.5,m:.4,at:[sx*1.06,2.65,z]});
   for(const z of[-6.2,-4.6])g.cyl(.48,.48,.12,16,{c:0x2a2c2f,r:.5,m:.5,at:[0,3.55,z]});g.box(.32,.28,.55,{c:0x1a1a1a,r:.6,at:[0,3.62,-.4]});
   const z0=2.95,z1=5.65,zc=(z0+z1)/2,cl=z1-z0;
@@ -56,7 +56,7 @@ function buildDiesel(){const v=newV(17.6,5.6),g=v.g;const Y=0xf2b705,BL=0x1f4fa8
     v.gl.box(.03,.95,cl-.6,{c:0x24343e,r:.05,m:.2,at:[sx*1.38,3.38,zc]});g.box(.04,.28,cl,{c:BL,r:.35,at:[sx*1.41,1.85,zc]})}
   g.box(2.84,1.35,.08,{...Ym,at:[0,2.17,z1]});g.box(.2,1.1,.08,{...Ym,at:[0,3.4,z1]});for(const sx of[-1,1])g.box(.2,1.1,.08,{...Ym,at:[sx*1.3,3.4,z1]});g.box(2.84,.2,.08,{...Ym,at:[0,4.0,z1]});
   for(const sx of[-1,1])v.gl.box(1.0,1.0,.03,{c:0x24343e,r:.05,m:.2,at:[sx*.68,3.38,z1]});
-  g.box(2.84,2.6,.08,{...Ym,at:[0,2.8,z0]});g.box(2.96,.18,cl+.3,{c:0xf4f4f4,r:.5,at:[0,4.12,zc]});
+  g.box(2.84,2.6,.08,{...Ym,at:[0,2.8,z0]});{const Wl=lin(0xeeeeee);g.add(loftP([{z:z0-.15,w:2.96,h:.5,yc:4.0,e:4},{z:z1+.15,w:2.96,h:.5,yc:4.0,e:4}],40,()=>[Wl,.45,.1,0],true,true))}
   g.box(2.2,1.2,1.5,{...Ym,at:[0,2.1,6.42]});g.box(2.24,.28,1.52,{c:BL,r:.35,at:[0,1.85,6.42]});g.box(2.24,.12,1.54,{c:0x222222,at:[0,2.72,6.42]});
   for(const x of[-.55,.55]){g.cz(.15,.08,{c:0xfffbe6,e:4,r:.1,at:[x,2.35,7.2]},14);g.add(torP(.15,.03,14,6),{c:0x333333,rot:[PI/2,0,0],at:[x,2.35,7.19]})}
   g.cz(.14,.08,{c:0xfffbe6,e:4,r:.1,at:[0,4.0,5.7]},14);
