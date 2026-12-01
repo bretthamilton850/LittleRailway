@@ -14,7 +14,8 @@ function couplers(v,style){const g=v.g,h=v.len/2;for(const s of[1,-1]){if(style=
   else{g.box(.32,.26,.55,{c:0x2b2b2b,m:.5,r:.5,at:[0,.95,s*(h+.2)]})}}}
 const PI=Math.PI;
 function coachLoft(len,W,H,base,e,colF){const rings=[];const h=len/2;for(const z of[-h,-h*.5,0,h*.5,h])rings.push({z,w:W,h:H,yc:base+H/2,e});return loftP(rings,40,colF,true,true)}
-function buildCar(id,eng){let v;
+function buildCar(id,eng,idx=0){let v;
+  if(id==='coach'){v=eng==='steam'?teakCoach():eng==='diesel'?pullmanCoach():waratahCar(false,idx%2===0);v.kind='coach';return v}
   if(id==='coach'){const len=eng==='electric'?17:15.5;v=newV(len,len/2-2.6);const g=v.g;const st=eng==='steam'?{a:0x6b1f24,b:0xefe3c2,r:0x4d4f52,e:6,W:2.75,H:2.75}:eng==='diesel'?{a:0xc8ccd2,b:0xc8ccd2,s:0x1f4fa8,r:0x8c9198,e:7,W:2.8,H:2.85,m:.65}:{a:0xf4f5f7,b:0xf4f5f7,s:0xd0202a,r:0x8c9198,e:4.5,W:2.9,H:2.95};
     const A=lin(st.a),Bc=lin(st.b),Rf=lin(st.r),S=st.s?lin(st.s):null;
     g.add(coachLoft(len,st.W,st.H,1.0,st.e,(q,rg)=>{const yr=(q[1]-rg.yc)/(rg.h/2);if(yr>.78)return[Rf,.5,.3,0];if(S&&q[1]>1.45&&q[1]<1.8)return[S,.3,.1,0];if(yr>.02)return[Bc,.3,st.m||.1,0];return[A,.3,st.m||.1,0]}));
@@ -39,6 +40,7 @@ function buildCar(id,eng){let v;
     const R=rng(3);const rows=[[-.9,-.3,.3,.9],[-.6,0,.6],[-.3,.3]];rows.forEach((row,ri)=>row.forEach(x=>{const r=.3+R()*.06,y=1.55+.3+ri*.55;g.cz(r,12.4+R()*.6,{c:0x6e4a2b,r:.95,at:[x,y,0]},12);for(const s of[1,-1])g.cz(r*.92,.03,{c:0xc89b62,r:.9,at:[x,y,s*(6.25+R()*.2)]},12)}));
     bogie(v,4.6,2.0,.46);bogie(v,-4.6,2.0,.46);couplers(v,'buffer')}
   v.kind=id;return v}
+function flipV(v){const fl=gb=>{for(let k=0;k<gb.P.length;k+=3){gb.P[k]*=-1;gb.P[k+2]*=-1;gb.N[k]*=-1;gb.N[k+2]*=-1}};for(const gb of[v.g,v.gl,v.it,v.dc])fl(gb);for(const p of v.parts){p.x=-p.x;p.z=-p.z;p.r=-p.r}v.cab=null;return v}
 function finishV(v){const g=v.g;for(let k=0;k<g.P.length/3;k++){const y=g.P[k*3+1],f=lerp(.7,1,sstep(.35,2.1,y))*(.95+.1*hash2(k,7,7));g.C[k*3]*=f;g.C[k*3+1]*=f;g.C[k*3+2]*=f*.97;if(g.M[k*3]<2&&g.M[k*3+2]<.5)g.M[k*3]+=12}
   if(v.soot){const[sx,sz,sr]=v.soot;for(let k=0;k<g.P.length/3;k++){if(g.P[k*3+1]<3.4)continue;const d=Math.hypot(g.P[k*3]-sx,g.P[k*3+2]-sz);const f=lerp(.45,1,sstep(.3,sr,d));g.C[k*3]*=f;g.C[k*3+1]*=f;g.C[k*3+2]*=f}}
   v.dec=v.dc.empty||!v.atlas?null:v.dc.mesh({tex:v.atlas,cast:false});delete v.dc;

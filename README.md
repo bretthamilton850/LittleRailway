@@ -3,7 +3,7 @@
 A kid-friendly 3D train driving game for Android phones and tablets.
 
 - **3 places:** Green Valley, Snowy Peaks and Sunny Seaside
-- **3 engines:** Rosie the steam engine, Thunder the diesel and Comet the high-speed electric
+- **3 engines:** LNER A3 4472 *Flying Scotsman* (steam), EMD *FT 103* (diesel) and a Sydney Trains *Waratah* A set (electric), each with matching carriages
 - **5 kinds of wagon:** passenger coaches, goods vans, milk tankers, coal wagons and log wagons
 - **Missions:** First trip, Grand tour, Slow zone, Speedy lap and Free ride, with stars to earn
 - **Views:** drive from outside the train, from inside the cab, or watch from the trackside

@@ -3,7 +3,8 @@
 let TRAIN=[],ENG=null,MIS=null,MISS=[],G=null,running=false,paused=false,trainLen=0;
 const CAM={mode:0,yaw:.55,pitch:.22,dist:24,cy:0,cp:-.12,pos:[0,10,0],tgt:[0,0,0],ts:null,snap:true};
 const CAMNAMES=['Outside','Cab','Trackside'];
-function buildTrain(engId,cars){TRAIN=[];const e=finishV(buildEngineV(engId));e.isEng=true;TRAIN.push(e);if(engId==='steam')TRAIN.push(finishV(buildTender()));for(const c of cars)TRAIN.push(finishV(buildCar(c,engId)));
+function buildTrain(engId,cars){TRAIN=[];const el=engId==='electric';const hasPanto=el&&cars.includes('coach');const e=finishV(el?waratahCar(true,!hasPanto):buildEngineV(engId));e.isEng=true;TRAIN.push(e);if(engId==='steam')TRAIN.push(finishV(buildTender()));
+  let ci=0;for(const c of cars)TRAIN.push(finishV(buildCar(c,engId,c==='coach'?ci++:0)));if(el)TRAIN.push(finishV(flipV(waratahCar(true,false))));
   trainLen=TRAIN.reduce((a,v)=>a+v.len,0)+(TRAIN.length-1)*.5}
 function vehMatrix(sf,sr){const pf=trackAt(sf),pr=trackAt(sr);const Z=nrm3(sub3(pf,pr)),X=nrm3(cross3([0,1,0],Z)),Y=cross3(Z,X);const m=lerp3(pf,pr,.5);return m4R(basis(X,Y,Z),[m[0],m[1]+.12,m[2]])}
 function placeTrain(){let off=0;for(const v of TRAIN){const c=G.s-off-v.len/2;v.M=vehMatrix(c+v.bh,c-v.bh);v.sc=c;off+=v.len+.5}}
@@ -44,7 +45,7 @@ function physics(dt){const E=ENG,n=TRAIN.length-1;const av=Math.abs(G.v);G.brk=G
   let v=G.v+a*dt;if(Math.abs(v)>0){const s=Math.sign(v);const v2=v-s*dec*dt;v=Math.sign(v2)!==s?0:v2}G.v=v;
   G.s+=G.v*dt;G.dist+=Math.abs(G.v*dt);if(G.v>0)G.lap+=G.v*dt;placeTrain();
   for(const veh of TRAIN)for(const p of veh.parts)if(p.kind==='wheel'){p.a=(p.a||0)+G.v*dt/p.r}
-  TRAIN[0].wa+=G.v*dt/.82}
+  TRAIN[0].wa+=G.v*dt/(TRAIN[0].rod?TRAIN[0].rod.wy:.82)}
 
 /* ---------- smoke ---------- */
 const SMK={N:70,list:[],buf:null,vao:null,data:null};
@@ -86,12 +87,14 @@ function drawM(P,m,M,tint){gl.bindVertexArray(m.vao);const u=P.u;gl.uniformMatri
     if(m.ds)gl.disable(gl.CULL_FACE);else gl.enable(gl.CULL_FACE)}
   if(m.n)gl.drawElementsInstanced(gl.TRIANGLES,m.geo.count,m.geo.itype,0,m.n);else gl.drawElements(gl.TRIANGLES,m.geo.count,m.geo.itype,0)}
 gl.useProgram(PD.p);gl.uniform1i(PD.u.uTex,1);
+function segM(v,a,b){const d=sub3(b,a),L=Math.hypot(...d);const s=d[1]/L,c=d[2]/L;return m4mul(v.M,new Float32Array([1,0,0,0, 0,c,-s,0, 0,s*L,c*L,0, (a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,1]))}
 function partMatrix(v,p){const sx=p.side||1;
   if(p.kind==='wheel')return m4mul(v.M,m4R(eul([p.a||0,0,0]),[p.x,p.y,p.z]));
   const R=v.rod,a=v.wa+(sx>0?0:PI/2),rc=R.rc,wy=R.wy;const pin=[sx*R.px,wy+rc*Math.cos(a),R.wz+rc*Math.sin(a)];
   if(p.kind==='crod')return m4mul(v.M,m4R(eul([0,0,0]),[sx*R.px,pin[1],R.wmid+rc*Math.sin(a)]));
+  if(p.kind==='ecc'){const e=[sx*R.ex,wy+R.erc*Math.cos(a+PI/2),R.wz+R.erc*Math.sin(a+PI/2)];return segM(v,e,[sx*R.ex,R.link[1],R.link[0]])}
   const dy=pin[1]-R.cy,cz=pin[2]+Math.sqrt(R.lr*R.lr-dy*dy);
-  if(p.kind==='conrod')return m4mul(v.M,m4R(eul([Math.atan2(dy,cz-pin[2]),0,0]),[sx*R.cx2,(pin[1]+R.cy)/2,(pin[2]+cz)/2]));
+  if(p.kind==='conrod')return segM(v,[sx*R.cx2,pin[1],pin[2]],[sx*R.cx2,R.cy,cz]);
   return m4mul(v.M,m4R(eul([0,0,0]),[sx*R.cx,R.cy,cz]))}
 function buildDrawList(){const L=[];for(const s of STATIC)L.push(s);for(const t of TREES)L.push({m:t,M:I4});
   if(PEOPLE){L.push({m:PEOPLE.a,M:I4});L.push({m:PEOPLE.b,M:I4})}

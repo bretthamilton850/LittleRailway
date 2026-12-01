@@ -22,9 +22,9 @@ const LOCS=[
   trees:{n:1100,t:[['round',.4],['palm',.45],['bush',.15]]},grass:true,wshallow:0x3fb5b0,tp:{grassA:0x3c5f2a,grassB:0x5e7d35,dry:0x7f7d4e,rock:0x8a7e6e,snow:0xffffff,sand:0xe3cc98,grav:0x8c8273},houses:26,crossing:.56,stations:[[.02,'Seagull Bay'],[.35,'Sandy Cove'],[.68,'Harbour']],boats:true,water3:0x0c3f66}
 ];
 const ENGINES=[
- {id:'steam',name:'Rosie',type:'Steam engine',blurb:'Puff puff! A green steam engine with a coal tender.',vmax:25,acc:.7,brk:1.15,dial:100,sp:35,pw:60},
- {id:'diesel',name:'Thunder',type:'Diesel engine',blurb:'A strong yellow diesel that rumbles along.',vmax:39,acc:.85,brk:1.3,dial:160,sp:55,pw:90},
- {id:'electric',name:'Comet',type:'High-speed electric',blurb:'Super fast! Powered by wires overhead.',vmax:83,acc:1.3,brk:1.75,dial:320,sp:100,pw:80}];
+ {id:'steam',name:'Flying Scotsman',type:'Steam engine',blurb:'LNER A3 No. 4472 in apple green, pulling teak coaches.',vmax:35,acc:.5,brk:1.1,dial:160,sp:70,pw:70},
+ {id:'diesel',name:'FT 103',type:'Diesel engine',blurb:'EMD\'s 1939 bulldog-nose diesel in Pullman green and gold.',vmax:33,acc:.75,brk:1.3,dial:160,sp:65,pw:95},
+ {id:'electric',name:'Waratah',type:'Electric train',blurb:'Sydney\'s silver and yellow double-decker, with a cab at each end.',vmax:36,acc:1.05,brk:1.5,dial:160,sp:72,pw:85}];
 const CARS=[
  {id:'coach',name:'Passenger coach',blurb:'Seats for lots of happy passengers.'},
  {id:'van',name:'Goods van',blurb:'Carries parcels and packages.'},
