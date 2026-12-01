@@ -31,6 +31,7 @@
 
 <div id="hud" class="hidden">
   <div id="topL"><button id="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button><button id="misB" aria-label="Show mission"><svg viewBox="0 0 24 24"><path d="M6 3v18M6 4h11l-2.5 4L17 12H6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>Mission</button><div id="pax">Passengers: 0</div></div>
+  <button id="actB"></button>
   <div id="mbox"><div id="mtitle"></div><div id="mtext"></div><div id="mdist"></div></div>
   <div id="hornW" aria-label="Pull for the horn"><div class="cord"></div><div id="hornH"><span id="hornL">HORN</span></div></div>
   <canvas id="mini" width="236" height="236" aria-label="Track map"></canvas>
@@ -68,14 +69,17 @@
   </div>
 </div></div>
 
+<div id="fade"><div id="fadeT"></div></div>
 <div id="loading" class="overlay"><div class="panel"><div class="spin"></div><h2 id="loadH">Little Railway</h2><p id="loadMsg">Laying the tracks…</p></div></div>
 
 <script src="js/shaders.js"></script>
 <script src="js/core.js"></script>
 <script src="js/world.js"></script>
+<script src="js/props.js"></script>
 <script src="js/trains.js"></script>
 <script src="js/engines.js"></script>
 <script src="js/game.js"></script>
+<script src="js/jobs.js"></script>
 <script src="js/hud.js"></script>
 </body>
 </html>

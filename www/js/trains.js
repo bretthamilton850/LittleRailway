@@ -16,6 +16,15 @@ const PI=Math.PI;
 function coachLoft(len,W,H,base,e,colF){const rings=[];const h=len/2;for(const z of[-h,-h*.5,0,h*.5,h])rings.push({z,w:W,h:H,yc:base+H/2,e});return loftP(rings,40,colF,true,true)}
 function buildCar(id,eng,idx=0){let v;
   if(id==='coach'){v=eng==='steam'?teakCoach():eng==='diesel'?pullmanCoach():waratahCar(false,idx%2===0);v.kind='coach';return v}
+  if(id==='logcar'){v=newV(14,4.6);const g=v.g;g.box(2.7,.3,13.6,{c:0x5a4636,r:.85,mode:2,at:[0,1.4,0]});g.box(2.2,.35,13.6,{c:0x2a2c2f,at:[0,1.1,0]});
+    for(let z=-6;z<=6;z+=3)for(const sx of[-1,1])g.box(.14,2.0,.14,{c:0x2a2c2f,m:.4,at:[sx*1.3,2.5,z]});for(const s of[1,-1])g.box(2.7,1.6,.15,{c:0x3a2c20,mode:2,at:[0,2.3,s*6.7]});
+    bogie(v,4.6,2.0,.46);bogie(v,-4.6,2.0,.46);couplers(v,'buffer');const lg=new GB();logBundle(lg,12.6,{rows:[[-.9,0],[-.3,0],[.3,0],[.9,0],[-.6,.55],[0,.55],[.6,.55],[-.3,1.1],[.3,1.1]]});
+    v.parts.push({m:lg.mesh(),kind:'load',x:0,y:1.55,z:0});v.load=0;v.kind='logcar';return v}
+  if(id==='ore'){v=newV(10.5,3.1);const g=v.g;const RU={c:0x7a3a24,r:.75,m:.3,mode:6};for(const sx of[-1,1])g.box(.1,2.2,9.6,{...RU,at:[sx*1.42,2.6,0]});for(const s of[1,-1])g.box(2.9,2.2,.1,{...RU,at:[0,2.6,s*4.8]});
+    for(let z=-4;z<=4;z+=1.6)for(const sx of[-1,1])g.box(.08,2.2,.14,{c:0x5a2a1a,at:[sx*1.48,2.6,z]});g.box(2.9,.12,9.6,{...RU,at:[0,3.66,0]});
+    for(const z of[-2.4,2.4]){g.cyl(1.4,.35,1.4,4,{...RU,rot:[0,PI/4,0],s:[1,1,1.2],at:[0,1.05,z]});g.box(.8,.12,.9,{c:0x333333,at:[0,.38,z]})}g.box(2.4,.3,10,{c:0x2a2c2f,at:[0,1.5,0]});
+    bogie(v,3.1,1.9,.46);bogie(v,-3.1,1.9,.46);couplers(v,'none');const hg=new GB();hg.box(2.7,.2,9.4,{c:0x8a3b1f,r:.95});const R=rng(4);for(let k=0;k<30;k++)hg.add(sphP(.42+R()*.25,7,5),{c:0x8a3b1f,r:.95,s:[1,.55,1],at:[(R()-.5)*2.2,.2+R()*.3,(R()-.5)*8.4]});
+    hg.lathe([[1.25,0],[1.1,.35],[.6,.75],[0,.9]],{c:0x8a3b1f,r:.95,s:[1,1,3.4]},14);v.parts.push({m:hg.mesh(),kind:'load',x:0,y:3.6,z:0,scale:1});v.load=0;v.kind='ore';return v}
   if(id==='coach'){const len=eng==='electric'?17:15.5;v=newV(len,len/2-2.6);const g=v.g;const st=eng==='steam'?{a:0x6b1f24,b:0xefe3c2,r:0x4d4f52,e:6,W:2.75,H:2.75}:eng==='diesel'?{a:0xc8ccd2,b:0xc8ccd2,s:0x1f4fa8,r:0x8c9198,e:7,W:2.8,H:2.85,m:.65}:{a:0xf4f5f7,b:0xf4f5f7,s:0xd0202a,r:0x8c9198,e:4.5,W:2.9,H:2.95};
     const A=lin(st.a),Bc=lin(st.b),Rf=lin(st.r),S=st.s?lin(st.s):null;
     g.add(coachLoft(len,st.W,st.H,1.0,st.e,(q,rg)=>{const yr=(q[1]-rg.yc)/(rg.h/2);if(yr>.78)return[Rf,.5,.3,0];if(S&&q[1]>1.45&&q[1]<1.8)return[S,.3,.1,0];if(yr>.02)return[Bc,.3,st.m||.1,0];return[A,.3,st.m||.1,0]}));

@@ -137,3 +137,11 @@ button:focus-visible{outline:4px solid var(--yel);outline-offset:2px}
 .spin{width:64px;height:64px;margin:6px auto 10px;border-radius:50%;border:8px solid #e3edf7;border-top-color:var(--red);animation:sp 1s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.spin{animation:none}.card{transition:none}}
+
+#actB{position:absolute;left:50%;bottom:calc(var(--sb,0px) + 150px);transform:translate(-50%,30px) scale(.8);opacity:0;pointer-events:none;z-index:4;background:linear-gradient(#ffd54a,#f5a623);color:#3a2400;font:700 22px Fredoka,sans-serif;padding:14px 30px;border-radius:22px;box-shadow:0 5px 0 #b86e00,0 8px 18px #0004;transition:transform .3s,opacity .3s;white-space:nowrap}
+#actB.show{transform:translate(-50%,0) scale(1);opacity:1;pointer-events:auto;animation:actP 1.4s ease-in-out .3s infinite}
+@keyframes actP{50%{transform:translate(-50%,0) scale(1.06)}}
+#actB:active{transform:translate(-50%,4px) scale(1);box-shadow:0 1px 0 #b86e00}
+#fade{position:fixed;inset:0;background:#0b1320;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .8s;z-index:30}
+#fade.show{opacity:1;pointer-events:auto}
+#fadeT{color:#fff;font:600 22px Fredoka,sans-serif;text-align:center;padding:0 30px}

@@ -89,14 +89,13 @@ $('#misB').addEventListener('click',()=>showMission(5));
 function applyTheme(id){HT=id;const h=$('#hud');h.classList.remove('t-steam','t-diesel','t-electric');h.classList.add('t-'+id);buildGauge();buildLever();buildBrake();buildHorn();setCam(CAM.mode)}
 let hudT=0;
 function updHUD(force){const kmh=Math.abs(G.v)*3.6;updGauge(kmh);hudT-=1;if(hudT>0&&!force)return;hudT=6;
-  const d=$('#dirB');d.classList.toggle('rev',G.gear<0);$('#dirL').textContent=G.gear>0?'Forward':'Reverse';$('#pax').textContent='Passengers: '+G.pax;
-  $('#mtitle').textContent=MIS.name;let txt='',dist='';const tg=target();
-  if(G.state==='board')txt='Passengers are getting on…';
-  else if(MIS.kind==='stops'&&tg){const dd=mod(tg.ps+tg.PL-6-G.s,TR.L);txt=(MIS.seq.length>1?`Stop ${G.step+1} of ${MIS.seq.length}: `:'')+'stop at '+tg.name;
-    dist=dd>TR.L-tg.PL-60?'Here!':dd>1000?(dd/1000).toFixed(1)+' km':Math.round(dd/10)*10+' m';
-    if(ZONE&&mod(G.s-ZONE.a,TR.L)<ZONE.b-ZONE.a+trainLen){txt='Slow zone: under 40 km/h!';dist=Math.round(kmh)+' km/h'}}
-  else if(MIS.kind==='lap'){txt=`Lap: ${Math.min(100,Math.round(G.lap/TR.L*100))}% done`;dist=fmtT(G.limit-G.t)+' left'}
-  else if(MIS.kind==='free'){txt='Drive anywhere. Stop at a platform to pick up passengers.'}
+  const d=$('#dirB');d.classList.toggle('rev',G.gear<0);$('#dirL').textContent=G.gear>0?'Forward':'Reverse';
+  $('#pax').textContent=JOB.kind==='freight'?'Loads delivered: '+J.count:'Passengers: '+J.pax;
+  $('#mtitle').textContent=JOB.name;let txt=J.obj||'',dist='';const r=remaining();
+  if(J.board)txt='Passengers are getting on and off…';
+  else if(J.turn)txt='Round and round goes the turntable!';
+  else if(J.act)dist='Here!';
+  else if(r!=null){const a=Math.abs(r);dist=a<15?'Here!':a>1000?(a/1000).toFixed(1)+' km':Math.round(a/10)*10+' m';if(r<-15&&JOB.kind!=='loop')dist+=' behind'}
   $('#mtext').textContent=txt;$('#mdist').textContent=dist;drawMini();if(HT==='electric')layoutLever()}
 let toastT=null;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('show'),2600)}
 addEventListener('resize',()=>{if(G)layoutLever()});
@@ -123,3 +122,6 @@ AU.brakeUpdate=function(dt){if(!this.ctx||!G)return;const c=this.ctx,t=c.current
   B.o.frequency.setTargetAtTime(2800+380*Math.sin(t*1.7)+v*60,t,.05);B.o2.frequency.setTargetAtTime(4300+500*Math.sin(t*1.3),t,.05);
   if(B.pv>.35&&v<.05&&b>.2){this.tone([52],'sine',.18,.05,.005,.3);this.burst(160,'lowpass',1,.12,.35,.005)}B.pv=v};
 {const _u=AU.update.bind(AU);AU.update=function(dt){_u(dt);this.brakeUpdate(dt)}}
+
+AU.bump=function(v){if(!this.ctx)return;this.burst(140,'lowpass',1,Math.min(.45,v*.06),.6,.003);this.burst(2400,'bandpass',3,Math.min(.15,v*.02),.25,.002)};
+AU.pour=function(dt){if(!this.ctx)return;this._pt=(this._pt||0)-dt;if(this._pt<=0){this._pt=.16+Math.random()*.1;this.burst(380+Math.random()*200,'lowpass',.8,.07,.35,.01)}};

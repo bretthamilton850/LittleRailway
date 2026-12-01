@@ -5,7 +5,7 @@ const HDR = '#version 300 es\nprecision highp float;precision highp int;\n';
 
 const COMMON = `
 uniform vec3 uTop,uHor,uGround,uSunDir,uSunCol,uCam;
-uniform float uFogD,uFogH,uFogB,uExp,uTime;
+uniform float uFogD,uFogH,uFogB,uExp,uTime,uAmbK;
 uniform int uOut;
 float hash(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
 vec2 hash22(vec2 p){vec3 p3=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));p3+=dot(p3,p3.yzx+33.33);return fract((p3.xx+p3.yz)*p3.zy);}
@@ -48,9 +48,9 @@ vec3 shade(vec3 alb,vec3 N,vec3 V,float ro,float me,float em,float shd,float ao)
   vec3 H=normalize(L+V);float nh=max(dot(N,H),0.);float a=ro*ro;float a2=a*a;float dd=nh*nh*(a2-1.)+1.;float D=a2/(3.1416*dd*dd);
   vec3 F0=mix(vec3(.04),alb,me);vec3 Fs=F0+(1.-F0)*pow(1.-max(dot(H,V),0.),5.);
   float k=(ro+1.)*(ro+1.)/8.;float G=(nl/(nl*(1.-k)+k))*(nv/(nv*(1.-k)+k));vec3 spec=D*Fs*G/max(4.*nl*nv,1e-3);
-  vec3 amb=mix(uGround*.45,uTop*.55+uHor*.45,N.y*.5+.5)*ao;
+  vec3 amb=mix(uGround*.45,uTop*.55+uHor*.45,N.y*.5+.5)*ao*uAmbK;
   vec3 Fe=F0+(max(vec3(1.-ro),F0)-F0)*pow(1.-nv,5.);
-  vec3 env=skyCol(reflect(-V,N),0.)*Fe*(1.-ro*.85)*ao;
+  vec3 env=skyCol(reflect(-V,N),0.)*Fe*(1.-ro*.85)*ao*uAmbK;
   vec3 kd=(1.-me)*(1.-Fe);
   return kd*alb*(uSunCol*nl*shd+amb)+min(spec,vec3(40.))*uSunCol*nl*shd+env*(.45+.55*shd)+alb*em;}
 `;
@@ -85,7 +85,10 @@ void main(){vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;
     else if(mode<5.5){h=vn(tc*30.);alb*=.8+.4*hash(floor(tc*70.));bs=.008;}
     else if(mode<6.5){alb*=.93+.12*vn(tc*2.5);ro=clamp(ro+(vn(tc*5.)-.5)*.18,.04,1.);}
     else if(mode<7.5){h=vn(tc*3.)*.6+vn(tc*11.)*.4;alb*=.78+.25*vn(tc*.9)+.2*vn(tc*7.);bs=.03;}
-    else {vec2 b=tc/vec2(.3,.18);float row=floor(b.y);b.x+=mod(row,2.)*.5;vec2 f=fract(b);h=f.y*.8+vn(tc*20.)*.2;alb*=.78+.35*hash(vec2(floor(b.x),row));bs=.02;}
+    else if(mode<8.5){vec2 b=tc/vec2(.3,.18);float row=floor(b.y);b.x+=mod(row,2.)*.5;vec2 f=fract(b);h=f.y*.8+vn(tc*20.)*.2;alb*=.78+.35*hash(vec2(floor(b.x),row));bs=.02;}
+    else if(mode<9.5){if(an.y<.7){vec2 b=vec2(tc.x/3.1,P.y/3.5);vec2 cl=floor(b),f=fract(b);float w=step(.12,f.x)*step(f.x,.88)*step(.22,f.y)*step(f.y,.86);float id=hash(cl);
+      alb=mix(alb*(.85+.3*vn(tc*.3)),vec3(.05,.08,.11)+vec3(.12,.1,.06)*step(.85,id),w);ro=mix(ro,.06,w);me=mix(me,.35,w);h=w*.4;bs=.01;}}
+    else {vec2 b=tc/vec2(.2,.2);vec2 f=fract(b);float m=step(.06,f.x)*step(.06,f.y);alb=mix(vec3(.3),alb*(.92+.1*hash(floor(b))),m);ro=mix(.8,.12,m);h=m*.4;bs=.008;}
     N=bumpN(N,vW,h*bs*clamp(1.-d/70.,0.,1.));}
   float shd=dot(N,uSunDir)>0.||uLeaf>0.?shadowF():0.;
   vec3 col=shade(alb,N,V,ro,me,em,shd,1.);
@@ -120,7 +123,7 @@ uniform mat4 uVP,uSVP0,uSVP1;uniform vec3 uCam;uniform float uTime,uSp,uR,uWater
 uniform highp sampler2D uHF;uniform vec3 uHFI;
 out vec3 vW,vN,vC;out float vT;out vec4 vS0,vS1;
 float hsh(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
-vec4 hf(vec2 p){vec2 g=(p-uHFI.xy)/uHFI.z;int S=textureSize(uHF,0).x;g=clamp(g,vec2(0.),vec2(float(S)-1.001));ivec2 i=ivec2(floor(g));vec2 f=g-vec2(i);
+vec4 hf(vec2 p){vec2 g=(p-uHFI.xy)/uHFI.z;vec2 S=vec2(textureSize(uHF,0));g=clamp(g,vec2(0.),S-1.001);ivec2 i=ivec2(floor(g));vec2 f=g-vec2(i);
   vec4 a=texelFetch(uHF,i,0),b=texelFetch(uHF,i+ivec2(1,0),0),c=texelFetch(uHF,i+ivec2(0,1),0),d=texelFetch(uHF,i+ivec2(1,1),0);return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);}
 void main(){int ix=gl_InstanceID%uN,iz=gl_InstanceID/uN;vec2 base=floor(uCam.xz/uSp)*uSp;vec2 cell=floor(base/uSp)+vec2(ix,iz)-float(uN/2);
   vec2 p=cell*uSp+(vec2(hsh(cell),hsh(cell+17.3))-.5)*uSp*.95;float dist=length(p-uCam.xz);
@@ -154,7 +157,7 @@ void main(){vec3 d=normalize(uCF+uCR*vP.x+uCU*vP.y);vec3 c=skyCol(d,1.);
   o=outc(c,1.);}`;
 
 const WATER_FS = HDR + COMMON + LIGHT + `in vec3 vW,vN,vC,vM;in vec2 vUV;out vec4 o;uniform vec3 uWater,uShallow;uniform highp sampler2D uHF;uniform vec3 uHFI;
-float th(vec2 p){vec2 g=(p-uHFI.xy)/uHFI.z;int S=textureSize(uHF,0).x;g=clamp(g,vec2(0.),vec2(float(S)-1.001));ivec2 i=ivec2(floor(g));vec2 f=g-vec2(i);
+float th(vec2 p){vec2 g=(p-uHFI.xy)/uHFI.z;vec2 S=vec2(textureSize(uHF,0));g=clamp(g,vec2(0.),S-1.001);ivec2 i=ivec2(floor(g));vec2 f=g-vec2(i);
   float a=texelFetch(uHF,i,0).x,b=texelFetch(uHF,i+ivec2(1,0),0).x,c=texelFetch(uHF,i+ivec2(0,1),0).x,d=texelFetch(uHF,i+ivec2(1,1),0).x;return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);}
 void main(){vec2 p=vW.xz;vec2 g=vec2(0.);float t=uTime;
   vec2 D[5]=vec2[5](vec2(.8,.6),vec2(-.6,.8),vec2(.3,-.95),vec2(-.9,-.4),vec2(.1,.99));float Wf[5]=float[5](.19,.31,.57,.83,1.7);float A[5]=float[5](.22,.13,.08,.05,.025);
@@ -171,10 +174,10 @@ void main(){vec2 p=vW.xz;vec2 g=vec2(0.);float t=uTime;
   o=outc(fogIt(col,vW),a);}`;
 
 const SPR_VS = HDR + `layout(location=0) in vec3 aPos;layout(location=5) in vec4 aI0;layout(location=6) in vec4 aI1;uniform mat4 uVP;uniform vec3 uR,uU;
-out vec2 vC;out float vA,vS,vSd;out vec3 vW;void main(){vec3 w=aI0.xyz+(uR*aPos.x+uU*aPos.y)*aI0.w;vW=w;vC=aPos.xy;vA=aI1.x;vS=aI1.y;vSd=aI1.z;gl_Position=uVP*vec4(w,1.);}`;
-const SPR_FS = HDR + COMMON + `in vec2 vC;in float vA,vS,vSd;in vec3 vW;out vec4 o;
+out vec2 vC;out float vA,vS,vSd,vT;out vec3 vW;void main(){vT=aI1.w;vec3 w=aI0.xyz+(uR*aPos.x+uU*aPos.y)*aI0.w;vW=w;vC=aPos.xy;vA=aI1.x;vS=aI1.y;vSd=aI1.z;gl_Position=uVP*vec4(w,1.);}`;
+const SPR_FS = HDR + COMMON + `in vec2 vC;in float vA,vS,vSd,vT;in vec3 vW;out vec4 o;
 void main(){float r=length(vC);float n=vn(vC*2.2+vSd*13.)*.55+vn(vC*5.+vSd*7.)*.3+vn(vC*11.)*.15;float a=smoothstep(1.,.1,r+(n-.5)*.8)*vA;if(a<.004)discard;
-  vec3 l=uSunCol*(.17+.12*vC.y+.1*dot(normalize(vec3(vC,.6)),uSunDir))+uTop*.3+uHor*.3;vec3 c=vec3(vS)*l*(.7+.35*n);o=outc(fogIt(c,vW),a);}`;
+  vec3 l=uSunCol*(.17+.12*vC.y+.1*dot(normalize(vec3(vC,.6)),uSunDir))+uTop*.3+uHor*.3;vec3 c=vec3(vS)*l*(.7+.35*n)*mix(vec3(1),vec3(1.45,.72,.48),vT);o=outc(fogIt(c,vW),a);}`;
 const PT_VS = HDR + `layout(location=0) in vec3 aPos;uniform mat4 uVP;uniform float uPx;out vec3 vW;void main(){vec4 p=uVP*vec4(aPos,1.);vW=aPos;gl_Position=p;gl_PointSize=clamp(uPx/p.w,1.,14.);}`;
 const PT_FS = HDR + COMMON + `in vec3 vW;out vec4 o;void main(){vec2 c=gl_PointCoord*2.-1.;float a=smoothstep(1.,.1,length(c));if(a<.01)discard;o=outc(fogIt(uSunCol*.25+uTop*.6+uHor*.5,vW),a*.85);}`;
 
