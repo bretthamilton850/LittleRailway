@@ -136,3 +136,9 @@ func sfx_state() -> Array:
 		if LR.sfx.loops[k].playing:
 			playing.append(k)
 	return [g.v, LR.sfx.rpm, LR.sfx.pending.size(), playing]
+
+func look_at_lat(s: float, lat_eye: float, up: float, ds: float, lat_tgt: float, up_t: float) -> bool:
+	var e := tr.fr_s(s + ds, lat_eye, 0).origin
+	var t := tr.fr_s(s, lat_tgt, 0).origin
+	g.free_cam = [Vector3(e.x, tr.height_at(e.x, e.z) + up, e.z), Vector3(t.x, tr.height_at(t.x, t.z) + up_t, t.z)]
+	return true

@@ -279,7 +279,7 @@ function swapPassengers(st,hasPax){let nb=0,na=0;const R=rng(Math.floor(TIME*100
 function buildWorld(job){freeRL(RL);RL={b:[],v:[],t:[]};STATIC.length=0;TREES=[];STN=[];ANIMS=[];BOATS=[];SNOW=null;WATER=null;TERRAIN=null;PEOPLE=null;SITES={};occupied.length=0;
   SC=SCENES[job.id]();LOC=SC;TR=buildTrack(SC.pts,!!SC.closed);if(SC.flags)SC.flags();const R=rng(job.id.length*977+13);
   FOGB=Math.min(...TR.P.map(p=>p[1]))-8;GRASSM=SC.grass?grassMesh():null;
-  for(const st of SC.stations||[]){if(st.s===undefined)st.s=st.at?nearestS(st.at[0],st.at[1]):st.f*TR.L;if(SC.flatStations)for(let q=-st.len/2;q<=st.len/2;q+=25)for(const lat of[-14,16]){const F=frS(st.s+q,lat,0);flatSpot(F,20,trackAt(st.s+q)[1]-.5)}}
+  for(const st of SC.stations||[]){if(st.s===undefined)st.s=st.at?nearestS(st.at[0],st.at[1]):st.f*TR.L;if(SC.flatStations)for(let q=-st.len/2;q<=st.len/2;q+=25)for(const[lat,r]of st.flat||[[-14,20],[16,20]]){const F=frS(st.s+q,lat,0);flatSpot(F,r,trackAt(st.s+q)[1]-.5)}}
   buildTerrain();
   if(SC.water>-50){const g=new GB();const cx=GX0+GNX*TST/2,cz=GZ0+GNZ*TST/2;g.add({p:[-1,0,-1,1,0,-1,1,0,1,-1,0,1].map((v,i)=>i%3===1?0:v*9000),n:[0,1,0,0,1,0,0,1,0,0,1,0],i:[0,2,1,0,3,2]},{at:[cx,SC.water,cz]});WATER=g.mesh({water:true,cast:false,col:lin(SC.water3||0x14404a),sh:lin(SC.wshallow||0x4a8a7a)})}
   for(const st of SC.stations||[])buildStation(st)

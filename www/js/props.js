@@ -161,12 +161,67 @@ function buildTerminal(st){const g=new GB(),gl2=new GB();const i0=sI(st.s-st.len
   for(const lat of[-7,-12])ribSharp(g,[[lat-.8,-.3],[lat-.8,.05],[lat+.8,.05],[lat+.8,-.3]],i0,n,{c:0x7a746b,r:.95,mode:1});
   const Fe=onGround(frS(st.s-st.len/2+10,-34,0));g.box(44,18,22,{c:0xc9b48e,r:.8,mode:8,R:Fe.R,at:placeIn(Fe,[0,9,0])});g.box(10,32,10,{c:0xc9b48e,r:.8,mode:8,R:Fe.R,at:placeIn(Fe,[-16,16,0])});
   addStatic(g.mesh({ds:true}));addStatic(gl2.mesh({alpha:.55,cast:false,ds:true}));occupied.push([Fe.at[0],Fe.at[2],30])}
-function buildChalet(st){const F=onGround(frS(st.s,16,0),-.4),P=lp=>placeIn(F,lp);const g=new GB();
-  g.box(10,4,22,{c:0xf0ebe0,r:.9,mode:3,R:F.R,at:P([0,2,0])});g.box(10.2,4,22.2,{c:0x7a4e2c,r:.9,mode:2,R:F.R,at:P([0,6,0])});g.add(roofP(),{c:0x4a3a30,r:.7,mode:8,s:[14,4.5,26],R:F.R,at:P([0,8,0])});
-  for(const x of[5.6,-5.6]){g.box(1.6,.2,20,{c:0x6b4226,mode:2,R:F.R,at:P([x*1.05,4.2,0])});for(let z=-9;z<=9;z+=1)g.box(.08,1,.08,{c:0x6b4226,R:F.R,at:P([x*1.2,4.8,z])});for(const z of[-6,-2,2,6])g.box(.1,1.4,1.2,{c:0x1c2a32,r:.1,R:F.R,at:P([x*.9+.0,6.2,z])})}
-  for(const z of[-7,0,7])g.box(.1,1.3,1.2,{c:0x1c2a32,r:.1,R:F.R,at:P([5.05,2.2,z])});g.box(1.2,3,1.2,{c:0xa0553c,mode:4,R:F.R,at:P([-2,10.5,4])});
-  const F2=onGround(frS(st.s+70,36,0),-.4);g.box(16,10,30,{c:0xf0ebe0,mode:3,R:F2.R,at:placeIn(F2,[0,5,0])});g.add(roofP(),{c:0x4a3a30,mode:8,s:[19,5,33],R:F2.R,at:placeIn(F2,[0,10,0])});
-  addStatic(g.mesh({ds:true}));occupied.push([F.at[0],F.at[2],18],[F2.at[0],F2.at[2],24])}
+/* The Alpine Chalet: a grand mountain hotel above the station, with a stone base, timber balconies,
+   snow-laden roofs, dormers, a clock tower, warm lit windows and a timber station house on the platform. */
+/* just the two sloping faces of roofP(): a snow layer that doesn't paint the gable ends white */
+function snowCapP(){const p=[],i=[];const q=(a,b,c,d)=>{const s=p.length/3;p.push(...a,...b,...c,...d);i.push(s,s+1,s+2,s,s+2,s+3)};
+  q([-.5,0,.5],[-.5,0,-.5],[0,1,-.5],[0,1,.5]);q([.5,0,-.5],[.5,0,.5],[0,1,.5],[0,1,-.5]);return{p,n:computeNormals(p,i),i}}
+function buildChalet(st){const g=new GB(),sg=new GB();
+  const STONE={c:0x9a948a,r:.92,mode:7},REND={c:0xefe6d2,r:.9,mode:3},TIMB={c:0x6b4226,r:.8,mode:2},DARK={c:0x4a2e1a,r:.8,mode:2},SNOW={c:0xeef2f6,r:.85},SLATE={c:0x4a4440,r:.7,mode:8};
+  const LIT={c:0xffd27a,r:.3,e:.7},SHUT={c:0x2f5a3a,r:.7,mode:2},FR={c:0xf4efe6,r:.6};
+  // --- station house on the platform
+  const F=onGround(frS(st.s,13,0),-.3),P=lp=>placeIn(F,lp);
+  g.box(7,4.4,16,{...STONE,R:F.R,at:P([0,1.2,0])});g.box(7.2,3.2,16.2,{...TIMB,R:F.R,at:P([0,5,0])});
+  g.add(roofP(),{...SLATE,s:[10.5,4.2,19],R:F.R,at:P([0,6.6,0])});g.add(snowCapP(),{...SNOW,s:[10.8,4.35,19.3],R:F.R,at:P([0,6.75,0])});
+  for(const z of[-5,-1.7,1.7,5]){g.box(.12,1.6,1.3,{...LIT,R:F.R,at:P([3.56,2.2,z])});g.box(.14,1.8,.18,{...FR,R:F.R,at:P([3.58,2.2,z])})}
+  g.box(4,.2,16,{...TIMB,R:F.R,at:P([5.3,3.9,0])});for(let z=-7.5;z<=7.5;z+=2.5)g.box(.22,3.6,.22,{...DARK,R:F.R,at:P([7,2,z])});
+  // --- the hotel, set back up the slope, facing the line
+  const H=onGround(frS(st.s,46,0),-.6),Q=lp=>placeIn(H,lp),RR=H.R,RX=mulR(H.R,eul([0,Math.PI/2,0]));const L=64,D=20;
+  g.box(D,9,L,{...STONE,R:RR,at:Q([0,.5,0])});                       // stone base storey (runs into the slope)
+  g.box(D,8,L,{...REND,R:RR,at:Q([0,9,0])});                         // rendered upper storeys
+  g.box(D+.6,.5,L+.6,{...STONE,c:0xb0aa9e,R:RR,at:Q([0,5.1,0])});
+  g.add(roofP(),{...SLATE,s:[D+5,10,L+4],R:RR,at:Q([0,13,0])});g.add(snowCapP(),{...SNOW,s:[D+5.4,10.2,L+4.4],R:RR,at:Q([0,13.15,0])});
+  for(const sx of[-1,1])g.box(.35,.6,L+4.4,{...DARK,R:RR,at:Q([sx*(D/2+2.55),13,0])});
+  // projecting front wing with its own gable toward the line
+  const wq=lp=>Q([lp[0]+D/2+5,lp[1],lp[2]]);g.box(12,9,18,{...STONE,R:RR,at:wq([0,.5,0])});g.box(12,9,18,{...REND,R:RR,at:wq([0,9.5,0])});
+  g.add(roofP(),{...SLATE,s:[22,9,15],R:RX,at:wq([-1,14,0])});g.add(snowCapP(),{...SNOW,s:[22.4,9.2,15.4],R:RX,at:wq([-1,14.15,0])});
+  for(let k=0;k<4;k++)g.box(.25,.25,13-k*3.2,{...DARK,R:RR,at:wq([6.05,14.2+k*1.9,0])});   // timber bands across the gable
+  // windows: lit, with frames and green shutters, on every floor of the long facades and the wing
+  const win=(at,R,w,h)=>{g.box(.14,h,w,{...LIT,R,at});g.box(.16,h+.3,.18,{...FR,R,at});g.box(.16,.18,w+.3,{...FR,R,at:[at[0],at[1]+h/2,at[2]]})};
+  for(const sx of[-1,1])for(let z=-L/2+3.5;z<=L/2-3;z+=4)for(const[y,h]of[[2.8,1.8],[6.8,2],[10.4,2]]){if(sx>0&&Math.abs(z)<9.5&&y<12)continue;
+    const at=Q([sx*(D/2+.03),y,z]);win(at,RR,1.4,h);if(y>5)for(const so of[-1.15,1.15])g.box(.12,h,.75,{...SHUT,R:RR,at:Q([sx*(D/2+.06),y,z+so])})}
+  for(const y of[2.8,6.8,10.4])for(const z of[-5,0,5])win(wq([6.03,y,z]),RR,1.5,y<5?1.8:2.1);
+  // balconies along the front on both upper floors
+  for(const y of[5.4,9])for(const z0 of[-L/2+1,9.8]){const len=L/2-10.8,zc=z0+len/2;g.box(1.8,.22,len,{...TIMB,R:RR,at:Q([D/2+.9,y,zc])});
+    g.box(.12,.12,len,{...DARK,R:RR,at:Q([D/2+1.75,y+1.05,zc])});g.box(.1,.1,len,{...DARK,R:RR,at:Q([D/2+1.75,y+.45,zc])});
+    for(let z=z0;z<=z0+len;z+=.55)g.box(.06,.95,.06,{...DARK,R:RR,at:Q([D/2+1.75,y+.6,z])});
+    for(let z=z0;z<=z0+len;z+=4)g.box(.18,.18,.18,{...DARK,R:RR,at:Q([D/2+1.7,y-.4,z])})}
+  // dormers on both roof slopes
+  for(const sx of[-1,1])for(let z=-L/2+7;z<=L/2-7;z+=8){if(sx>0&&Math.abs(z)<10)continue;const dq=lp=>Q([sx*(D/2-3)+lp[0],lp[1],z+lp[2]]);
+    g.box(3,2.6,3,{...REND,R:RR,at:dq([0,14.3,0])});g.add(snowCapP(),{...SNOW,s:[3.8,1.5,4],R:RR,at:dq([0,15.55,0])});g.box(.14,1.4,1.6,{...LIT,R:RR,at:dq([sx*1.52,14.4,0])})}
+  // chimneys
+  for(const[x,z]of[[-4,-22],[4,-8],[-4,10],[4,24]]){g.box(1.6,7,1.6,{...STONE,R:RR,at:Q([x,18.5,z])});g.box(2,.4,2,{...SNOW,R:RR,at:Q([x,22.1,z])})}
+  // clock tower at the north end
+  const T=lp=>Q([lp[0]+2,lp[1],lp[2]+L/2+3]);g.box(8,26,8,{...STONE,R:RR,at:T([0,9,0])});g.box(8.6,.6,8.6,{...STONE,c:0xb0aa9e,R:RR,at:T([0,22.3,0])});
+  g.box(8,5,8,{...TIMB,R:RR,at:T([0,24.8,0])});for(let a=0;a<4;a++){const Ra=mulR(RR,eul([0,a*Math.PI/2,0]));const n=[Math.sin(a*Math.PI/2),0,Math.cos(a*Math.PI/2)];
+    g.cyl(1.7,1.7,.15,24,{c:0xf6f2e8,r:.4,R:mulR(Ra,eul([Math.PI/2,0,0])),at:T([n[0]*4.08,18.5,n[2]*4.08])});
+    g.box(.12,1.3,.12,{c:0x1a1a1a,R:mulR(Ra,eul([0,0,0])),at:T([n[0]*4.18,18.9,n[2]*4.18])});g.box(1,.12,.12,{c:0x1a1a1a,R:Ra,at:T([n[0]*4.18+(a%2?0:.3),18.5,n[2]*4.18+(a%2?.3:0)])});
+    g.box(.14,2.2,1.4,{...LIT,R:Ra,at:T([n[0]*4.03,25,n[2]*4.03])})}
+  g.cyl(6.6,0,10,4,{...SLATE,rot:[0,Math.PI/4,0],at:T([0,27.3,0])});g.cyl(6.75,0,10.15,4,{...SNOW,rot:[0,Math.PI/4,0],at:T([0,27.4,0])});
+  g.cyl(.08,.08,4,6,{c:0x8a8a8a,m:.6,r:.4,at:T([0,39,0])});g.box(.05,.9,1.6,{c:0xd02b2b,r:.6,at:T([0,40.3,.8])});
+  // grand entrance: porch, steps, lanterns and flags
+  g.box(6,.4,8,{...STONE,R:RR,at:wq([7.6,5.2,0])});for(const z of[-3.6,3.6])g.box(.6,5,.6,{...STONE,R:RR,at:wq([9.8,2.5,z])});
+  g.box(6.4,.5,8.6,{...SNOW,R:RR,at:wq([7.6,5.65,0])});for(let k=0;k<4;k++)g.box(2.2,.3,8,{...STONE,c:0xb0aa9e,R:RR,at:wq([9.5+k*.6,.15+k*.3-.9,0])});
+  g.box(.16,2.6,3,{c:0x5a3422,r:.6,R:RR,at:wq([6.05,1.6,0])});
+  for(const z of[-14,-9,9,14]){g.cyl(.1,.1,9,6,{c:0xe6e6e6,r:.4,m:.4,at:wq([14,4.5-1,z])});g.box(.05,1.2,2,{c:[0xd02b2b,0xffffff,0x2b5fd0,0xd02b2b][(z+14)%4|0],r:.6,R:RR,at:wq([14,7.6,z+1])})}
+  // hotel sign on the wing gable
+  sg.box(.15,2,11,{c:0xffffff,r:.5,R:RR,at:wq([6.2,12.2,0])});
+  const tex=textTex(512,96,(x,w,h)=>{x.fillStyle='#24452c';x.fillRect(0,0,w,h);x.strokeStyle='#d9b45a';x.lineWidth=6;x.strokeRect(6,6,w-12,h-12);x.fillStyle='#f2d47a';
+    x.font='700 52px Fredoka, Georgia, serif';x.textAlign='center';x.textBaseline='middle';x.fillText('ALPINE CHALET HOTEL',w/2,h/2+3)});
+  // a path of steps up from the platform, lamps along it
+  for(let k=0;k<12;k++){const lat=17+k*1.6;const Fp=frS(st.s+18,lat,0);const y=Math.max(heightAt(Fp.at[0],Fp.at[2]),0);g.box(2.4,.35,3,{...STONE,c:0xb0aa9e,R:Fp.R,at:[Fp.at[0],y,Fp.at[2]]});
+    if(k%4===1)for(const dz of[-2,2]){g.cyl(.07,.07,3,6,{c:0x2a2a2a,m:.5,r:.5,at:placeIn(Fp,[0,y-Fp.at[1]+1.5,dz])});g.box(.4,.5,.4,{...LIT,at:placeIn(Fp,[0,y-Fp.at[1]+3.1,dz])})}}
+  addStatic(g.mesh({ds:true}));addStatic(sg.mesh({tex,cast:true}));occupied.push([F.at[0],F.at[2],14],[H.at[0],H.at[2],44])}
 
 /* ---------- scene: mountain express ---------- */
 function sceneMountain(){const raw=[[0,22,2500],[-500,24,2420],[-900,34,2050],[-1050,55,1400],[-950,85,700],[-1100,120,0],[-1000,160,-700],[-750,195,-1400],[-400,220,-2000],[0,228,-2260],[400,222,-2050],[800,200,-1450],[1050,165,-750],[1000,125,0],[1100,90,700],[950,60,1400],[850,35,2050],[450,24,2420]];
@@ -180,7 +235,7 @@ function sceneMountain(){const raw=[[0,22,2500],[-500,24,2420],[-900,34,2050],[-
     const lk=Math.hypot(x/330,(z-150)/520);if(lk<1.4)h=lerp(h,-7,1-sstep(.75,1.35,lk));return h},
   flags(){},flatStations:true,post:(x,z,h)=>applyFlatSpots(x,z,h),
   paveF(x,z){return .45*Math.max(1-sstep(200,320,Math.hypot(x,z-1800)),1-sstep(280,440,Math.hypot(x,z-2100)))},grassK(x,z){return 1-this.paveF(x,z)/.92},
-  stations:[{name:'Grand Central City',at:[0,1800],len:160,style:'terminal'},{name:'Alpine Chalet',at:[0,-1627],len:150,style:'chalet'}],
+  stations:[{name:'Grand Central City',at:[0,1800],len:160,style:'terminal'},{name:'Alpine Chalet',at:[0,-1627],len:150,style:'chalet',flat:[[-14,20],[16,20],[46,30],[60,26]]}],
   rocks:{n:1200,cols:[0x8d8c88,0x7a7a78,0x9c9a94,0x6c6b68],size:[.5,3],dens:(x,z,h)=>h<1?0:.25+.75*sstep(120,460,h)},
   trees:{n:8000,t:[['pine',.6],['round',.25],['bush',.15]],pick:(x,z,h,t)=>h>235?'snowpine':h<70&&t==='pine'?'round':t,dens:(x,z,h)=>h<1||h>520?0:h>420?.25:z>1500?.15:.4+.6*sstep(-.15,.25,fbm(x/260,z/260,3,85))},
   decorate(R){const city=STN[0],ch=STN[1];buildTerminal(city);buildChalet(ch);const F=frS(city.s,-10,0),T0=TR.T[sI(city.s)];buildDistrict(F.at[0],F.at[2]+300,{radius:360,hmax:140,yaw:Math.atan2(T0[0],T0[2]),tree:'round'});{const cp=F.at;buildTrackside(0,TR.L,{w:s=>{const p=trackAt(s);return 1-sstep(350,700,Math.hypot(p[0]-cp[0],p[2]-cp[2]-200))},gap:26,towers:.6})}
