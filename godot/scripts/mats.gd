@@ -54,7 +54,7 @@ void fragment(){
     alb *= t.rgb;
   }
   vec3 P = wpos; float d = length(CAMERA_POSITION_WORLD - P);
-  if(mode > .5 && d < detail_far*1.5){
+  if(mode > .5 && (d < 260.0 || (mode > 8.5 && mode < 9.5))){
     float h = 0., bs = 0.; vec3 an = abs(N); vec2 tc = an.y>.7 ? P.xz : (an.x>an.z ? P.zy : P.xy);
     if(mode < 1.5){ vec2 q=P.xz*6.5; vec2 cl=floor(q),f=fract(q); float md=9.,id=0.;
       for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){ vec2 g=vec2(float(i),float(j)); vec2 r=g+hash22(cl+g)-f; float dd=dot(r,r); if(dd<md){md=dd;id=hash(cl+g+.5);} }
@@ -67,8 +67,8 @@ void fragment(){
     else if(mode < 6.5){ alb*=.93+.12*vn(tc*2.5); ro=clamp(ro+(vn(tc*5.)-.5)*.18,.04,1.); }
     else if(mode < 7.5){ h=vn(tc*3.)*.6+vn(tc*11.)*.4; alb*=.78+.25*vn(tc*.9)+.2*vn(tc*7.); bs=.03; }
     else if(mode < 8.5){ vec2 b=tc/vec2(.3,.18); float row=floor(b.y); b.x+=mod(row,2.)*.5; vec2 f=fract(b); h=f.y*.8+vn(tc*20.)*.2; alb*=.78+.35*hash(vec2(floor(b.x),row)); bs=.02; }
-    else if(mode < 9.5){ if(an.y<.7){ vec2 b=vec2(tc.x/3.1,P.y/3.5); vec2 cl=floor(b),f=fract(b); float w=step(.12,f.x)*step(f.x,.88)*step(.22,f.y)*step(f.y,.86); float id=hash(cl);
-      alb=mix(alb*(.85+.3*vn(tc*.3)),vec3(.05,.08,.11)+vec3(.12,.1,.06)*step(.85,id),w); ro=mix(ro,.06,w); me=mix(me,.35,w); h=w*.4; bs=.01; } }
+    else if(mode < 9.5){ if(an.y<.7){ vec2 b=vec2(tc.x/1.7,P.y/3.5); vec2 cl=floor(b),f=fract(b); float w=step(.16,f.x)*step(f.x,.84)*step(.28,f.y)*step(f.y,.9); float id=hash(cl);
+      alb=mix(alb*(.85+.3*vn(tc*.3)),vec3(.09,.12,.15)*(.8+.4*hash(cl+3.))+vec3(.2,.17,.1)*step(.88,id),w); ro=mix(ro,.1,w); me=mix(me,.5,w); h=w*.4; bs=.01; } }
     else { vec2 b=tc/vec2(.2,.2); vec2 f=fract(b); float m=step(.06,f.x)*step(.06,f.y); alb=mix(vec3(.3),alb*(.92+.1*hash(floor(b))),m); ro=mix(.8,.12,m); h=m*.4; bs=.008; }
     N = bumpN(N, P, h*bs*clamp(1.-d/detail_far,0.,1.));
   }
@@ -93,10 +93,11 @@ void fragment(){
   float rs=vn(vec2((P.x+P.z)*.12,P.y*1.6))*.6+vn(vec2(P.x*.5-P.z*.4,P.y*5.))*.4; vec3 rc=rockC*(.55+.7*rs)*(.85+.3*f1); float hr=rs*1.4+f2*.6;
   vec3 sc=snowC*(.9+.1*f1); float hs=f1*.4+f2*.2;
   vec3 sd=sandC*(.86+.18*f2+.08*f1); float hd=sin(P.x*2.7+P.z*.8+vn(P.xz*.4)*7.)*.25+f3*.3+.4;
-  vec3 gv=gravC*(.55+.8*hash(floor(P.xz*11.))); float hv=f3;
+  vec3 gv=gravC*(.78+.3*hash(floor(P.xz*16.))+.12*vn(P.xz*.3)); float hv=f3;
   vec3 w0=vec3(w0v.x*(1.+hg*1.5),w0v.y*(1.+hr*1.5),w0v.z*(1.+hs*1.5)); vec2 w1=vec2(w1v.x*(1.+hd*1.5),w1v.y*(1.+hv*1.5));
   float mx=max(max(max(w0.x,w0.y),max(w0.z,w1.x)),w1.y); w0=max(w0-mx*.55,0.); w1=max(w1-mx*.55,0.); float ws=w0.x+w0.y+w0.z+w1.x+w1.y+1e-4; w0/=ws; w1/=ws;
-  vec3 alb=gc*w0.x+rc*w0.y+sc*w0.z+sd*w1.x+gv*w1.y; float h=hg*w0.x+hr*w0.y*2.+hs*w0.z+hd*w1.x+hv*w1.y;
+  vec3 alb=gc*w0.x+rc*w0.y+sc*w0.z+sd*w1.x+gv*w1.y;
+  float mac=vn(P.xz*.0023)*.6+vn(P.xz*.0091+5.)*.4; alb*=.8+.4*mac; alb=mix(alb,alb*vec3(1.06,.97,.9),smoothstep(.55,.8,vn(P.xz*.004+9.))*w0.x*.6); float h=hg*w0.x+hr*w0.y*2.+hs*w0.z+hd*w1.x+hv*w1.y;
   ALBEDO = alb; ROUGHNESS = .95*w0.x+.82*w0.y+.5*w0.z+.92*w1.x+.9*w1.y;
   N = bumpN(N,P,h*.05*clamp(1.-d/90.,0.,1.));
   NORMAL = normalize((VIEW_MATRIX*vec4(N,0.)).xyz);
@@ -182,6 +183,25 @@ void fragment(){
 }
 """
 
+const SKY := """
+shader_type sky;
+uniform vec3 top; uniform vec3 hor; uniform vec3 gnd; uniform vec3 sun_dir; uniform vec3 sun_col; uniform float cloud;
+float hash(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+float fb(vec2 p){float s=0.,a=.5;for(int i=0;i<6;i++){s+=a*vn(p);p=p*2.03+17.1;a*=.5;}return s;}
+vec3 skyc(vec3 d){float yy=max(d.y,0.);vec3 c=mix(hor,top,pow(yy,.5));c=mix(c,hor*1.12,exp(-yy*14.)*.55);float mu=max(dot(d,sun_dir),0.);
+  c+=sun_col*(pow(mu,8.)*.05+pow(mu,96.)*.12);return mix(c,gnd*.5+hor*.3,smoothstep(0.,-.3,d.y));}
+void sky(){
+  vec3 d=EYEDIR; vec3 c=skyc(d); float mu=max(dot(d,sun_dir),0.);
+  if(!AT_CUBEMAP_PASS) c+=sun_col*smoothstep(.99955,.9998,mu)*6.;
+  if(d.y>0.&&cloud>0.){vec2 q=d.xz/(d.y+.08)*.75;float n=fb(q);float n2=fb(q+sun_dir.xz*.04);
+    float cov=smoothstep(.47,.75,n)*smoothstep(0.,.18,d.y)*cloud;float lit=clamp(.55+(n-n2)*6.,.25,1.2);
+    vec3 cc=(sun_col*.32*lit+top*.35+hor*.35)*(1.+pow(mu,8.)*1.5*(1.-cov));c=mix(c,cc,cov*.94);}
+  c=mix(c,skyc(normalize(vec3(d.x,.015,d.z))),pow(clamp(1.-d.y*6.,0.,1.),2.)*.5);
+  COLOR=c;
+}
+"""
+
 static var cache := {}
 static var water_mats: Array[ShaderMaterial] = []
 
@@ -234,6 +254,8 @@ static func terrain(pack: Dictionary) -> ShaderMaterial:
 	var tp: Dictionary = pack.meta.sc.tp
 	for k in [["grassA", "grassA"], ["grassB", "grassB"], ["dry", "dry"], ["rockC", "rock"], ["snowC", "snow"], ["sandC", "sand"], ["gravC", "grav"]]:
 		var c := LRData.lin(tp[k[1]])
+		if pack.name == "mining" and k[1] == "sand":   # a browner red for the flats
+			c = LRData.lin(0x8e5a40)
 		if pack.name == "mining":   # the red desert reads too bright and orange under Godot's lighting
 			var l := (c.r + c.g + c.b) / 3.0
 			c = Color(lerpf(c.r, l, 0.25), lerpf(c.g, l, 0.25), lerpf(c.b, l, 0.25)) * 0.7

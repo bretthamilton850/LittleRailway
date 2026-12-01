@@ -148,22 +148,49 @@ function buildTown(sC,count,o={}){const g=new GB();const R=rng(Math.round(sC)+7)
     const w=(o.w||6)+R()*3,d=(o.w||6)+R()*3,hh=(o.h||3.2)+R()*(o.hv||2);if(!okPlace(x,z,Math.max(w,d)*.75+2))continue;const[dd,k]=nearestTrack(x,z);if(dd<16)continue;
     const ys=[[-w/2,-d/2],[w/2,-d/2],[-w/2,d/2],[w/2,d/2]].map(([a,b])=>heightAt(x+a,z+b));const y0=Math.min(...ys),y1=Math.max(...ys);if(y1-y0>5||y0<SC.water+.6)continue;
     const t=k>=0?TR.T[k]:[1,0,0];const yaw=Math.atan2(t[0],t[2])+(R()<.5?0:Math.PI/2);const RR=eul([0,yaw,0]);const P=lp=>[x+RR[0]*lp[0]+RR[6]*lp[2],y0+lp[1],z+RR[2]*lp[0]+RR[8]*lp[2]];
-    const wc=WC[R()*WC.length|0];g.box(w,hh+2,d,{c:wc,r:.9,mode:wc===0xb7614a||wc===0xa0553c?4:3,R:RR,at:P([0,hh/2-1,0])});g.add(roofP(),{c:RC[R()*RC.length|0],r:.75,mode:8,s:[w+.8,2+R()*1.2,d+.8],R:RR,at:P([0,hh-.02+(y1-y0),0])});
-    for(const sz of[-1,1])for(let xx=-w/2+1.4;xx<w/2-.8;xx+=2.2)g.box(1,1.1,.08,{c:0x26343f,r:.1,m:.3,R:RR,at:P([xx,hh*.55+(y1-y0),sz*(d/2+.02)])});
-    g.box(1.1,2,.1,{c:0x5a3422,r:.6,R:RR,at:P([w/4,1+(y1-y0),d/2+.03])});occupied.push([x,z,Math.max(w,d)*.8]);placed++}
+    const wc=WC[R()*WC.length|0],dy=y1-y0,rc=RC[R()*RC.length|0],rh=2+R()*1.2;g.box(w,hh+2,d,{c:wc,r:.9,mode:wc===0xb7614a||wc===0xa0553c?4:3,R:RR,at:P([0,hh/2-1,0])});
+    g.box(w+.3,.35,d+.3,{c:0x6b6660,r:.9,mode:3,R:RR,at:P([0,dy+.15,0])});
+    g.add(roofP(),{c:rc,r:.75,mode:8,s:[w+.8,rh,d+.8],R:RR,at:P([0,hh-.02+dy,0])});
+    for(const sx of[-1,1])g.box(w+.9,.14,.16,{c:0xe8e6e0,r:.6,R:RR,at:P([0,hh+dy-.05,sx*(d/2+.42)])});
+    const win=(lx,lz,ry)=>{const Rw=mulR(RR,eul([0,ry,0]));const Pw=lp=>{const q=[lx+Math.cos(ry)*lp[0]+Math.sin(ry)*lp[2],lp[1],lz-Math.sin(ry)*lp[0]+Math.cos(ry)*lp[2]];return P(q)};
+      g.box(1.3,1.4,.1,{c:0xf4f2ec,r:.5,R:Rw,at:Pw([0,hh*.55+dy,0])});g.box(1.05,1.15,.12,{c:0x1e2a33,r:.08,m:.4,R:Rw,at:Pw([0,hh*.55+dy,.01])});g.box(.06,1.15,.14,{c:0xf4f2ec,r:.5,R:Rw,at:Pw([0,hh*.55+dy,.02])})};
+    for(const sz of[-1,1])for(let xx=-w/2+1.4;xx<w/2-.8;xx+=2.3)if(!(sz>0&&Math.abs(xx-w/4)<1.2))win(xx,sz*(d/2+.03),sz>0?0:Math.PI);
+    for(const sx of[-1,1])for(let zz=-d/2+1.6;zz<d/2-1;zz+=2.6)win(sx*(w/2+.03),zz,sx*Math.PI/2);
+    g.box(1.3,2.25,.1,{c:0xf4f2ec,r:.5,R:RR,at:P([w/4,1.1+dy,d/2+.03])});g.box(1.05,2.05,.14,{c:[0x5a3422,0x2f4f6a,0x7a2a22,0x3d5a3a][R()*4|0],r:.6,R:RR,at:P([w/4,1.05+dy,d/2+.04])});
+    g.box(1.8,.22,1.1,{c:0x9a948a,r:.9,mode:3,R:RR,at:P([w/4,dy+.1,d/2+.6])});
+    if(R()<.65)g.box(.8,rh+1.6,.8,{c:wc===0xb7614a?0xa0553c:0xb7614a,r:.9,mode:4,R:RR,at:P([-w/4,hh+dy+rh*.5,-d/6])});
+    if(R()<.45){g.box(w+.2,.15,2.4,{c:rc,r:.7,R:mulR(RR,eul([-.12,0,0])),at:P([0,hh*.78+dy,d/2+1.2])});for(const px of[-w/2+.2,w/2-.2,0])g.box(.14,hh*.78,.14,{c:0xf4f2ec,r:.6,R:RR,at:P([px,hh*.39+dy,d/2+2.25])});
+      g.box(w+.2,.18,2.4,{c:0x8a6a4a,r:.8,mode:2,R:RR,at:P([0,dy+.12,d/2+1.2])})}
+    if(R()<.55){const fw=w+7,fd=d+8;for(const[ax,az,len,ry]of[[0,fd/2,fw,0],[0,-fd/2,fw,0],[fw/2,0,fd,Math.PI/2],[-fw/2,0,fd,Math.PI/2]]){const Rf=mulR(RR,eul([0,ry,0]));
+        const fy=heightAt(...(()=>{const q=P([ax,0,az]);return[q[0],q[2]]})());const q=P([ax,0,az]);if(Math.abs(fy-y0)>2)continue;
+        g.box(len,.1,.06,{c:0xf2efe6,r:.6,R:Rf,at:[q[0],fy+.75,q[2]]});g.box(len,.1,.06,{c:0xf2efe6,r:.6,R:Rf,at:[q[0],fy+.35,q[2]]});
+        for(let t=-len/2;t<=len/2;t+=2.4){const pp=[q[0]+Rf[0]*t,fy+.5,q[2]+Rf[2]*t];g.box(.1,1,.1,{c:0xf2efe6,r:.6,R:Rf,at:pp})}}}
+    occupied.push([x,z,Math.max(w,d)*.8+2]);placed++}
   if(!g.empty)addStatic(g.mesh())}
 function buildCity(cx,cz,count,o={}){const g=new GB();const R=rng(Math.round(cx*3+cz)+11);const cols=o.cols||[0x9aa3ab,0xb9b2a4,0x7f8c99,0xc8c2b6,0x6f7a84,0xa8a094,0xd2d4d6];let placed=0,tries=0;
   while(placed<count&&tries<count*30){tries++;const a=R()*6.283,r=Math.sqrt(R())*(o.radius||320);const x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r;const w=(o.w||16)+R()*(o.wv||16),d=(o.w||16)+R()*(o.wv||16);
     const hgt=(o.h0||25)+Math.pow(R(),1.6)*(o.h1||110)*(1-.5*r/(o.radius||320));if(!okPlace(x,z,Math.max(w,d)*.72))continue;const[dd]=nearestTrack(x,z);if(dd<Math.max(w,d)*.7+10)continue;
     const y0=Math.min(heightAt(x-w/2,z-d/2),heightAt(x+w/2,z+d/2),heightAt(x,z))-1;if(y0<SC.water+1)continue;const yaw=o.yaw!==undefined?o.yaw+(R()<.5?0:PI/2):R()*.4;const RR=eul([0,yaw,0]);
-    const c=cols[R()*cols.length|0];g.box(w,hgt,d,{c,r:.6,m:.15,mode:9,R:RR,at:[x,y0+hgt/2,z]});if(R()<.5)g.box(w*.6,4,d*.6,{c:0x8a8f94,r:.6,R:RR,at:[x,y0+hgt+2,z]});
+    const c=cols[R()*cols.length|0];const sb=hgt>45&&R()<.45,h1=sb?hgt*(.55+R()*.2):hgt;
+    g.box(w+.6,5,d+.6,{c:0x3a4148,r:.25,m:.3,mode:9,R:RR,at:[x,y0+2.5,z]});g.box(w,h1-5,d,{c,r:.6,m:.15,mode:9,R:RR,at:[x,y0+5+(h1-5)/2,z]});
+    g.box(w+.4,1.1,d+.4,{c:0x8a8f94,r:.7,R:RR,at:[x,y0+h1+.55,z]});
+    if(sb){const w2=w*(.6+R()*.2),d2=d*(.6+R()*.2);g.box(w2,hgt-h1,d2,{c:cols[R()*cols.length|0],r:.5,m:.2,mode:9,R:RR,at:[x,y0+h1+(hgt-h1)/2,z]});g.box(w2+.4,1,d2+.4,{c:0x8a8f94,r:.7,R:RR,at:[x,y0+hgt+.5,z]})}
+    const top=y0+hgt+1;if(R()<.7)g.box(w*.35,3,d*.3,{c:0x9aa0a6,r:.6,mode:6,R:RR,at:[x-w*.12,top+1.5,z]});if(R()<.5)g.cyl(1.2,1.2,3,10,{c:0xb0b4b8,r:.5,m:.4,at:[x+w*.18,top+1.5,z+d*.15]});
+    if(hgt>80&&R()<.5)g.cyl(.15,.05,12,5,{c:0xd0d0d0,r:.4,m:.6,at:[x,top+6,z]});
     occupied.push([x,z,Math.max(w,d)*.72]);placed++}
   if(!g.empty)addStatic(g.mesh())}
-function buildTrees(spec,R){const TG=treeGeos();const TEX={};const TILE=300;const lists={};const n=Math.round(spec.n*(isTouch?.75:1));let placed=0,tries=0;const W=GNX*TST,Hh=GNZ*TST;
+function buildRocks(spec,R){const g=new GB();const W=GNX*TST,Hh=GNZ*TST;let placed=0,tries=0;
+  while(placed<spec.n&&tries<spec.n*20){tries++;const x=GX0+30+R()*(W-60),z=GZ0+30+R()*(Hh-60);const h=heightAt(x,z);if(h<SC.water+.5)continue;const[d]=nearestTrack(x,z);if(d<9)continue;
+    if(R()>(spec.dens?spec.dens(x,z,h,d):1))continue;if(!okPlace(x,z,1.5))continue;const sz=spec.size[0]+Math.pow(R(),2.2)*(spec.size[1]-spec.size[0]);
+    const k=1+(R()<.35?2+(R()*3|0):0);for(let i=0;i<k;i++){const ss=sz*(i?.35+R()*.45:1),ox=i?(R()-.5)*sz*2.4:0,oz=i?(R()-.5)*sz*2.4:0;const hy=heightAt(x+ox,z+oz);
+      g.sph(1,{c:spec.cols[R()*spec.cols.length|0],r:.92,mode:7,s:[ss*(.8+R()*.6),ss*(.45+R()*.4),ss*(.8+R()*.6)],R:eul([(R()-.5)*.5,R()*6.28,(R()-.5)*.5]),at:[x+ox,hy-ss*.18,z+oz]},7,5)}
+    placed++}
+  if(!g.empty)addStatic(g.mesh())}
+function buildTrees(spec,R){const TG=treeGeos();const TEX={};const TILE=300;const lists={};const n=Math.round(spec.n*(window.__expPatched?1:.4)*(isTouch?.75:1));  /* the web build keeps fewer trees than the Godot export */let placed=0,tries=0;const W=GNX*TST,Hh=GNZ*TST;
   while(placed<n&&tries<n*12){tries++;const x=GX0+30+R()*(W-60),z=GZ0+30+R()*(Hh-60);const h=heightAt(x,z);if(h<SC.water+.9)continue;const[d]=nearestTrack(x,z);
-    const pr=spec.dens?spec.dens(x,z,h,d):1;if(R()>pr)continue;let r=R(),type=spec.t[0][0];for(const[t,p]of spec.t){if(r<p){type=t;break}r-=p}if(spec.pick)type=spec.pick(x,z,h,type,R);
+    const pr=(spec.dens?spec.dens(x,z,h,d):1)*(d<450?1:d<1000?.6:.3);if(R()>pr)continue;let r=R(),type=spec.t[0][0];for(const[t,p]of spec.t){if(r<p){type=t;break}r-=p}if(spec.pick)type=spec.pick(x,z,h,type,R);
     const small=type==='bush'||type==='spin';if(d<(small?6.5:10))continue;if(!okPlace(x,z,small?1.5:2.5))continue;
-    const s=(small?.7:.75)+R()*.6,yaw=R()*6.28;const key=type+'|'+Math.floor((x-GX0)/TILE)+'|'+Math.floor((z-GZ0)/TILE);(lists[key]=lists[key]||[]).push([x,h-.15,z,s,yaw]);placed++}
+    const s=(small?.6:.7)+R()*(small?.7:.9),yaw=R()*6.28;const key=type+'|'+Math.floor((x-GX0)/TILE)+'|'+Math.floor((z-GZ0)/TILE);(lists[key]=lists[key]||[]).push([x,h-.15,z,s,yaw]);placed++}
   for(const key in lists){const[type]=key.split('|');const arr=lists[key];const tg=TG[type];const mats=new Float32Array(arr.length*16),cols=new Float32Array(arr.length*3);
     arr.forEach(([x,y,z,s,yaw],k)=>{const c=Math.cos(yaw)*s,sn=Math.sin(yaw)*s,sy=s*(.9+hash2(k,3,9)*.25);mats.set([c,0,-sn,0,0,sy,0,0,sn,0,c,0,x,y,z,1],k*16);const v=.8+hash2(k,1,1)*.35;cols.set([v*(.92+hash2(k,2,2)*.14),v,v*(.85+hash2(k,4,4)*.2)],k*3)});
     if(!TEX[tg.tex])TEX[tg.tex]=leafTex(tg.tex);if(tg.t)TREES.push(mkMesh(tg.t,{inst:{mats,cols,n:arr.length},wind:1}));
@@ -200,7 +227,7 @@ function buildWorld(job){freeRL(RL);RL={b:[],v:[],t:[]};STATIC.length=0;TREES=[]
   for(const st of SC.stations||[])buildStation(st)
   if(SC.decorate)SC.decorate(R);
   buildTrackBed();buildBridges();buildTunnels();WIRES=job.eng==='electric';if(WIRES)buildWires();
-  buildTrees(SC.trees,R);for(const o of occupied)clearGrassDisc(o[0],o[1],o[2]*.7);
+  if(SC.rocks)buildRocks(SC.rocks,R);buildTrees(SC.trees,R);for(const o of occupied)clearGrassDisc(o[0],o[1],o[2]*.7);
   buildPeople(R);
   const W=GNX+1,hd=new Float32Array(W*(GNZ+1)*4);for(let k=0;k<W*(GNZ+1);k++){hd[k*4]=HF[k];hd[k*4+1]=GRASSW[k];hd[k*4+2]=DTF[k];hd[k*4+3]=0}
   HFTEX=dataTex(W,GNZ+1,hd);HFI=[GX0,GZ0,TST]}

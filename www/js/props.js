@@ -74,7 +74,8 @@ function sceneLogging(){return{id:'logging',closed:false,cell:18,margin:750,flat
     return h},
   post(x,z,h){if(x>1150&&z>246)h=Math.min(h,-3.5-(z-246)*.08);return applyFlatSpots(x,z,h)},
   flags(){ttFlags();SITES.load={c:95,half:30};SITES.unload={c:TR.L-120,half:30};for(let q=10;q<=240;q+=20){const F=frS(q,-16,0);flatSpot(F,24,trackAt(q)[1]-.45)}const F2=frS(160,24,0);flatSpot(F2,10,trackAt(160)[1]-.45)},
-  trees:{n:3000,t:[['pine',.55],['round',.3],['bush',.15]],dens:(x,z,h,d)=>{if(h<2.5)return 0;const camp=Math.hypot(x-TR.P[0][0]-60,z-TR.P[0][2]);if(camp<120)return 0;return x<600?1:x<1100?.45:.12}},
+  rocks:{n:500,cols:[0x8a8a84,0x75736c,0x9a978e],size:[.5,2.2],dens:(x,z,h)=>h>2.5?.6:0},
+  trees:{n:9000,t:[['pine',.55],['round',.3],['bush',.15]],dens:(x,z,h,d)=>{if(h<2.5)return 0;const camp=Math.hypot(x-TR.P[0][0]-60,z-TR.P[0][2]);if(camp<120)return 0;return x<600?1:x<1100?.45:.12}},
   decorate(R){SITES.tt=[buildTurntable(false),buildTurntable(true)];
     /* logging camp */addStatic((()=>{const gg=new GB();for(let k=0;k<7;k++){const F=onGround(frS(55+k*12,-17,0));const pile=new GB();logBundle(pile,11.5,{seed:k,rows:[[-1.2,0],[-.6,0],[0,0],[.6,0],[1.2,0],[-.9,.5],[-.3,.5],[.3,.5],[.9,.5],[-.6,1],[0,1],[.6,1]]});gg.add({p:pile.P,n:pile.N,c:pile.C,m:pile.M,i:pile.I},{R:F.R,at:F.at})}return gg.mesh()})());
     const sg=new GB();shed(sg,onGround(frS(40,-34,0)),9,14,4.5,{c:0x7a5a3a,door:1});shed(sg,onGround(frS(130,-36,0)),7,10,3.6,{c:0x6b4e33,door:1});shed(sg,onGround(frS(160,24,0)),10,16,6,{c:0x8a8f94,mode:6,roof:0x6a6e73});
@@ -99,7 +100,8 @@ function sceneCountry(){const pts=[];const N=28,RR=760;for(let k=0;k<N;k++){cons
     const rd=Math.abs(x-(90+60*Math.sin(z/170)));if(rd<40)h=lerp(h,-3.8,1-sstep(10,40,rd));return h},
   flags(){},
   stations:[['Ashford',.02],['Brookleigh',.27],['Millbrook',.52],['Hawthorn Hill',.77]].map(([name,f])=>({name,f,len:150,style:'country'})),
-  trees:{n:2000,t:[['round',.5],['pine',.32],['bush',.18]],dens:(x,z,h)=>.35+.65*sstep(-.1,.3,fbm(x/300,z/300,3,51))},
+  rocks:{n:250,cols:[0x9a958a,0x86827a],size:[.4,1.4],dens:(x,z,h)=>.5},
+  trees:{n:5000,t:[['round',.5],['pine',.32],['bush',.18]],dens:(x,z,h)=>.35+.65*sstep(-.1,.3,fbm(x/300,z/300,3,51))},
   decorate(R){for(const st of STN)buildTown(st.s,26,{spread:320});
     const g=new GB();let n=0,t=0;while(n<60&&t<900){t++;const x=(R()-.5)*1800,z=(R()-.5)*1500;if(!okPlace(x,z,3))continue;const[d]=nearestTrack(x,z);if(d<20)continue;const y=heightAt(x,z);if(y<SC.water+.5)continue;
       const RR2=eul([0,R()*6.28,0]);const P=lp=>[x+RR2[0]*lp[0]+RR2[6]*lp[2],y+lp[1],z+RR2[2]*lp[0]+RR2[8]*lp[2]];
@@ -148,7 +150,8 @@ function sceneMining(){return{id:'mining',closed:false,cell:20,margin:800,flatW:
     const zc=x>1150?-244:-252-14*Math.sin(x/260);h=lerp(h,-6-Math.max(0,zc-z)*.05,sstep(zc+14,zc-12,z)*sstep(600,1000,x));return h},
   post(x,z,h){if(x>1150&&z<-244)h=Math.min(h,-3.5-(-244-z)*.08);const pc=SITES.pit;if(pc){const d=Math.hypot(x-pc[0],z-pc[1]);if(d<220){const dep=70*(1-sstep(40,220,d));h=Math.min(h,h-Math.floor(dep/9)*9)}}return applyFlatSpots(x,z,h)},
   flags(){ttFlags();SITES.load={c:95,half:30};SITES.unload={c:TR.L-120,half:30};const F=frS(230,280,0);SITES.pit=[F.at[0],F.at[2]]},
-  trees:{n:1500,t:[['spin',.62],['bush',.22],['gum',.16]],dens:(x,z,h,d)=>h<2?0:.35+.4*sstep(.1,.4,fbm(x/200,z/200,2,74))},
+  rocks:{n:1300,cols:[0x8a3e22,0x7a3a24,0x9b5a35,0x6e3320],size:[.4,3.2],dens:(x,z,h)=>h<2?0:.4+.6*sstep(.0,.4,fbm(x/180,z/180,2,31))},
+  trees:{n:4200,t:[['spin',.62],['bush',.22],['gum',.16]],dens:(x,z,h,d)=>h<2?0:.35+.4*sstep(.1,.4,fbm(x/200,z/200,2,74))},
   decorate(R){SITES.tt=[buildTurntable(false),buildTurntable(true)];buildMine(R);buildPort(R);occupied.push([SITES.pit[0],SITES.pit[1],230])}}}
 
 /* ---------- city terminal shed and mountain chalet ---------- */
@@ -177,7 +180,8 @@ function sceneMountain(){const raw=[[0,22,2500],[-500,24,2420],[-900,34,2050],[-
   flags(){},flatStations:true,post:(x,z,h)=>applyFlatSpots(x,z,h),
   paveF(x,z){return .92*Math.max(1-sstep(200,320,Math.hypot(x,z-1800)),1-sstep(280,440,Math.hypot(x,z-2100)))},grassK(x,z){return 1-this.paveF(x,z)/.92},
   stations:[{name:'Grand Central City',at:[0,1800],len:160,style:'terminal'},{name:'Alpine Chalet',at:[0,-1627],len:150,style:'chalet'}],
-  trees:{n:2600,t:[['pine',.6],['round',.25],['bush',.15]],pick:(x,z,h,t)=>h>200?'snowpine':h<70&&t==='pine'?'round':t,dens:(x,z,h)=>h<1||h>330?0:z>1500?.15:.4+.6*sstep(-.15,.25,fbm(x/260,z/260,3,85))},
+  rocks:{n:1200,cols:[0x8d8c88,0x7a7a78,0x9c9a94,0x6c6b68],size:[.5,3],dens:(x,z,h)=>h<1?0:.25+.75*sstep(80,260,h)},
+  trees:{n:8000,t:[['pine',.6],['round',.25],['bush',.15]],pick:(x,z,h,t)=>h>200?'snowpine':h<70&&t==='pine'?'round':t,dens:(x,z,h)=>h<1||h>330?0:z>1500?.15:.4+.6*sstep(-.15,.25,fbm(x/260,z/260,3,85))},
   decorate(R){const city=STN[0],ch=STN[1];buildTerminal(city);buildChalet(ch);const F=frS(city.s,-10,0);buildCity(F.at[0],F.at[2]+300,80,{radius:340,h0:20,h1:120});
     for(const st of[city])buildTown(st.s,30,{spread:900,lat0:120,lat1:300});addBoats(5,R,[-400,-600,400,1000],0xf2f0e8)}}}
 
@@ -221,7 +225,8 @@ function sceneSydney(){URB=[['Central',650],['Town Hall',550],['Wynyard',550],['
     stations[0].s=Math.max(stations[0].s,100);stations[stations.length-1].s=Math.min(stations[stations.length-1].s,TR.L-100);
     flagRange(stations[0].s+96,stations[2].s+250,F_TUN)},
   get stations(){return stations},
-  trees:{n:3400,t:[['gum',.5],['round',.35],['bush',.15]],dens:(x,z,h,d)=>{if(h<1.5)return 0;const[lat]=sydLL(x,z);if(lat<-33.86)return .05;return .55}},
+  rocks:{n:350,cols:[0xc8a070,0xb88f5e,0xd4b07e],size:[.5,2],dens:(x,z,h,d)=>{const[lat]=sydLL(x,z);return lat<-33.8?0:.6}},
+  trees:{n:8000,t:[['gum',.5],['round',.35],['bush',.15]],dens:(x,z,h,d)=>{if(h<1.5)return 0;const[lat]=sydLL(x,z);if(lat<-33.86)return .05;return .55}},
   decorate(R){buildHarbourBridge();buildOperaHouse();buildCentral(STN[0]);
     const at=n=>{const q=SYD.find(r=>r[0]===n);return sydXY(q[1],q[2])};const cbd=at('Town Hall'),wy=at('Wynyard');buildCity((cbd[0]+wy[0])/2+120,(cbd[1]+wy[1])/2,90,{radius:460,h0:30,h1:150,w:20,wv:18});
     for(const[n,c,r,h]of[['North Sydney',30,260,110],['Chatswood',18,230,90],['St Leonards',14,200,80],['Hornsby',8,200,40]]){const p=at(n);buildCity(p[0]+60,p[1],c,{radius:r,h0:20,h1:h})}

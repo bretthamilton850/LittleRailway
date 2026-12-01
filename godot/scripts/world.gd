@@ -96,14 +96,15 @@ func _environment() -> void:
 	env = Environment.new()
 	env.background_mode = Environment.BG_SKY
 	var sky := Sky.new()
-	var psm := ProceduralSkyMaterial.new()
-	psm.sky_top_color = LRData.col(int(s.top))
-	psm.sky_horizon_color = LRData.col(int(s.hor))
-	psm.ground_horizon_color = LRData.col(int(s.hor))
-	psm.ground_bottom_color = LRData.col(int(s.gnd))
-	psm.sky_curve = 0.12
-	psm.sun_angle_max = 8.0
-	psm.sky_energy_multiplier = 1.0
+	var psm := ShaderMaterial.new()   # sky with clouds, ported from the web version
+	psm.shader = Mats.shader("sky", Mats.SKY)
+	psm.set_shader_parameter("top", Mats.v(LRData.lin(s.top)))
+	psm.set_shader_parameter("hor", Mats.v(LRData.lin(s.hor)))
+	psm.set_shader_parameter("gnd", Mats.v(LRData.lin(s.gnd)))
+	psm.set_shader_parameter("sun_dir", LR.v3(s.sun).normalized())
+	psm.set_shader_parameter("sun_col", Mats.v(LRData.lin(s.sunC)) * 3.1)
+	psm.set_shader_parameter("cloud", float(s.get("cloud", 0.5)))
+	sky.radiance_size = Sky.RADIANCE_SIZE_64
 	sky.sky_material = psm
 	env.sky = sky
 	# flat sky-coloured ambient like the web version (sky ambient picked up the sun disc and washed everything out)
