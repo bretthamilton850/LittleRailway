@@ -8,7 +8,7 @@
 <title>Little Railway</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/game.css">
 </head>
 
@@ -30,19 +30,18 @@
 </div>
 
 <div id="hud" class="hidden">
-  <div id="speedo"><svg viewBox="0 0 120 120" id="dial"></svg><div id="gearTag">FORWARD</div><div id="kmh">0</div><div class="u">km/h</div></div>
+  <div id="topL"><button id="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button><button id="misB" aria-label="Show mission"><svg viewBox="0 0 24 24"><path d="M6 3v18M6 4h11l-2.5 4L17 12H6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>Mission</button><div id="pax">Passengers: 0</div></div>
   <div id="mbox"><div id="mtitle"></div><div id="mtext"></div><div id="mdist"></div></div>
-  <div id="topR"><canvas id="mini" width="236" height="236"></canvas><button id="pause" aria-label="Pause">II</button></div>
-  <div id="pax">Passengers: 0</div>
-  <div id="leftBtns">
-    <button class="rb" id="horn" aria-label="Horn"><svg viewBox="0 0 32 32"><path d="M4 13h5l11-7v20l-11-7H4z" fill="#1c2433"/><path d="M24 11c2 2 2 8 0 10M27 8c4 4 4 12 0 16" stroke="#1c2433" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>Toot!</button>
-    <button class="rb" id="camB" aria-label="Change view"><svg viewBox="0 0 32 32"><rect x="3" y="9" width="20" height="15" rx="3" fill="#1c2433"/><path d="M23 14l7-4v13l-7-4z" fill="#1c2433"/><circle cx="13" cy="16.5" r="4" fill="#fff"/></svg><span id="camL">Outside</span></button>
-    <button class="rb" id="dirB" aria-label="Change direction"><svg viewBox="0 0 32 32"><path d="M6 11h17l-4-4M26 21H9l4 4" stroke="#1c2433" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Direction</button>
+  <div id="hornW" aria-label="Pull for the horn"><div class="cord"></div><div id="hornH"><span id="hornL">HORN</span></div></div>
+  <canvas id="mini" width="236" height="236" aria-label="Track map"></canvas>
+  <div id="camCol">
+    <button class="cb" data-cam="0" aria-label="Outside view"><svg viewBox="0 0 32 32"><path d="M3 22h26M6 22l3-9h14l3 9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="10" cy="24" r="2.4" fill="currentColor"/><circle cx="22" cy="24" r="2.4" fill="currentColor"/><path d="M12 13V8h8v5" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>Outside</button>
+    <button class="cb" data-cam="1" aria-label="Cab view"><svg viewBox="0 0 32 32"><rect x="4" y="6" width="24" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M16 6v16M4 26h24" stroke="currentColor" stroke-width="2.2"/><circle cx="10" cy="17" r="2" fill="currentColor"/></svg>Cab</button>
+    <button class="cb" data-cam="2" aria-label="Trackside view"><svg viewBox="0 0 32 32"><path d="M4 26L14 8M28 26L18 8M9 18h14M6 23h20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="16" cy="5" r="2.4" fill="currentColor"/></svg>Trackside</button>
   </div>
-  <div id="rightCtl">
-    <button id="brake" aria-label="Brake">STOP</button>
-    <div id="lever" aria-label="Speed lever"><div class="lbl">GO</div><div id="lvFill"></div><div id="lvKnob">0</div></div>
-  </div>
+  <button id="dirB" class="cb" aria-label="Change direction"><svg viewBox="0 0 32 32"><path d="M6 11h17l-4-4M26 21H9l4 4" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="dirL">Forward</span></button>
+  <div id="gauge"></div>
+  <div id="rightCtl"><button id="brake" aria-label="Brake"></button><div id="lever" aria-label="Power lever"></div></div>
   <div id="toast"></div>
   <div id="rot">Turn your phone sideways for the best view</div>
 </div>
@@ -77,5 +76,6 @@
 <script src="js/trains.js"></script>
 <script src="js/engines.js"></script>
 <script src="js/game.js"></script>
+<script src="js/hud.js"></script>
 </body>
 </html>

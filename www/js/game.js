@@ -2,7 +2,6 @@
 /* ---------- game state ---------- */
 let TRAIN=[],ENG=null,MIS=null,MISS=[],G=null,running=false,paused=false,trainLen=0;
 const CAM={mode:0,yaw:.55,pitch:.22,dist:24,cy:0,cp:-.12,pos:[0,10,0],tgt:[0,0,0],ts:null,snap:true};
-const CAMNAMES=['Outside','Cab','Trackside'];
 function buildTrain(engId,cars){TRAIN=[];const el=engId==='electric';const hasPanto=el&&cars.includes('coach');const e=finishV(el?waratahCar(true,!hasPanto):buildEngineV(engId));e.isEng=true;TRAIN.push(e);if(engId==='steam')TRAIN.push(finishV(buildTender()));
   let ci=0;for(const c of cars)TRAIN.push(finishV(buildCar(c,engId,c==='coach'?ci++:0)));if(el)TRAIN.push(finishV(flipV(waratahCar(true,false))));
   trainLen=TRAIN.reduce((a,v)=>a+v.len,0)+(TRAIN.length-1)*.5}
@@ -14,7 +13,7 @@ function startMission(){const st0=STN[0];G={s:st0.ps+st0.PL-6,v:0,thr:0,brk:0,br
   if(MIS.kind==='lap')G.limit=Math.round(TR.L/(ENG.vmax*.62)+25);
   if(MIS.kind==='stops'){let d=0,s=G.s;for(const k of MIS.seq){const st=STN[k];const tgt=st.ps+st.PL-6;d+=mod(tgt-s,TR.L)||TR.L;s=tgt}G.par=d/(ENG.vmax*.5)+12*MIS.seq.length+10}
   for(const st of STN){st.last=-1;for(const p of st.people){p.x=p.hx;p.z=p.hz;p.s=p.s0;p.state='idle'}}
-  CAM.snap=true;CAM.ts=null;setLever(0);placeTrain();updHUD(true)}
+  CAM.snap=true;CAM.ts=null;placeTrain();setLever(0);updHUD(true);showMission(7)}
 function target(){return MIS.kind==='stops'&&G.step<MIS.seq.length?STN[MIS.seq[G.step]]:null}
 function alongside(st){const rear=G.s-trainLen;const d=mod(rear-st.ps+4,TR.L);return d<=st.PL-trainLen+8}
 function nearStation(st){const d=mod(G.s-st.ps+80,TR.L);return d<st.PL+160}
@@ -23,7 +22,7 @@ function missionUpdate(dt){const kmh=Math.abs(G.v)*3.6;
   if(G.state==='done'||G.state==='fail')return;
   if(Math.abs(G.v)>.5)G.started=true;if(G.started)G.t+=dt;
   if(G.state==='board'){G.boardT+=dt;if(G.boardT>3.2){G.pax+=G.boardN;G.state='run';const st=G.boardSt;
-      if(MIS.kind==='stops'&&target()===st){G.step++;if(G.step>=MIS.seq.length)return finish(true);toast('Next stop: '+target().name);AU.whistleSoon=1}}return}
+      if(MIS.kind==='stops'&&target()===st){G.step++;if(G.step>=MIS.seq.length)return finish(true);toast('Next stop: '+target().name);updHUD(true);showMission(6);AU.whistleSoon=1}}return}
   if(Math.abs(G.v)<.15)G.stopT+=dt;else G.stopT=0;
   if(G.stopT>.5){for(const st of STN){if(alongside(st)&&(G.t-st.last>25||st.last<0)){const tg=target();if(MIS.kind!=='stops'||tg===st||MIS.kind==='free'){board(st);return}}}
     const tg=target();if(tg&&nearStation(tg)&&!alongside(tg)&&G.hint<=0){const front=mod(G.s-tg.ps,TR.L);toast(front>tg.PL+2&&front<tg.PL+200?'Too far! Press Direction and back up a little':'Drive forward a little more');G.hint=4}}
@@ -176,10 +175,6 @@ const AU={ctx:null,on:true,
   if(this.whistleSoon){this.whistleSoon=0;setTimeout(()=>this.horn(),900)}}};
 
 /* ---------- HUD ---------- */
-function buildDial(){const s=$('#dial');const max=ENG.dial;let h='';for(let k=0;k<=10;k++){const a=(-135+27*k)*PI/180;const r1=50,r2=k%2?44:41;h+=`<line x1="${60+Math.sin(a)*r1}" y1="${60-Math.cos(a)*r1}" x2="${60+Math.sin(a)*r2}" y2="${60-Math.cos(a)*r2}" stroke="#1c2433" stroke-width="${k%2?1.5:3}" stroke-linecap="round"/>`;
-    if(k%2===0)h+=`<text x="${60+Math.sin(a)*33}" y="${60-Math.cos(a)*33+3.5}" font-size="9" text-anchor="middle" fill="#5b6577" font-family="Fredoka">${max*k/10}</text>`}
-  h+=`<path d="M ${60+Math.sin(-135*PI/180)*52} ${60-Math.cos(-135*PI/180)*52} A 52 52 0 1 1 ${60+Math.sin(135*PI/180)*52} ${60-Math.cos(135*PI/180)*52}" fill="none" stroke="#e5392b" stroke-width="3" stroke-dasharray="1 0" opacity=".0"/>`;
-  h+=`<g id="needle"><line x1="60" y1="64" x2="60" y2="16" stroke="#e5392b" stroke-width="4" stroke-linecap="round"/></g><circle cx="60" cy="60" r="4" fill="#1c2433"/>`;s.innerHTML=h}
 let miniBase=null;
 function buildMini(){const c=document.createElement('canvas');c.width=c.height=236;const x=c.getContext('2d');let mn=[1e9,1e9],mx=[-1e9,-1e9];TR.P.forEach(p=>{mn=[Math.min(mn[0],p[0]),Math.min(mn[1],p[2])];mx=[Math.max(mx[0],p[0]),Math.max(mx[1],p[2])]});
   const sc=196/Math.max(mx[0]-mn[0],mx[1]-mn[1]);const off=[(236-(mx[0]-mn[0])*sc)/2,(236-(mx[1]-mn[1])*sc)/2];miniBase={c,map:p=>[off[0]+(p[0]-mn[0])*sc,off[1]+(p[2]-mn[1])*sc]};
@@ -189,35 +184,9 @@ function buildMini(){const c=document.createElement('canvas');c.width=c.height=2
 function drawMini(){if(!miniBase)return;const c=$('#mini'),x=c.getContext('2d');x.clearRect(0,0,236,236);x.drawImage(miniBase.c,0,0);const tg=target();
   STN.forEach(st=>{const q=miniBase.map(trackAt(st.ps+st.PL/2));x.beginPath();x.arc(q[0],q[1],st===tg?12:8,0,7);x.fillStyle=st===tg?'#ffc93c':'#2f7fd8';x.fill();x.lineWidth=3;x.strokeStyle='#fff';x.stroke()});
   const q=miniBase.map(trackAt(G.s-trainLen/2));x.beginPath();x.arc(q[0],q[1],11,0,7);x.fillStyle='#e5392b';x.fill();x.lineWidth=4;x.strokeStyle='#fff';x.stroke()}
-let hudT=0;
-function updHUD(force){const kmh=Math.abs(G.v)*3.6;$('#kmh').textContent=Math.round(kmh);const n=$('#needle');if(n)n.setAttribute('transform',`rotate(${-135+270*Math.min(1.02,kmh/ENG.dial)} 60 60)`);
-  hudT-=1;if(hudT>0&&!force)return;hudT=6;const gt=$('#gearTag');gt.textContent=G.gear>0?'FORWARD':'REVERSE';gt.classList.toggle('rev',G.gear<0);$('#pax').textContent='Passengers: '+G.pax;
-  $('#mtitle').textContent=MIS.name;let txt='',dist='';const tg=target();
-  if(G.state==='board')txt='Passengers are getting on…';
-  else if(MIS.kind==='stops'&&tg){const d=mod(tg.ps+tg.PL-6-G.s,TR.L);txt=(MIS.seq.length>1?`Stop ${G.step+1} of ${MIS.seq.length}: `:'')+'stop at '+tg.name;
-    if(d>TR.L-tg.PL-60){dist='Here!'}else dist=d>1000?(d/1000).toFixed(1)+' km':Math.round(d/10)*10+' m';
-    if(ZONE&&mod(G.s-ZONE.a,TR.L)<ZONE.b-ZONE.a+trainLen){txt='Slow zone: under 40 km/h!';dist=Math.round(kmh)+' km/h'}}
-  else if(MIS.kind==='lap'){txt=`Lap: ${Math.min(100,Math.round(G.lap/TR.L*100))}% done`;dist=fmtT(G.limit-G.t)+' left'}
-  else if(MIS.kind==='free'){txt='Drive anywhere. Stop at a platform to pick up passengers.';dist=''}
-  $('#mtext').textContent=txt;$('#mdist').textContent=dist;drawMini()}
-let toastT=null;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('show'),2600)}
-function setLever(v){if(!G)return;G.thr=clamp(v,0,1);const lv=$('#lever'),k=$('#lvKnob'),f=$('#lvFill');const H=lv.clientHeight-12-k.clientHeight;k.style.bottom=(6+G.thr*H)+'px';f.style.height=(G.thr*H+k.clientHeight/2)+'px';k.textContent=Math.round(G.thr*5)}
-
 /* ---------- input ---------- */
-{const lv=$('#lever');let id=null;const upd=e=>{const r=lv.getBoundingClientRect();const k=$('#lvKnob').clientHeight;let t=1-(e.clientY-r.top-k/2-6)/(r.height-k-12);t=clamp(t,0,1);t=Math.round(t*20)/20;setLever(t)};
-  lv.addEventListener('pointerdown',e=>{id=e.pointerId;lv.setPointerCapture(id);upd(e);AU.init()});lv.addEventListener('pointermove',e=>{if(e.pointerId===id)upd(e)});lv.addEventListener('pointerup',()=>id=null);lv.addEventListener('pointercancel',()=>id=null)}
-{const b=$('#brake');const on=v=>{if(G)G.brkHold=v;b.classList.toggle('on',v)};b.addEventListener('pointerdown',e=>{b.setPointerCapture(e.pointerId);on(true);if(G&&G.thr>0)setLever(0)});b.addEventListener('pointerup',()=>on(false));b.addEventListener('pointercancel',()=>on(false));b.addEventListener('contextmenu',e=>e.preventDefault())}
-$('#horn').addEventListener('click',()=>{AU.init();AU.horn()});
-$('#camB').addEventListener('click',()=>{CAM.mode=(CAM.mode+1)%3;CAM.snap=true;CAM.ts=null;CAM.cy=0;CAM.cp=-.12;$('#camL').textContent=CAMNAMES[CAM.mode]});
-$('#dirB').addEventListener('click',()=>{if(!G)return;if(Math.abs(G.v)>.4){toast('Stop the train first!');return}G.gear*=-1;toast(G.gear>0?'Going forwards':'Going backwards');updHUD(true)});
-{const ptrs=new Map();let pd=0;cv.addEventListener('pointerdown',e=>{ptrs.set(e.pointerId,[e.clientX,e.clientY]);cv.setPointerCapture(e.pointerId);if(ptrs.size===2){const a=[...ptrs.values()];pd=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1])}});
-  cv.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;const p=ptrs.get(e.pointerId);const dx=e.clientX-p[0],dy=e.clientY-p[1];ptrs.set(e.pointerId,[e.clientX,e.clientY]);
-    if(ptrs.size===2){const a=[...ptrs.values()];const d=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);if(pd>0)CAM.dist=clamp(CAM.dist*pd/d,8,90);pd=d;return}
-    if(CAM.mode===0){CAM.yaw-=dx*.008;CAM.pitch=clamp(CAM.pitch+dy*.005,.03,1.35)}else if(CAM.mode===1){CAM.cy=clamp(CAM.cy-dx*.006,-2.4,2.4);CAM.cp=clamp(CAM.cp+dy*.005,-.7,.6)}});
-  const end=e=>{ptrs.delete(e.pointerId);pd=0};cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
-  cv.addEventListener('wheel',e=>{CAM.dist=clamp(CAM.dist*(1+Math.sign(e.deltaY)*.1),8,90);e.preventDefault()},{passive:false})}
-const KEYS={};addEventListener('keydown',e=>{if(!G||!running)return;KEYS[e.code]=true;if(e.code==='KeyH')AU.horn();if(e.code==='KeyC')$('#camB').click();if(e.code==='KeyR')$('#dirB').click();if(e.code==='Space'){G.brkHold=true;e.preventDefault()}});
-addEventListener('keyup',e=>{KEYS[e.code]=false;if(e.code==='Space'&&G)G.brkHold=false});
+const KEYS={};addEventListener('keydown',e=>{if(!G||!running)return;KEYS[e.code]=true;if(e.code==='KeyH')AU.horn();if(e.code==='KeyC')setCam((CAM.mode+1)%3);if(e.code==='KeyR')$('#dirB').click();if(e.code==='Space'){if(!G.brkHold)AU.brakeApply();G.brkHold=true;e.preventDefault()}});
+addEventListener('keyup',e=>{KEYS[e.code]=false;if(e.code==='Space'&&G){if(G.brkHold)AU.brakeRelease();G.brkHold=false}});
 function keyInput(dt){if(KEYS.KeyW||KEYS.ArrowUp)setLever(G.thr+dt*.8);if(KEYS.KeyS||KEYS.ArrowDown)setLever(G.thr-dt*.8)}
 
 /* ---------- main loop ---------- */
@@ -263,7 +232,7 @@ $('#nextB').addEventListener('click',()=>{AU.init();if(step<3){step++;renderMenu
 function startGame(){$('#loading').classList.remove('hidden');$('#loadMsg').textContent='Laying the tracks…';$('#loadH').textContent=LOCS[SEL.loc].name;try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{});screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})}catch(e){}
   setTimeout(()=>{try{const L=LOCS[SEL.loc];ENG=ENGINES[SEL.eng];MISS=missionsFor(L);MIS=MISS[SEL.mis];G=null;
     buildWorld(L,ENG.id,MIS);buildTrain(ENG.id,SEL.cars);const s=L.sky;SUN=nrm3(s.sun);SUNC=sc3(lin(s.sunC),3.1);
-    buildDial();buildMini();startMission();CAM.mode=0;CAM.yaw=-.55;CAM.pitch=.22;CAM.dist=Math.max(22,Math.min(40,trainLen*.35));$('#camL').textContent=CAMNAMES[0];
+    applyTheme(ENG.id);buildMini();startMission();CAM.mode=0;CAM.yaw=-.55;CAM.pitch=.22;CAM.dist=Math.max(22,Math.min(40,trainLen*.35));
     $('#menu').classList.add('hidden');$('#hud').classList.remove('hidden');$('#loading').classList.add('hidden');running=true;paused=false;resize();setLever(0);
     setTimeout(()=>toast(MIS.kind==='free'?'Push the GO lever up to start!':MIS.desc),300)}catch(err){console.error(err);$('#loadMsg').textContent='Oops, something went wrong: '+err.message}},60)}
 function openPause(){paused=true;$('#pauseInfo').textContent=`${LOC.name} · ${MIS.name}`;$('#pauseM').classList.remove('hidden')}
