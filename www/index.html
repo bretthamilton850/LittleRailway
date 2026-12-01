@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#3d8fe0">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Little Railway</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/game.css">
+</head>
+
+
+<body>
+<canvas id="c"></canvas>
+
+<div id="menu" class="hidden">
+  <div id="mhead">
+    <div class="logo"><svg viewBox="0 0 52 40" aria-hidden="true"><rect x="4" y="12" width="26" height="16" rx="4" fill="#e5392b"/><rect x="28" y="6" width="16" height="22" rx="3" fill="#e5392b"/><rect x="31" y="9" width="10" height="8" rx="2" fill="#bfe3fa"/><rect x="10" y="4" width="6" height="9" rx="2" fill="#1c2433"/><circle cx="12" cy="31" r="6" fill="#1c2433"/><circle cx="26" cy="31" r="6" fill="#1c2433"/><circle cx="39" cy="31" r="6" fill="#1c2433"/><circle cx="12" cy="31" r="2" fill="#ffc93c"/><circle cx="26" cy="31" r="2" fill="#ffc93c"/><circle cx="39" cy="31" r="2" fill="#ffc93c"/></svg>Little Railway</div>
+    <div class="steps" id="steps"></div>
+  </div>
+  <div id="mbody"></div>
+  <div id="mfoot">
+    <button class="btn" id="backB">Back</button>
+    <div class="sum" id="sumT"></div>
+    <button class="btn go" id="nextB">Next</button>
+  </div>
+</div>
+
+<div id="hud" class="hidden">
+  <div id="speedo"><svg viewBox="0 0 120 120" id="dial"></svg><div id="gearTag">FORWARD</div><div id="kmh">0</div><div class="u">km/h</div></div>
+  <div id="mbox"><div id="mtitle"></div><div id="mtext"></div><div id="mdist"></div></div>
+  <div id="topR"><canvas id="mini" width="236" height="236"></canvas><button id="pause" aria-label="Pause">II</button></div>
+  <div id="pax">Passengers: 0</div>
+  <div id="leftBtns">
+    <button class="rb" id="horn" aria-label="Horn"><svg viewBox="0 0 32 32"><path d="M4 13h5l11-7v20l-11-7H4z" fill="#1c2433"/><path d="M24 11c2 2 2 8 0 10M27 8c4 4 4 12 0 16" stroke="#1c2433" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>Toot!</button>
+    <button class="rb" id="camB" aria-label="Change view"><svg viewBox="0 0 32 32"><rect x="3" y="9" width="20" height="15" rx="3" fill="#1c2433"/><path d="M23 14l7-4v13l-7-4z" fill="#1c2433"/><circle cx="13" cy="16.5" r="4" fill="#fff"/></svg><span id="camL">Outside</span></button>
+    <button class="rb" id="dirB" aria-label="Change direction"><svg viewBox="0 0 32 32"><path d="M6 11h17l-4-4M26 21H9l4 4" stroke="#1c2433" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Direction</button>
+  </div>
+  <div id="rightCtl">
+    <button id="brake" aria-label="Brake">STOP</button>
+    <div id="lever" aria-label="Speed lever"><div class="lbl">GO</div><div id="lvFill"></div><div id="lvKnob">0</div></div>
+  </div>
+  <div id="toast"></div>
+  <div id="rot">Turn your phone sideways for the best view</div>
+</div>
+
+<div id="pauseM" class="overlay hidden"><div class="panel">
+  <h2>Paused</h2><p id="pauseInfo"></p>
+  <div class="col">
+    <button class="btn go" id="resB">Keep driving</button>
+    <button class="btn" id="restB">Restart mission</button>
+    <button class="btn" id="sndB">Sound: on</button>
+    <button class="btn" id="qB">Graphics: high</button>
+    <button class="btn" id="menuB">Change train or place</button>
+  </div>
+</div></div>
+
+<div id="doneM" class="overlay hidden"><div class="panel">
+  <h2 id="doneH">Well done!</h2>
+  <div class="bigstars" id="doneS"></div>
+  <p id="doneP"></p>
+  <div class="row">
+    <button class="btn" id="dMenu">Menu</button>
+    <button class="btn" id="dAgain">Play again</button>
+    <button class="btn go" id="dNext">Next mission</button>
+  </div>
+</div></div>
+
+<div id="loading" class="overlay"><div class="panel"><div class="spin"></div><h2 id="loadH">Little Railway</h2><p id="loadMsg">Laying the tracks…</p></div></div>
+
+<script src="js/shaders.js"></script>
+<script src="js/core.js"></script>
+<script src="js/world.js"></script>
+<script src="js/trains.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
