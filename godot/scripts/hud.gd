@@ -30,6 +30,7 @@ var fade_l: Label
 var pause_m: Control
 var snd_b: Button
 var q_b: Button
+var pause_info: Label
 
 var brake_on := false
 var horn_pull := 0.0
@@ -115,7 +116,7 @@ func _build() -> void:
 	dir_b = _tex_button("dir_fwd", lay.dirB, toggle_dir)
 	pause_b = _tex_button("pause", lay.pause, open_pause)
 	mis_b = _tex_button("mission", lay.misB, show_mission.bind(5))
-	pax = _label(13, Color("#1c2433"))
+	pax = _label(12, Color("#1c2433"))
 	var pp := PanelContainer.new()
 	var sb := _panel(Color(1, 1, 1, 0.85), 12)
 	sb.content_margin_left = 10
@@ -123,7 +124,7 @@ func _build() -> void:
 	pp.add_theme_stylebox_override("panel", sb)
 	pp.add_child(pax)
 	pp.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_place(pp, [lay.pax[0], lay.pax[1], lay.pax[2] + 40, lay.pax[3]], "L", "T")
+	_place(pp, [lay.pax[0], lay.pax[1], lay.pax[2] + 30, lay.pax[3]], "L", "T")
 	add_child(pp)
 	# map
 	mini = Control.new()
@@ -246,7 +247,7 @@ func _build_pause() -> void:
 	h.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(h)
 	var info := _label(14, Color("#4a6a8a"))
-	info.name = "Info"
+	pause_info = info
 	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(info)
 	var mk := func(t: String, col: Color, cb: Callable) -> Button:
@@ -281,7 +282,7 @@ func open_pause() -> void:
 		return
 	LR.game.paused = true
 	var j := LR.jobs
-	pause_m.get_node("PanelContainer/VBoxContainer/Info").text = "%s · %s" % [LR.job.name, LR.eng.name] + (" · %d loads delivered" % j.count if LR.job.kind == "freight" else " · %d passengers" % j.pax)
+	pause_info.text = "%s · %s" % [LR.job.name, LR.eng.name] + (" · %d loads delivered" % j.count if LR.job.kind == "freight" else " · %d passengers" % j.pax)
 	pause_m.visible = true
 
 func close_pause() -> void:
@@ -436,6 +437,7 @@ func brake(on: bool) -> void:
 # ---------- whistle / horn pull ----------
 var horn_y0 := 0.0
 var horn_held := false
+var horn_finger := -1
 
 func _draw_horn() -> void:
 	var L: Dictionary = lay[theme_id]
@@ -448,21 +450,45 @@ func _draw_horn() -> void:
 	horn.draw_texture_rect(tex["hornh_" + theme_id], Rect2(ox + Hh[0] - W[0], hy, Hh[2], Hh[3]), false)
 
 func _horn_input(e: InputEvent) -> void:
+	var idx := 0
+	if e is InputEventScreenTouch or e is InputEventScreenDrag:
+		idx = e.index
+		if idx == 0:
+			return   # the first finger arrives as mouse events
 	e = _touch_as_mouse(e)
-	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
-		if e.pressed:
-			horn_held = true
-			horn_y0 = e.position.y
-			horn_pull = 26
-			LR.sfx.horn_on()
-		else:
-			horn_held = false
-			horn_pull = 0
-			LR.sfx.horn_off()
+	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and e.pressed and not horn_held:
+		horn_held = true
+		horn_finger = idx
+		horn_y0 = e.position.y
+		horn_pull = 26
+		LR.sfx.horn_on()
 		horn.queue_redraw()
 	elif e is InputEventMouseMotion and horn_held:
 		horn_pull = clampf(26 + e.position.y - horn_y0, 14, 44)
 		horn.queue_redraw()
+
+func release_horn() -> void:
+	if horn_held:
+		horn_held = false
+		horn_finger = -1
+		horn_pull = 0
+		LR.sfx.horn_off()
+		horn.queue_redraw()
+
+## let go of the whistle whenever its finger lifts, wherever it is on the screen
+func _input(e: InputEvent) -> void:
+	if not horn_held:
+		return
+	if e is InputEventMouseButton and not e.pressed and e.button_index == MOUSE_BUTTON_LEFT and horn_finger == 0:
+		release_horn()
+	elif e is InputEventScreenTouch and not e.pressed and (e.index == horn_finger or (horn_finger == 0 and e.index == 0)):
+		release_horn()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED:
+		release_horn()
+		if brake_on:
+			brake(false)
 
 # ---------- cameras and direction ----------
 func set_cam(m: int) -> void:
@@ -546,7 +572,7 @@ func update_hud(force := false) -> void:
 	if g == null or j == null:
 		return
 	dir_b.texture = tex["dir_fwd" if g.gear > 0 else "dir_rev"]
-	pax.text = ("Loads delivered: %d" % j.count) if LR.job.kind == "freight" else ("Passengers: %d" % j.pax)
+	pax.text = ("%d delivered" % j.count) if LR.job.kind == "freight" else ("%d passengers" % j.pax)
 	m_title.text = LR.job.name
 	var ht := j.hud_text()
 	m_text.text = ht[0]

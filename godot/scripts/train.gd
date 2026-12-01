@@ -15,6 +15,8 @@ class Veh extends Node3D:
 	var wa := 0.0
 	var sc := 0.0
 	var is_eng := false
+	var cabin: Node3D       # driver's cab interior (cab view only)
+	var cab_back := false   # the Waratah's rear cab looks backwards
 
 	func _init(pack: Dictionary, d: Dictionary) -> void:
 		len = d.len
@@ -29,10 +31,7 @@ class Veh extends Node3D:
 			var n := LRData.node(pack, int(d[k]))
 			if n:
 				add_child(n)
-		inter = LRData.node(pack, int(d.inter))
-		if inter:
-			inter.visible = false
-			add_child(inter)
+		inter = null   # replaced by the cab interiors in cabs.gd
 		for p in d.parts:
 			var n := LRData.node(pack, int(p.m))
 			add_child(n)
@@ -105,6 +104,19 @@ func build(job: Dictionary) -> void:
 		add_child(v)
 		vehs.append(v)
 	vehs[0].is_eng = true
+	var e: Veh = vehs[0]
+	if e.cab != null:
+		e.cabin = Cabs.build(id, e.cab)
+		e.cabin.visible = false
+		e.add_child(e.cabin)
+	if id == "electric":   # the cab at the other end, used after changing direction at Hornsby
+		var r: Veh = vehs[vehs.size() - 1]
+		r.cab = Vector3(-e.cab.x, e.cab.y, -e.cab.z)
+		r.cab_back = true
+		r.cabin = Cabs.build(id, e.cab)
+		r.cabin.transform = Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO)
+		r.cabin.visible = false
+		r.add_child(r.cabin)
 	length = 0.0
 	for v in vehs:
 		length += v.len
@@ -128,6 +140,17 @@ func place(s: float, dir: int, turn = null) -> void:
 			var v: Veh = vehs[k]
 			var t: Transform3D = v.transform
 			v.transform = Transform3D(rot * t.basis, turn.tt.C + rot * (t.origin - turn.tt.C))
+
+## only the first n vehicles (the engine, uncoupled from its wagons)
+func place_group(s: float, dir: int, n: int) -> void:
+	var tr := LR.track
+	var off := 0.0
+	for k in n:
+		var v: Veh = vehs[k]
+		var c := s - dir * (off + v.len / 2)
+		v.transform = tr.veh_xform(c + dir * v.bh, c - dir * v.bh)
+		v.sc = c
+		off += v.len + 0.5
 
 func spin(dv: float) -> void:
 	for v in vehs:

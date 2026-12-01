@@ -89,26 +89,28 @@ class Crane extends Node3D:
 		if not tasks.is_empty():
 			var t: Dictionary = tasks[0]
 			var done := false
-			match t.t:
-				"move":
-					var d: float = t.s - s
-					s += signf(d) * minf(absf(d), dt * 5.0)
-					done = absf(d) < 0.05
-				"swing":
-					var d: float = t.th - th
-					th += signf(d) * minf(absf(d), dt * 1.5)
-					done = absf(d) < 0.01
-				"hook":
-					var d: float = t.y - hook_y
-					hook_y += signf(d) * minf(absf(d), dt * 4.0)
-					done = absf(d) < 0.02
-				"wait":
-					t.w = t.get("w", 0.0) + dt
-					done = t.w >= t.d
-				_:
-					if t.has("fn"):
-						t.fn.call()
-					done = true
+			var spd := {"move": 6.0, "swing": 1.5, "hook": 4.2}
+			if spd.has(t.t):
+				var key: String = {"move": "s", "swing": "th", "hook": "y"}[t.t]
+				var cur: float = s if t.t == "move" else (th if t.t == "swing" else hook_y)
+				if not t.has("from"):
+					t.from = cur
+					t.k = 0.0
+					t.dur = maxf(0.5, absf(float(t[key]) - cur) / spd[t.t] * 1.4)
+				t.k = minf(1.0, t.k + dt / t.dur)
+				var e: float = t.k * t.k * (3.0 - 2.0 * t.k)
+				var v: float = lerpf(t.from, float(t[key]), e)
+				if t.t == "move": s = v
+				elif t.t == "swing": th = v
+				else: hook_y = v
+				done = t.k >= 1.0
+			elif t.t == "wait":
+				t.w = t.get("w", 0.0) + dt
+				done = t.w >= t.d
+			else:
+				if t.has("fn"):
+					t.fn.call()
+				done = true
 			if done:
 				tasks.pop_front()
 		var f := F()

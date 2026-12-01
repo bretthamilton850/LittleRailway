@@ -14,10 +14,11 @@ rng = np.random.default_rng(7)
 
 def t_(dur): return np.arange(int(SR * dur)) / SR
 
-def save(name, x, peak=0.9):
+def save(name, x, peak=0.9, rms=0.24):
     x = np.asarray(x, np.float64)
-    m = np.max(np.abs(x)) or 1
-    x = x / m * peak
+    env = np.abs(x); act = env > 0.1 * env.max()
+    r = np.sqrt(np.mean(x[act] ** 2)) or 1
+    x = np.tanh(x / r * rms / peak * 1.3) * peak
     (np.clip(x, -1, 1) * 32767).astype('<i2').tofile(os.path.join(OUT, name + '.pcm'))
     return name
 
@@ -51,16 +52,15 @@ clips = {}
 
 # ---------- steam: exhaust chuffs (4 variants), working roar, drain hiss ----------
 for k in range(4):
-    d = t_(0.55); n = rng.standard_normal(len(d))
+    d = t_(0.5); n = rng.standard_normal(len(d))
     f0 = 1 + (k - 1.5) * 0.06
-    blast = bp(n, 160 * f0, 2600 * f0)
-    blast = peak_eq(blast, 430 * f0, 2.5, 9)
-    blast = peak_eq(blast, 1100 * f0, 3, 4)
-    blast = lp(blast, 1900 * f0, 4)
-    env = np.minimum(d / 0.006, 1) * (np.exp(-d / 0.075) + 0.22 * np.exp(-d / 0.28))
-    thump = lp(rng.standard_normal(len(d)), 140) * np.minimum(d / 0.004, 1) * np.exp(-d / 0.05) * 3.5
+    blast = bp(n, 300 * f0, 3200 * f0, 2)
+    blast = peak_eq(blast, 650 * f0, 2.2, 10)
+    blast = peak_eq(blast, 1400 * f0, 2.5, 6)
+    env = np.minimum(d / 0.004, 1) * (np.exp(-d / 0.06) + 0.18 * np.exp(-d / 0.22))
+    thump = bp(rng.standard_normal(len(d)), 120, 420) * np.minimum(d / 0.003, 1) * np.exp(-d / 0.04) * 1.2
     x = blast * env + thump
-    clips['chuff%d' % k] = save('chuff%d' % k, x)
+    clips['chuff%d' % k] = save('chuff%d' % k, x, rms=0.3)
 d = t_(2.0)
 work = fshape(rng.standard_normal(len(d)), lambda f: band(f, 220, 2200) * reson(f, 480, 2, 2.5))
 clips['steam_work'] = save('steam_work', work, 0.7)
@@ -87,34 +87,36 @@ def horn(notes, dur, attack, glide, harm, breath, formants, vib=(5.5, 0.003), ro
     a, b = int(1.0 * SR), int(3.9 * SR)
     return crossfade_loop(x, a, b, 0.25)
 
-# LNER A3: a single-note steam whistle, breathy, swooping up as the valve opens
-clips['horn_steam'] = save('horn_steam', horn([705], 4.0, 0.12, 0.12, [1, 0.32, 0.12, 0.05], 0.22, [(705, 4, 4), (2100, 3, 3)], vib=(6, 0.004)))
-# EMD FT: a two-note air horn, reedy and brassy
-clips['horn_diesel'] = save('horn_diesel', horn([277, 349], 4.0, 0.08, 0.1, [1, 0.8, 0.6, 0.45, 0.32, 0.22, 0.15, 0.1, 0.07, 0.05], 0.05,
-                                                 [(900, 1.5, 8), (1850, 2, 5), (3200, 2, 2)], vib=(3, 0.001), rough=0.08))
+# LNER A3: a full, breathy steam whistle (two pipes a hair apart), swelling as the valve opens
+clips['horn_steam'] = save('horn_steam', horn([494, 497.5, 740], 4.0, 0.28, 0.16, [1, 0.62, 0.38, 0.22, 0.12, 0.06], 0.45,
+                                               [(494, 3, 5), (990, 3, 3), (2200, 2, 2)], vib=(5, 0.0025)), rms=0.28)
+# EMD FT: a deep two-note air horn, reedy and brassy
+clips['horn_diesel'] = save('horn_diesel', horn([185, 233], 4.0, 0.09, 0.12, [1, 0.9, 0.75, 0.62, 0.5, 0.4, 0.32, 0.25, 0.2, 0.15, 0.11, 0.08, 0.06],
+                                                 0.05, [(620, 1.5, 9), (1300, 2, 6), (2600, 2, 3)], vib=(3, 0.001), rough=0.1), rms=0.3)
 # Waratah: a brighter, modern two-tone horn
 clips['horn_electric'] = save('horn_electric', horn([466, 587], 4.0, 0.04, 0.04, [1, 0.6, 0.38, 0.22, 0.13, 0.07], 0.02,
-                                                     [(1400, 1.5, 6), (2900, 2, 4)], vib=(4, 0.0008)))
+                                                     [(1400, 1.5, 6), (2900, 2, 4)], vib=(4, 0.0008)), rms=0.26)
 
 # ---------- diesel: EMD 16-cylinder two-stroke at idle, mid and full throttle ----------
 def diesel(rpm, load):
-    d = t_(2.0); n = len(d); ff = rpm / 60 * 16
+    d = t_(2.0); n = len(d); ff = rpm / 60 * 16 / 2   # 16 cylinders, two-stroke: firing pulses grouped in pairs (V engine)
     N = int(round(ff * 2.0)); x = np.zeros(n)
-    per = n / N; amp = 1 + 0.28 * rng.standard_normal(N)
+    per = n / N; amp = 1 + 0.35 * rng.standard_normal(N)
     crank = rpm / 60
     for i in range(N):
-        p = int((i + 0.02 * rng.standard_normal()) * per) % n
-        x[p] += amp[i] * (1 + 0.35 * np.sin(2 * np.pi * crank * p / SR * 1.0))
-    pulse = np.exp(-np.arange(int(SR * 0.012)) / (SR * 0.0025))
+        p = int((i + 0.03 * rng.standard_normal()) * per) % n
+        x[p] += amp[i] * (1 + 0.4 * np.sin(2 * np.pi * crank * p / SR))
+    pulse = np.exp(-np.arange(int(SR * 0.01)) / (SR * 0.0014))
     x = np.real(np.fft.ifft(np.fft.fft(x) * np.fft.fft(pulse, n)))
-    body = fshape(x, lambda f: band(f, 25, 260 + 300 * load, 2) * reson(f, ff * 2, 3, 1.5) * reson(f, 140, 1.5, 1.2))
-    clatter = fshape(rng.standard_normal(n) * (0.4 + np.abs(x) / (np.max(np.abs(x)) + 1e-9)), lambda f: band(f, 1800, 6000))
-    blower = sum(np.sin(2 * np.pi * round(fb * 2) / 2 * d) * a for fb, a in [(crank * 26, 0.5), (crank * 52, 0.25)])
-    roar = fshape(rng.standard_normal(n), lambda f: band(f, 60, 700))
-    y = body / np.std(body) + 0.05 * clatter / np.std(clatter) + (0.04 + 0.1 * load) * blower + (0.05 + 0.3 * load) * roar / np.std(roar)
+    bark = fshape(x, lambda f: band(f, 70, 900 + 900 * load, 2) * reson(f, 320, 2, 2.5) * reson(f, 720, 2.5, 1.8) * reson(f, 1400, 3, 0.8))
+    rumble = fshape(x, lambda f: band(f, 30, 160, 2))
+    clatter = fshape(rng.standard_normal(n) * (0.3 + np.abs(x) / (np.max(np.abs(x)) + 1e-9)), lambda f: band(f, 1500, 5000))
+    blower = sum(np.sin(2 * np.pi * round(fb * 2) / 2 * d) * a for fb, a in [(crank * 26, 0.6), (crank * 52, 0.3)])
+    roar = fshape(rng.standard_normal(n), lambda f: band(f, 150, 1200) * reson(f, 450, 1.5, 1.5))
+    y = bark / np.std(bark) + 0.3 * rumble / np.std(rumble) + 0.12 * clatter / np.std(clatter) + (0.05 + 0.12 * load) * blower + (0.1 + 0.45 * load) * roar / np.std(roar)
     return y
 for name, rpm, load in [('diesel_idle', 275, 0.0), ('diesel_mid', 520, 0.5), ('diesel_full', 800, 1.0)]:
-    clips[name] = save(name, diesel(rpm, load), 0.8)
+    clips[name] = save(name, diesel(rpm, load), 0.85, rms=0.3)
 
 # ---------- electric: traction motor and gear whine, inverter tone ----------
 d = t_(2.0)
@@ -129,11 +131,11 @@ rumble = fshape(rng.standard_normal(len(d)), lambda f: band(f, 30, 220, 2) + 0.2
 clips['rumble'] = save('rumble', rumble, 0.8)
 for k in range(3):
     dd = t_(0.3)
-    ring = sum(a * np.sin(2 * np.pi * f * (1 + 0.03 * (k - 1)) * dd) * np.exp(-dd / tau) for f, a, tau in
-               [(1850, 1, 0.03), (2730, 0.7, 0.022), (3610, 0.5, 0.016), (5240, 0.3, 0.01)])
-    knock = lp(rng.standard_normal(len(dd)), 220) * np.exp(-dd / 0.035) * 6
-    tick = hp(rng.standard_normal(len(dd)), 3000) * np.exp(-dd / 0.004) * 0.8
-    clips['clack%d' % k] = save('clack%d' % k, 0.35 * ring + knock + tick)
+    ring = sum(a * np.sin(2 * np.pi * f * (1 + 0.04 * (k - 1)) * dd) * np.exp(-dd / tau) for f, a, tau in
+               [(1250, 1, 0.035), (1850, 0.9, 0.03), (2730, 0.7, 0.022), (3610, 0.5, 0.016), (5240, 0.3, 0.01)])
+    knock = bp(rng.standard_normal(len(dd)), 250, 900) * np.exp(-dd / 0.025) * 2.0
+    tick = hp(rng.standard_normal(len(dd)), 2500) * np.exp(-dd / 0.005) * 1.2
+    clips['clack%d' % k] = save('clack%d' % k, 0.6 * ring + knock + tick, rms=0.3)
 
 meta_p = os.path.join(OUT, 'sounds.json')
 meta = json.load(open(meta_p))

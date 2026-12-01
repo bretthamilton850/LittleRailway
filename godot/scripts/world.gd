@@ -157,10 +157,10 @@ func _smoke_mat() -> void:
 func set_tunnel(k: float) -> void:
 	# underground: no sun, dim grey ambient, no bright sky reflections
 	sun.light_energy = sun_energy * (1.0 - k)
-	env.ambient_light_energy = amb_base * (1.0 - 0.3 * k)
+	env.ambient_light_energy = amb_base * (1.0 + 0.15 * k)
 	env.background_energy_multiplier = 1.0 - 0.92 * k
-	env.fog_density = fog_base * (1.0 + k * 4.0)
-	env.fog_light_color = fog_col.lerp(Color(0.05, 0.05, 0.055), k)
+	env.fog_density = fog_base * (1.0 + k * 2.0)
+	env.fog_light_color = fog_col.lerp(Color(0.12, 0.12, 0.13), k)
 	if smoke_mat:
 		smoke_mat.set_shader_parameter("dark", 1.0 - 0.8 * k)
 

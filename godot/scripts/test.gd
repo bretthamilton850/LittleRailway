@@ -37,7 +37,7 @@ func run(m, path: String) -> void:
 	for st in steps:
 		match st[0]:
 			"start":
-				await main.start(st[1])
+				await main.start(st[1], st[2] if st.size() > 2 else "")
 			"wait":
 				await get_tree().create_timer(st[1]).timeout
 			"sim":
@@ -142,3 +142,38 @@ func look_at_lat(s: float, lat_eye: float, up: float, ds: float, lat_tgt: float,
 	var t := tr.fr_s(s, lat_tgt, 0).origin
 	g.free_cam = [Vector3(e.x, tr.height_at(e.x, e.z) + up, e.z), Vector3(t.x, tr.height_at(t.x, t.z) + up_t, t.z)]
 	return true
+
+func sfx_plays() -> Array:
+	var busy := 0
+	for p in LR.sfx.pool:
+		if p.playing:
+			busy += 1
+	return [LR.sfx.plays, busy, g.v, g.dist]
+
+## put the train on the turntable at one end and start the run-around
+func at_tt(end_i: int) -> bool:
+	var t = w.turntables()[end_i]
+	g.dir = 1 if t.end > 0 else -1
+	g.s = t.end - g.dir * 0.6
+	g.v = 0
+	g.place()
+	g.snap = true
+	j.phase = "toTT"
+	j.start_turn(t)
+	return true
+
+## drive by hand: lever and gear
+func drive(thr: float, gear: int) -> bool:
+	g.gear = gear
+	g.thr = thr
+	g.brk_hold = false
+	return true
+
+func ra_info() -> Array:
+	if j.ra == null:
+		return ["coupled", j.phase, g.s, g.dir, g.train.vehs.size()]
+	return [j.ra.stage, j.ra.q, g.s, g.v, j.ra.a_win]
+
+func rinfo() -> Array:
+	var R := RenderingServer
+	return [R.get_rendering_info(R.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), R.get_rendering_info(R.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME), R.get_rendering_info(R.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), Engine.get_frames_per_second()]

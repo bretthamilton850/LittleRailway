@@ -25,10 +25,17 @@ static func arr(pack: Dictionary, rec: Array):
 		"v2": return _wrap(TYPE_PACKED_VECTOR2_ARRAY, n, raw)
 		"f32": return raw.to_float32_array()
 		"i32": return raw.to_int32_array()
-		"c8":
-			var im := Image.create_from_data(n, 1, false, Image.FORMAT_RGBA8, raw)
+		"c8":   # images are at most 16384 wide, so long arrays are laid out in rows and trimmed afterwards
+			var w := mini(n, 16384)
+			var h := (n + w - 1) / w
+			if w * h > n:
+				raw.resize(w * h * 4)
+			var im := Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, raw)
 			im.convert(Image.FORMAT_RGBAF)
-			return _wrap(TYPE_PACKED_COLOR_ARRAY, n, im.get_data())
+			var d := im.get_data()
+			if w * h > n:
+				d.resize(n * 16)
+			return _wrap(TYPE_PACKED_COLOR_ARRAY, n, d)
 	return null
 
 static func v3(pack: Dictionary, rec: Array) -> PackedVector3Array:
@@ -92,7 +99,12 @@ static func node(pack: Dictionary, idx: int) -> GeometryInstance3D:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_colors = true   # the exporter stored each instance's tint where Godot expects its colour
-		mm.mesh = mesh(pack, r, true)
+		var gk := "%d|%d|%s" % [int(r.p[0]), int(r.i[0]), r.get("tex", -1)]   # tree tiles share their mesh
+		if not pack.has("inst_mesh"):
+			pack.inst_mesh = {}
+		if not pack.inst_mesh.has(gk):
+			pack.inst_mesh[gk] = mesh(pack, r, true)
+		mm.mesh = pack.inst_mesh[gk]
 		mm.instance_count = int(r.inst.n)
 		mm.buffer = arr(pack, r.inst.buf)
 		var mmi := MultiMeshInstance3D.new()

@@ -12,7 +12,8 @@ var load_l: Label
 func _ready() -> void:
 	Settings.load_all()
 	var fv := FontVariation.new()
-	fv.base_font = load("res://fonts/Fredoka.ttf")
+	LR.ui_font_base = load("res://fonts/Inter.ttf")
+	fv.base_font = LR.ui_font_base
 	fv.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): 600}
 	LR.font = fv
 	LR.mono = load("res://fonts/ShareTechMono.ttf")
@@ -33,7 +34,7 @@ func _ready() -> void:
 	hud = Hud.new()
 	hud.visible = false
 	hud.to_menu.connect(to_menu)
-	hud.restart.connect(func(): start(LR.job.id))
+	hud.restart.connect(func(): start(LR.job.id, LR.job.eng))
 	ui.add_child(hud)
 	menu = Menu.new()
 	menu.start_job.connect(start)
@@ -49,20 +50,22 @@ func _ready() -> void:
 
 func _loading() -> void:
 	loading = ColorRect.new()
-	loading.color = Color("#6fb3ee")
+	loading.color = Color("#0d1117")
 	loading.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	load_l = Label.new()
 	load_l.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	load_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	load_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	load_l.add_theme_font_size_override("font_size", 28)
-	load_l.add_theme_color_override("font_color", Color.WHITE)
+	load_l.add_theme_font_size_override("font_size", 20)
+	load_l.add_theme_color_override("font_color", Color("#f3f5f8"))
 	loading.add_child(load_l)
 	loading.visible = false
 	ui.add_child(loading)
 
-func start(job_id: String) -> void:
-	var job: Dictionary = LR.job_list.filter(func(j): return j.id == job_id)[0]
+func start(job_id: String, eng_id := "") -> void:
+	var job: Dictionary = LR.job_list.filter(func(j): return j.id == job_id)[0].duplicate()
+	if eng_id != "":
+		job.eng = eng_id
 	load_l.text = "%s\nLaying the tracks…" % job.name
 	loading.visible = true
 	await get_tree().process_frame

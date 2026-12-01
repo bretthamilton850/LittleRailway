@@ -1,251 +1,362 @@
 class_name Menu
 extends Control
-## Pick a train, then its job (the electric train goes straight to Sydney).
+## Choose a job, then the engine for it. A full-screen render of the selection sits behind a dark list panel.
 
-signal start_job(id: String)
+signal start_job(id: String, eng: String)
+
+const BG := Color("#0d1117")
+const TXT := Color("#f3f5f8")
+const MUT := Color("#9aa5b4")
+const ACC := Color("#f0b429")
+const LINE := Color(1, 1, 1, 0.09)
+
+## which engines can work each job
+const ENGINES_FOR := {"logging": ["steam", "diesel"], "mining": ["steam", "diesel"], "country": ["steam", "diesel"],
+	"mountain": ["steam", "diesel"], "sydney": ["electric"]}
+const ORDER := ["logging", "mining", "country", "mountain", "sydney"]
+const SHORT := {"logging": "Logging train", "mining": "Ore train", "country": "Country passenger", "mountain": "Mountain express", "sydney": "T1 North Shore Line"}
+const WHERE := {"logging": "Forest camp → seaside dock", "mining": "Outback mine → iron ore port", "country": "Hilly countryside loop",
+	"mountain": "City terminal → Alpine Chalet", "sydney": "Central → Hornsby · 20 stations"}
 
 var step := 0
-var eng_i := 0
 var job_id := "logging"
-var steps_box: HBoxContainer
-var title: Label
-var cards: HBoxContainer
-var back_b: Button
-var next_b: Button
-var sum_l: Label
+var eng_id := "steam"
 var tex := {}
+var hero: TextureRect
+var hero_prev: TextureRect
+var crumbs: HBoxContainer
+var title: Label
+var sub: Label
+var list: VBoxContainer
+var d_name: Label
+var d_meta: Label
+var d_blurb: Label
+var d_stats: VBoxContainer
+var back_b: Button
+var go_b: Button
+var f_bold: FontVariation
+var f_semi: FontVariation
+var f_reg: FontVariation
+var f_caps: FontVariation
 
-const YEL := Color("#ffc93c")
-const INK := Color("#1c2433")
-const MUT := Color("#4a6a8a")
+func _font(w: int, spacing := 0) -> FontVariation:
+	var f := FontVariation.new()
+	f.base_font = LR.ui_font_base
+	f.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): w}
+	f.spacing_glyph = spacing
+	return f
+
+func _label(t: String, f: Font, size: int, col: Color) -> Label:
+	var l := Label.new()
+	l.text = t
+	l.add_theme_font_override("font", f)
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", col)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return l
+
+func _box(bg: Color, r := 10, border := Color(0, 0, 0, 0), pad := 0) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = bg
+	s.set_corner_radius_all(r)
+	if border.a > 0:
+		s.set_border_width_all(1)
+		s.border_color = border
+	s.content_margin_left = pad
+	s.content_margin_right = pad
+	s.content_margin_top = pad * 0.6
+	s.content_margin_bottom = pad * 0.6
+	return s
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var bg := TextureRect.new()
-	var gt := GradientTexture2D.new()
-	var gr := Gradient.new()
-	gr.offsets = PackedFloat32Array([0, 0.5, 1])
-	gr.colors = PackedColorArray([Color("#4f9fe6"), Color("#9fd0f5"), Color("#e6f5ff")])
-	gt.gradient = gr
-	gt.fill_from = Vector2(0, 0)
-	gt.fill_to = Vector2(0, 1)
-	bg.texture = gt
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bg.stretch_mode = TextureRect.STRETCH_SCALE
-	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	add_child(bg)
+	f_bold = _font(720)
+	f_semi = _font(580)
+	f_reg = _font(420)
+	f_caps = _font(700, 2)
 	for e in LR.engines:
-		tex[e.id] = LRData.ui_texture("thumb_" + e.id)
+		tex[e.id] = LRData.ui_texture("hero_" + e.id)
+		if tex[e.id] == null:
+			tex[e.id] = LRData.ui_texture("thumb_" + e.id)
 	for j in LR.job_list:
-		tex[j.id] = LRData.ui_texture("job_" + j.id)
-	var root := VBoxContainer.new()
+		tex[j.id] = LRData.ui_texture("hero_" + j.id)
+		if tex[j.id] == null:
+			tex[j.id] = LRData.ui_texture("job_" + j.id)
+	var bg := ColorRect.new()
+	bg.color = BG
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(bg)
+	hero_prev = _hero_rect()
+	hero = _hero_rect()
+	# shade: dark on the left behind the list, a soft fade at the bottom behind the details
+	add_child(_grad(Vector2(0, 0), Vector2(1, 0), [0.0, 0.34, 0.62, 1.0], [Color(BG, 0.97), Color(BG, 0.9), Color(BG, 0.25), Color(BG, 0.05)]))
+	add_child(_grad(Vector2(0, 0), Vector2(0, 1), [0.0, 0.6, 1.0], [Color(BG, 0.35), Color(BG, 0.0), Color(BG, 0.75)]))
+
+	var root := MarginContainer.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	root.add_theme_constant_override("separation", 4)
+	for m in ["margin_left", "margin_right"]:
+		root.add_theme_constant_override(m, 26)
+	root.add_theme_constant_override("margin_top", 16)
+	root.add_theme_constant_override("margin_bottom", 16)
 	add_child(root)
-	var head := HBoxContainer.new()
-	var hm := MarginContainer.new()
-	for m in ["margin_left", "margin_right"]:
-		hm.add_theme_constant_override(m, 20)
-	hm.add_theme_constant_override("margin_top", 8)
-	hm.add_child(head)
-	root.add_child(hm)
-	var logo := Label.new()
-	logo.text = "Little Railway"
-	logo.add_theme_font_size_override("font_size", 38)
-	logo.add_theme_color_override("font_color", Color.WHITE)
-	logo.add_theme_color_override("font_shadow_color", Color(0.1, 0.25, 0.45, 0.5))
-	logo.add_theme_constant_override("shadow_offset_y", 3)
-	logo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(logo)
-	steps_box = HBoxContainer.new()
-	steps_box.add_theme_constant_override("separation", 8)
-	head.add_child(steps_box)
-	var bm := MarginContainer.new()
-	for m in ["margin_left", "margin_right"]:
-		bm.add_theme_constant_override(m, 18)
-	bm.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	root.add_child(bm)
-	var body := VBoxContainer.new()
-	bm.add_child(body)
-	title = Label.new()
-	title.add_theme_font_size_override("font_size", 24)
-	title.add_theme_color_override("font_color", Color("#16324f"))
-	body.add_child(title)
-	var sc := ScrollContainer.new()
-	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
-	body.add_child(sc)
-	cards = HBoxContainer.new()
-	cards.add_theme_constant_override("separation", 14)
-	cards.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sc.add_child(cards)
-	var foot := PanelContainer.new()
-	var fs := StyleBoxFlat.new()
-	fs.bg_color = Color(1, 1, 1, 0.92)
-	fs.content_margin_left = 18
-	fs.content_margin_right = 18
-	fs.content_margin_top = 8
-	fs.content_margin_bottom = 8
-	foot.add_theme_stylebox_override("panel", fs)
-	root.add_child(foot)
-	var fh := HBoxContainer.new()
-	fh.add_theme_constant_override("separation", 14)
-	foot.add_child(fh)
-	back_b = _button("Back", Color("#ffffff"), INK)
+	var cols := HBoxContainer.new()
+	cols.add_theme_constant_override("separation", 24)
+	root.add_child(cols)
+
+	# left: brand, steps, title, the list
+	var left := VBoxContainer.new()
+	left.custom_minimum_size = Vector2(330, 0)
+	left.add_theme_constant_override("separation", 0)
+	cols.add_child(left)
+	var brand := HBoxContainer.new()
+	brand.add_theme_constant_override("separation", 10)
+	left.add_child(brand)
+	var mark := Panel.new()
+	mark.custom_minimum_size = Vector2(16, 16)
+	mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	mark.add_theme_stylebox_override("panel", _box(ACC, 4))
+	brand.add_child(mark)
+	brand.add_child(_label("LITTLE RAILWAY", f_caps, 13, TXT))
+	var sp1 := Control.new()
+	sp1.custom_minimum_size = Vector2(0, 14)
+	left.add_child(sp1)
+	crumbs = HBoxContainer.new()
+	crumbs.add_theme_constant_override("separation", 8)
+	left.add_child(crumbs)
+	var sp2 := Control.new()
+	sp2.custom_minimum_size = Vector2(0, 6)
+	left.add_child(sp2)
+	title = _label("", f_bold, 26, TXT)
+	left.add_child(title)
+	sub = _label("", f_reg, 13, MUT)
+	left.add_child(sub)
+	var sp3 := Control.new()
+	sp3.custom_minimum_size = Vector2(0, 10)
+	left.add_child(sp3)
+	list = VBoxContainer.new()
+	list.add_theme_constant_override("separation", 6)
+	left.add_child(list)
+
+	# right: details card pinned to the bottom
+	var right := VBoxContainer.new()
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cols.add_child(right)
+	var push := Control.new()
+	push.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	right.add_child(push)
+	var card := PanelContainer.new()
+	card.size_flags_horizontal = Control.SIZE_SHRINK_END
+	card.custom_minimum_size = Vector2(350, 0)
+	var cs := _box(Color(0.06, 0.08, 0.11, 0.82), 14, Color(1, 1, 1, 0.1), 18)
+	card.add_theme_stylebox_override("panel", cs)
+	right.add_child(card)
+	var cv := VBoxContainer.new()
+	cv.add_theme_constant_override("separation", 4)
+	card.add_child(cv)
+	d_meta = _label("", f_caps, 11, ACC)
+	cv.add_child(d_meta)
+	d_name = _label("", f_bold, 20, TXT)
+	cv.add_child(d_name)
+	d_blurb = _label("", f_reg, 13, MUT)
+	d_blurb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	d_blurb.custom_minimum_size = Vector2(314, 0)
+	cv.add_child(d_blurb)
+	d_stats = VBoxContainer.new()
+	d_stats.add_theme_constant_override("separation", 4)
+	cv.add_child(d_stats)
+	var sp4 := Control.new()
+	sp4.custom_minimum_size = Vector2(0, 8)
+	cv.add_child(sp4)
+	var btns := HBoxContainer.new()
+	btns.add_theme_constant_override("separation", 10)
+	btns.alignment = BoxContainer.ALIGNMENT_END
+	cv.add_child(btns)
+	back_b = _button("Back", false)
 	back_b.pressed.connect(func():
-		if step > 0:
-			step -= 1
-			render())
-	fh.add_child(back_b)
-	sum_l = Label.new()
-	sum_l.add_theme_font_size_override("font_size", 15)
-	sum_l.add_theme_color_override("font_color", MUT)
-	sum_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sum_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	fh.add_child(sum_l)
-	next_b = _button("Next", Color("#e5392b"), Color.WHITE)
-	next_b.pressed.connect(_next)
-	fh.add_child(next_b)
+		step = 0
+		render())
+	btns.add_child(back_b)
+	go_b = _button("", true)
+	go_b.pressed.connect(_next)
+	btns.add_child(go_b)
 	render()
 
-func _button(t: String, bg: Color, fg: Color) -> Button:
+func _hero_rect() -> TextureRect:
+	var t := TextureRect.new()
+	t.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(t)
+	return t
+
+func _grad(from: Vector2, to: Vector2, offs: Array, cols: Array) -> TextureRect:
+	var t := TextureRect.new()
+	var gt := GradientTexture2D.new()
+	var gr := Gradient.new()
+	gr.offsets = PackedFloat32Array(offs)
+	gr.colors = PackedColorArray(cols)
+	gt.gradient = gr
+	gt.fill_from = from
+	gt.fill_to = to
+	gt.width = 256
+	gt.height = 256
+	t.texture = gt
+	t.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = TextureRect.STRETCH_SCALE
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return t
+
+func _button(t: String, primary: bool) -> Button:
 	var b := Button.new()
 	b.text = t
-	b.custom_minimum_size = Vector2(120, 48)
-	b.add_theme_font_size_override("font_size", 20)
+	b.custom_minimum_size = Vector2(96 if not primary else 150, 40)
+	b.add_theme_font_override("font", f_semi)
+	b.add_theme_font_size_override("font_size", 15)
+	var bg := ACC if primary else Color(1, 1, 1, 0.06)
+	var bd := Color(0, 0, 0, 0) if primary else Color(1, 1, 1, 0.16)
 	for st in ["normal", "hover", "pressed", "focus", "disabled"]:
-		var s := StyleBoxFlat.new()
-		s.bg_color = bg.darkened(0.08) if st == "pressed" else bg
-		s.set_corner_radius_all(16)
-		s.shadow_color = Color(0, 0, 0, 0.18)
-		s.shadow_offset = Vector2(0, 4)
-		s.shadow_size = 1
+		var c := bg
+		if st == "hover":
+			c = bg.lightened(0.08) if primary else Color(1, 1, 1, 0.1)
+		elif st == "pressed":
+			c = bg.darkened(0.12) if primary else Color(1, 1, 1, 0.14)
+		var s := _box(c, 10, bd, 16)
 		b.add_theme_stylebox_override(st, s)
+	var fg := Color("#16130a") if primary else TXT
 	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 		b.add_theme_color_override(c, fg)
 	return b
 
-func jobs_for(e: Dictionary) -> Array:
-	return LR.job_list.filter(func(j): return j.eng == e.id)
+func _job(id: String) -> Dictionary:
+	return LR.job_list.filter(func(j): return j.id == id)[0]
+
+func _eng(id: String) -> Dictionary:
+	return LR.engines.filter(func(e): return e.id == id)[0]
 
 func _next() -> void:
-	var one := jobs_for(LR.engines[eng_i]).size() == 1
-	if step == 0 and not one:
+	if step == 0:
+		var ok: Array = ENGINES_FOR[job_id]
+		if not ok.has(eng_id):
+			eng_id = ok[0]
 		step = 1
 		render()
 	else:
-		start_job.emit(job_id)
+		start_job.emit(job_id, eng_id)
 
-func _card(sel: bool, pic: Texture2D, tag: String, name: String, blurb: String, stats: Array, cb: Callable) -> Control:
+## one row of the list: a name, a quiet detail on the right, an accent bar when selected
+func _row(sel: bool, name: String, detail: String, cb: Callable) -> Control:
 	var p := PanelContainer.new()
-	var s := StyleBoxFlat.new()
-	s.bg_color = Color.WHITE
-	s.set_corner_radius_all(20)
-	s.set_border_width_all(4)
-	s.border_color = YEL if sel else Color(1, 1, 1, 0)
-	s.content_margin_left = 9
-	s.content_margin_right = 9
+	var s := _box(Color(1, 1, 1, 0.1) if sel else Color(1, 1, 1, 0.035), 10, Color(ACC, 0.9) if sel else LINE, 14)
 	s.content_margin_top = 9
 	s.content_margin_bottom = 9
-	s.shadow_color = Color(0.1, 0.24, 0.42, 0.16)
-	s.shadow_size = 8
-	s.shadow_offset = Vector2(0, 5)
 	p.add_theme_stylebox_override("panel", s)
-	p.custom_minimum_size = Vector2(270, 0)
-	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 2)
-	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	p.add_child(vb)
-	var tr := TextureRect.new()
-	tr.texture = pic
-	tr.custom_minimum_size = Vector2(252, 157)
-	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vb.add_child(tr)
-	if tag != "":
-		var tl := Label.new()
-		tl.text = tag
-		tl.add_theme_font_size_override("font_size", 13)
-		tl.add_theme_color_override("font_color", Color("#2a6aa8"))
-		vb.add_child(tl)
-	var h := Label.new()
-	h.text = name
-	h.add_theme_font_size_override("font_size", 20)
-	h.add_theme_color_override("font_color", INK)
-	vb.add_child(h)
-	var bl := Label.new()
-	bl.text = blurb
-	bl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	bl.custom_minimum_size = Vector2(252, 0)
-	bl.add_theme_font_size_override("font_size", 14)
-	bl.add_theme_color_override("font_color", MUT)
-	vb.add_child(bl)
-	for st in stats:
-		var row := HBoxContainer.new()
-		var l := Label.new()
-		l.text = st[0]
-		l.custom_minimum_size = Vector2(50, 0)
-		l.add_theme_font_size_override("font_size", 13)
-		l.add_theme_color_override("font_color", MUT)
-		row.add_child(l)
-		var bar := ProgressBar.new()
-		bar.show_percentage = false
-		bar.value = st[1]
-		bar.custom_minimum_size = Vector2(0, 9)
-		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		var bgs := StyleBoxFlat.new()
-		bgs.bg_color = Color("#e8edf3")
-		bgs.set_corner_radius_all(5)
-		var fgs := StyleBoxFlat.new()
-		fgs.bg_color = Color("#2c9c4a")
-		fgs.set_corner_radius_all(5)
-		bar.add_theme_stylebox_override("background", bgs)
-		bar.add_theme_stylebox_override("fill", fgs)
-		row.add_child(bar)
-		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		vb.add_child(row)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 10)
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_child(h)
+	var dot := Panel.new()
+	dot.custom_minimum_size = Vector2(4, 18)
+	dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	dot.add_theme_stylebox_override("panel", _box(ACC if sel else Color(1, 1, 1, 0.18), 2))
+	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_child(dot)
+	var n := _label(name, f_semi, 15, TXT if sel else Color(TXT, 0.86))
+	n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(n)
+	h.add_child(_label(detail, f_reg, 12, MUT))
 	p.gui_input.connect(func(e):
-		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+		if (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT) or (e is InputEventScreenTouch and e.pressed):
 			cb.call())
 	return p
 
+func _crumb(n: int, t: String, on: bool, done: bool) -> Control:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 6)
+	var c := PanelContainer.new()
+	var s := _box(ACC if on else (Color(ACC, 0.25) if done else Color(1, 1, 1, 0.08)), 9)
+	c.add_theme_stylebox_override("panel", s)
+	c.custom_minimum_size = Vector2(18, 18)
+	var l := _label(str(n), f_bold, 11, Color("#16130a") if on else TXT)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	c.add_child(l)
+	h.add_child(c)
+	h.add_child(_label(t, f_semi, 12, TXT if on else MUT))
+	return h
+
+func _stat(name: String, v: float) -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	var l := _label(name, f_reg, 12, MUT)
+	l.custom_minimum_size = Vector2(52, 0)
+	row.add_child(l)
+	var bar := ProgressBar.new()
+	bar.show_percentage = false
+	bar.value = v
+	bar.custom_minimum_size = Vector2(0, 4)
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bar.add_theme_stylebox_override("background", _box(Color(1, 1, 1, 0.1), 2))
+	bar.add_theme_stylebox_override("fill", _box(ACC, 2))
+	row.add_child(bar)
+	return row
+
+func _set_hero(t: Texture2D) -> void:
+	if hero.texture == t:
+		return
+	hero_prev.texture = hero.texture
+	hero_prev.modulate.a = 1.0
+	hero.texture = t
+	hero.modulate.a = 0.0
+	var tw := create_tween()
+	tw.tween_property(hero, "modulate:a", 1.0, 0.35)
+
 func render() -> void:
-	var E: Dictionary = LR.engines[eng_i]
-	var js := jobs_for(E)
-	if not js.any(func(j): return j.id == job_id):
-		job_id = js[0].id
-	var one := js.size() == 1
-	for c in steps_box.get_children():
+	for c in crumbs.get_children():
 		c.queue_free()
-	for i in 2:
-		var b := _button("%d. %s" % [i + 1, ["Train", "Job"][i]], Color.WHITE if i == step else Color(1, 1, 1, 0.45), INK)
-		b.custom_minimum_size = Vector2(90, 34)
-		b.add_theme_font_size_override("font_size", 15)
-		b.disabled = i == 1 and one
-		b.pressed.connect(func():
-			step = i
-			render())
-		steps_box.add_child(b)
-	for c in cards.get_children():
+	crumbs.add_child(_crumb(1, "Job", step == 0, step > 0))
+	var sep := _label("—", f_reg, 12, Color(MUT, 0.5))
+	crumbs.add_child(sep)
+	crumbs.add_child(_crumb(2, "Engine", step == 1, false))
+	for c in list.get_children():
 		c.queue_free()
+	for c in d_stats.get_children():
+		c.queue_free()
+	var J := _job(job_id)
 	if step == 0:
-		title.text = "Pick your train"
-		for i in LR.engines.size():
-			var e: Dictionary = LR.engines[i]
-			cards.add_child(_card(i == eng_i, tex[e.id], e.type, e.name, e.blurb, [["Speed", e.sp], ["Power", e.pw]], func():
-				eng_i = i
-				job_id = jobs_for(LR.engines[i])[0].id
+		title.text = "Choose a job"
+		sub.text = "Where are we running today?"
+		for id in ORDER:
+			var ok: Array = ENGINES_FOR[id]
+			var det := " · ".join(ok.map(func(e): return "Steam" if e == "steam" else ("Diesel" if e == "diesel" else "Electric")))
+			list.add_child(_row(id == job_id, SHORT[id], det, func():
+				job_id = id
 				render()))
+		_set_hero(tex[job_id])
+		d_meta.text = WHERE[job_id].to_upper()
+		d_name.text = J.name
+		d_blurb.text = J.blurb
+		back_b.visible = false
+		go_b.text = "Choose engine  →"
 	else:
-		title.text = "What job shall %s do today?" % E.name
-		for j in js:
-			cards.add_child(_card(j.id == job_id, tex[j.id], "", j.name, j.blurb, [], func():
-				job_id = j.id
+		title.text = "Choose an engine"
+		sub.text = "For the %s" % String(SHORT[job_id]).to_lower() if job_id != "sydney" else "Only the Waratah runs the T1 line"
+		var ok: Array = ENGINES_FOR[job_id]
+		if not ok.has(eng_id):
+			eng_id = ok[0]
+		for id in ok:
+			var E := _eng(id)
+			list.add_child(_row(id == eng_id, E.name, E.type, func():
+				eng_id = id
 				render()))
-	back_b.modulate.a = 1.0 if step > 0 else 0.0
-	back_b.disabled = step == 0
-	next_b.text = "Next" if step == 0 and not one else "All aboard!"
-	var J0: Dictionary = LR.job_list.filter(func(j): return j.id == job_id)[0]
-	sum_l.text = "%s the %s · %s" % [E.name, String(E.type).to_lower(), J0.name]
+		var E := _eng(eng_id)
+		_set_hero(tex[eng_id])
+		d_meta.text = ("%s  ·  %s" % [E.type, SHORT[job_id]]).to_upper()
+		d_name.text = E.name
+		d_blurb.text = E.blurb
+		d_stats.add_child(_stat("Speed", E.sp))
+		d_stats.add_child(_stat("Power", E.pw))
+		back_b.visible = true
+		go_b.text = "Start  →"

@@ -88,6 +88,9 @@ func reset_state() -> void:
 	lock = false; auto = null; dist = 0; smoke_t = 0; chuff = 0; clack = 0
 
 func place() -> void:
+	if LR.jobs and LR.jobs.ra != null:
+		LR.jobs.ra_place()
+		return
 	train.place(s, dir, LR.jobs.turn if LR.jobs else null)
 
 # ---------- physics ----------
@@ -118,6 +121,8 @@ func physics(dt: float) -> void:
 	brk = minf(1, brk + dt * 3) if brk_hold else maxf(0, brk - dt * 4)
 	if auto != null:
 		auto_drive(dt)
+	elif LR.jobs and LR.jobs.ra != null and LR.jobs.ra.auto:
+		pass   # the run-around autopilot sets the speed
 	else:
 		# the lever sets a target speed: the train speeds up to it, or eases back down when the lever is pulled back
 		var av := absf(v)
@@ -137,8 +142,13 @@ func physics(dt: float) -> void:
 			nv = 0.0 if signf(v2) != sg else v2
 		v = nv
 	var tr := LR.track
-	s += v * dir * dt
 	dist += absf(v * dt)
+	if LR.jobs and LR.jobs.ra != null and LR.jobs.ra.stage == "loop":
+		LR.jobs.ra_move(v * dt)
+		place()
+		train.spin(v * dt)
+		return
+	s += v * dir * dt
 	if tr.closed:
 		s = fposmod(s, tr.L)
 	else:
@@ -221,8 +231,16 @@ func set_cam(m: int) -> void:
 	cp = -0.12
 	ly = 0
 	lp = 0
-	if train.vehs[0].inter:
-		train.vehs[0].inter.visible = m == 1
+	for v in train.vehs:
+		if v.cabin:
+			v.cabin.visible = m == 1 and v == cab_veh()
+
+## the cab the driver is in: the Waratah drives from its far end after changing direction at Hornsby
+func cab_veh() -> Train.Veh:
+	var last: Train.Veh = train.vehs[train.vehs.size() - 1]
+	if dir < 0 and last.cab_back:
+		return last
+	return train.vehs[0]
 
 func update_cam(dt: float) -> void:
 	var tr := LR.track
@@ -257,12 +275,17 @@ func update_cam(dt: float) -> void:
 		cpos = want if snap else cpos.lerp(want, 1 - exp(-dt * 7))
 		eye = cpos
 	elif cam_mode == 1:
-		eye = M * e.cab
+		var cv := cab_veh()
+		var CM := cv.global_transform
+		if cv.cabin and not cv.cabin.visible:
+			set_cam(1)
+		eye = CM * cv.cab
 		eye.y += sin(t * 7.3) * 0.006 * minf(1, absf(v) / 15)
 		var cpp := cos(cp)
-		var d := M.basis * Vector3(sin(cy) * cpp, sin(cp), cos(cy) * cpp)
+		var fz := -1.0 if cv.cab_back else 1.0
+		var d := CM.basis * Vector3(sin(cy) * cpp * fz, sin(cp), cos(cy) * cpp * fz)
 		tgt = eye + d
-		up = M.basis.y
+		up = CM.basis.y
 		fovy = 1.12
 		near = 0.05
 	else:
@@ -282,12 +305,26 @@ func update_cam(dt: float) -> void:
 		rel *= dr
 		if rel < -train.length - 60 or rel > 420:
 			ts = {"s": pick.call(130 + randf() * 60), "side": -ts.side}
-		var F := tr.fr_s(ts.s, ts.side * (4.5 if tr.in_flag(ts.s, Track.F_BRIDGE) else 10.0), 0)
-		var ty := tr.at(ts.s).y
-		var gy := maxf(tr.height_at(F.origin.x, F.origin.z), ty)
-		eye = Vector3(F.origin.x, maxf(gy + 1.8, ty + 3.2), F.origin.z)
 		var mid: Vector3 = train.vehs[mini(1, train.vehs.size() - 1)].global_position
 		tgt = (ep + Vector3(0, 2, 0)).lerp(mid + Vector3(0, 2, 0), 0.4)
+		if not ts.has("up"):   # find a spot (this side, the other side, then higher) with nothing in the way
+			ts.up = -1.0
+			for side in [ts.side, -ts.side]:
+				for upx in [0.0, 4.0, 9.0, 16.0]:
+					var e2 := _ts_eye(ts.s, side, upx)
+					if _clear(e2, tgt) or upx == 16.0 and side == -ts.side:
+						ts.side = side
+						ts.up = upx
+						break
+				if ts.up >= 0:
+					break
+		eye = _ts_eye(ts.s, ts.side, ts.up)
+		if not _clear(eye, tgt):
+			ts.blocked = ts.get("blocked", 0.0) + dt
+			if ts.blocked > 0.4:
+				ts = {"s": pick.call(110 + randf() * 50), "side": -ts.side}
+		else:
+			ts.blocked = 0.0
 		fovy = 0.75
 		cpos = eye
 	if (tn or cam_mode == 2) and (ly != 0 or lp != 0):
@@ -304,6 +341,22 @@ func update_cam(dt: float) -> void:
 	cam.near = near
 	if eye.distance_to(tgt) > 0.01:
 		cam.look_at_from_position(eye, tgt, up)
+
+func _ts_eye(ss: float, side: int, upx: float) -> Vector3:
+	var tr := LR.track
+	var F := tr.fr_s(ss, side * (4.5 if tr.in_flag(ss, Track.F_BRIDGE) else 10.0), 0)
+	var ty := tr.at(ss).y
+	var gy := maxf(tr.height_at(F.origin.x, F.origin.z), ty)
+	return Vector3(F.origin.x, maxf(gy + 1.8, ty + 3.2) + upx, F.origin.z)
+
+## is the line from a to b above the ground all the way?
+func _clear(a: Vector3, b: Vector3) -> bool:
+	var tr := LR.track
+	for k in range(1, 12):
+		var p := a.lerp(b, k / 12.0)
+		if tr.height_at(p.x, p.z) > p.y - 0.6:
+			return false
+	return true
 
 # ---------- main step ----------
 func sim_step(dt: float) -> void:

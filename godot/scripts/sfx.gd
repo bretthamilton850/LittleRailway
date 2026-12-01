@@ -11,6 +11,7 @@ var on := true
 var horn_p: AudioStreamPlayer
 var horn_held := false
 var horn_fade := 0.0
+var tap_left := 0.0
 var pv := 0.0
 var rpm := 275.0
 var joint := -1
@@ -63,7 +64,9 @@ func clip(name: String, loop := false) -> AudioStreamWAV:
 func vol(name: String, k: float) -> float:
 	return linear_to_db(maxf(k * gains.get(name, 1.0) * MASTER, 0.00001))
 
+var plays := {}
 func play(name: String, k := 1.0, pitch := 1.0) -> void:
+	plays[name] = plays.get(name, 0) + 1
 	if not on:
 		return
 	for p in pool:
@@ -105,7 +108,7 @@ func horn_off() -> void:
 
 func horn_tap() -> void:
 	horn_on()
-	get_tree().create_timer(0.9).timeout.connect(horn_off)
+	tap_left = 0.9
 
 func horn_soon() -> void:
 	get_tree().create_timer(0.9).timeout.connect(horn_tap)
@@ -152,6 +155,13 @@ func update(dt: float) -> void:
 	var g := LR.game
 	if g == null:
 		return
+	# the horn only sounds while it's being pulled (or for a short toot)
+	if tap_left > 0:
+		tap_left -= dt
+		if tap_left <= 0 and not (LR.hud and LR.hud.horn_held):
+			horn_off()
+	elif horn_held and not (LR.hud and LR.hud.horn_held):
+		horn_off()
 	if horn_fade > 0 and not horn_held:
 		horn_fade -= dt
 		horn_p.volume_db -= dt * 70
@@ -175,7 +185,7 @@ func update(dt: float) -> void:
 			if g.chuff >= 1:
 				g.chuff = fmod(g.chuff, 1.0)
 				chuff_k = (chuff_k + 1 + randi() % 2) % 4
-				play("chuff%d" % chuff_k, (0.12 + 0.88 * thr) * (1.0 - 0.55 * ss.call(14.0, 30.0, av)) * 0.9, 0.92 + randf() * 0.16)
+				play("chuff%d" % chuff_k, (0.3 + 0.7 * thr) * (1.0 - 0.45 * ss.call(14.0, 30.0, av)) * 1.3, 0.92 + randf() * 0.16)
 		_mix("steam_work", thr * ss.call(9.0, 24.0, av) * 0.35, 0.9 + av / 80.0)
 		_mix("steam_hiss", (0.25 if thr > 0 and av < 3 else 0.0) + 0.03)
 	else:
@@ -184,7 +194,7 @@ func update(dt: float) -> void:
 	# diesel: the engine revs up and down with the power notch
 	if e == "diesel":
 		rpm = move_toward(rpm, 275.0 + 525.0 * thr, dt * 160.0)
-		var vol := 0.45 + 0.4 * thr
+		var vol := 0.6 + 0.45 * thr
 		var wi := clampf((520.0 - rpm) / 245.0, 0, 1)
 		var wf := clampf((rpm - 520.0) / 280.0, 0, 1)
 		var wm := 1.0 - wi - wf
@@ -216,7 +226,7 @@ func update(dt: float) -> void:
 	if jn != joint:
 		joint = jn
 		if av > 1.0:
-			var base := minf(1.0, av / 14.0) * 0.55
+			var base := minf(1.0, 0.35 + av / 14.0) * 0.95
 			for ax in axles:
 				pending.append([ax[0] / av, base * ax[1]])
 	var keep := []

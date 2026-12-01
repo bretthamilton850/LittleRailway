@@ -3,7 +3,7 @@
 const ENGINES=[
  {id:'steam',name:'Flying Scotsman',type:'Steam engine',blurb:'LNER A3 No. 4472 in apple green.',vmax:35,acc:.5,brk:1.1,dial:160,sp:70,pw:70},
  {id:'diesel',name:'FT 103',type:'Diesel engine',blurb:'EMD\'s 1939 bulldog-nose diesel in Pullman green and gold.',vmax:33,acc:.75,brk:1.3,dial:160,sp:65,pw:95},
- {id:'electric',name:'Waratah',type:'Electric train',blurb:'Sydney\'s silver and yellow double-decker.',vmax:36,acc:1.05,brk:1.5,dial:160,sp:72,pw:85}];
+ {id:'electric',name:'Waratah',type:'Electric train',blurb:'Sydney\'s silver and yellow double-decker.',vmax:36,acc:1.7,brk:1.5,dial:160,sp:72,pw:85}];
 const JOBS=[
  {id:'logging',eng:'steam',name:'Logging train',kind:'freight',cars:['logcar','logcar','logcar'],cargo:'logs',
   blurb:'Load logs at the forest camp, steam out to the seaside dock and unload them onto a barge.'},
@@ -67,7 +67,8 @@ function buildTerrain(){let mn=[1e9,1e9],mx=[-1e9,-1e9];for(const p of TR.P){mn=
   const M=SC.margin||800;TST=SC.cell||20;GX0=Math.floor((mn[0]-M)/TST)*TST;GZ0=Math.floor((mn[1]-M)/TST)*TST;GNX=Math.ceil((mx[0]-mn[0]+2*M)/TST);GNZ=Math.ceil((mx[1]-mn[1]+2*M)/TST);
   const W=GNX+1,n=W*(GNZ+1);HF=new Float32Array(n);const DT=new Float32Array(n);
   for(let r=0;r<=GNZ;r++)for(let c=0;c<=GNX;c++){const x=GX0+c*TST,z=GZ0+r*TST;let h=SC.nat(x,z);const[d,k]=nearestTrack(x,z);
-    if(k>=0&&!(TR.flag[k]&(F_TUN|F_BRIDGE)))h=lerp(TR.P[k][1]-.65,h,sstep(TST*1.05,TST*1.05+(SC.flatW||40),d));  /* every terrain cell the track crosses sits below the ballast */if(SC.post)h=SC.post(x,z,h,d,k);HF[r*W+c]=h;DT[r*W+c]=k>=0?d:999}
+    const ty=k>=0?TR.P[k][1]:0;if(k>=0&&!(TR.flag[k]&(F_TUN|F_BRIDGE))&&h>ty-6)h=lerp(ty-.65,h,sstep(TST*1.05,TST*1.05+(SC.flatW||40),d));
+    if(k>=0&&(TR.flag[k]&F_TUN)&&d<TST*1.2+18)h=Math.max(h,ty+11-Math.max(0,d-18)*.25);  /* keep the hill over every tunnel */  /* every terrain cell the track crosses sits below the ballast */if(SC.post)h=SC.post(x,z,h,d,k);HF[r*W+c]=h;DT[r*W+c]=k>=0?d:999}
   const p=new Float32Array(n*3),nn=new Float32Array(n*3),c=new Float32Array(n*3),m=new Float32Array(n*3),u=new Float32Array(n*2);const G=SC.g;GRASSW=new Float32Array(n);
   const H=(r,cc)=>HF[clamp(r,0,GNZ)*W+clamp(cc,0,GNX)];
   for(let r=0;r<=GNZ;r++)for(let cc=0;cc<=GNX;cc++){const k=r*W+cc,x=GX0+cc*TST,z=GZ0+r*TST,h=HF[k];p.set([x,h,z],k*3);
@@ -148,7 +149,7 @@ function buildTown(sC,count,o={}){const g=new GB();const R=rng(Math.round(sC)+7)
     const w=(o.w||6)+R()*3,d=(o.w||6)+R()*3,hh=(o.h||3.2)+R()*(o.hv||2);if(!okPlace(x,z,Math.max(w,d)*.75+2))continue;const[dd,k]=nearestTrack(x,z);if(dd<16)continue;
     const ys=[[-w/2,-d/2],[w/2,-d/2],[-w/2,d/2],[w/2,d/2]].map(([a,b])=>heightAt(x+a,z+b));const y0=Math.min(...ys),y1=Math.max(...ys);if(y1-y0>5||y0<SC.water+.6)continue;
     const t=k>=0?TR.T[k]:[1,0,0];const yaw=Math.atan2(t[0],t[2])+(R()<.5?0:Math.PI/2);const RR=eul([0,yaw,0]);const P=lp=>[x+RR[0]*lp[0]+RR[6]*lp[2],y0+lp[1],z+RR[2]*lp[0]+RR[8]*lp[2]];
-    const wc=WC[R()*WC.length|0],dy=y1-y0,rc=RC[R()*RC.length|0],rh=2+R()*1.2;g.box(w,hh+2,d,{c:wc,r:.9,mode:wc===0xb7614a||wc===0xa0553c?4:3,R:RR,at:P([0,hh/2-1,0])});
+    const wc=WC[R()*WC.length|0],dy=y1-y0,rc=RC[R()*RC.length|0],rh=2+R()*1.2;g.box(w,hh+dy+2,d,{c:wc,r:.9,mode:wc===0xb7614a||wc===0xa0553c?4:3,R:RR,at:P([0,(hh+dy)/2-1,0])});
     g.box(w+.3,.35,d+.3,{c:0x6b6660,r:.9,mode:3,R:RR,at:P([0,dy+.15,0])});
     g.add(roofP(),{c:rc,r:.75,mode:8,s:[w+.8,rh,d+.8],R:RR,at:P([0,hh-.02+dy,0])});
     for(const sx of[-1,1])g.box(w+.9,.14,.16,{c:0xe8e6e0,r:.6,R:RR,at:P([0,hh+dy-.05,sx*(d/2+.42)])});
@@ -173,7 +174,7 @@ function buildTown(sC,count,o={}){const g=new GB();const R=rng(Math.round(sC)+7)
 function buildDistrict(cx,cz,o={}){const g=new GB(),rd=new GB();const R=rng(Math.round(cx*7+cz*3)+19);const yaw=o.yaw||0,c=Math.cos(yaw),sn=Math.sin(yaw);
   const BX=o.bx||64,BZ=o.bz||96,ST=o.street||14,RAD=o.radius||400,HM=o.hmax||150;const RR=eul([0,yaw,0]);
   const W=(u,v)=>[cx+u*c+v*sn,cz-u*sn+v*c];   // local (u along x, v along z) to world
-  const freeOfTrack=(x,z,r)=>{const[d,k]=nearestTrack(x,z);return d>r||(k>=0&&(TR.flag[k]&F_TUN)&&d>3)};
+  const freeOfTrack=(x,z,r)=>{const[d,k]=nearestTrack(x,z);if(k>=0&&d<r+25&&(TR.flag[k]&F_NOBRIDGE||TR.P[k][1]-heightAt(TR.P[k][0],TR.P[k][2])>2.5))return false;return d>r||(k>=0&&(TR.flag[k]&F_TUN)&&d>3)};
   const dry=(x,z)=>heightAt(x,z)>SC.water+.8;
   const nI=Math.ceil(RAD/(BX+ST))+1,nJ=Math.ceil(RAD/(BZ+ST))+1;const used=new Map();
   const STY={glass:{cols:[0x5f7f98,0x6e8aa0,0x4f6f86,0x7d97a8,0x8fa3ae,0x6b8c8a],r:.16,m:.35},office:{cols:[0xc8c2b6,0xb9b2a4,0xd8d2c4,0x9aa3ab,0xa8a094,0xe0dcd2],r:.45,m:.12},
@@ -215,7 +216,7 @@ function buildDistrict(cx,cz,o={}){const g=new GB(),rd=new GB();const R=rng(Math
 /* rows of city buildings lining the railway where it runs through town (s0..s1, only where w(s) says it is urban) */
 function buildTrackside(s0,s1,o={}){const g=new GB();const R=rng(Math.round(s0*13+s1)+23);const wf=o.w||(()=>1);
   const STY=[[[0xc8c2b6,0xb9b2a4,0xd8d2c4,0x9aa3ab],.45,.12],[[0xd2b48a,0xc9a878,0xdcc29a],.82,0],[[0xa85a3c,0x9a5236,0xb7614a],.84,0],[[0x5f7f98,0x6e8aa0,0x7d97a8],.16,.35]];
-  for(const side of[-1,1])for(let s=s0;s<s1;){const wd=14+R()*12;const sc=s+wd/2;s+=wd+2+R()*4;const k=sI(sc);if(TR.flag[k]&(F_TUN|F_BRIDGE|F_TT))continue;
+  for(const side of[-1,1])for(let s=s0;s<s1;){const wd=14+R()*12;const sc=s+wd/2;s+=wd+2+R()*4;const k=sI(sc);if(TR.flag[k]&(F_TUN|F_BRIDGE|F_TT|F_NOBRIDGE))continue;{const p=TR.P[k];if(p[1]-heightAt(p[0],p[2])>2.5)continue}
     const ws=wf(sc);if(R()>ws)continue;const dep=14+R()*10,lat=side*((o.gap||24)+R()*6+dep/2);const F=frS(sc,lat,0);const x=F.at[0],z=F.at[2];
     if(!okPlace(x,z,Math.max(wd,dep)*.45))continue;const[dd]=nearestTrack(x,z);if(dd<(o.gap||24)-2)continue;
     const T=TR.T[k],yaw=Math.atan2(T[0],T[2]),RR=eul([0,yaw,0]);const hs=[[-1,-1],[1,-1],[-1,1],[1,1]].map(([a,b])=>heightAt(x+RR[0]*a*wd/2+RR[6]*b*dep/2,z+RR[2]*a*wd/2+RR[8]*b*dep/2));

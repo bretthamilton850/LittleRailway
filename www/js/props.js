@@ -55,7 +55,10 @@ function makeCrane(o){const sg=Math.sign(o.lat);const Rch=Math.abs(o.lat);const 
 
 /* barge that collects bundles of logs */
 function makeBarge(s,lat){const F=frS(s,lat,0);F.at[1]=SC.water;const g=new GB();g.box(7,1.6,46,{c:0x3a3f44,r:.7,m:.3,at:[0,.3,0]});g.box(7.2,.3,46.2,{c:0x8a2a1e,r:.6,at:[0,1.05,0]});g.box(6.4,.1,45,{c:0x5a4a3a,r:.9,mode:2,at:[0,1.1,0]});
-  for(const z of[-22,22])g.box(7,.8,.3,{c:0x3a3f44,at:[0,1.5,z]});const lb=new GB();logBundle(lb,11.5,{rows:[[-.45,0],[0,0],[.45,0],[-.22,.4],[.22,.4]]});
+  for(const z of[-22,22])g.box(7,.8,.3,{c:0x3a3f44,at:[0,1.5,z]});
+  /* wheelhouse at the stern */g.box(5.2,2.6,4.2,{c:0xeeeae0,r:.6,at:[0,2.4,20.2]});g.box(5.3,.9,4.3,{c:0x1e2a33,r:.1,m:.4,at:[0,3.1,20.2]});g.box(4.4,2,3.4,{c:0xeeeae0,r:.6,at:[0,4.6,20.5]});
+  g.box(4.5,.7,3.5,{c:0x1e2a33,r:.1,m:.4,at:[0,4.9,20.5]});g.box(5,.2,4,{c:0x8a2a1e,r:.6,at:[0,5.7,20.5]});g.cyl(.25,.25,3,8,{c:0x2a2a2a,r:.5,m:.4,at:[1.4,7,21.5]});g.box(.08,1.6,.08,{c:0xdddddd,at:[-1.4,6.6,21.5]});
+  g.cyl(.45,.45,.35,10,{c:0xe0a21b,r:.5,rot:[0,0,Math.PI/2],at:[3.5,2.2,18]});g.cyl(.45,.45,.35,10,{c:0xe0a21b,r:.5,rot:[0,0,Math.PI/2],at:[-3.5,2.2,18]});const lb=new GB();logBundle(lb,11.5,{rows:[[-.45,0],[0,0],[.45,0],[-.22,.4],[.22,.4]]});
   const B={F,mesh:g.mesh(),ml:lb.mesh(),stacks:[],t:0,draw(L){const y=Math.sin(TIME*.8)*.12;const F2={at:[F.at[0],F.at[1]+y,F.at[2]],R:F.R};L.push({m:this.mesh,M:frameM(F2)});
     for(const st of this.stacks)L.push({m:this.ml,M:m4R(F.R,placeIn(F2,[st[0],1.15+st[1],st[2]]))})},
     add(s2){const rel=sDist(this.s0,s2);const z=clamp(rel,-16,16);const n=this.stacks.length;this.stacks.push([((n%3)-1)*2.1,Math.floor(n/3)*1.2,z]);if(this.stacks.length>12)this.stacks=this.stacks.slice(3)},s0:s};
@@ -68,7 +71,7 @@ function spawnP(p,v,o){if(SMK.list.length>=SMK.N)SMK.list.shift();SMK.list.push(
 function sceneLogging(){return{id:'logging',closed:false,cell:18,margin:750,flatW:30,water:0,water3:0x0f3e52,wshallow:0x3b8a8a,grass:true,ballast:0x6f6a62,
   sky:{top:0x3b7fd4,hor:0xbcdaf0,sun:[.45,.62,.4],sunC:0xfff0d8,gnd:0x5d6a3a,cloud:.7,exp:.82,fog:1/1500},
   g:{snowL:-999,sandL:1.8},tp:{grassA:0x2f4c24,grassB:0x4d6a2b,dry:0x7a7448,rock:0x6e6a64,snow:0xffffff,sand:0xd6c08a,grav:0x6f675c},
-  pts:[[-2300,34,-60],[-2150,34,-55],[-1980,35,-40],[-1700,38,40],[-1400,44,-40],[-1100,48,50],[-760,42,-60],[-420,32,40],[-80,24,-30],[260,16,60],[600,10,150],[920,6,212],[1220,5,232],[1520,5,236],[1820,5,236],[2100,5,236]],
+  pts:[[-2300,34,-60],[-2150,34,-55],[-1980,35,-40],[-1700,38,40],[-1400,44,-40],[-1100,48,50],[-760,42,-60],[-420,32,40],[-80,24,-30],[260,16,60],[600,10,150],[920,6,212],[1220,5,232],[1520,5,236],[1820,5,236],[2100,5,236]].map(([x,y,z])=>[x<600?600+(x-600)*.38:x,y,z]),
   nat(x,z){let h=24+fbm(x/320,z/320,4,61)*32+fbm(x/70,z/70,3,62)*4+sstep(400,-2300,x)*45*(.6+.4*fbm(x/400,z/400,2,63))+sstep(200,-900,z)*20;
     const zc=x>1150?246:250+16*Math.sin(x/240);const sea=sstep(600,1000,x);h=lerp(h,-6-Math.max(0,z-zc)*.05,sstep(zc-14,zc+12,z)*sea);
     return h},
@@ -145,7 +148,7 @@ function sceneMining(){return{id:'mining',closed:false,cell:20,margin:800,flatW:
   sky:{top:0x3f82cc,hor:0xe6d6c0,sun:[.35,.78,.4],sunC:0xfff1d8,gnd:0x9a5a38,cloud:.25,exp:.78,fog:1/2600},
   g:{snowL:-999,sandL:1.6},tp:{grassA:0x8a8236,grassB:0xa89a48,dry:0xb5a05a,rock:0x8a3f22,snow:0xffffff,sand:0xb5552c,grav:0x7c5440},
   sandF:(x,z,h,nz)=>.5+.35*nz,grassK:()=>.55,
-  pts:[[-2300,40,60],[-2120,40,52],[-1940,40,30],[-1650,38,-50],[-1300,34,40],[-950,30,-40],[-560,26,60],[-160,22,-20],[240,18,40],[640,14,-60],[1000,10,-160],[1300,8,-210],[1600,8,-225],[1900,8,-228],[2180,8,-228]],
+  pts:[[-2300,40,60],[-2120,40,52],[-1940,40,30],[-1650,38,-50],[-1300,34,40],[-950,30,-40],[-560,26,60],[-160,22,-20],[240,18,40],[640,14,-60],[1000,10,-160],[1300,8,-210],[1600,8,-225],[1900,8,-228],[2180,8,-228]].map(([x,y,z])=>[x<640?640+(x-640)*.53:x,y,z]),
   nat(x,z){let h=30+fbm(x/380,z/380,4,71)*16+fbm(x/90,z/90,3,72)*3;const m=fbm(x/700,z/700,3,73);h+=sstep(.22,.3,m)*45+sstep(.35,.42,m)*25;
     const zc=x>1150?-244:-252-14*Math.sin(x/260);h=lerp(h,-6-Math.max(0,zc-z)*.05,sstep(zc+14,zc-12,z)*sstep(600,1000,x));return h},
   post(x,z,h){if(x>1150&&z<-244)h=Math.min(h,-3.5-(-244-z)*.08);const pc=SITES.pit;if(pc){const d=Math.hypot(x-pc[0],z-pc[1]);if(d<220){const dep=70*(1-sstep(40,220,d));h=Math.min(h,h-Math.floor(dep/9)*9)}}return applyFlatSpots(x,z,h)},
@@ -249,15 +252,31 @@ const SYD=[['Central',-33.8832,151.2063,18],[null,-33.8790,151.2068,12],['Town H
 const SYK=.45,sydXY=(lat,lon)=>[(lon-151.2063)*92500*SYK,-(lat+33.8832)*110950*SYK],sydLL=(x,z)=>[-33.8832-z/(110950*SYK),151.2063+x/(92500*SYK)];
 function harbourDepth(x,z){const[lat,lon]=sydLL(x,z);const south=-33.8592+.0010*Math.sin(lon*900)+.0006*Math.sin(lon*2300),north=-33.8482-.0007*Math.sin(lon*700+1);
   let d=Math.min(lat-south,north-lat)*110950*SYK;const op=Math.hypot((lat+33.8578)*110950,(lon-151.2152)*92500)*SYK;if(op<70)d=Math.min(d,(op-70));const kp=Math.hypot((lat+33.8505)*110950,(lon-151.2150)*92500)*SYK;if(kp<140)d=Math.min(d,kp-140);return d}
+/* Sydney Harbour Bridge: two steel arch trusses springing from bearings near the water, the deck hung from the arch
+   in the middle and carried on posts near the ends, cross-bracing over the top, and two pairs of granite pylons. */
 function buildHarbourBridge(){let a=-1,b=-1;for(let k=0;k<TR.N;k++){const P=TR.P[k];if(harbourDepth(P[0],P[2])>0){if(a<0)a=k;b=k}}if(a<0)return;
-  const s0=a*TR.ds-14,s1=b*TR.ds+14,sc=(s0+s1)/2,S=s1-s0;const F=frS(sc,0,0),P=lp=>placeIn(F,lp),dy=TR.P[sI(sc)][1];const g=new GB();const ST={c:0x6c757b,r:.5,m:.55,mode:6},GR={c:0xb7ad98,r:.9,mode:7};
-  const lo=z=>-dy+4+(dy+34)*(1-(2*z/S)**2),up=z=>14+30*(1-(2*z/S)**2);const NP=24;
-  for(const lat of[-13,13]){for(let k=0;k<NP;k++){const z0=-S/2+S*k/NP,z1=-S/2+S*(k+1)/NP;g.seg(P([lat,lo(z0),z0]),P([lat,lo(z1),z1]),1.3,ST);g.seg(P([lat,up(z0),z0]),P([lat,up(z1),z1]),1.0,ST);
-      g.seg(P([lat,lo(z0),z0]),P([lat,up(z0),z0]),.5,ST);g.seg(P([lat,lo(z0),z0]),P([lat,up(z1),z1]),.4,ST);if(lo(z0)>1)g.seg(P([lat,lo(z0),z0]),P([lat,.5,z0]),.25,ST);else g.seg(P([lat,lo(z0),z0]),P([lat,-1,z0]),.6,ST)}}
-  for(let k=1;k<NP;k+=2){const z=-S/2+S*k/NP;g.seg(P([-13,up(z),z]),P([13,up(z),z]),.5,ST)}
-  g.box(30,1.6,S+30,{c:0x5d6266,r:.6,m:.4,mode:6,R:F.R,at:P([0,-1.4,0])});for(const lat of[-9,9])g.box(8,.1,S+30,{c:0x3e4144,r:.85,mode:5,R:F.R,at:P([lat,-.55,0])});
-  for(const z of[-S/2-8,S/2+8])for(const lat of[-15,15]){const base=-dy-1;g.box(12,50-base,16,{...GR,R:F.R,at:P([lat,(50+base)/2,z])});g.box(10,6,14,{...GR,R:F.R,at:P([lat,53,z])})}
-  addStatic(g.mesh());flagRange(s0-20,s1+20,F_NOBRIDGE)}
+  const s0=a*TR.ds-20,s1=b*TR.ds+20,sc=(s0+s1)/2,S=s1-s0;const F=frS(sc,0,0),P=lp=>placeIn(F,lp),dy=TR.P[sI(sc)][1];const g=new GB();
+  const ST={c:0x6b747a,r:.55,m:.55,mode:6},GR={c:0xbfb39a,r:.9,mode:7},W=14,NP=40;
+  const lo=z=>{const u=2*z/S;return -dy+5+(dy+.17*S-5)*(1-u*u)},dep=z=>{const u=2*z/S;return 8+22*u*u},up=z=>lo(z)+dep(z);
+  for(const lat of[-W,W]){for(let k=0;k<NP;k++){const z0=-S/2+S*k/NP,z1=-S/2+S*(k+1)/NP;
+      g.seg(P([lat,lo(z0),z0]),P([lat,lo(z1),z1]),2.6,ST);g.seg(P([lat,up(z0),z0]),P([lat,up(z1),z1]),2.0,ST);   // chords
+      g.seg(P([lat,lo(z0),z0]),P([lat,up(z0),z0]),.9,ST);g.seg(k%2?P([lat,lo(z0),z0]):P([lat,up(z0),z0]),k%2?P([lat,up(z1),z1]):P([lat,lo(z1),z1]),.7,ST);   // verticals, diagonals
+      if(lo(z0)>1.2)g.seg(P([lat,lo(z0),z0]),P([lat,0,z0]),.22,ST);                       // hangers down to the deck
+      else if(lo(z0)<-1.5)g.seg(P([lat,lo(z0),z0]),P([lat,-1.6,z0]),.7,ST)}              // posts up to the deck
+    g.box(4,6,6,{...GR,R:F.R,at:P([lat,-dy+2,-S/2])});g.box(4,6,6,{...GR,R:F.R,at:P([lat,-dy+2,S/2])})}
+  for(let k=0;k<=NP;k+=2){const z=-S/2+S*k/NP;if(up(z)>6){g.seg(P([-W,up(z),z]),P([W,up(z),z]),.5,ST);if(k<NP)g.seg(P([-W,up(z),z]),P([W,up(z+S*2/NP),z+S*2/NP]),.3,ST)}
+    if(lo(z)>6)g.seg(P([-W,lo(z),z]),P([W,lo(z),z]),.45,ST)}
+  // deck: rail in the middle, roads either side, footways, and a girder underneath
+  g.box(2*W+4,1.4,S+70,{c:0x5d6266,r:.6,m:.4,mode:6,R:F.R,at:P([0,-1.7,0])});for(const lat of[-W+3.5,-6,6,W-3.5])g.box(lat*lat>100?6:5,.1,S+70,{c:0x3e4144,r:.85,mode:5,R:F.R,at:P([lat,-.95,0])});
+  for(const lat of[-W-1.4,W+1.4]){g.box(2,.15,S+70,{c:0x9a9a96,r:.8,mode:3,R:F.R,at:P([lat,-.9,0])});g.box(.08,1.1,S+70,{c:0x6b747a,r:.5,m:.5,R:F.R,at:P([lat+Math.sign(lat),-.4,0])})}
+  for(let z=-S/2-30;z<=S/2+30;z+=10)g.box(2*W+4,.6,.4,{c:0x4e5458,r:.6,m:.4,R:F.R,at:P([0,-2.6,z])});
+  // granite pylons, two at each end, stepped tops with lookout openings
+  for(const z of[-S/2-9,S/2+9])for(const lat of[-W-2,W+2]){const base=-dy-1,ht=dy+30;
+    g.box(12,ht-base,15,{...GR,R:F.R,at:P([lat,(ht+base)/2,z])});g.box(13,1.2,16,{...GR,c:0xcabfa6,R:F.R,at:P([lat,ht+.6,z])});g.box(9,5,12,{...GR,R:F.R,at:P([lat,ht+3.7,z])});
+    g.box(9.4,.8,12.4,{...GR,c:0xcabfa6,R:F.R,at:P([lat,ht+6.6,z])});for(const zz of[-3,3])g.box(12.2,6,1.6,{c:0x3a3632,r:.9,R:F.R,at:P([lat,dy*.4+8,z+zz])})}
+  // approach piers beyond the pylons
+  for(const z of[-S/2-30,S/2+30]){const p=P([0,0,z]);const gy=heightAt(p[0],p[2])-dy-1;if(gy<-2.5)for(const lat of[-W,0,W])g.box(4,-1.7-gy,5,{...GR,R:F.R,at:P([lat,(gy-1.7)/2,z])})}
+  addStatic(g.mesh());flagRange(s0-40,s1+40,F_NOBRIDGE)}
 function buildOperaHouse(){const[x,z]=sydXY(-33.8572,151.2153);const y=heightAt(x,z)-.5;const g=new GB();const RR=eul([0,.35,0]);const P=lp=>[x+RR[0]*lp[0]+RR[6]*lp[2],y+lp[1],z+RR[2]*lp[0]+RR[8]*lp[2]];
   g.box(50,6,80,{c:0xc8a27a,r:.85,mode:3,R:RR,at:P([0,3,0])});const W={c:0xf4f2ea,r:.3,m:.05};
   for(const[ox,oz,sz,tilt]of[[-12,-22,1,.5],[-12,-8,.9,.5],[-12,4,.75,.5],[12,-18,.9,.5],[12,-5,.8,.5],[12,6,.65,.5],[0,26,.6,-.6]]){g.add(sphP(1,20,12),{...W,s:[7*sz,20*sz,14*sz],R:mulR(RR,eul([tilt,0,0])),at:P([ox,6,oz])})}
