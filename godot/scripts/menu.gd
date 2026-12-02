@@ -249,6 +249,8 @@ func _next() -> void:
 		step = 1
 		render()
 	else:
+		if not ENGINES_FOR[job_id].has(eng_id):   # never start a job with an engine that doesn't work it
+			eng_id = ENGINES_FOR[job_id][0]
 		start_job.emit(job_id, eng_id)
 
 ## one row of the list: a flat button with a name, a quiet detail on the right, an accent bar when selected
