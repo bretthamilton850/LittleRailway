@@ -1,19 +1,20 @@
 'use strict';
 /* ---------- engines and jobs ---------- */
 const ENGINES=[
- {id:'steam',name:'Flying Scotsman',type:'Steam engine',blurb:'LNER A3 No. 4472 in apple green.',vmax:35,acc:.5,brk:1.1,dial:160,sp:70,pw:70},
- {id:'diesel',name:'FT 103',type:'Diesel engine',blurb:'EMD\'s 1939 bulldog-nose diesel in Pullman green and gold.',vmax:33,acc:.75,brk:1.3,dial:160,sp:65,pw:95},
+ {id:'steam',name:'LNER Class A3 4472 "Flying Scotsman"',type:'Steam engine',blurb:'LNER A3 No. 4472 in apple green.',vmax:35,acc:.5,brk:1.1,dial:160,sp:70,pw:70},
+ {id:'diesel',name:'General Motors EMD FT103',type:'Diesel engine',blurb:'EMD\'s 1939 bulldog-nose diesel in Pullman green and gold.',vmax:33,acc:.75,brk:1.3,dial:160,sp:65,pw:95},
  {id:'electric',name:'Waratah',type:'Electric train',blurb:'Sydney\'s silver and yellow double-decker.',vmax:36,acc:1.7,brk:1.5,dial:160,sp:72,pw:85},
  {id:'bigboy',name:'Big Boy',type:'Steam engine',blurb:'Union Pacific 4014: a 4-8-8-4 articulated giant that hauls eight wagons instead of three.',vmax:30,acc:.5,brk:1.1,dial:160,sp:60,pw:100},
+ {id:'hst',name:'InterCity 125 (Class 43 HST)',type:'Diesel high-speed train',blurb:'British Rail\'s 125 mph InterCity 125: Class 43 power cars at each end, Mark 3 coaches between, in InterCity Executive grey.',vmax:56,acc:.75,brk:1.2,dial:200,sp:90,pw:85},
  {id:'shinkansen',name:'Shinkansen',type:'Bullet train',blurb:'An N700-style bullet train: 300 km/h on its own high-speed line.',vmax:83.4,acc:1.0,brk:1.6,dial:320,sp:100,pw:100}];
 const JOBS=[
- {id:'logging',eng:'steam',name:'Logging train',kind:'freight',cars:['logcar','logcar','logcar'],cargo:'logs',
+ {id:'logging',eng:'bigboy',name:'Logging train',kind:'freight',cars:['logcar','logcar','logcar'],cargo:'logs',
   blurb:'Load logs at the forest camp, steam out to the seaside dock and unload them onto a barge.'},
  {id:'country',eng:'steam',name:'Country passenger train',kind:'loop',cars:['coach','coach','coach','coach'],
   blurb:'A loop through hilly countryside, stopping at every town station to swap passengers.'},
  {id:'mining',eng:'diesel',name:'Iron ore train',kind:'freight',cars:['ore','ore','ore'],cargo:'ore',
   blurb:'Fill the hoppers at the outback mine, cross the desert and drop the ore onto the conveyor to the ship.'},
- {id:'mountain',eng:'diesel',name:'Mountain express',kind:'loop',cars:['coach','coach','coach','coach'],
+ {id:'mountain',eng:'hst',name:'Mountain express',kind:'loop',cars:['coach','coach','coach','coach'],
   blurb:'From the big city terminal up to the mountain chalet, then back to the city a different way.'},
  {id:'sydney',eng:'electric',name:'T1 North Shore Line',kind:'metro',cars:['coach','coach','coach','coach','coach','coach'],
   blurb:'Sydney Town Hall to Hornsby over the Harbour Bridge, stopping at 11 stations.'},

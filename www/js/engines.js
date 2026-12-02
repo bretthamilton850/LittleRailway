@@ -254,6 +254,45 @@ function waratahCar(cab,panto){const len=20.3,v=newV(len,7.25),g=v.g,D=v.dc;cons
   v.kind=cab?'electric':'waratah';return v}
 function buildElectric(){return waratahCar(true,false)}
 
+/* ---------- InterCity 125: a Class 43 power car and Mark 3 coaches in InterCity Executive livery: dark grey window
+   band, light grey below, a red and a white stripe, a grey roof and the yellow wedge nose with its raked windscreen and
+   twin headlights. A power car at each end. ---------- */
+const HST_ATLAS=()=>atlas({
+  grille:[512,96,(x,w,h)=>louvres(x,w,h,'#c9c7c0','#55585c',14)],
+  logo:[512,64,(x,w,h)=>{x.fillStyle='#3a3d42';x.fillRect(0,0,w,h);x.fillStyle='#f2f2ee';x.font='italic 700 40px Arial, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('INTERCITY',w/2,h/2+2)}],
+  num:[128,48,(x,w,h)=>plateText(x,w,h,'#c9c7c0','#1a1a1a','43 102',26)],
+  win:[1024,64,(x,w,h)=>{x.fillStyle='#3a3d42';x.fillRect(0,0,w,h);x.fillStyle='#10151a';const n=8;for(let k=0;k<n;k++){const x0=10+k*(w-20)/n;x.beginPath();x.roundRect?x.roundRect(x0+6,8,(w-20)/n-12,h-16,10):x.rect(x0+6,8,(w-20)/n-12,h-16);x.fill()}
+    x.fillStyle='rgba(255,255,255,.12)';for(let k=0;k<n;k++){const x0=10+k*(w-20)/n;x.fillRect(x0+12,11,14,h-22)}}],
+  door:[128,256,(x,w,h)=>{x.fillStyle='#c9c7c0';x.fillRect(0,0,w,h);x.fillStyle='#3a3d42';x.fillRect(0,0,w,h*.42);x.strokeStyle='#55585c';x.lineWidth=4;x.strokeRect(6,6,w-12,h-12);x.fillStyle='#10151a';x.fillRect(28,26,w-56,62);x.fillStyle='#b8b8b0';x.fillRect(w-26,h*.5,10,24)}],
+  first:[256,48,(x,w,h)=>{x.fillStyle='#3a3d42';x.fillRect(0,0,w,h);x.fillStyle='#f2c200';x.fillRect(0,0,w,8);x.fillStyle='#f2f2ee';x.font='700 26px Arial, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('1',w/2,h/2+4)}]});
+const HST_COL=(q,BOT)=>{const y=q[1];if(y<BOT+.12)return[lin(0x2a2c2f),.6,.2,0];if(y>3.55)return[lin(0x7d8086),.5,.3,0];if(y>2.0)return[lin(0x3a3d42),.35,.2,0];if(y>1.92)return[lin(0xc8102e),.35,.1,0];if(y>1.84)return[lin(0xf2f2ee),.35,.1,0];return[lin(0xd2d0c8),.35,.1,0]};
+function hstPowerCar(){const len=17.0,v=newV(len,5.6),g=v.g,D=v.dc;const A=HST_ATLAS();v.atlas=A.tex;
+  const BOT=.85,TOP=3.85,Wd=2.74,h=len/2,NOSE=3.6;const rings=[];const zEnd=h-NOSE;for(const z of[-h+.05,-h+.8,0,zEnd])rings.push({z,w:Wd,bot:BOT,top:TOP,shape:'coach',t:-1});
+  // the wedge nose: roof drops in a straight rake to a low bluff front, the sides curving in a little
+  for(let k=1;k<=14;k++){const t=k/14;rings.push({z:zEnd+t*(NOSE-.02),w:Wd*(1-.14*Math.pow(t,2)),bot:BOT,top:TOP-(TOP-1.75)*Math.pow(t,1.15)*(t<.98?1:1.02),shape:'coach',round:.3+.5*t,t})}
+  const YL=lin(0xf2c200),GL=lin(0x10151a);
+  const colF=(q,rg)=>{if(rg.t>0){const xr=Math.abs(q[0])/(rg.w/2);if(rg.t>.18&&rg.t<.66&&q[1]>2.05&&xr<.86)return[GL,.04,.3,0];if(q[1]<BOT+.12)return[lin(0x2a2c2f),.6,.2,0];return[YL,.32,.1,0]}
+    if(q[2]>zEnd-1.6&&q[1]>BOT+.12&&q[1]<3.55)return[YL,.32,.1,0];return HST_COL(q,BOT)};
+  g.add(profLoftP(rings,56,colF,true,true));
+  for(const sx of[1,-1]){for(const z of[-3.2,1.0])decal(D,[sx*(Wd/2-.01),2.55,z],[0,0,-sx],[0,1,0],3.4,.55,A.R.grille);decal(D,[sx*(Wd/2-.01),2.9,-6.6],[0,0,-sx],[0,1,0],1.9,.24,A.R.logo);
+    decal(D,[sx*(Wd/2-.01),1.45,-6.4],[0,0,-sx],[0,1,0],.6,.22,A.R.num);decal(D,[sx*(Wd/2-.01),2.0,zEnd-1.0],[0,0,-sx],[0,1,0],.8,1.9,A.R.door);
+    g.box(.02,.5,.7,{c:0x10151a,r:.05,m:.3,at:[sx*(Wd/2-.02),2.85,zEnd-.1]})}
+  // twin headlights and marker lights in the nose, the buffer-beam valance and coupler cover
+  for(const sx of[-1,1]){g.box(.36,.2,.06,{c:0x1a1a1a,r:.5,at:[sx*.72,1.25,h-.08]});g.box(.3,.14,.03,{c:0xfffbe6,e:4,r:.1,at:[sx*.72,1.25,h-.04]});g.add(sphP(.06,8,5),{c:0xff2a1a,e:1.5,at:[sx*1.05,1.25,h-.12]})}
+  g.box(2.5,.4,.3,{c:0x2a2c2f,r:.6,at:[0,.95,h-.15]});g.box(.36,.28,.3,{c:0x2a2a2a,m:.4,r:.5,at:[0,.95,h+.05]});
+  // roof: radiator fans and the exhaust
+  for(const z of[-5.2,-3.6])g.cyl(.55,.55,.08,20,{c:0x55585c,r:.5,m:.4,at:[0,TOP+.02,z]});g.box(.5,.12,.9,{c:0x2a2c2f,r:.6,at:[0,TOP+.04,-1.6]});
+  g.box(1.3,2.4,.3,{c:0x1b1b1b,r:.9,at:[0,2.3,-h-.08]});
+  bogie(v,5.6,2.6,.5);bogie(v,-5.6,2.6,.5);couplers(v,'none');
+  const it=v.it,cz=zEnd+.9;it.box(2.4,.3,.9,{c:0x3a3d42,r:.6,m:.2,rot:[.35,0,0],at:[0,1.85,cz+.6]});it.box(2.4,1.1,.1,{c:0x2c2f33,r:.7,at:[0,1.3,cz+.1]});
+  v.cab=[.55,2.75,cz-.25];v.kind='hst';return v}
+function mk3Coach(idx){const len=22.4,v=newV(len,8.0),g=v.g,D=v.dc;const A=HST_ATLAS();v.atlas=A.tex;const BOT=.95,TOP=3.85,Wd=2.74,h=len/2;
+  const rings=[];for(const z of[-h,-h+.4,h-.4,h])rings.push({z,w:Wd,bot:BOT,top:TOP,shape:'coach'});g.add(profLoftP(rings,56,q=>HST_COL(q,BOT),true,true));
+  for(const sx of[1,-1]){decal(D,[sx*(Wd/2-.01),2.42,0],[0,0,-sx],[0,1,0],len-4.2,.72,A.R.win);for(const z of[-h+1.0,h-1.0])decal(D,[sx*(Wd/2-.01),2.05,z],[0,0,-sx],[0,1,0],.95,2.05,A.R.door);
+    if(idx===0)decal(D,[sx*(Wd/2-.005),2.95,0],[0,0,-sx],[0,1,0],1.4,.26,A.R.first)}
+  for(const s of[1,-1])g.box(1.2,2.3,.3,{c:0x1b1b1b,r:.9,at:[0,2.35,s*(h+.1)]});g.box(2.2,.4,len-6,{c:0x2a2c2f,r:.7,at:[0,.8,0]});
+  bogie(v,8.0,2.6,.46);bogie(v,-8.0,2.6,.46);couplers(v,'none');v.kind='coach';return v}
+
 /* ---------- Union Pacific Big Boy 4014: a 4-8-8-4 articulated freight giant. Two engine units of eight drivers
    each under one huge boiler, a four-wheel leading truck, a four-wheel trailing truck under the wide firebox, a
    graphite smokebox with a centre headlight and number boards, a double stack, air pumps on the pilot deck, and a

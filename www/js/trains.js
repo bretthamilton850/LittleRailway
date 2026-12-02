@@ -15,7 +15,7 @@ function couplers(v,style){const g=v.g,h=v.len/2;for(const s of[1,-1]){if(style=
 const PI=Math.PI;
 function coachLoft(len,W,H,base,e,colF){const rings=[];const h=len/2;for(const z of[-h,-h*.5,0,h*.5,h])rings.push({z,w:W,h:H,yc:base+H/2,e});return loftP(rings,40,colF,true,true)}
 function buildCar(id,eng,idx=0){let v;
-  if(id==='coach'){v=eng==='steam'?teakCoach():eng==='diesel'?pullmanCoach():eng==='shinkansen'?shinkansenCar(false,idx%3===1,idx):waratahCar(false,idx%2===0);v.kind='coach';return v}
+  if(id==='coach'){v=eng==='steam'?teakCoach():eng==='diesel'?pullmanCoach():eng==='shinkansen'?shinkansenCar(false,idx%3===1,idx):eng==='hst'?mk3Coach(idx):waratahCar(false,idx%2===0);v.kind='coach';return v}
   if(id==='logcar'){v=newV(14,4.6);const g=v.g;g.box(2.7,.3,13.6,{c:0x5a4636,r:.85,mode:2,at:[0,1.4,0]});g.box(2.2,.35,13.6,{c:0x2a2c2f,at:[0,1.1,0]});
     for(let z=-6;z<=6;z+=3)for(const sx of[-1,1])g.box(.14,2.0,.14,{c:0x2a2c2f,m:.4,at:[sx*1.3,2.5,z]});for(const s of[1,-1])g.box(2.7,1.6,.15,{c:0x3a2c20,mode:2,at:[0,2.3,s*6.7]});
     bogie(v,4.6,2.0,.46);bogie(v,-4.6,2.0,.46);couplers(v,'buffer');const lg=new GB();logBundle(lg,12.6,{rows:[[-.9,0],[-.3,0],[.3,0],[.9,0],[-.6,.55],[0,.55],[.6,.55],[-.3,1.1],[.3,1.1]]});
@@ -54,4 +54,4 @@ function finishV(v){const g=v.g;for(let k=0;k<g.P.length/3;k++){const y=g.P[k*3+
   if(v.soot){const[sx,sz,sr]=v.soot;for(let k=0;k<g.P.length/3;k++){if(g.P[k*3+1]<3.4)continue;const d=Math.hypot(g.P[k*3]-sx,g.P[k*3+2]-sz);const f=lerp(.45,1,sstep(.3,sr,d));g.C[k*3]*=f;g.C[k*3+1]*=f;g.C[k*3+2]*=f}}
   v.dec=v.dc.empty||!v.atlas?null:v.dc.mesh({tex:v.atlas,cast:false});delete v.dc;
   v.body=v.g.mesh();v.glass=v.gl.empty?null:v.gl.mesh({alpha:.42,cast:false});v.inter=v.it.empty?null:v.it.mesh({cast:false});v.wa=0;delete v.g;delete v.gl;delete v.it;return v}
-function buildEngineV(id){return id==='steam'?buildSteam():id==='diesel'?buildDiesel():id==='shinkansen'?shinkansenCar(true,false):id==='bigboy'?buildBigBoy():buildElectric()}
+function buildEngineV(id){return id==='steam'?buildSteam():id==='diesel'?buildDiesel():id==='shinkansen'?shinkansenCar(true,false):id==='bigboy'?buildBigBoy():id==='hst'?hstPowerCar():buildElectric()}

@@ -65,9 +65,10 @@ window.__EXP=function(kind,arg){
     const vs={};
     vs['steam']=V(buildEngineV('steam'));vs['tender']=V(buildTender());vs['diesel']=V(buildEngineV('diesel'));
     vs['electric']=V(waratahCar(true,false));vs['rearcab']=V(flipV(waratahCar(true,false)));
+    vs['hst']=V(hstPowerCar());vs['rearcab_hst']=V(flipV(hstPowerCar()));
     vs['bigboy']=V(buildBigBoy());vs['tender_bigboy']=V(buildBigBoyTender());
     vs['shinkansen']=V(Object.assign(shinkansenCar(true,false)));vs['rearcab_shinkansen']=V(flipV(shinkansenCar(true,false)));
-    for(const e of['steam','diesel','electric','shinkansen'])for(const i of[0,1])vs['coach|'+e+'|'+i]=V(buildCar('coach',e,i));
+    for(const e of['steam','diesel','electric','shinkansen','hst'])for(const i of[0,1])vs['coach|'+e+'|'+i]=V(buildCar('coach',e,i));
     vs['logcar']=V(buildCar('logcar','steam',0));vs['ore']=V(buildCar('ore','diesel',0));
     out={vehicles:vs,engines:ENGINES,jobs:JOBS};
   }

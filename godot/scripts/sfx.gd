@@ -109,10 +109,10 @@ func horn_on() -> void:
 		return
 	horn_held = true
 	# the Big Boy's deep chime whistle and the bullet train's horn are the others' sounds, pitched
-	var hid: String = {"bigboy": "steam", "shinkansen": "electric"}.get(LR.eng.id, LR.eng.id)
+	var hid: String = {"bigboy": "steam", "shinkansen": "electric", "hst": "diesel"}.get(LR.eng.id, LR.eng.id)
 	horn_p.stream = clip("horn_" + hid)
 	horn_p.volume_db = vol("horn_" + hid, 0.85)
-	horn_p.pitch_scale = {"bigboy": 0.76, "shinkansen": 1.18}.get(LR.eng.id, 1.0)
+	horn_p.pitch_scale = {"bigboy": 0.76, "shinkansen": 1.18, "hst": 1.12}.get(LR.eng.id, 1.0)
 	horn_fade = 0.0
 	horn_p.play()
 
@@ -189,6 +189,9 @@ func update(dt: float) -> void:
 	var bb := e == "bigboy"
 	if bb:
 		e = "steam"
+	var hst := e == "hst"   # the HST's Paxman Valenta: the diesel sounds, revved up into its famous scream
+	if hst:
+		e = "diesel"
 	var hs := e == "shinkansen"   # a bullet train: electric motors pitched for 300 km/h, a roar of wind, welded rail
 	if hs:
 		e = "electric"
@@ -221,9 +224,10 @@ func update(dt: float) -> void:
 		var wi := clampf((520.0 - rpm) / 245.0, 0, 1)
 		var wf := clampf((rpm - 520.0) / 280.0, 0, 1)
 		var wm := 1.0 - wi - wf
-		_mix("diesel_idle", vol * wi, rpm / 275.0)
-		_mix("diesel_mid", vol * wm, rpm / 520.0)
-		_mix("diesel_full", vol * wf, rpm / 800.0)
+		var pk := 1.45 if hst else 1.0
+		_mix("diesel_idle", vol * wi, rpm / 275.0 * pk)
+		_mix("diesel_mid", vol * wm, rpm / 520.0 * pk)
+		_mix("diesel_full", vol * wf, rpm / 800.0 * pk)
 	else:
 		for k in ["diesel_idle", "diesel_mid", "diesel_full"]:
 			_mix(k, 0)

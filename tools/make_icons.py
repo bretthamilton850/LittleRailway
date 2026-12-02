@@ -113,7 +113,16 @@ wheels(d,[18,28,38,48,58,68,80],76,4.4)
 circ(d,30,18,5,col=A); circ(d,39,12,4,col=A)
 save(im,'bigboy')
 
-o=Image.new('RGBA',(96*10+90,110),(13,17,22,255))
-for i,n in enumerate(['logging','mining','country','mountain','sydney','steam','diesel','electric','shinkansen','bigboy']):
+# hst: the wedge nose of an InterCity 125 power car, with its stripe
+im,d=new(); rails(d)
+d.polygon([tuple(P(x,y)) for x,y in [(6,70),(6,56),(22,34),(90,34),(90,70)]],fill=C)
+d.polygon([tuple(P(x,y)) for x,y in [(14,48),(22,38),(34,38),(30,48)]],fill=T)
+line(d,[(8,58),(90,58)],2.6,col=A)
+for x in (48,62,76): rr(d,(x-4,42,x+4,50),1.5,col=T)
+wheels(d,[24,36,66,78],77,4.6)
+save(im,'hst')
+
+o=Image.new('RGBA',(96*11+100,110),(13,17,22,255))
+for i,n in enumerate(['logging','mining','country','mountain','sydney','steam','diesel','electric','shinkansen','bigboy','hst']):
     o.alpha_composite(Image.open(f'/home/claude/littlerailway/godot/data/ui/icon_{n}.pngd'),(i*106,7))
 o.resize((o.width*2,o.height*2)).save('/tmp/icons.png')
