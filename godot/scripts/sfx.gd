@@ -33,7 +33,7 @@ func _ready() -> void:
 	rate = int(meta.rate)
 	for k in meta.clips:
 		gains[k] = float(meta.clips[k].gain)
-	for k in ["wind", "hiss", "brake_rub", "squeal", "steam_work", "steam_hiss", "diesel_idle", "diesel_mid", "diesel_full", "elec_motor", "elec_inverter", "rumble"]:
+	for k in ["wind", "hiss", "brake_rub", "squeal", "steam_work", "steam_hiss", "diesel_idle", "diesel_mid", "diesel_full", "elec_motor", "elec_inverter", "rumble", "rain"]:
 		var p := AudioStreamPlayer.new()
 		p.stream = clip(k, true)
 		p.volume_db = -80
@@ -71,7 +71,7 @@ func clip(name: String, loop := false) -> AudioStreamWAV:
 const HORN_K := 1.35
 const RUN_K := 0.6
 func vol(name: String, k: float) -> float:
-	var b := HORN_K if name.begins_with("horn_") else (1.0 if name in ["ding", "chime", "bell", "sad", "click", "notch"] else RUN_K)
+	var b := HORN_K if name.begins_with("horn_") else (1.0 if name in ["ding", "chime", "bell", "sad", "click", "notch", "thunder0", "thunder1"] else RUN_K)
 	return linear_to_db(maxf(k * b * gains.get(name, 1.0) * MASTER, 0.00001))
 
 var plays := {}

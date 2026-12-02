@@ -48,6 +48,7 @@ const SMK_N := 160
 var smk: Array = []
 var smk_mm: MultiMesh
 var smk_mmi: MultiMeshInstance3D
+const Weather := preload("res://scripts/weather.gd")
 var smk_cap: int = Settings.pick(70, 110, SMK_N)   # fewer, the same-looking plume: each puff is sorted and placed every frame
 var no_cab_test := false   # the speed test's "No cab" step
 
@@ -56,12 +57,13 @@ func start(job: Dictionary) -> void:
 	world = World.new()
 	LR.world = world
 	add_child(world)
+	Weather.roll(String(job.get("route", job.id)))
 	world.build(job.id)
 	train = Train.new()
 	add_child(train)
 	train.build(job)
 	cam = Camera3D.new()
-	cam.far = Settings.pick(3500.0, 4200.0, 5000.0)
+	cam.far = Settings.pick(3500.0, 4200.0, 5000.0) * maxf(Weather.vis_k(), 0.6)
 	add_child(cam)
 	cam.current = true
 	var mm := MultiMesh.new()
@@ -230,6 +232,8 @@ func in_tunnel() -> bool:
 
 func set_cam(m: int) -> void:
 	cam_mode = m
+	if LR.world and LR.world.weather:
+		LR.world.weather.set_view(m == 1)
 	snap = true
 	ts = null
 	cy = 0
@@ -462,5 +466,5 @@ func _unhandled_input(ev: InputEvent) -> void:
 
 ## the graphics setting changed while driving
 func apply_quality() -> void:
-	cam.far = Settings.pick(3500.0, 4200.0, 5000.0)
+	cam.far = Settings.pick(3500.0, 4200.0, 5000.0) * maxf(Weather.vis_k(), 0.6)
 	smk_cap = Settings.pick(70, 110, SMK_N)

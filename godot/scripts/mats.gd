@@ -19,7 +19,9 @@ render_mode {RM};
 uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform float grime = 0.0;
 uniform float indoor = 0.0;
-uniform float flat_lit = 0.0;   // >0: unshaded cab on Low/Medium, lit by a fixed light baked into the colour
+uniform float flat_lit = 0.0;
+global uniform float wet;
+global uniform float snow_cover;   // >0: unshaded cab on Low/Medium, lit by a fixed light baked into the colour
 uniform bool use_tex = false;
 uniform bool flipv = false;
 uniform bool instanced = false;
@@ -111,6 +113,10 @@ void fragment(){
     alb = mix(alb, dirt + alb*.35, g*.55) * (.94 + .1*vn(lpos.zy*1.7));
     ro = mix(ro, .82, g*.7); me = me * (1. - g*.5);
   }
+  // weather: snow lying on everything that faces up, or rain darkening every surface and glossing the tops
+  { float upf = smoothstep(.45, .9, N.y) * (1. - indoor);
+    if (snow_cover > 0.) { float sn = snow_cover*upf*(.75+.25*vn(P.xz*.7)); alb = mix(alb, vec3(.82,.85,.9), sn); ro = mix(ro, .75, sn); me *= 1.-sn; }
+    if (wet > 0.) { alb *= 1. - .28*wet*(1.-indoor); ro = mix(ro, ro*.35, wet*upf); } }
   NORMAL = normalize((VIEW_MATRIX*vec4(N,0.)).xyz);
   ALBEDO = alb; ROUGHNESS = ro; METALLIC = me; EMISSION = alb*em*1.0;
   if(flat_lit > 0.0){ float k = max(dot(N, normalize(vec3(.3,.85,.42))), 0.); ALBEDO = alb*(flat_lit*(1.65 + 1.05*k) + em) + vec3(.035,.038,.042)*(1.-ro)*(.4+.6*k); }
@@ -123,6 +129,8 @@ const TERRAIN := """
 shader_type spatial;
 render_mode cull_back;
 uniform vec3 grassA; uniform vec3 grassB; uniform vec3 dry; uniform vec3 rockC; uniform vec3 snowC; uniform vec3 sandC; uniform vec3 gravC;
+global uniform float wet;
+global uniform float snow_cover;
 uniform vec4 portal_p[12]; uniform vec4 portal_d[12]; uniform int n_portal = 0; uniform float proc_far = 260.0;
 varying vec3 wpos; varying vec3 w0v; varying vec3 w1v;
 {NOISE}
@@ -147,7 +155,10 @@ void fragment(){
   float mx=max(max(max(w0.x,w0.y),max(w0.z,w1.x)),w1.y); w0=max(w0-mx*.55,0.); w1=max(w1-mx*.55,0.); float ws=w0.x+w0.y+w0.z+w1.x+w1.y+1e-4; w0/=ws; w1/=ws;
   vec3 alb=gc*w0.x+rc*w0.y+sc*w0.z+sd*w1.x+gv*w1.y;
   float mac=vn(P.xz*.0023)*.6+vn(P.xz*.0091+5.)*.4; alb*=.8+.4*mac; alb=mix(alb,alb*vec3(1.06,.97,.9),smoothstep(.55,.8,vn(P.xz*.004+9.))*w0.x*.6); float h=hg*w0.x+hr*w0.y*2.+hs*w0.z+hd*w1.x+hv*w1.y;
-  ALBEDO = alb; ROUGHNESS = .95*w0.x+.82*w0.y+.5*w0.z+.92*w1.x+.9*w1.y;
+  float tro = .95*w0.x+.82*w0.y+.5*w0.z+.92*w1.x+.9*w1.y;
+  if (snow_cover > 0.) { float sn = snow_cover*smoothstep(.55,.85,N.y)*(.8+.2*f1); alb = mix(alb, snowC*(.92+.08*f1), sn); tro = mix(tro, .6, sn); }
+  if (wet > 0.) { alb *= 1. - .3*wet; tro = mix(tro, tro*.4, wet*smoothstep(.6,.95,N.y)); }
+  ALBEDO = alb; ROUGHNESS = tro;
   if(near) N = bumpN(N,P,h*.05*clamp(1.-d/90.,0.,1.));
   NORMAL = normalize((VIEW_MATRIX*vec4(N,0.)).xyz);
   AO = w1v.z; AO_LIGHT_AFFECT = .5;
@@ -265,7 +276,11 @@ static var detail := 260.0
 
 ## the shared noise texture every shader samples (registered once as a global shader parameter)
 static func register_noise() -> void:
-	if RenderingServer.global_shader_parameter_get_list().has("noise_tex"):
+	var have: Array = Array(RenderingServer.global_shader_parameter_get_list()).map(func(x): return String(x))
+	for nm in ["wet", "snow_cover"]:   # weather (see weather.gd); declared before any shader that reads them compiles
+		if not nm in have:
+			RenderingServer.global_shader_parameter_add(nm, RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 0.0)
+	if "noise_tex" in have:
 		return
 	var im := Image.create(256, 256, false, Image.FORMAT_L8)
 	var rng := RandomNumberGenerator.new()

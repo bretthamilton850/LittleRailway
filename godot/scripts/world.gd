@@ -34,7 +34,14 @@ func build(job_id: String) -> void:
 	Mats.water_mats.clear()
 	pack = LRData.load_pack(job_id)
 	var m: Dictionary = pack.meta
-	sc = m.sc
+	sc = m.sc.duplicate(true)
+	Weather.adjust_sky(sc)
+	if Weather.is_bad():
+		# under cloud: a weak sun, the light coming mostly from the grey sky all round
+		sun_energy *= 0.32
+		amb_base *= 1.3 if Weather.kind == "storm" else 1.18
+		sat_base *= 0.85
+		exp_k *= 1.12
 	tr = Track.new(pack)
 	LR.track = tr
 	water_y = sc.get("water", -100.0)
@@ -90,9 +97,12 @@ func build(job_id: String) -> void:
 		d.people = []
 		stations.append(d)
 	_people(m.get("people"))
-	if sc.get("grass", false) and LR.quality > 0:
+	if sc.get("grass", false) and LR.quality > 0 and Weather.kind != "snow":
 		_grass()
 	_smoke_mat()
+	weather = Weather.new()
+	add_child(weather)
+	weather.setup(self)
 
 func anim(k: String):
 	if sites.has(k) and sites[k] is Dictionary and sites[k].has("anim"):
@@ -177,6 +187,9 @@ func _smoke_mat() -> void:
 	_sky_params(smoke_mat)
 
 var fog_raw := 0.0
+const Weather := preload("res://scripts/weather.gd")
+var weather: Node
+var tunnel_k := 0.0
 var psm: ShaderMaterial
 ## Low draws less of the far distance, so its haze thickens to hide where the scenery ends
 func _fog_k() -> float:
@@ -212,13 +225,17 @@ func apply_quality() -> void:
 	if psm:
 		psm.set_shader_parameter("oct", Settings.pick(3, 4, 6))
 
+# rain and snow halve how far you can see, and the drops and flakes are paid for by drawing less far away
 static func chunk_range() -> float:
-	return Settings.pick(850.0, 1300.0, 2200.0)
+	return Settings.pick(850.0, 1300.0, 2200.0) * Weather.vis_k()
 
 static func tree_range() -> float:
-	return Settings.pick(480.0, 800.0, 1500.0)
+	return Settings.pick(480.0, 800.0, 1500.0) * Weather.vis_k()
 
 func set_tunnel(k: float) -> void:
+	tunnel_k = k
+	if weather:
+		weather.set_tunnel(k)
 	# underground: no sun, dim grey ambient, no bright sky reflections
 	# this renderer lights a shadow-casting sun more strongly than one without shadows; match the two looks
 	sun.light_energy = sun_energy * (1.0 - k) * (1.0 if sun.shadow_enabled else 2.0)
@@ -840,6 +857,8 @@ func tick(dt: float, cam: Vector3, time: float) -> void:
 	update_people(dt)
 	_tree_shadows(cam)
 	_tree_lod(cam)
+	if weather:
+		weather.tick(dt, self, LR.game != null and LR.game.cam_mode == 1)
 	for a in anims:
 		a.upd(dt)
 	for b in boats:
