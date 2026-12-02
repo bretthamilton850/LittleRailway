@@ -261,7 +261,7 @@ function buildSuburb(cx,cz,o={}){const g=new GB(),rd=new GB();const R=rng(Math.r
   const BX=58,BZ=124,ST=10,RAD=o.radius||200;const RR=eul([0,yaw,0]);const W=(u,v)=>[cx+u*c+v*sn,cz-u*sn+v*c];
   const free=(x,z,r)=>{const[d,k]=nearestTrack(x,z);if(k>=0&&d<r+25&&(TR.flag[k]&F_NOBRIDGE))return false;return d>r};
   const dry=(x,z)=>heightAt(x,z)>SC.water+.8;const inside=(x,z)=>x>GX0+30&&z>GZ0+30&&x<GX0+GNX*TST-30&&z<GZ0+GNZ*TST-30;
-  const WALL=[0xa85a3c,0xb7614a,0x9a5236,0xc9a37a,0xece4d4,0xd8cdb4,0x8c4a32,0xbfae8e],ROOF=[0x9a4a32,0x8a3e2c,0x6e3a2a,0x5a5d66,0x4a4c52,0x7d4a34,0x6b6e72];
+  const WALL=o.walls||[0xa85a3c,0xb7614a,0x9a5236,0xc9a37a,0xece4d4,0xd8cdb4,0x8c4a32,0xbfae8e],ROOF=o.roofs||[0x9a4a32,0x8a3e2c,0x6e3a2a,0x5a5d66,0x4a4c52,0x7d4a34,0x6b6e72];
   const nI=Math.ceil(RAD/(BX+ST))+1,nJ=Math.ceil(RAD/(BZ+ST))+1;let houses=0;
   for(let i=-nI;i<=nI;i++)for(let j=-nJ;j<=nJ;j++){const u=i*(BX+ST),v=j*(BZ+ST);const dc=Math.hypot(u,v)/RAD;if(dc>1||(dc>.7&&R()<(dc-.7)*2.5))continue;
     const[bx,bz]=W(u,v);if(!inside(bx,bz))continue;
@@ -389,7 +389,7 @@ function buildRocks(spec,R){const g=new GB();const W=GNX*TST,Hh=GNZ*TST;let plac
   while(placed<spec.n&&tries<spec.n*20){tries++;const x=GX0+30+R()*(W-60),z=GZ0+30+R()*(Hh-60);const h=heightAt(x,z);if(h<SC.water+.5)continue;const[d]=nearestTrack(x,z);if(d<9)continue;
     if(R()>(spec.dens?spec.dens(x,z,h,d):1))continue;if(!okPlace(x,z,1.5))continue;const sz=spec.size[0]+Math.pow(R(),2.2)*(spec.size[1]-spec.size[0]);
     const k=1+(R()<.35?2+(R()*3|0):0);for(let i=0;i<k;i++){const ss=sz*(i?.35+R()*.45:1),ox=i?(R()-.5)*sz*2.4:0,oz=i?(R()-.5)*sz*2.4:0;const hy=heightAt(x+ox,z+oz);
-      g.sph(1,{c:spec.cols[R()*spec.cols.length|0],r:.92,mode:7,s:[ss*(.8+R()*.6),ss*(.45+R()*.4),ss*(.8+R()*.6)],R:eul([(R()-.5)*.5,R()*6.28,(R()-.5)*.5]),at:[x+ox,hy-ss*.18,z+oz]},7,5)}
+      const big=ss>1.4;g.sph(1,{c:spec.cols[R()*spec.cols.length|0],r:.92,mode:7,s:[ss*(.8+R()*.6),ss*(.45+R()*.4),ss*(.8+R()*.6)],R:eul([(R()-.5)*.5,R()*6.28,(R()-.5)*.5]),at:[x+ox,hy-ss*.18,z+oz]},big?7:5,big?5:3)}
     placed++}
   if(!g.empty)addStatic(g.mesh())}
 function buildTrees(spec,R){const TG=treeGeos();const TEX={};const TILE=300;const lists={};const n=Math.round(spec.n*(window.__expPatched?1:.4)*(isTouch?.75:1));  /* the web build keeps fewer trees than the Godot export */let placed=0,tries=0;const W=GNX*TST,Hh=GNZ*TST;

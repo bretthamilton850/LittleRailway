@@ -232,6 +232,113 @@ function buildMine(R){const sL=SITES.load.c;const F=frS(sL,0,0),P=lp=>placeIn(F,
     for(const z of[-3,2.8])for(const x of[-2.4,2.4])g.cx(1.1,.9,{c:0x1c1c1c,R:Fh.R,at:placeIn(Fh,[x,1.1,z])},14)}
   shed(g,onGround(frS(sL+60,-30,0)),12,20,6,{c:0xb9bec2,mode:6,roof:0x8a3b1f});addStatic(g.mesh());occupied.push([F.at[0],F.at[2],12],[sp.at[0],sp.at[2],30]);
   SITES.chute=P([0,6.4,0])}
+/* ---------- mine site: processing plant, conveyors, workshop, offices, fuel farm, camp, pit machinery, waste dumps ---------- */
+const MS={S:{c:0x6d6f72,r:.5,m:.5,mode:6},CLAD:{c:0xc8ccd0,r:.5,m:.3,mode:6},Y:{c:0xe0a21b,r:.45,m:.2},RU:{c:0x8a3b1f,r:.95,mode:7},WH:{c:0xeceae4,r:.6},BL:{c:0x2a5f9a,r:.5},DK:{c:0x1c1c1c,r:.6},GL:{c:0x26323c,r:.1,m:.4}};
+const gF=(s,lat,dy=0)=>onGround(frS(Math.max(1,Math.min(TR.L-1,s)),lat,0),dy);
+function haulTruck(g,F,sc=1){const P=lp=>placeIn(F,lp.map(v=>v*sc));g.box(5*sc,3.2*sc,9*sc,{c:0xe8b52a,r:.5,R:F.R,at:P([0,2.4,0])});g.box(5.2*sc,2*sc,3*sc,{c:0xe8b52a,R:F.R,at:P([0,4.2,3.6])});
+  g.box(4.6*sc,1.2*sc,6*sc,{c:0x8a3b1f,r:.95,R:F.R,at:P([0,4.4,-1.2])});for(const z of[-3,2.8])for(const x of[-2.4,2.4])g.cx(1.1*sc,.9*sc,{c:0x1c1c1c,R:F.R,at:P([x,1.1,z])},10)}
+function lattice(g,a,h,w,col){const L=[[-1,-1],[1,-1],[1,1],[-1,1]];for(const[x,z]of L)g.seg([a[0]+x*w,a[1],a[2]+z*w],[a[0]+x*w*.25,a[1]+h,a[2]+z*w*.25],.18,col);
+  for(let y=0;y<h-2;y+=h/8){const f0=1-.75*y/h,f1=1-.75*(y+h/8)/h;for(let k=0;k<4;k++){const[x0,z0]=L[k],[x1,z1]=L[(k+1)%4];g.seg([a[0]+x0*w*f0,a[1]+y,a[2]+z0*w*f0],[a[0]+x1*w*f1,a[1]+y+h/8,a[2]+z1*w*f1],.08,col)}}}
+function conveyor(g,a,b,h=0){const L=Math.hypot(b[0]-a[0],b[2]-a[2]),n=Math.max(1,Math.round(L/22));let prev=null;
+  for(let k=0;k<=n;k++){const t=k/n,x=a[0]+(b[0]-a[0])*t,z=a[2]+(b[2]-a[2])*t,yy=a[1]+(b[1]-a[1])*t,gy=heightAt(x,z),top=Math.max(yy,gy+2.5);const q=[x,top,z];
+    if(prev){g.seg(prev,q,1.6,{c:0xb9bec2,r:.5,m:.3,mode:6});g.seg([prev[0],prev[1]+1.1,prev[2]],[x,top+1.1,z],.3,{c:0x8a8f94,r:.5,m:.4})}
+    if(top-gy>1)for(const o of[-.8,.8])g.box(.3,top-gy,.3,{...MS.S,at:[x+o,(top+gy)/2,z]});prev=q}}
+function buildMineSite(R){const g=new GB(),rd=new GB();const sL=SITES.load.c;
+  // crusher and screening plant beyond the pit, feeding the stockpile by a long conveyor
+  const Fc=gF(470,75),C=lp=>placeIn(Fc,lp);
+  g.box(14,24,12,{...MS.CLAD,R:Fc.R,at:C([0,12,0])});g.add(roofP(),{...MS.S,s:[14.6,2.4,12.6],R:Fc.R,at:C([0,24,0])});g.box(10,8,10,{...MS.CLAD,R:Fc.R,at:C([12,4,0])});
+  g.cyl(6,2,7,12,{...MS.S,at:C([-11,13,0])});for(const x of[-14,-8])for(const z of[-3,3])g.box(.5,10,.5,{...MS.S,R:Fc.R,at:C([x,5,z])});
+  for(let y=4;y<24;y+=4.5)for(const z of[-6.02,6.02])g.box(14,.5,.1,{c:0x9aa0a6,r:.5,m:.4,R:Fc.R,at:C([0,y,z])});
+  g.box(18,10,10,{...MS.CLAD,c:0xd8c8a0,R:Fc.R,at:C([0,5,-16])});g.add(roofP(),{...MS.S,s:[18.6,2,10.6],R:Fc.R,at:C([0,10,-16])});
+  conveyor(g,C([0,22,6]),C([0,8,60]));
+  {const sp=gF(sL,46);conveyor(g,C([4,20,-6]),placeIn(sp,[0,15,0]))}
+  {const a=gF(410,150).at,b=C([-11,16,0]);rd.box(12,.6,Math.hypot(b[0]-a[0],b[2]-a[2]),{c:0x7c5440,r:.95,mode:5,R:basis(nrm3(cross3([0,1,0],nrm3([b[0]-a[0],0,b[2]-a[2]]))),[0,1,0],nrm3([b[0]-a[0],0,b[2]-a[2]])),at:[(a[0]+b[0])/2,(heightAt(a[0],a[2])+heightAt(b[0],b[2]))/2,(a[2]+b[2])/2]})}
+  occupied.push([Fc.at[0],Fc.at[2],26]);
+  // second stockpile, a lighting tower ring round the pit, an excavator and trucks in the pit
+  {const sp=gF(470,140);g.cyl(22,0,13,20,{...MS.RU,at:placeIn(sp,[0,6.5,0])});occupied.push([sp.at[0],sp.at[2],24])}
+  const pc=SITES.pit;for(let k=0;k<8;k++){const a=k/8*6.283,x=pc[0]+Math.cos(a)*226,z=pc[1]+Math.sin(a)*226;if(nearestTrack(x,z)[0]<30)continue;const y=heightAt(x,z);
+    g.box(.4,12,.4,{...MS.Y,at:[x,y+6,z]});g.box(2.6,1.2,.4,{c:0xfff4d8,e:.6,at:[x,y+12.4,z]});g.box(2.4,1.4,1.6,{...MS.Y,at:[x,y+.7,z]})}
+  {const y=heightAt(pc[0],pc[1]),RR=eul([0,.7,0]),P=lp=>[pc[0]+RR[0]*lp[0]+RR[6]*lp[2],y+lp[1],pc[1]+RR[2]*lp[0]+RR[8]*lp[2]];
+    g.box(7,2,8,{c:0x2a2a28,r:.6,R:RR,at:P([0,1,0])});g.box(6,3.4,7,{...MS.Y,R:RR,at:P([0,3.7,-1])});g.box(2.4,2.4,2.4,{...MS.Y,R:RR,at:P([-1.8,6.4,2.2])});
+    g.seg(P([0,4.5,2.5]),P([0,11,10]),1.1,MS.Y);g.seg(P([0,11,10]),P([0,4,15]),.9,MS.Y);g.box(3.4,2.4,2.4,{c:0x5a5c5f,r:.6,m:.4,R:RR,at:P([0,2.6,15.4])});
+    for(let k=0;k<3;k++){const a=1+k*1.3,x=pc[0]+Math.cos(a)*(60+k*35),z=pc[1]+Math.sin(a)*(60+k*35);haulTruck(g,{at:[x,heightAt(x,z),z],R:eul([0,a+1.57,0])})}}
+  // waste dumps: flat-topped mounds of red overburden
+  for(const[s0,lat,r]of[[680,230,70],[120,560,80]]){const F=gF(s0,lat);if(nearestTrack(F.at[0],F.at[2])[0]<r+20)continue;g.cyl(r,r*.72,22,18,{...MS.RU,c:0x9b5a35,at:placeIn(F,[0,9,0])});occupied.push([F.at[0],F.at[2],r+4])}
+  // workshop, warehouse, offices, fuel farm and water tanks on the other side of the line
+  const Fw=gF(330,-70);shed(g,Fw,26,40,12,{c:0xc8ccd0,mode:6,roof:0x9aa3a8});for(const z of[-12,0,12])g.add(quadP(7,8),{c:0x3a3e42,r:.6,m:.3,R:mulR(Fw.R,eul([0,Math.PI/2,0])),at:placeIn(Fw,[13.05,4,z])});
+  haulTruck(g,{at:placeIn(Fw,[22,0,-8]),R:mulR(Fw.R,eul([0,1.2,0]))});occupied.push([Fw.at[0],Fw.at[2],26]);
+  {const Fh=gF(390,-60);shed(g,Fh,18,26,8,{c:0xd8c8a0,mode:6,roof:0x8a3b1f});occupied.push([Fh.at[0],Fh.at[2],17])}
+  for(let k=0;k<4;k++){const Fo=gF(250+k*16,-46);g.box(4,3,12,{...MS.WH,R:Fo.R,at:placeIn(Fo,[0,2,0])});g.box(4.4,.3,12.4,{c:0x9aa3a8,r:.5,m:.3,R:Fo.R,at:placeIn(Fo,[0,3.6,0])});
+    for(const z of[-4,0,4])g.add(quadP(1.4,1),{...MS.GL,R:mulR(Fo.R,eul([0,Math.PI/2,0])),at:placeIn(Fo,[2.03,2.3,z])});g.box(4.1,.3,12.1,{...MS.BL,R:Fo.R,at:placeIn(Fo,[0,.7,0])});occupied.push([Fo.at[0],Fo.at[2],7])}
+  {const Ff=gF(210,-50);g.box(26,1,14,{c:0xb9b2a4,r:.9,mode:3,R:Ff.R,at:placeIn(Ff,[0,.2,0])});for(const z of[-4,0,4]){g.cz(1.8,10,{c:0xeceae4,r:.4,m:.3,R:mulR(Ff.R,eul([0,Math.PI/2,0])),at:placeIn(Ff,[0,2.4,z])},14)}
+    for(const x of[-13,13])g.box(.2,1.2,14,{c:0xb9b2a4,r:.9,R:Ff.R,at:placeIn(Ff,[x,.9,0])});occupied.push([Ff.at[0],Ff.at[2],15])}
+  for(const[s0,lat]of[[300,-120],[330,-125]]){const F=gF(s0,lat);g.cyl(7,7,6,18,{c:0xb8bec2,r:.4,m:.5,mode:11,at:placeIn(F,[0,3,0])});g.cyl(7.3,.5,1.4,18,{c:0xa8aeb2,r:.4,m:.5,at:placeIn(F,[0,6.7,0])});occupied.push([F.at[0],F.at[2],8])}
+  // communications tower and power poles along the access road
+  {const Ft=gF(430,-90);lattice(g,Ft.at,42,2.4,{c:0xd8d8d8,r:.5,m:.5});g.box(.8,.8,.8,{c:0xd02b2b,e:.8,at:[Ft.at[0],Ft.at[1]+42.5,Ft.at[2]]});occupied.push([Ft.at[0],Ft.at[2],5])}
+  for(let s0=150;s0<1400;s0+=60){const F=gF(s0,-34);g.cyl(.18,.14,10,6,{c:0x6b5a44,r:.9,mode:2,at:placeIn(F,[0,5,0])});g.box(3,.2,.2,{c:0x6b5a44,r:.9,R:F.R,at:placeIn(F,[0,9.4,0])})}
+  // the camp: rows of accommodation dongas, a mess hall, a car park of utes
+  for(let r=0;r<4;r++)for(let c=0;c<7;c++){const F=gF(470+c*15,-120-r*16);if(!okPlace(F.at[0],F.at[2],5))continue;g.box(3.2,2.8,12,{...MS.WH,R:F.R,at:placeIn(F,[0,1.8,0])});g.box(3.6,.25,12.4,{c:0x9aa3a8,r:.5,m:.3,R:F.R,at:placeIn(F,[0,3.3,0])});
+    g.box(1.2,.25,12,{c:0x9aa3a8,r:.5,m:.3,R:F.R,at:placeIn(F,[2.3,2.6,0])});for(const z of[-4,0,4])g.add(quadP(.9,1.8),{c:0x6a7a8a,r:.5,R:mulR(F.R,eul([0,Math.PI/2,0])),at:placeIn(F,[1.63,1.4,z])});occupied.push([F.at[0],F.at[2],7])}
+  {const F=gF(540,-190);shed(g,F,16,30,6,{c:0xeceae4,mode:2,roof:0x2a5f9a});occupied.push([F.at[0],F.at[2],17]);
+    for(let k=0;k<10;k++){const Fu=gF(470+k*6,-90);const RU=mulR(Fu.R,eul([0,Math.PI/2,0]));g.box(2,1.2,5,{c:[0xeceae4,0xeceae4,0xd02b2b,0x2a5f9a,0x1c1c1c][k%5],r:.4,m:.3,R:RU,at:placeIn(Fu,[0,1,0])});g.box(1.9,.8,2,{c:0x26323c,r:.1,m:.4,R:RU,at:placeIn(Fu,[0,1.9,-1.4])})}}
+  if(!rd.empty)addStatic(rd.mesh({cast:false}));addStatic(g.mesh())}
+/* ---------- port: stockyard with stacker-reclaimers, conveyors, a second berth and ship, tugs, tank farm, power house ---------- */
+function buildPortWorks(R){const g=new GB();const sU=SITES.unload.c;
+  // stockyard: long ore windrows on the land side, stacker-reclaimers on rails between them
+  for(const[lat,c]of[[60,0x8a3b1f],[95,0x9b5a35],[130,0x7a3a24]]){const a=gF(sU-120,lat).at,b=gF(sU-470,lat).at;const L=Math.hypot(b[0]-a[0],b[2]-a[2]);const Z=nrm3([b[0]-a[0],0,b[2]-a[2]]);
+    const RR=basis(nrm3(cross3([0,1,0],Z)),[0,1,0],Z);const y=Math.min(heightAt(a[0],a[2]),heightAt(b[0],b[2]));g.add(roofP(),{c,r:.95,mode:7,s:[26,11,L],R:RR,at:[(a[0]+b[0])/2,y-.5,(a[2]+b[2])/2]});
+    for(let k=0;k<6;k++){const t=(k+.5)/6;occupied.push([a[0]+(b[0]-a[0])*t,a[2]+(b[2]-a[2])*t,16])}}
+  for(const[lat,sp]of[[78,sU-250],[113,sU-360]]){const F=gF(sp,lat),P=lp=>placeIn(F,lp);for(const x of[-4,4])g.box(1,1.4,10,{...MS.Y,R:F.R,at:P([x,.7,0])});
+    g.box(8,3,6,{...MS.Y,R:F.R,at:P([0,3.4,0])});g.box(3,12,3,{...MS.Y,R:F.R,at:P([0,10,0])});g.seg(P([0,12,0]),P([-26,6,-8]),1.2,MS.Y);g.seg(P([0,13,0]),P([10,9,4]),.9,MS.Y);
+    g.box(4,4,4,{c:0x5a5c5f,r:.6,m:.4,R:F.R,at:P([12,8,4.5])});g.cx(3.2,1.2,{...MS.Y,R:F.R,at:P([-27,6,-8.6])},16);g.box(3,3,4,{c:0xeceae4,r:.5,R:F.R,at:P([2,15,0])})}
+  for(const lat of[78,113]){const a=gF(sU-120,lat).at,b=gF(sU-470,lat).at;g.seg([a[0],a[1]+1.5,a[2]],[b[0],b[1]+1.5,b[2]],.9,{c:0xb9bec2,r:.5,m:.3,mode:6})}
+  conveyor(g,gF(sU-300,150,6).at,gF(sU-300,-8,6).at);conveyor(g,gF(sU-300,-8,6).at,gF(sU-150,-14,8).at);
+  // transfer tower
+  {const F=gF(sU-300,-8);g.box(7,16,7,{...MS.CLAD,R:F.R,at:placeIn(F,[0,8,0])});g.add(roofP(),{...MS.S,s:[7.6,1.6,7.6],R:F.R,at:placeIn(F,[0,16,0])});occupied.push([F.at[0],F.at[2],6])}
+  // second berth: a concrete wharf and a moored bulk carrier, tugs alongside
+  {const a=frS(sU-470,-14,0).at,b=frS(sU-220,-14,0).at;const Z=nrm3([b[0]-a[0],0,b[2]-a[2]]),X=nrm3(cross3([0,1,0],Z));const RR=basis(X,[0,1,0],Z);const L=Math.hypot(b[0]-a[0],b[2]-a[2]);const m=[(a[0]+b[0])/2,0,(a[2]+b[2])/2];
+    const W=(x,y,z)=>[m[0]-X[0]*x+Z[0]*z,y,m[2]-X[2]*x+Z[2]*z];g.box(16,2.2,L,{c:0x9a958c,r:.85,mode:3,R:RR,at:W(-8,.4,0)});
+    for(let z=-L/2+4;z<L/2;z+=8)g.cyl(.4,.4,9,8,{c:0x6e6a64,r:.8,at:W(-1,-4,z)}),g.cyl(.35,.35,.6,8,{c:0x2a2a28,r:.6,at:W(-15.4,1.8,z)});
+    for(const z of[-80,-40,0,40,80])g.box(1.4,1.4,1,{c:0x1c1c1c,r:.8,R:RR,at:W(-16.2,.8,z)});
+    const SX=-34;g.box(30,10,190,{c:0x2d4a6a,r:.6,m:.3,R:RR,at:W(SX,-1.5,0)});g.box(30.1,5,190.1,{c:0x7a1e18,r:.6,m:.3,R:RR,at:W(SX,-5.5,0)});g.box(29,.3,182,{c:0x8a2a1e,r:.7,R:RR,at:W(SX,3.6,0)});
+    for(let z=-75;z<=60;z+=18)g.box(18,1.4,12,{c:0x4a5a6a,r:.6,R:RR,at:W(SX,4.4,z)});g.box(26,16,18,{c:0xf2f2ee,r:.6,mode:9,R:RR,at:W(SX,11,82)});g.box(5,8,5,{c:0x222222,R:RR,at:W(SX,22,86)});
+    for(const z of[-60,-20,20])g.box(1,10,1,{c:0xe0a21b,r:.5,R:RR,at:W(SX+8,9,z)}),g.seg(W(SX+8,14,z),W(SX-6,12,z+8),.5,{c:0xe0a21b,r:.5});
+    for(const[z,x]of[[-110,-26],[105,-50]]){g.box(9,3,20,{c:0x1c1c1c,r:.6,R:RR,at:W(x,0,z)});g.box(8.6,1.6,19,{c:0xd02b2b,r:.6,R:RR,at:W(x,1.6,z)});g.box(6,4,6,{c:0xf2f2ee,r:.6,R:RR,at:W(x,4.2,z+2)});g.box(1.4,3,1.4,{c:0xe0a21b,R:RR,at:W(x,7.5,z+2)})}}
+  // tank farm and power house inland of the wharf
+  for(let k=0;k<4;k++){const F=gF(sU-560+((k%2)*26),40+(k>>1)*26);g.cyl(10,10,12,20,{c:0xeceae4,r:.4,m:.3,at:placeIn(F,[0,6,0])});g.cyl(10.2,.5,1.2,20,{c:0xd8d8d8,r:.4,m:.3,at:placeIn(F,[0,12.6,0])});occupied.push([F.at[0],F.at[2],11])}
+  {const F=gF(sU-600,110);shed(g,F,22,36,14,{c:0xd8c8a0,mode:4,roof:0x5a5d62});for(const z of[-8,8]){g.cyl(1.8,1.4,40,12,{c:0xb8b0a4,r:.8,mode:4,at:placeIn(F,[0,20,z])});g.cyl(1.9,1.9,1.2,12,{c:0xd02b2b,r:.6,at:placeIn(F,[0,39,z])})}occupied.push([F.at[0],F.at[2],22])}
+  // port offices and a navigation beacon at the end of the wharf
+  {const F=gF(sU-60,70);g.box(14,9,24,{c:0xeceae4,r:.6,mode:9,R:F.R,at:placeIn(F,[0,4.5,0])});g.box(14.6,.5,24.6,{...MS.BL,R:F.R,at:placeIn(F,[0,9.2,0])});occupied.push([F.at[0],F.at[2],15])}
+  {const B=frS(sU+40,-30,0).at;g.cyl(1.6,2,10,10,{c:0xd02b2b,r:.5,at:[B[0],2,B[2]]});g.cyl(1.2,1.2,1,10,{c:0xf2f2ee,e:.6,at:[B[0],7.5,B[2]]})}
+  addStatic(g.mesh())}
+/* ---------- the port town: a main street of shops with verandahs, a two-storey pub, a servo, a school with an oval,
+   a church, a police station, a water tower, and streets of hip-roofed houses with carports and rainwater tanks ---------- */
+function buildPortTown(R){const g=new GB(),rd=new GB();const sU=SITES.unload.c;const sm=sU-330,F0=gF(sm,300);const T=TR.T[sI(sm)];const yaw=Math.atan2(T[0],T[2]);
+  buildSuburb(F0.at[0],F0.at[2],{radius:260,yaw,walls:[0xeceae4,0xd8cdb4,0xc9a37a,0xb7614a,0xe6dcc2,0xcfd8d4],roofs:[0x9aa3a8,0x8a8f94,0x2f4a5a,0x8a3b1f,0x6e6a64]});
+  // main street: a straight road parallel to the line, between the town and the stockyard
+  const ms=lat=>[...Array(13)].map((_,k)=>gF(sm-240+k*40,lat));for(const F of ms(190))rd.box(14,.8,40.5,{c:0x45484c,r:.85,mode:5,R:F.R,at:placeIn(F,[0,-.25,0])});
+  const shop=(s0,side,fn)=>{const F=gF(s0,190+side*17),R0=mulR(F.R,eul([0,side>0?-Math.PI/2:Math.PI/2,0]));if(!okPlace(F.at[0],F.at[2],8))return;const P=lp=>placeIn({at:F.at,R:R0},lp);fn(P,R0);occupied.push([F.at[0],F.at[2],9])};
+  const COLS=[0xe6dcc2,0xd8c8a0,0xc9a37a,0xeceae4,0xb7614a,0xcfd8d4];
+  for(let k=0;k<14;k++){const s0=sm-200+k*28;for(const side of[-1,1]){if(k===6&&side>0)continue;shop(s0,side,(P,R0)=>{const w=12+R()*6,h=5+R()*2,c=COLS[R()*COLS.length|0];
+    g.box(w,h,12,{c,r:.85,mode:R()<.4?4:2,R:R0,at:P([0,h/2,0])});g.box(w,1.6,.3,{c,r:.85,R:R0,at:P([0,h+.6,6])});g.add(quadP(w-2,2.6),{...MS.GL,R:R0,at:P([0,1.6,6.04])});
+    g.box(w,.15,3,{c:0x9aa3a8,r:.5,m:.3,mode:11,R:mulR(R0,eul([-.08,0,0])),at:P([0,3.4,7.5])});for(const x of[-w/2+.3,w/2-.3])g.box(.15,3.3,.15,{c:0xeceae4,r:.6,R:R0,at:P([x,1.65,8.9])});
+    g.box(w*.5,.8,.1,{c:[0xd02b2b,0x2a5f9a,0x2f7a4a,0xe0a21b][R()*4|0],r:.5,R:R0,at:P([0,h-.2,6.08])})})}}
+  // the pub: two storeys with a wraparound verandah, on the corner
+  shop(sm-32,1,(P,R0)=>{g.box(24,8,16,{c:0xb7614a,r:.88,mode:4,R:R0,at:P([0,4,0])});g.add(roofP(),{c:0x9aa3a8,r:.5,m:.4,mode:11,s:[17,3,25],R:mulR(R0,eul([0,Math.PI/2,0])),at:P([0,8,0])});
+    for(const y of[4,8.2])g.box(24.4,.2,3,{c:0x9aa3a8,r:.5,m:.3,mode:11,R:R0,at:P([0,y,9.5])});for(let x=-12;x<=12;x+=3)g.box(.15,8,.15,{c:0xeceae4,r:.6,R:R0,at:P([x,4,11])});
+    g.box(24,.9,.1,{c:0xeceae4,r:.6,R:R0,at:P([0,4.9,11])});for(let x=-10;x<=10;x+=4)for(const y of[1.8,5.8])g.add(quadP(1.4,2),{...MS.GL,R:R0,at:P([x,y,8.04])});g.box(10,1,.1,{c:0x2f4a34,r:.6,R:R0,at:P([0,7,8.06])})});
+  // the servo: canopy over pumps
+  shop(sm+200,-1,(P,R0)=>{g.box(14,.6,10,{c:0xeceae4,r:.5,R:R0,at:P([0,5.2,6])});g.box(14.2,.8,10.2,{c:0xd02b2b,r:.5,R:R0,at:P([0,5.8,6])});for(const x of[-5,5])g.box(.4,5,.4,{c:0xeceae4,r:.5,R:R0,at:P([x,2.5,6])});
+    for(const x of[-2.5,2.5])g.box(.8,1.6,.5,{c:0xd02b2b,r:.5,R:R0,at:P([x,.8,6])});g.box(10,4,6,{c:0xeceae4,r:.6,R:R0,at:P([0,2,-2])})});
+  // water tower, church, police station, school and oval
+  {const F=gF(sm+60,260);g.cyl(7,7,6,16,{c:0xd8d8d8,r:.4,m:.4,at:placeIn(F,[0,25,0])});g.cyl(7.2,0,2,16,{c:0xb8b8b8,r:.4,m:.4,at:placeIn(F,[0,29,0])});for(const[a,b]of[[-4,-4],[4,-4],[4,4],[-4,4]])g.seg(placeIn(F,[a,0,b]),placeIn(F,[a*.7,22,b*.7]),.4,{c:0x9aa0a6,r:.5,m:.4});occupied.push([F.at[0],F.at[2],8])}
+  {const F=gF(sm-150,230);if(okPlace(F.at[0],F.at[2],12)){g.box(10,6,18,{c:0xeceae4,r:.85,mode:2,R:F.R,at:placeIn(F,[0,3,0])});g.add(roofP(),{c:0x8a3b1f,r:.5,m:.3,mode:11,s:[11,4,19],R:F.R,at:placeIn(F,[0,6,0])});
+    g.box(3,11,3,{c:0xeceae4,r:.85,mode:2,R:F.R,at:placeIn(F,[0,5.5,10])});g.cyl(2.2,0,4,4,{c:0x8a3b1f,r:.5,rot:[0,yaw+Math.PI/4,0],at:placeIn(F,[0,13,10])});occupied.push([F.at[0],F.at[2],12])}}
+  {const F=gF(sm+120,230);if(okPlace(F.at[0],F.at[2],10)){g.box(12,5,16,{c:0xeceae4,r:.6,R:F.R,at:placeIn(F,[0,2.5,0])});g.box(12.2,1,16.2,{c:0x2a4a8a,r:.5,R:F.R,at:placeIn(F,[0,4.2,0])});g.box(.2,1.2,3,{c:0x2a4a8a,e:.2,R:F.R,at:placeIn(F,[6.2,3,0])});occupied.push([F.at[0],F.at[2],10])}}
+  {const F=gF(sm+40,420);if(okPlace(F.at[0],F.at[2],60)){const y=F.at[1];rd.cyl(48,48,.6,32,{c:0x4e7a34,r:.95,s:[1,1,.75],at:[F.at[0],y+.05,F.at[2]]});for(const z of[-28,28])rd.box(.2,6,.2,{c:0xeceae4,at:[F.at[0],y+3,F.at[2]+z]});
+    const Fs=gF(sm-40,420);for(let k=0;k<3;k++){g.box(8,4,30,{c:0xd8c8a0,r:.85,mode:4,R:Fs.R,at:placeIn(Fs,[k*12-12,2,-10])});g.box(8.4,.3,30.4,{c:0x9aa3a8,r:.5,m:.3,R:Fs.R,at:placeIn(Fs,[k*12-12,4.2,-10])})}
+    occupied.push([F.at[0],F.at[2],52],[Fs.at[0],Fs.at[2],28])}}
+  if(!rd.empty)addStatic(rd.mesh({cast:false}));addStatic(g.mesh())}
 function buildPort(R){const sU=SITES.unload.c;const F=frS(sU,0,0),P=lp=>placeIn(F,[-lp[0],lp[1],lp[2]]);const g=new GB();const S={c:0x6d6f72,r:.5,m:.5,mode:6},Y={c:0xe0a21b,r:.45,m:.2};
   for(const x of[-4.2,4.2]){g.box(.3,1.2,24,{c:0xb9bec2,r:.6,m:.3,mode:6,R:F.R,at:P([x,.6,0])});for(const z of[-11.5,-4,4,11.5])g.box(.4,7,.4,{c:0x8a8f94,r:.5,m:.4,mode:6,R:F.R,at:P([x,3.5,z])})}g.box(9.4,.4,25,{c:0x8a8f94,m:.4,r:.5,mode:6,R:F.R,at:P([0,7.1,0])});
   const i0=sI(sU-80),n=Math.round(160/TR.ds);ribSharp(g,[[-3,-1.8],[-3,.05],[-16,.05],[-16,-1.8]].map(([a,b])=>[a,b]).reverse(),i0,n,{c:0x9a958c,r:.85,mode:3});
@@ -261,9 +368,10 @@ function sceneMining(){return{id:'mining',closed:false,cell:20,margin:800,flatW:
     const zc=x>1150?-244:-252-14*Math.sin(x/260);h=lerp(h,-6-Math.max(0,zc-z)*.05,sstep(zc+14,zc-12,z)*sstep(600,1000,x));return h},
   post(x,z,h){if(x>1150&&z<-244)h=Math.min(h,-3.5-(-244-z)*.08);const pc=SITES.pit;if(pc){const d=Math.hypot(x-pc[0],z-pc[1]);if(d<220){const dep=70*(1-sstep(40,220,d));h=Math.min(h,h-Math.floor(dep/9)*9)}}return applyFlatSpots(x,z,h)},
   flags(){ttFlags();SITES.load={c:95,half:30};SITES.unload={c:TR.L-120,half:30};const F=frS(230,280,0);SITES.pit=[F.at[0],F.at[2]]},
-  rocks:{n:1300,cols:[0x8a3e22,0x7a3a24,0x9b5a35,0x6e3320],size:[.4,3.2],dens:(x,z,h)=>h<2?0:.4+.6*sstep(.0,.4,fbm(x/180,z/180,2,31))},
-  trees:{n:4200,t:[['spin',.62],['bush',.22],['gum',.16]],dens:(x,z,h,d)=>h<2?0:.35+.4*sstep(.1,.4,fbm(x/200,z/200,2,74))},
-  decorate(R){SITES.tt=[buildTurntable(false),buildTurntable(true)];buildMine(R);buildPort(R);occupied.push([SITES.pit[0],SITES.pit[1],230])}}}
+  /* the Pilbara: rocks everywhere (big outcrops in places), spinifex hummocks over everything, a few scattered trees */
+  rocks:{n:3600,cols:[0x8a3e22,0x7a3a24,0x9b5a35,0x6e3320,0xa0522d],size:[.3,3.6],dens:(x,z,h)=>h<2?0:.45+.55*sstep(.0,.4,fbm(x/180,z/180,2,31))},
+  trees:{n:9000,t:[['spin',.86],['bush',.08],['gum',.06]],dens:(x,z,h,d)=>h<2?0:(d<22?.5:1)*(.45+.55*sstep(.0,.35,fbm(x/200,z/200,2,74)))},
+  decorate(R){SITES.tt=[buildTurntable(false),buildTurntable(true)];buildMine(R);buildPort(R);occupied.push([SITES.pit[0],SITES.pit[1],230]);buildMineSite(R);buildPortWorks(R);buildPortTown(R)}}}
 
 /* ---------- city terminal shed and mountain chalet ---------- */
 /* Grand Central City terminus: a glazed iron train shed on arched ribs with glazed end screens, island platforms

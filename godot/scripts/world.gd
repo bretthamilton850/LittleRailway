@@ -496,7 +496,7 @@ var lod_src := {}     # detailed mesh -> {"cells": {Vector2i: PackedFloat32Array
 var lod_nodes := {}   # detailed mesh -> MultiMeshInstance3D
 var lod_far := {}     # detailed mesh -> simple mesh
 var lod_at := Vector3(1e9, 0, 1e9)
-const FILLER_ROUTES := ["logging", "mountain"]
+const FILLER_ROUTES := ["logging", "mountain", "mining"]
 const FRONT_ROW := 22.0   # trees nearer the line than this are the detailed front row
 var filler_mesh := {}
 var lod_r := 0.0
@@ -741,6 +741,21 @@ func _simple_tree(m: Mesh, RINGS := 4, SIDES := 5, bright := 0.72) -> ArrayMesh:
 			if absf(samp_y[j] - yk) < H * 0.2:
 				cs += samp_c[j]; n += 1
 		col.append(Color(cs.r / n, cs.g / n, cs.b / n) if n > 0 else Color(-1, 0, 0))
+	# low, wide plants (spinifex, bushes) become a dome, wide at the ground and rounding over the top, instead of the
+	# umbrella their spiky leaf cards would give
+	var rmax := 0.0
+	for r0 in rad:
+		rmax = maxf(rmax, r0)
+	var dome := H < 1.3 * rmax or H < 2.5
+	if dome:
+		var all_d := []
+		for pp in P:
+			all_d.append(Vector2(pp.x - cx, pp.z - cz).length())
+		all_d.sort()
+		rmax = maxf(all_d[int(all_d.size() * 0.75)] * 0.8, H * 0.45)
+		for k in RINGS:
+			var tk := float(k) / (RINGS - 1)
+			rad[k] = rmax * 0.85 * sqrt(maxf(0.0, 1.0 - tk * tk * 0.92))
 	# rings with no samples borrow from the nearest ring that has some
 	for k in RINGS:
 		if col[k].r < 0.0:
@@ -750,6 +765,12 @@ func _simple_tree(m: Mesh, RINGS := 4, SIDES := 5, bright := 0.72) -> ArrayMesh:
 						col[k] = col[kk]
 		if col[k].r < 0.0:
 			col[k] = Color(0.1, 0.15, 0.06)
+	if dome:
+		# a solid dome reads much brighter than a tuft of thin blades: tone it down to a dull straw-green
+		for k in RINGS:
+			var c: Color = col[k]
+			var gy := (c.r + c.g + c.b) / 3.0
+			col[k] = Color(lerpf(gy, c.r, 0.6), lerpf(gy, c.g, 0.6), lerpf(gy, c.b, 0.6)) * 0.55
 	var uv2 := Vector2(1.0, 0.0)   # plain material, fully rough: a far tree shouldn't mirror the sky
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
