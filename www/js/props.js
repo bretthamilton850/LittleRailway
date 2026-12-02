@@ -132,11 +132,90 @@ function sceneCountry(){const pts=[];const N=28,RR=760;for(let k=0;k<N;k++){cons
   stations:[['Ashford',.02],['Brookleigh',.27],['Millbrook',.52],['Hawthorn Hill',.77]].map(([name,f])=>({name,f,len:150,style:'country',sign:'#24402c',signText:'#f2e8cc'})),
   rocks:{n:250,cols:[0x9a958a,0x86827a],size:[.4,1.4],dens:(x,z,h)=>.5},
   trees:{n:5000,t:[['round',.5],['pine',.32],['bush',.18]],dens:(x,z,h)=>.35+.65*sstep(-.1,.3,fbm(x/300,z/300,3,51))},
-  decorate(R){for(const st of STN)buildTown(st.s,26,{spread:320});
+  decorate(R){for(const st of STN)buildTown(st.s,26,{spread:320});buildCountryside(R);
     const g=new GB();let n=0,t=0;while(n<60&&t<900){t++;const x=(R()-.5)*1800,z=(R()-.5)*1500;if(!okPlace(x,z,3))continue;const[d]=nearestTrack(x,z);if(d<20)continue;const y=heightAt(x,z);if(y<SC.water+.5)continue;
       const RR2=eul([0,R()*6.28,0]);const P=lp=>[x+RR2[0]*lp[0]+RR2[6]*lp[2],y+lp[1],z+RR2[2]*lp[0]+RR2[8]*lp[2]];
       g.add(sphP(1,10,7),{c:0xf0ece2,r:1,s:[.48,.42,.7],R:RR2,at:P([0,.75,0])});g.box(.26,.3,.36,{c:0x2b2522,r:.8,R:RR2,at:P([0,.95,.72])});for(const[a,b]of[[.2,.35],[-.2,.35],[.2,-.35],[-.2,-.35]])g.box(.1,.5,.1,{c:0x2b2522,R:RR2,at:P([a,.25,b])});n++}
     addStatic(g.mesh())}}}
+
+/* ---------- countryside: farms with patchwork fields, and villages between the stations ----------
+   Fields are thin sheets laid on the terrain's own grid (same vertices, so they never sink into it), a few dozen
+   triangles each; everything else is a handful of boxes merged into the scenery tiles. */
+function cropField(fg,x0,z0,nx,nz,col){const c0=Math.round((x0-GX0)/TST),r0=Math.round((z0-GZ0)/TST);if(c0<1||r0<1||c0+nx>=GNX||r0+nz>=GNZ)return false;
+  const W=GNX+1,p=[],n=[],i=[];for(let r=0;r<=nz;r++)for(let c=0;c<=nx;c++){const h=HF[(r0+r)*W+c0+c];p.push(GX0+(c0+c)*TST,h+.28,GZ0+(r0+r)*TST);n.push(0,1,0)}
+  for(let r=0;r<nz;r++)for(let c=0;c<nx;c++){const a=r*(nx+1)+c,b=a+1,c2=a+nx+1,d=c2+1;i.push(a,c2,b,b,c2,d)}
+  fg.add({p,n,i},{c:col,r:.95,mode:2});for(let r=0;r<=nz;r++)for(let c=0;c<=nx;c++)GRASSW[(r0+r)*W+c0+c]=0;return true}
+function fieldOk(x0,z0,nx,nz){let lo=1e9,hi=-1e9;for(let r=0;r<=nz;r++)for(let c=0;c<=nx;c++){const x=x0+c*TST,z=z0+r*TST;const h=heightAt(x,z);if(h<SC.water+1)return false;lo=Math.min(lo,h);hi=Math.max(hi,h);
+    if(nearestTrack(x,z)[0]<30)return false;for(const o of occupied)if((o[0]-x)**2+(o[1]-z)**2<(o[2]+6)**2)return false}
+  return hi-lo<14}
+function fenceLine(g,a,b){const L=Math.hypot(b[0]-a[0],b[1]-a[1]),k=Math.max(1,Math.round(L/10));let prev=null;
+  for(let j=0;j<=k;j++){const x=a[0]+(b[0]-a[0])*j/k,z=a[1]+(b[1]-a[1])*j/k,y=heightAt(x,z);g.box(.12,1.2,.12,{c:0x6e5a40,r:.9,at:[x,y+.5,z]});
+    if(prev&&j%2===0)g.seg([prev[0],prev[1]+1.0,prev[2]],[x,y+1.0,z],.05,{c:0x8a8478,r:.6,m:.4});if(j%2===0)prev=[x,y,z]}}
+function buildFarm(g,fg,x,z,R){const y=heightAt(x,z);const yaw=R()*6.28,RR=eul([0,yaw,0]);const P=lp=>[x+RR[0]*lp[0]+RR[6]*lp[2],y+lp[1],z+RR[2]*lp[0]+RR[8]*lp[2]];
+  const PG=lp=>{const q=P(lp);return[q[0],heightAt(q[0],q[2])+lp[1],q[2]]};
+  // farmhouse: weatherboard with an iron roof and a verandah all round
+  const wc=[0xeee8d8,0xe6dcc2,0xd8d0bc,0xb9c4b8][R()*4|0],rc=[0x8a3a2a,0x9aa3a8,0x4f6a4a,0x6b6e72][R()*4|0];
+  g.box(11,4.2,9,{c:wc,r:.85,mode:2,R:RR,at:P([0,1.6,0])});g.add(roofP(),{c:rc,r:.5,m:.3,mode:11,s:[14,3,12],R:RR,at:P([0,3.7,0])});
+  for(const a of[-1,1])for(const b of[-1,1])g.box(.14,2.6,.14,{c:0xf2eee4,r:.6,R:RR,at:P([a*6.8,1.3,b*5.8])});
+  g.box(.8,2.6,.8,{c:0x9a5236,r:.9,mode:4,R:RR,at:P([-2.5,5.8,1])});
+  for(const xx of[-3,3]){g.add(quadP(1.2,1.5),{c:0x1e2a33,r:.1,m:.4,R:RR,at:P([xx,2.2,4.53])});g.add(quadP(1.2,1.5),{c:0x1e2a33,r:.1,m:.4,R:mulR(RR,eul([0,Math.PI,0])),at:P([xx,2.2,-4.53])})}
+  g.add(quadP(1.1,2.1),{c:0x6a2a24,r:.6,R:RR,at:P([0,1.35,4.53])});g.add(sphP(1,8,6),{c:0x3d6a2a,r:.9,s:[2.4,1.6,2.4],at:PG([7.5,1.2,-6])});
+  // barn, silos, a windmill, hay
+  const bx=-20-R()*6,bz=(R()-.5)*16,RB=mulR(RR,eul([0,R()<.5?0:Math.PI/2,0]));const PB=lp=>{const q=P([bx,0,bz]);return[q[0]+RB[0]*lp[0]+RB[6]*lp[2],heightAt(q[0],q[2])+lp[1],q[2]+RB[2]*lp[0]+RB[8]*lp[2]]};
+  const barnC=[0x8a2e24,0x9aa3a8,0x7a4a30][R()*3|0];g.box(12,6,18,{c:barnC,r:.6,m:barnC===0x9aa3a8?.4:0,mode:barnC===0x7a4a30?2:11,R:RB,at:PB([0,2.6,0])});
+  g.add(roofP(),{c:0x8a9296,r:.5,m:.4,mode:11,s:[13,3.6,18.6],R:RB,at:PB([0,5.6,0])});g.add(quadP(5,4.6),{c:0x3a2a20,r:.8,mode:2,R:RB,at:PB([0,2.3,9.03])});
+  for(const d of[[-.9,0],[.9,0]])g.add(quadP(.14,4.6),{c:0xf2eee4,r:.6,R:RB,at:PB([d[0]*2.5,2.3,9.05])});
+  if(R()<.75)for(let k=0;k<(R()<.5?1:2);k++){const sp=PB([8.5,0,-5+k*5.5]);g.cyl(2.2,2.2,11,14,{c:0xb8bec2,r:.35,m:.6,mode:11,at:[sp[0],sp[1]+5.5,sp[2]]});g.cyl(2.3,.3,1.8,14,{c:0xa8aeb2,r:.35,m:.6,at:[sp[0],sp[1]+11.9,sp[2]]})}
+  if(R()<.6){const wp=PG([14+R()*6,0,10+R()*6]);for(const a of[0,1,2,3]){const q=a*Math.PI/2+Math.PI/4;g.seg([wp[0]+Math.cos(q)*1.6,wp[1],wp[2]+Math.sin(q)*1.6],[wp[0]+Math.cos(q)*.25,wp[1]+9,wp[2]+Math.sin(q)*.25],.12,{c:0x8a8f94,r:.5,m:.5})}
+    const ra=R()*6.28,fd=[Math.sin(ra),0,Math.cos(ra)],hub=[wp[0]+fd[0]*.4,wp[1]+9.3,wp[2]+fd[2]*.4];for(let b=0;b<12;b++){const a=b/12*6.283,side=cross3([0,1,0],fd);const tip=[hub[0]+side[0]*Math.cos(a)*1.8,hub[1]+Math.sin(a)*1.8,hub[2]+side[2]*Math.cos(a)*1.8];g.seg(hub,tip,.09,{c:0xd8dcde,r:.4,m:.5})}
+    g.seg([hub[0]-fd[0]*.4,hub[1],hub[2]-fd[2]*.4],[hub[0]-fd[0]*2.4,hub[1],hub[2]-fd[2]*2.4],.08,{c:0x8a8f94,r:.5,m:.5});g.cyl(1.6,1.6,1.4,12,{c:0x9aa3a8,r:.4,m:.5,mode:11,at:[wp[0]+3,wp[1]+.7,wp[2]]})}
+  for(let k=0;k<3+(R()*5|0);k++){const hp=PG([bx+(R()-.5)*14,0,bz+14+R()*8]);g.cz(.75,1.2,{c:0xc8a85a,r:.95,mode:2,R:eul([0,R()*3,0]),at:[hp[0],hp[1]+.72,hp[2]]},12)}
+  occupied.push([x,z,9],[...(()=>{const q=P([bx,0,bz]);return[q[0],q[2]]})(),12],[x,z,24]);
+  // patchwork fields round the farm, each with a post-and-wire fence
+  const COLS=[0x8a7840,0x9a8650,0x5a4026,0x4e3a26,0x4e6a2e,0x5f7436,0x7a7a3a];let nf=0;
+  for(let t=0;t<14&&nf<5;t++){const nx=3+(R()*4|0),nz=3+(R()*3|0),a=R()*6.28,dd=60+R()*90;const x0=Math.round((x+Math.cos(a)*dd-nx*TST/2-GX0)/TST)*TST+GX0,z0=Math.round((z+Math.sin(a)*dd-nz*TST/2-GZ0)/TST)*TST+GZ0;
+    if(!fieldOk(x0,z0,nx,nz))continue;if(!cropField(fg,x0,z0,nx,nz,COLS[R()*COLS.length|0]))continue;nf++;
+    const X1=x0+nx*TST,Z1=z0+nz*TST;fenceLine(g,[x0,z0],[X1,z0]);fenceLine(g,[X1,z0],[X1,Z1]);fenceLine(g,[X1,Z1],[x0,Z1]);fenceLine(g,[x0,Z1],[x0,z0]);
+    for(let r=0;r<=nz;r++)for(let c=0;c<=nx;c++)occupied.push([x0+c*TST,z0+r*TST,TST*.55]);
+    if(R()<.4)for(let k=0;k<5;k++){const cx=x0+TST*.5+R()*(nx-1)*TST,cz=z0+TST*.5+R()*(nz-1)*TST;g.cz(.7,1.2,{c:0xc8a85a,r:.95,mode:2,R:eul([0,R()*3,0]),at:[cx,heightAt(cx,cz)+.98,cz]},10)}}
+  // a few cattle in the home paddock
+  for(let k=0;k<4+(R()*4|0);k++){const cp=PG([25+R()*30,0,-25-R()*25]);const RC=eul([0,R()*6.28,0]);const C=lp=>[cp[0]+RC[0]*lp[0]+RC[6]*lp[2],cp[1]+lp[1],cp[2]+RC[2]*lp[0]+RC[8]*lp[2]];
+    const col=[0x3a2a20,0x6a3a24,0x2a2a28,0xe8e2d4][R()*4|0];g.box(.75,.8,1.7,{c:col,r:.9,R:RC,at:C([0,1.05,0])});g.box(.5,.5,.6,{c:col,r:.9,R:RC,at:C([0,1.25,1.05])});
+    for(const[a,b]of[[.25,.6],[-.25,.6],[.25,-.6],[-.25,-.6]])g.box(.16,.7,.16,{c:col,r:.9,R:RC,at:C([a,.35,b])})}}
+/* A village: a church with a spire, a pub, a general store and cottages round a crossroads, with a village green */
+function buildVillage(g,rd,x,z,R){const y=heightAt(x,z),yaw=R()*1.5,RR=eul([0,yaw,0]);const W=(u,v)=>[x+RR[0]*u+RR[6]*v,z+RR[2]*u+RR[8]*v];
+  for(const[du,dv,len,al]of[[0,0,180,'u'],[0,0,140,'v']])for(let t=-len/2;t<len/2;t+=10){const[px,pz]=al==='u'?W(du+t+5,dv):W(du,dv+t+5);if(nearestTrack(px,pz)[0]<12||heightAt(px,pz)<SC.water+.6)continue;
+    rd.box(al==='u'?10.3:7,1.2,al==='u'?7:10.3,{c:0x4a4a48,r:.85,mode:5,R:RR,at:[px,heightAt(px,pz)-.42,pz]})}
+  const bld=(u,v,face,fn)=>{const[px,pz]=W(u,v);if(!okPlace(px,pz,7)||nearestTrack(px,pz)[0]<18)return;const py=heightAt(px,pz);const RF=mulR(RR,eul([0,face,0]));const P=lp=>[px+RF[0]*lp[0]+RF[6]*lp[2],py+lp[1],pz+RF[2]*lp[0]+RF[8]*lp[2]];fn(P,RF);occupied.push([px,pz,8])};
+  // church
+  bld(-30,-20,0,(P,RF)=>{const ST={c:0xb8ac94,r:.9,mode:7};g.box(9,7,18,{...ST,R:RF,at:P([0,3,0])});g.add(roofP(),{c:0x4a4e56,r:.7,mode:8,s:[10,5,18.6],R:RF,at:P([0,6.5,0])});
+    g.box(5,13,5,{...ST,R:RF,at:P([0,6,11])});g.cyl(3.4,0,9,4,{c:0x4a4e56,r:.6,R:mulR(RF,eul([0,Math.PI/4,0])),at:P([0,17,11])});g.seg(P([0,21.5,11]),P([0,23,11]),.08,{c:0xc8a040,m:.8,r:.3});g.seg(P([-.5,22.6,11]),P([.5,22.6,11]),.08,{c:0xc8a040,m:.8,r:.3});
+    for(const z of[-5,-1,3])for(const s of[-1,1])g.add(quadP(1,2.6),{c:0x2a3a5a,r:.1,m:.4,R:mulR(RF,eul([0,s*Math.PI/2,0])),at:P([s*4.53,3.5,z])});g.add(quadP(1.8,3),{c:0x5a3422,r:.7,R:RF,at:P([0,1.5,13.53])})});
+  // pub on the corner, general store opposite
+  bld(14,-16,Math.PI,(P,RF)=>{g.box(14,7,9,{c:0xa85a3c,r:.88,mode:4,R:RF,at:P([0,3,0])});g.add(roofP(),{c:0x9aa3a8,r:.5,m:.4,mode:11,s:[15,2.6,10],R:mulR(RF,eul([0,Math.PI/2,0])),at:P([0,6.5,0])});
+    g.box(14.6,.15,2.6,{c:0x9aa3a8,r:.5,m:.4,mode:11,R:RF,at:P([0,3.4,5.8])});for(const xx of[-7,-3.5,0,3.5,7])g.box(.12,3.4,.12,{c:0x2f4a34,r:.5,R:RF,at:P([xx,1.7,7])});
+    for(const xx of[-5,-2,2,5])for(const yy of[1.6,4.8])g.add(quadP(1.2,1.5),{c:0x1e2a33,r:.1,m:.4,R:RF,at:P([xx,yy,4.53])});g.box(3,.8,.1,{c:0x2f4a34,r:.6,R:RF,at:P([0,6.2,4.6])})});
+  bld(16,16,0,(P,RF)=>{g.box(10,5,8,{c:0xe6dcc2,r:.85,mode:2,R:RF,at:P([0,2,0])});g.box(10.2,2.2,.2,{c:0xe6dcc2,r:.85,R:RF,at:P([0,5.4,4])});g.add(roofP(),{c:0x8a3a2a,r:.5,m:.3,mode:11,s:[11,2,9],R:mulR(RF,eul([0,Math.PI/2,0])),at:P([0,4.5,-.3])});
+    g.add(quadP(3.4,1.8),{c:0x1e2a33,r:.1,m:.4,R:RF,at:P([-2.4,1.6,4.03])});g.add(quadP(3.4,1.8),{c:0x1e2a33,r:.1,m:.4,R:RF,at:P([2.4,1.6,4.03])});g.add(quadP(1,2.2),{c:0x2f4f6a,r:.6,R:RF,at:P([0,1.1,4.04])});
+    g.box(10.4,.12,2.4,{c:0x8a3a2a,r:.5,m:.3,mode:11,R:RF,at:P([0,3,5.1])})});
+  // village green with a war memorial and a couple of big trees
+  {const[gx,gz]=W(-26,22);if(okPlace(gx,gz,12)){const gy=heightAt(gx,gz);g.box(1.4,.6,1.4,{c:0xb8ac94,r:.9,mode:7,at:[gx,gy+.3,gz]});g.box(.7,3.2,.7,{c:0xc8bca4,r:.9,mode:7,at:[gx,gy+2.2,gz]});
+    for(const[a,b]of[[8,6],[-7,-5]])(SC.extraTrees=SC.extraTrees||[]).push([gx+a,gz+b,'round']);occupied.push([gx,gz,14])}}
+  // cottages along the roads
+  const WC=[0xeee8d8,0xe6dcc2,0xa85a3c,0xc9a37a,0xd8cdb4],RCL=[0x8a3a2a,0x5a5d66,0x9aa3a8,0x6e3a2a];
+  for(let k=0;k<26;k++){const al=R()<.6,t=(R()-.5)*(al?160:120),side=R()<.5?1:-1;const u=al?t:side*14,v=al?side*14:t;if(Math.abs(u)<20&&Math.abs(v)<20)continue;
+    bld(u,v,al?(side>0?Math.PI:0):(side>0?-Math.PI/2:Math.PI/2),(P,RF)=>{const w=7+R()*2,d=6+R()*2,hh=3+R()*.5,wc=WC[R()*WC.length|0],rc=RCL[R()*RCL.length|0];
+      g.box(w,hh+1,d,{c:wc,r:.88,mode:wc===0xa85a3c?4:2,R:RF,at:P([0,hh/2-.3,0])});g.add(roofP(),{c:rc,r:.6,m:rc===0x9aa3a8?.4:0,mode:rc===0x9aa3a8?11:8,s:[d+.7,2.2,w+.7],R:mulR(RF,eul([0,Math.PI/2,0])),at:P([0,hh-.02,0])});
+      for(const xx of[-w/4-.3,w/4+.4])g.add(quadP(1.1,1.3),{c:0x1e2a33,r:.1,m:.4,R:RF,at:P([xx,hh*.55,d/2+.03])});g.add(quadP(1,2),{c:[0x5a3422,0x2f4f6a,0x7a2a22,0x3d5a3a][R()*4|0],r:.6,R:RF,at:P([0,1,d/2+.03])});
+      if(R()<.6)g.box(.6,1.8,.6,{c:0x9a5236,r:.9,mode:4,R:RF,at:P([w/3,hh+1,-d/5])});if(R()<.5)g.box(w+3,.9,.1,{c:0xf2efe6,r:.7,R:RF,at:P([0,.45,d/2+3])})})}}
+function buildCountryside(R){const g=new GB(),fg=new GB(),rd=new GB();
+  // villages halfway between each pair of stations, well off the line
+  for(let k=0;k<STN.length;k++){const a=STN[k],b=STN[(k+1)%STN.length];let sm=(a.s+b.s)/2;if(b.s<a.s)sm=((a.s+b.s+TR.L)/2)%TR.L;
+    for(const lat of[170,-170,230,-230]){const F=frS(sm,lat,0);const[x,z]=[F.at[0],F.at[2]];if(Math.hypot(x,z)>1150||heightAt(x,z)<SC.water+2||!okPlace(x,z,60))continue;buildVillage(g,rd,x,z,R);break}}
+  // farms over the open country, inside the ring of hills
+  let nf=0;for(let t=0;t<2500&&nf<26;t++){const a=R()*6.283,r=200+R()*950;const x=Math.cos(a)*r,z=Math.sin(a)*r*.85;const h=heightAt(x,z);if(h<SC.water+1.5||nearestTrack(x,z)[0]<55||!okPlace(x,z,35))continue;
+    let lo=1e9,hi=-1e9;for(const[dx,dz]of[[-15,-15],[15,-15],[-15,15],[15,15]]){const hh=heightAt(x+dx,z+dz);lo=Math.min(lo,hh);hi=Math.max(hi,hh)}if(hi-lo>6)continue;buildFarm(g,fg,x,z,R);nf++}window.__farms=nf;
+  if(!fg.empty)addStatic(fg.mesh({cast:false}));if(!rd.empty)addStatic(rd.mesh({cast:false}));if(!g.empty)addStatic(g.mesh())}
 
 /* ---------- mine load-out bin, dump station, conveyor, ship ---------- */
 function makeOreLumps(n){const g=new GB();g.add(sphP(.45,8,6,(x,y,z)=>.8+.4*hash2(Math.round(x*9),Math.round(z*9),Math.round(y*9))),{c:0x8a3b1f,r:.9});const mats=new Float32Array(n*16),cols=new Float32Array(n*3);for(let k=0;k<n;k++){cols.set([.8+hash2(k,1,3)*.4,.8,.8],k*3)}
