@@ -245,11 +245,9 @@ func set_cam(m: int) -> void:
 				for n in v.shell:
 					n.visible = not inside
 
-## the cab the driver is in: the Waratah drives from its far end after changing direction at Hornsby
+## the cab the driver is in. Changing trains at Hornsby or Central places the whole consist facing the new way
+## (Train.place lines it up with dir), so the leading cab is always the first vehicle's.
 func cab_veh() -> Train.Veh:
-	var last: Train.Veh = train.vehs[train.vehs.size() - 1]
-	if dir < 0 and last.cab_back:
-		return last
 	return train.vehs[0]
 
 func update_cam(dt: float) -> void:

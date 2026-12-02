@@ -281,3 +281,17 @@ func set_quality(q: int) -> bool:
 	Settings.apply(get_viewport())
 	hud.fps_l.visible = true
 	return true
+
+## metro: arrive at the end station (0 first, 1 last), finish the stop and press "Switch"
+func metro_end(last: bool) -> bool:
+	var i := w.stations.size() - 1 if last else 0
+	var st: Dictionary = w.stations[i]
+	g.dir = 1 if last else -1
+	j.next = i
+	g.s = j.st_front(st)
+	g.v = 0
+	g.place()
+	g.snap = true
+	j.after_stop(st)
+	j.press_action()
+	return true

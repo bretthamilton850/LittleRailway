@@ -14,7 +14,7 @@ const JOBS=[
  {id:'mountain',eng:'diesel',name:'Mountain express',kind:'loop',cars:['coach','coach','coach','coach'],
   blurb:'From the big city terminal up to the mountain chalet, then back to the city a different way.'},
  {id:'sydney',eng:'electric',name:'T1 North Shore Line',kind:'metro',cars:['coach','coach','coach','coach','coach','coach'],
-  blurb:'Sydney Central to Hornsby over the Harbour Bridge, stopping at all 20 stations.'}];
+  blurb:'Sydney Central to Hornsby over the Harbour Bridge, stopping at 11 stations.'}];
 
 /* ---------- world state ---------- */
 let SC=null,LOC=null,TR=null,HF=null,GX0=0,GZ0=0,GNX=1,GNZ=1,TST=20;
@@ -137,13 +137,77 @@ function buildStation(st){const n=Math.round(st.len/TR.ds),i0=sI(st.s-st.len/2),
     occupied.push([Fb.at[0],Fb.at[2],12],[Fc.at[0],Fc.at[2],8])}
   if(sty==='sydney'||sty==='city'){const roofC=sty==='sydney'?0xd9dcde:0x6d7378;for(let k=6;k<n-6;k+=8){const F=fr(idx(i0+k),3.8,1.0);g.cyl(.1,.1,3.4,8,{c:0x2a3a4a,m:.5,r:.4,R:F.R,at:placeIn(F,[0,1.7,0])})}
     for(let k=4;k<n-4;k+=Math.max(1,Math.round(8/TR.ds))){const F=fr(idx(i0+k),3.7,4.4);g.box(5.6,.18,8.4,{c:roofC,r:.45,m:.4,mode:6,R:mulR(F.R,eul([0,0,.06])),at:F.at})}
-    for(let k=10;k<n-10;k+=20){const F=fr(idx(i0+k),4.8,1.0);g.box(1.8,.1,.5,{c:0x5a5f66,m:.5,R:F.R,at:placeIn(F,[0,.48,0])})}}
+    for(let k=10;k<n-10;k+=20){const F=fr(idx(i0+k),4.8,1.0);g.box(1.8,.1,.5,{c:0x5a5f66,m:.5,R:F.R,at:placeIn(F,[0,.48,0])})}
+    if(sty==='sydney')sydneyStationDetail(g,st,i0,n,ic)}
   if(sty==='under'){for(let k=6;k<n;k+=10){const F=fr(idx(i0+k),7.2,1);g.box(.3,6,.6,{c:0xd8d0bc,r:.6,mode:3,R:F.R,at:placeIn(F,[0,3,0])})}}
   st.i0=i0;st.n=n;st.ps=i0*TR.ds;st.PL=n*TR.ds;st.ic=ic;
   const dark=st.sign||'#173a7a';const tex=textTex(512,128,(x,w,h)=>{x.fillStyle=dark;x.fillRect(0,0,w,h);x.fillStyle=st.signText||'#fff';if(!st.sign){x.fillRect(8,8,w-16,h-16);x.fillStyle=dark}
     let fs=64;x.font=`700 ${fs}px Fredoka, Arial, sans-serif`;while(x.measureText(st.name).width>w-40&&fs>24){fs-=4;x.font=`700 ${fs}px Fredoka, Arial, sans-serif`}x.textAlign='center';x.textBaseline='middle';x.fillText(st.name,w/2,h/2+4)});
   addStatic(g.mesh());addStatic(sg.mesh({tex,cast:true}));STN.push(st);occupied.push(...[0,.25,.5,.75,1].map(f=>{const F=fr(idx(i0+Math.round(n*f)),4,0);return[F.at[0],F.at[2],6]}))}
 
+/* a flat rectangle facing local +z: windows and doors drawn as two triangles instead of a box */
+function quadP(w,h){return{p:[-w/2,-h/2,0,w/2,-h/2,0,w/2,h/2,0,-w/2,h/2,0],n:[0,0,1,0,0,1,0,0,1,0,0,1],u:[0,0,1,0,1,1,0,1],i:[0,1,2,0,2,3]}}
+/* Sydney suburban station: green palisade fence along the back of the platform, a brick station building behind it
+   with a hipped roof and awning, timber seats, lamps, a clock, and a footbridge over the line at the Central end */
+function sydneyStationDetail(g,st,i0,n,ic){
+  ribSharp(g,[[5.86,1.0],[5.86,2.3]],i0,n+1,{c:0x2d4a36,r:.5,m:.3,mode:6});ribSharp(g,[[5.84,2.3],[5.9,2.3]],i0,n+1,{c:0x2d4a36,r:.5,m:.3});
+  for(let k=3;k<n-3;k+=Math.max(1,Math.round(6/TR.ds))){const F=fr(idx(i0+k),5.86,1.0);g.box(.1,1.4,.1,{c:0x2d4a36,r:.5,m:.3,R:F.R,at:placeIn(F,[0,.65,0])})}
+  // seats and lamps
+  for(let k=8;k<n-8;k+=Math.max(6,Math.round(14/TR.ds))){const F=fr(idx(i0+k),5.1,1.0),P=lp=>placeIn(F,lp);
+    g.box(.45,.06,1.9,{c:0x8a5a34,r:.7,mode:2,R:F.R,at:P([0,.46,0])});g.box(.06,.45,1.9,{c:0x8a5a34,r:.7,mode:2,R:F.R,at:P([-.22,.72,0])});
+    for(const z of[-.8,.8])g.box(.4,.44,.06,{c:0x2a2e32,r:.5,m:.5,R:F.R,at:P([0,.22,z])})}
+  for(let k=12;k<n-12;k+=Math.max(8,Math.round(22/TR.ds))){const F=fr(idx(i0+k),2.6,1.0),P=lp=>placeIn(F,lp);
+    g.cyl(.06,.06,4.2,6,{c:0x2a2e32,r:.5,m:.5,R:F.R,at:P([0,2.1,0])});g.box(.5,.22,.32,{c:0xf4f0e0,e:.6,R:F.R,at:P([0,4.15,0])})}
+  {const F=fr(ic,4.2,1.0),P=lp=>placeIn(F,lp);g.cz(.36,.08,{c:0xf6f2e4,e:.25,R:F.R,at:P([0,3.05,0])},16);g.cz(.42,.06,{c:0x1f2a33,r:.4,R:F.R,at:P([0,3.05,-.03])},16)}
+  // station building behind the platform
+  const Fb=fr(ic,10.6,0);Fb.at[1]=Math.min(heightAt(Fb.at[0],Fb.at[2]),TR.P[ic][1]+1.2)-.2;const B=lp=>placeIn(Fb,lp);const BL=16,BD=7,BH=4.2;
+  const wall=[0xa85a3c,0xb7614a,0x9a5236][(st.s|0)%3];
+  g.box(BD,BH+1.4,BL,{c:wall,r:.88,mode:4,R:Fb.R,at:B([0,(BH-1.4)/2+.7,0])});g.box(BD+.3,.3,BL+.3,{c:0xe2d6bc,r:.8,mode:3,R:Fb.R,at:B([0,BH+.65,0])});
+  g.add(roofP(),{c:0x8e3a2a,r:.7,mode:8,s:[BD+1.2,2.6,BL+1.2],R:Fb.R,at:B([0,BH+.8,0])});
+  for(const z of[-BL/2+1.2,BL/2-1.2])g.box(.7,1.8,.7,{c:0xa0553c,r:.9,mode:4,R:Fb.R,at:B([-1.2,BH+2.4,z])});
+  const Rf=mulR(Fb.R,eul([0,Math.PI/2,0]));
+  for(const z of[-6,-3.5,3.5,6]){g.add(quadP(1.2,1.6),{c:0xf2eee4,r:.6,R:Rf,at:B([BD/2+.03,2.6,z])});g.add(quadP(.95,1.35),{c:0x1d2832,r:.1,m:.4,R:Rf,at:B([BD/2+.05,2.6,z])})}
+  for(const z of[-1,1]){g.add(quadP(1.5,2.6),{c:0xf2eee4,r:.6,R:Rf,at:B([BD/2+.03,2.0,z])});g.add(quadP(1.25,2.4),{c:0x3d5a3a,r:.5,R:Rf,at:B([BD/2+.05,1.9,z])})}
+  g.box(2.6,.14,BL-1,{c:0xd9dcde,r:.45,m:.4,mode:6,R:mulR(Fb.R,eul([0,0,-.1])),at:B([BD/2+1.3,BH-.2,0])});
+  for(const z of[-BL/2+1,0,BL/2-1])g.cyl(.07,.07,BH-.4,6,{c:0xe8e4da,r:.5,R:Fb.R,at:B([BD/2+2.4,(BH-.4)/2+.7,z])});
+  occupied.push([Fb.at[0],Fb.at[2],12]);
+  // footbridge at the start of the platform
+  const kb=idx(i0+Math.max(3,Math.round(6/TR.ds))),Fd=fr(kb,1.5,6.8),D=lp=>placeIn(Fd,lp),SPAN=19;
+  g.box(SPAN,.35,2.8,{c:0x8a8f94,r:.7,mode:3,R:Fd.R,at:D([0,0,0])});for(const z of[-1.45,1.45])g.box(SPAN,1.3,.12,{c:0x3d5a3a,r:.5,m:.3,mode:6,R:Fd.R,at:D([0,.8,z])});
+  g.box(SPAN,.12,3.2,{c:0xd9dcde,r:.45,m:.4,mode:6,R:Fd.R,at:D([0,2.6,0])});
+  for(const x of[-SPAN/2+.3,-3.2,SPAN/2-.3])for(const z of[-1.45,1.45]){const by=x>-4&&x<5.5?-5.6:-6.6;g.box(.22,2.6-by,.22,{c:0x55606a,r:.6,m:.4,R:Fd.R,at:D([x,(2.6+by)/2,z])})}
+  {const len=9.5,ang=Math.atan2(5.8,len);const Fs=fr(idx(kb+Math.round((len/2+1.5)/TR.ds)),4.2,1.0+2.9);g.box(1.6,.3,len*1.08,{c:0x8a8f94,r:.7,mode:3,R:mulR(Fs.R,eul([ang,0,0])),at:Fs.at});
+    for(const x of[-.8,.8])g.box(.08,1.0,len*1.08,{c:0x3d5a3a,r:.5,m:.3,R:mulR(Fs.R,eul([ang,0,0])),at:placeIn(Fs,[x,.6,0])})}
+  occupied.push([Fd.at[0],Fd.at[2],11])}
+/* A leafy North Shore suburb: a grid of quiet streets, each block two rows of brick and weatherboard bungalows on
+   their own lots facing the street (gable roofs, chimneys, verandahs, front fences), garden trees out the back. */
+function buildSuburb(cx,cz,o={}){const g=new GB(),rd=new GB();const R=rng(Math.round(cx*5+cz*11)+31);const yaw=o.yaw||0,c=Math.cos(yaw),sn=Math.sin(yaw);
+  const BX=58,BZ=124,ST=10,RAD=o.radius||200;const RR=eul([0,yaw,0]);const W=(u,v)=>[cx+u*c+v*sn,cz-u*sn+v*c];
+  const free=(x,z,r)=>{const[d,k]=nearestTrack(x,z);if(k>=0&&d<r+25&&(TR.flag[k]&F_NOBRIDGE))return false;return d>r};
+  const dry=(x,z)=>heightAt(x,z)>SC.water+.8;const inside=(x,z)=>x>GX0+30&&z>GZ0+30&&x<GX0+GNX*TST-30&&z<GZ0+GNZ*TST-30;
+  const WALL=[0xa85a3c,0xb7614a,0x9a5236,0xc9a37a,0xece4d4,0xd8cdb4,0x8c4a32,0xbfae8e],ROOF=[0x9a4a32,0x8a3e2c,0x6e3a2a,0x5a5d66,0x4a4c52,0x7d4a34,0x6b6e72];
+  const nI=Math.ceil(RAD/(BX+ST))+1,nJ=Math.ceil(RAD/(BZ+ST))+1;let houses=0;
+  for(let i=-nI;i<=nI;i++)for(let j=-nJ;j<=nJ;j++){const u=i*(BX+ST),v=j*(BZ+ST);const dc=Math.hypot(u,v)/RAD;if(dc>1||(dc>.7&&R()<(dc-.7)*2.5))continue;
+    const[bx,bz]=W(u,v);if(!inside(bx,bz))continue;
+    // the street down the east side of the block, in 20 m pieces that follow the ground
+    for(let t=-BZ/2;t<BZ/2+ST;t+=20){const[x,z]=W(u+BX/2+ST/2,v+t+10);if(!dry(x,z)||!free(x,z,ST))continue;const y=heightAt(x,z)+.1;rd.box(ST-2,.6,20.4,{c:0x45484c,r:.85,mode:5,R:RR,at:[x,y-.3,z]})}
+    for(let t=-BX/2;t<BX/2;t+=20){const[x,z]=W(u+t+10,v+BZ/2+ST/2);if(!dry(x,z)||!free(x,z,ST))continue;const y=heightAt(x,z)+.1;rd.box(20.4,.6,ST-2,{c:0x45484c,r:.85,mode:5,R:RR,at:[x,y-.3,z]})}
+    for(const side of[-1,1]){const lu=u+side*BX/4,face=yaw+side*Math.PI/2;const RH=eul([0,face,0]);
+      for(let lv=v-BZ/2+9;lv<v+BZ/2-6;lv+=16+R()*3){const[x,z]=W(lu+side*2,lv);if(!dry(x,z)||!free(x,z,15)||!okPlace(x,z,6.5))continue;
+        const w=9+R()*3,d=10+R()*3,hh=3+R()*.6;const P=lp=>[x+RH[0]*lp[0]+RH[6]*lp[2],0,z+RH[2]*lp[0]+RH[8]*lp[2]];
+        const ys=[[-w/2,-d/2],[w/2,-d/2],[-w/2,d/2],[w/2,d/2]].map(([a,b])=>{const q=P([a,0,b]);return heightAt(q[0],q[2])});const y0=Math.min(...ys),dy=Math.max(...ys)-y0;if(dy>3.5)continue;
+        const Q=lp=>{const q=P(lp);return[q[0],y0+lp[1],q[2]]};const wc=WALL[R()*WALL.length|0],rc=ROOF[R()*ROOF.length|0],brick=wc===0xa85a3c||wc===0xb7614a||wc===0x9a5236||wc===0x8c4a32;
+        g.box(w,hh+dy+.6,d,{c:wc,r:.9,mode:brick?4:2,R:RH,at:Q([0,(hh+dy-.6)/2+.3,0])});
+        const rh=2+R()*1.2;g.add(roofP(),{c:rc,r:.75,mode:8,s:[w+.9,rh,d+.9],R:RH,at:Q([0,hh+dy-.02,0])});
+        g.box(w+.9,.16,.14,{c:0xe8e6e0,r:.6,R:RH,at:Q([0,hh+dy-.05,d/2+.45])});
+        for(const xx of[-w/4-.4,w/4+.6]){g.add(quadP(1.4,1.5),{c:0xf4f2ec,r:.6,R:RH,at:Q([xx,hh*.55+dy,d/2+.02])});g.add(quadP(1.15,1.25),{c:0x1e2a33,r:.08,m:.4,R:RH,at:Q([xx,hh*.55+dy,d/2+.04])})}
+        g.add(quadP(1.1,2.1),{c:[0x5a3422,0x2f4f6a,0x7a2a22,0x3d5a3a][R()*4|0],r:.6,R:RH,at:Q([.1,1.05+dy,d/2+.03])});
+        if(R()<.6)g.box(.7,rh+1.4,.7,{c:brick?0x8c4a32:0xa85a3c,r:.9,mode:4,R:RH,at:Q([-w/4,hh+dy+rh*.5,-d/6])});
+        if(R()<.45){g.box(w+.2,.14,2.2,{c:rc,r:.7,R:mulR(RH,eul([-.12,0,0])),at:Q([0,hh*.8+dy,d/2+1.1])});for(const px of[-w/2+.25,w/2-.25])g.box(.14,hh*.8,.14,{c:0xf4f2ec,r:.6,R:RH,at:Q([px,hh*.4+dy,d/2+2.1])})}
+        if(R()<.6){const fq=P([0,0,d/2+5.2]);const fy=heightAt(fq[0],fq[2]);if(Math.abs(fy-y0)<1.5)g.box(w+5,.9,.12,{c:R()<.5?0xf2efe6:0x9a5236,r:.7,mode:R()<.5?0:4,R:RH,at:[fq[0],fy+.45,fq[2]]})}
+        if(R()<.45){const tq=P([(R()-.5)*w,0,-d/2-4-R()*4]);(SC.extraTrees=SC.extraTrees||[]).push([tq[0],tq[2],R()<.55?'round':'gum'])}
+        occupied.push([x,z,Math.max(w,d)*.6+1]);houses++}}}
+  if(!rd.empty)addStatic(rd.mesh({cast:false}));if(!g.empty)addStatic(g.mesh());return houses}
 /* ---------- towns, city blocks, trees ---------- */
 function buildTown(sC,count,o={}){const g=new GB();const R=rng(Math.round(sC)+7);const WC=o.walls||[0xf1ead8,0xe9e2c8,0xf3d9a4,0xd6e4ee,0xe8c8b0,0xffffff,0xb7614a],RC=o.roofs||[0xa8402e,0x5a5d66,0x7a4b32,0x9c3a2c];let placed=0,tries=0;
   while(placed<count&&tries<count*40){tries++;const s=sC+(R()-.5)*(o.spread||220);const side=R()<(o.rightBias||.5)?1:-1;const lat=side*((o.lat0||22)+R()*(o.lat1||90));const F=frS(s,lat,0);const x=F.at[0],z=F.at[2];
@@ -200,9 +264,9 @@ function buildDistrict(cx,cz,o={}){const g=new GB(),rd=new GB();const R=rng(Math
     const hs=[[-1,-1],[1,-1],[-1,1],[1,1]].map(([a,b])=>{const[x,z]=W(u+a*BX/2,v+b*BZ/2);return heightAt(x,z)});const y0=Math.max(...hs)+.18,ylo=Math.min(...hs);
     g.box(BX,y0-ylo+1.5,BZ,{c:0xb4b0a8,r:.9,mode:3,R:RR,at:[bxw,(y0+ylo-1.5)/2,bzw]});
     occupied.push([bxw,bzw,Math.hypot(BX,BZ)*.5]);const f=dc/RAD;
-    if(R()<.08){ // a small park
+    if(R()<(o.park??.08)){ // a small park
       g.box(BX-6,.12,BZ-6,{c:0x4e7a34,r:.95,R:RR,at:[bxw,y0+.06,bzw]});for(let t=0;t<5;t++){const[x,z]=W(u+(R()-.5)*(BX-14),v+(R()-.5)*(BZ-14));(SC.extraTrees=SC.extraTrees||[]).push([x,z,R()<.5?'round':o.tree||'gum'])}continue}
-    const nu=2,nv=R()<.5?2:3;
+    const nu=2,nv=o.dense?3:R()<.5?2:3;
     for(let a=0;a<nu;a++)for(let b=0;b<nv;b++){const lw=BX/nu,ld=BZ/nv;const lu=u-BX/2+lw*(a+.5),lv=v-BZ/2+ld*(b+.5);const[x,z]=W(lu,lv);
       const T=pickT(f),S=STY[T],col=S.cols[R()*S.cols.length|0];const sb=3.2;const w=lw-sb,d=ld-sb;
       let hh=T==='glass'?(45+Math.pow(R(),1.3)*(HM-45))*(1-.55*f):T==='office'?(22+R()*55)*(1-.4*f):T==='sand'?11+R()*16:9+R()*12;hh=Math.max(hh,8);

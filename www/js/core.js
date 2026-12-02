@@ -129,7 +129,8 @@ function torP(R,r,seg=24,ts=8){const p=[],n=[],i=[];for(let j=0;j<=seg;j++){cons
   for(let j=0;j<seg;j++)for(let k=0;k<ts;k++){const a=j*(ts+1)+k,b=(j+1)*(ts+1)+k,c=a+1,d=b+1;i.push(a,b,c,b,d,c)}return{p,n,i}}
 /* roof prism: x -.5..5, y 0..1, z -.5..5 */
 function roofP(){const p=[],i=[];const q=(a,b,c,d)=>{const s=p.length/3;p.push(...a,...b,...c,...d);i.push(s,s+1,s+2,s,s+2,s+3)};const t=(a,b,c)=>{const s=p.length/3;p.push(...a,...b,...c);i.push(s,s+1,s+2)};
-  q([-.5,0,.5],[-.5,0,-.5],[0,1,-.5],[0,1,.5]);q([.5,0,-.5],[.5,0,.5],[0,1,.5],[0,1,-.5]);t([-.5,0,.5],[.5,0,.5],[0,1,.5]);t([.5,0,-.5],[-.5,0,-.5],[0,1,-.5]);q([-.5,0,-.5],[-.5,0,.5],[.5,0,.5],[.5,0,-.5]);
+  // every face wound to face outwards (the slopes and underside used to face in, so one renderer culled them)
+  q([-.5,0,.5],[0,1,.5],[0,1,-.5],[-.5,0,-.5]);q([.5,0,-.5],[0,1,-.5],[0,1,.5],[.5,0,.5]);t([-.5,0,.5],[.5,0,.5],[0,1,.5]);t([.5,0,-.5],[-.5,0,-.5],[0,1,-.5]);q([-.5,0,-.5],[.5,0,-.5],[.5,0,.5],[-.5,0,.5]);
   return{p,n:computeNormals(p,i),i}}
 function loftP(rings,np,colF,capS,capE){const p=[],c=[],m=[],i=[];
   const pt=(rg,j)=>{const th=j/np*2*Math.PI,ct=Math.cos(th),st=Math.sin(th),e=2/(rg.e||5);return[rg.w/2*Math.sign(ct)*Math.pow(Math.abs(ct),e),rg.yc+rg.h/2*Math.sign(st)*Math.pow(Math.abs(st),e),rg.z]};

@@ -294,6 +294,11 @@ func update_people(dt: float) -> void:
 		return
 	for k in people.size():
 		var p: Dictionary = people[k]
+		# someone standing still on the platform doesn't move: skip them (after the first placement), so a busier
+		# platform costs nothing per frame
+		if dt > 0.0 and (p.state == "idle" or (p.state == "gone" and p.s <= 0.0)) and p.get("placed", false):
+			continue
+		p.placed = true
 		p.ph += dt
 		match p.state:
 			"board":
