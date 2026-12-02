@@ -69,7 +69,10 @@ class Crane extends Node3D:
 		upd(0)
 
 	func F() -> Transform3D:
-		return LR.track.on_ground(LR.track.fr_s(s, lat, 0))
+		# on the ground, or on the wharf deck (level with the line) where the ground falls away under the water
+		var f := LR.track.fr_s(s, lat, 0)
+		var g := LR.track.on_ground(f)
+		return g if g.origin.y > f.origin.y - 1.0 else Transform3D(f.basis, f.origin + Vector3(0, 0.05, 0))
 
 	func phi() -> float:
 		return atan2(cos(th) * sg, sin(th))

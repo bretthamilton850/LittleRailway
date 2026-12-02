@@ -86,7 +86,13 @@ void fragment(){
         alb=mix(alb*(.85+.25*vn(vec2(hx,P.y)*.5)),vec3(.07,.09,.1),w); alb=mix(alb,vec3(.8,.78,.72),fr); ro=mix(ro,.1,w); me=mix(me,.4,w);
       }
       h=w*.4; bs=.01; } }
-    else { vec2 b=tc/vec2(.2,.2); vec2 f=fract(b); float m=step(.06,f.x)*step(.06,f.y); alb=mix(vec3(.3),alb*(.92+.1*hash(floor(b))),m); ro=mix(.8,.12,m); h=m*.4; bs=.008; }
+    else if(mode < 10.5){ vec2 b=tc/vec2(.2,.2); vec2 f=fract(b); float m=step(.06,f.x)*step(.06,f.y); alb=mix(vec3(.3),alb*(.92+.1*hash(floor(b))),m); ro=mix(.8,.12,m); h=m*.4; bs=.008; }
+    else { // corrugated iron: ridges running down walls and roof slopes, galvanised mottling, rust streaks from the fixings
+      vec2 hn=normalize(N.xz+1e-5); float hx = an.y>.97 ? P.x : dot(P.xz,vec2(-hn.y,hn.x)); float vy = an.y>.97 ? P.z : P.y;
+      h=.5+.5*sin(hx*82.7); bs=.035*clamp(1.-fwidth(hx*82.7)*.6,0.,1.);   // fades out before it can shimmer
+      alb*=.8+.25*vn(vec2(hx*.35,vy*1.2))+.08*vn(vec2(hx*3.,vy*9.));
+      float rust=smoothstep(.62,.92,vn(vec2(hx*.9,vy*.45+7.)))*smoothstep(.0,.8,vn(vec2(hx*6.,vy*.3)));
+      alb=mix(alb,vec3(.32,.17,.09),rust*.45); ro=mix(ro,.85,rust*.6); me=me*(1.-rust); }
     N = bumpN(N, P, h*bs*clamp(1.-d/detail_far,0.,1.));
   }
   if(grime > 0.0 && em < .5){

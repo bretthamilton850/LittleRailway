@@ -30,15 +30,31 @@ function makeCrane(o){const sg=Math.sign(o.lat);const Rch=Math.abs(o.lat);const 
   if(o.look==='loader'){const Y=0xe0a21b;for(const x of[-1.2,1.2])base.box(.7,.9,4.4,{c:0x222222,r:.9,at:[x,.45,0]});base.box(2.6,.6,3.2,{c:0x333333,at:[0,1.1,0]});
     house.box(2.6,1.6,3.2,{c:Y,r:.45,m:.1,at:[0,2.2,-.4]});house.box(1.2,1.4,1.3,{c:Y,r:.45,at:[.6,3.6,.6]});house.box(1.12,1.0,.02,{c:0x1c2a32,r:.05,at:[.6,3.65,1.26]});house.box(2.4,1.0,1.0,{c:0x333333,at:[0,2.2,-2.2]});
     house.tube([0,2.8,.6],[0,o.Ht+.4,Rch*.62],.28,.24,{c:Y,r:.45},8);house.tube([0,o.Ht+.4,Rch*.62],[0,o.Ht,Rch],.22,.18,{c:Y,r:.45},8);house.tube([0,2.6,.2],[0,o.Ht*.7,Rch*.45],.1,.1,{c:0x9a9a9a,m:.8},6)}
-  else{const B=0x2f5d8a;for(const x of[-2.2,2.2])for(const z of[-2.2,2.2])base.box(.4,7,.4,{c:B,r:.5,m:.3,at:[x,3.5,z]});base.box(5,.6,5,{c:B,r:.5,m:.3,at:[0,7.2,0]});for(const x of[-2.2,2.2])base.box(.6,.5,5.4,{c:0x333333,at:[x,.25,0]});
-    house.box(3.2,2.6,4,{c:0xe4e6e8,r:.5,at:[0,8.9,-.6]});house.box(1.4,1.4,1.4,{c:0xe4e6e8,at:[0,8.6,1.8]});house.box(1.3,1.2,.02,{c:0x1c2a32,r:.05,at:[0,8.7,2.51]});house.box(3,2,2,{c:0x555555,at:[0,8.4,-3]});
-    for(const x of[-.5,.5])house.tube([x,8.4,1.2],[x*.3,o.Ht+.3,Rch],.12,.1,{c:0xd8a21c,r:.45},6);for(let k=1;k<8;k++){const t=k/8;house.tube([-.5+.35*t,8.4+(o.Ht-8.1)*t,1.2+(Rch-1.2)*t],[.5-.35*t,8.4+(o.Ht-8.1)*(t+.06),1.2+(Rch-1.2)*(t+.06)],.05,.05,{c:0xd8a21c},4)}
-    house.tube([0,10.5,-1],[0,o.Ht+.3,Rch],.04,.04,{c:0x222222},4)}
+  else{/* a portal jib crane: lattice legs straddling the two wharf rails on wheeled bogies, a slewing machinery house
+       with the driver's cab at the front, an A-frame, counterweight and a lattice jib */
+    const B=0x2f5d8a,Y=0xe0a21b,ST={c:B,r:.5,m:.35};
+    for(const x of[-2.4,2.4]){for(const z of[-2.6,2.6]){base.box(.45,6.6,.45,{...ST,at:[x,3.9,z]});base.box(.7,.5,.9,{c:0x2a2c2e,at:[x,.6,z]})}
+      base.box(.5,.55,6.4,{c:0x2a2c2e,r:.6,m:.4,at:[x,.55,0]});for(const z of[-2.6,-1.4,1.4,2.6])base.add(cylP(.32,.32,.28,12),{c:0x1a1a1a,r:.5,m:.6,rot:[0,0,Math.PI/2],at:[x,.33,z]});
+      for(const z of[-3.3,3.3])base.box(.35,.35,.3,{c:Y,at:[x,.6,z]});
+      for(let k=0;k<3;k++){const y0=1.2+k*2,y1=y0+2;base.seg([x,y0,-2.5],[x,y1,2.5],.16,ST);base.seg([x,y0,2.5],[x,y1,-2.5],.16,ST)}}
+    for(const z of[-2.6,2.6]){base.box(5.3,.6,.5,{...ST,at:[0,7.0,z]});base.seg([-2.4,4.6,z],[0,6.8,z],.18,ST);base.seg([2.4,4.6,z],[0,6.8,z],.18,ST)}
+    base.box(5.3,.5,5.7,{...ST,at:[0,7.35,0]});base.add(cylP(1.8,1.8,.4,24),{c:0x3a3e42,r:.5,m:.5,at:[0,7.8,0]});
+    house.box(3.4,2.8,4.6,{c:Y,r:.5,m:.2,mode:CORR,at:[0,9.4,-.9]});house.box(3.6,.15,4.8,{c:0x6a6e72,r:.5,m:.4,at:[0,10.85,-.9]});
+    house.box(3.42,.7,3.0,{c:0x1b242a,r:.05,m:.4,at:[0,9.8,-1.2]});
+    house.box(1.6,2.0,1.6,{c:Y,r:.5,m:.2,at:[.85,9.0,2.1]});house.box(1.5,1.3,.04,{c:0x1b242a,r:.05,m:.4,at:[.85,9.3,2.92]});for(const sx of[.06,1.64])house.box(.04,1.3,1.4,{c:0x1b242a,r:.05,m:.4,at:[sx,9.3,2.1]});
+    house.box(3.0,2.2,1.6,{c:0x4a4e52,r:.6,m:.3,at:[0,9.0,-4.0]});
+    for(const x of[-1.4,1.4]){house.tube([x,10.9,-2.6],[x*.4,14.2,-.2],.12,.1,{c:Y,r:.45},6);house.tube([x,10.9,1.0],[x*.4,14.2,-.2],.12,.1,{c:Y,r:.45},6)}
+    house.box(1.4,.4,.5,{c:Y,at:[0,14.3,-.2]});
+    for(const x of[-1.75,1.75]){house.tube([x,8.0,-3.2],[x,8.0,1.2],.03,.03,{c:Y},5);house.tube([x,8.0,-3.2],[x,8.95,-3.2],.03,.03,{c:Y},5)}
+    for(const x of[-.55,.55])house.tube([x,9.2,1.4],[x*.25,o.Ht+.3,Rch],.13,.1,{c:Y,r:.45},6);
+    for(let k=1;k<12;k++){const t=k/12,t2=(k+.5)/12;const P0=[-.55+.42*t,9.2+(o.Ht-8.9)*t,1.4+(Rch-1.4)*t],P1=[.55-.42*t2,9.2+(o.Ht-8.9)*t2,1.4+(Rch-1.4)*t2];house.tube(P0,P1,.045,.045,{c:Y},4);house.tube([-P0[0],P0[1],P0[2]],[-P1[0],P1[1],P1[2]],.045,.045,{c:Y},4)}
+    house.add(cylP(.35,.35,.25,12),{c:0x2a2a2a,m:.6,rot:[0,0,Math.PI/2],at:[0,o.Ht+.3,Rch]});
+    house.tube([0,14.4,-.2],[0,o.Ht+.4,Rch],.035,.035,{c:0x222222},4);house.tube([0,14.4,-.2],[0,9.6,-3.6],.035,.035,{c:0x222222},4)}
   grab.box(.6,.5,.6,{c:0x333333,m:.5,at:[0,-.1,0]});for(const x of[-.6,.6])for(const z of[-.35,.35])grab.box(.12,1.1,.12,{c:0x222222,m:.5,rot:[0,0,x*.5],at:[x*.7,-.7,z]});
   logBundle(load,o.loadLen||11.5,{rows:[[-.45,0],[0,0],[.45,0],[-.22,.4],[.22,.4]]});
   const C={s:o.s,lat:o.lat,th:o.th0||0,hookY:0,carry:false,tasks:[],Ht:o.Ht,Rch,sg,
     mb:base.mesh(),mh:house.mesh(),mg:grab.mesh(),ml:load.mesh(),rope:(()=>{const q=new GB();q.box(.05,.05,1,{c:0x1a1a1a});return q.mesh()})(),
-    F(){return onGround(frS(this.s,this.lat,0),o.dy||0)},
+    F(){const f=frS(this.s,this.lat,0);if(heightAt(f.at[0],f.at[2])>f.at[1]-1)return onGround(f,o.dy||0);f.at[1]+=.05;return f},
     phi(){return Math.atan2(Math.cos(this.th)*this.sg,Math.sin(this.th))},
     tip(){const F=this.F(),p=this.phi();return placeIn(F,[Math.sin(p)*Rch,this.Ht,Math.cos(p)*Rch])},
     q(t){this.tasks.push(t);return this},
@@ -56,10 +72,20 @@ function makeCrane(o){const sg=Math.sign(o.lat);const Rch=Math.abs(o.lat);const 
   C.hookY=C.F().at[1]+o.Ht-2;ANIMS.push(C);return C}
 
 /* barge that collects bundles of logs */
-function makeBarge(s,lat){const F=frS(s,lat,0);F.at[1]=SC.water;const g=new GB();g.box(7,1.6,46,{c:0x3a3f44,r:.7,m:.3,at:[0,.3,0]});g.box(7.2,.3,46.2,{c:0x8a2a1e,r:.6,at:[0,1.05,0]});g.box(6.4,.1,45,{c:0x5a4a3a,r:.9,mode:2,at:[0,1.1,0]});
-  for(const z of[-22,22])g.box(7,.8,.3,{c:0x3a3f44,at:[0,1.5,z]});
-  /* wheelhouse at the stern */g.box(5.2,2.6,4.2,{c:0xeeeae0,r:.6,at:[0,2.4,20.2]});g.box(5.3,.9,4.3,{c:0x1e2a33,r:.1,m:.4,at:[0,3.1,20.2]});g.box(4.4,2,3.4,{c:0xeeeae0,r:.6,at:[0,4.6,20.5]});
-  g.box(4.5,.7,3.5,{c:0x1e2a33,r:.1,m:.4,at:[0,4.9,20.5]});g.box(5,.2,4,{c:0x8a2a1e,r:.6,at:[0,5.7,20.5]});g.cyl(.25,.25,3,8,{c:0x2a2a2a,r:.5,m:.4,at:[1.4,7,21.5]});g.box(.08,1.6,.08,{c:0xdddddd,at:[-1.4,6.6,21.5]});
+function makeBarge(s,lat){const F=frS(s,lat,0);F.at[1]=SC.water;const g=new GB();const HUL=0x2e3338,RD=0x8a2a1e;
+  /* hull: flat sides with raked ends, a rubbing strake, bulwarks and a timber deck */
+  g.box(7,1.6,40,{c:HUL,r:.7,m:.3,at:[0,.3,0]});for(const sz of[-1,1]){g.box(7,1.6,3.6,{c:HUL,r:.7,m:.3,rot:[sz*.45,0,0],at:[0,.55,sz*21.4]});g.box(7.1,.25,.4,{c:RD,at:[0,1.25,sz*23]})}
+  g.box(7.2,.3,46.2,{c:RD,r:.6,at:[0,1.05,0]});g.box(7.25,.2,44,{c:0x1a1a1a,r:.6,at:[0,.55,0]});g.box(6.4,.1,44,{c:0x5a4a3a,r:.9,mode:2,at:[0,1.1,0]});
+  for(const sx of[-1,1]){g.box(.15,.7,44,{c:HUL,r:.6,at:[sx*3.45,1.5,0]});for(let k=-6;k<=6;k++)g.add(torP(.32,.13,10,6),{c:0x141414,r:.9,rot:[0,0,Math.PI/2],at:[sx*3.7,.95,k*3.2]});
+    for(const z of[-18,-6,6])g.cyl(.18,.18,.6,10,{c:0x2a2a2a,m:.5,at:[sx*2.9,1.45,z]})}
+  for(const z of[-22,22])g.box(7,.8,.3,{c:HUL,at:[0,1.5,z]});
+  /* wheelhouse at the stern: two decks, wrap-round windows, railings, a mast with lights, a funnel and lifebuoys */
+  g.box(5.2,2.6,4.2,{c:0xeeeae0,r:.6,at:[0,2.4,20.2]});g.box(5.3,.9,4.3,{c:0x1e2a33,r:.1,m:.4,at:[0,3.1,20.2]});for(let k=0;k<6;k++)g.box(.06,.9,4.32,{c:0xeeeae0,at:[-2.5+k,3.1,20.2]});
+  g.box(4.4,2,3.4,{c:0xeeeae0,r:.6,at:[0,4.6,20.5]});g.box(4.5,.7,3.5,{c:0x1e2a33,r:.1,m:.4,at:[0,4.9,20.5]});g.box(5,.2,4,{c:RD,r:.6,at:[0,5.7,20.5]});
+  for(const sx of[-1,1]){g.tube([sx*2.6,3.7,18.1],[sx*2.6,3.7,22.3],.03,.03,{c:0xdddddd},4);for(const z of[18.1,20.2,22.3])g.tube([sx*2.6,3.7,z],[sx*2.6,4.6,z],.03,.03,{c:0xdddddd},4)}
+  g.cyl(.25,.25,3,8,{c:0x2a2a2a,r:.5,m:.4,at:[1.4,7,21.5]});g.cyl(.27,.27,.4,8,{c:RD,at:[1.4,8.3,21.5]});g.box(.08,3.2,.08,{c:0xdddddd,at:[-1.4,7.3,21.5]});g.box(1.2,.06,.06,{c:0xdddddd,at:[-1.4,8.2,21.5]});
+  for(const x of[-1.9,-.9])g.box(.15,.15,.15,{c:x<-1?0xff3020:0x30ff60,e:3,at:[x,8.25,21.5]});
+  for(const sx of[-1,1])g.add(torP(.35,.08,14,6),{c:0xf06a1e,r:.6,rot:[0,0,Math.PI/2],at:[sx*2.64,3.0,18.6]});
   g.cyl(.45,.45,.35,10,{c:0xe0a21b,r:.5,rot:[0,0,Math.PI/2],at:[3.5,2.2,18]});g.cyl(.45,.45,.35,10,{c:0xe0a21b,r:.5,rot:[0,0,Math.PI/2],at:[-3.5,2.2,18]});const lb=new GB();logBundle(lb,11.5,{rows:[[-.45,0],[0,0],[.45,0],[-.22,.4],[.22,.4]]});
   const B={F,mesh:g.mesh(),ml:lb.mesh(),stacks:[],t:0,draw(L){const y=Math.sin(TIME*.8)*.12;const F2={at:[F.at[0],F.at[1]+y,F.at[2]],R:F.R};L.push({m:this.mesh,M:frameM(F2)});
     for(const st of this.stacks)L.push({m:this.ml,M:m4R(F.R,placeIn(F2,[st[0],1.15+st[1],st[2]]))})},
@@ -72,26 +98,25 @@ function spawnP(p,v,o){if(SMK.list.length>=SMK.N)SMK.list.shift();SMK.list.push(
 /* ---------- scene: logging line ---------- */
 function sceneLogging(){return{id:'logging',closed:false,cell:18,margin:750,flatW:30,water:0,water3:0x0f3e52,wshallow:0x3b8a8a,grass:true,ballast:0x6f6a62,
   sky:{top:0x3b7fd4,hor:0xbcdaf0,sun:[.45,.62,.4],sunC:0xfff0d8,gnd:0x5d6a3a,cloud:.7,exp:.82,fog:1/1500},
-  g:{snowL:-999,sandL:1.8},tp:{grassA:0x2f4c24,grassB:0x4d6a2b,dry:0x7a7448,rock:0x6e6a64,snow:0xffffff,sand:0xd6c08a,grav:0x6f675c},
+  g:{snowL:-999,sandL:1.8},tp:{grassA:0x2f4c24,grassB:0x4d6a2b,dry:0x7a7448,rock:0x6e6a64,snow:0xffffff,sand:0xd6c08a,grav:0x7a6650},
   pts:[[-2300,34,-60],[-2150,34,-55],[-1980,35,-40],[-1700,38,40],[-1400,44,-40],[-1100,48,50],[-760,42,-60],[-420,32,40],[-80,24,-30],[260,16,60],[600,10,150],[920,6,212],[1220,5,232],[1520,5,236],[1820,5,236],[2100,5,236]].map(([x,y,z])=>[x<600?600+(x-600)*.38:x,y,z]),
   nat(x,z){let h=24+fbm(x/320,z/320,4,61)*32+fbm(x/70,z/70,3,62)*4+sstep(400,-2300,x)*45*(.6+.4*fbm(x/400,z/400,2,63))+sstep(200,-900,z)*20;
     const zc=x>1150?246:250+16*Math.sin(x/240);const sea=sstep(600,1000,x);h=lerp(h,-6-Math.max(0,z-zc)*.05,sstep(zc-14,zc+12,z)*sea);
     return h},
   post(x,z,h){if(x>1150&&z>246)h=Math.min(h,-3.5-(z-246)*.08);return applyFlatSpots(x,z,h)},
+  paveF(x,z){if(!TR)return 0;const[d,k]=nearestTrack(x,z);if(k<0)return 0;const s=k*TR.ds;if(s<265)return .85*(1-sstep(34,50,d));if(s>TR.L-230&&s<TR.L-20)return .7*(1-sstep(14,24,d));return 0},
   flags(){ttFlags();SITES.load={c:95,half:30};SITES.unload={c:TR.L-120,half:30};for(let q=10;q<=240;q+=20){const F=frS(q,-16,0);flatSpot(F,24,trackAt(q)[1]-.45)}const F2=frS(160,24,0);flatSpot(F2,10,trackAt(160)[1]-.45)},
   rocks:{n:500,cols:[0x8a8a84,0x75736c,0x9a978e],size:[.5,2.2],dens:(x,z,h)=>h>2.5?.6:0},
   trees:{n:9000,t:[['pine',.55],['round',.3],['bush',.15]],dens:(x,z,h,d)=>{if(h<2.5)return 0;const camp=Math.hypot(x-TR.P[0][0]-60,z-TR.P[0][2]);if(camp<120)return 0;return x<600?1:x<1100?.45:.12}},
   decorate(R){SITES.tt=[buildTurntable(false),buildTurntable(true)];
-    /* logging camp */addStatic((()=>{const gg=new GB();for(let k=0;k<7;k++){const F=onGround(frS(55+k*12,-17,0));const pile=new GB();logBundle(pile,11.5,{seed:k,rows:[[-1.2,0],[-.6,0],[0,0],[.6,0],[1.2,0],[-.9,.5],[-.3,.5],[.3,.5],[.9,.5],[-.6,1],[0,1],[.6,1]]});gg.add({p:pile.P,n:pile.N,c:pile.C,m:pile.M,i:pile.I},{R:F.R,at:F.at})}return gg.mesh()})());
-    const sg=new GB();shed(sg,onGround(frS(40,-34,0)),9,14,4.5,{c:0x7a5a3a,door:1});shed(sg,onGround(frS(130,-36,0)),7,10,3.6,{c:0x6b4e33,door:1});shed(sg,onGround(frS(160,24,0)),10,16,6,{c:0x8a8f94,mode:6,roof:0x6a6e73});
-    for(let k=0;k<30;k++){const F=onGround(frS(20+R()*200,(R()<.5?-1:1)*(30+R()*40),0));sg.cyl(.5,.6,.5,10,{c:0x8a6a45,r:.9,mode:2,at:placeIn(F,[0,.25,0])})}
-    const road=new GB();ribSharp(road,[[-12.5,-.55],[-5.5,-.55]],sI(20),Math.round(170/TR.ds),{c:0x7a6a55,r:.95,mode:5});addStatic(road.mesh({cast:false}));addStatic(sg.mesh({ds:true}));
+    buildLoggingCamp(R);
+    const road=new GB();ribSharp(road,[[-12.5,-.55],[-5.5,-.55]],sI(20),Math.round(170/TR.ds),{c:0x7a6a55,r:.95,mode:5});addStatic(road.mesh({cast:false}));
     SITES.loader=makeCrane({look:'loader',s:60,lat:-8.5,Ht:7.5,dy:0});
     for(let k=0;k<12;k++)occupied.push([...(()=>{const F=frS(20+k*16,-20,0);return[F.at[0],F.at[2]]})(),18]);
     /* dock */const d=new GB();const ds=SITES.unload.c,i0=sI(ds-70),n=Math.round(140/TR.ds);ribSharp(d,[[3,-1.8],[3,.05],[13,.05],[13,-1.8]],i0,n,{c:0x6e5a44,r:.9,mode:2});
     for(let k=0;k<n;k+=4)for(const lat of[4,8.5,12.5]){const F=fr(i0+k,lat,0);d.cyl(.25,.25,8,8,{c:0x4a3a2c,r:.9,mode:2,R:F.R,at:placeIn(F,[0,-3.8,0])})}
     for(const lat of[6.6,11.4])ribSharp(d,[[lat-.06,.05],[lat-.06,.2],[lat+.06,.2],[lat+.06,.05]],i0,n,{c:0x8a8f96,m:.9,r:.3});
-    shed(d,onGround(frS(ds+90,22,0)),12,26,7,{c:0x9aa0a6,mode:6,roof:0x6a6e73});addStatic(d.mesh({ds:true}));
+    addStatic(d.mesh({ds:true}));buildTimberWharf(R,ds,i0,n);
     SITES.crane=makeCrane({look:'jib',s:ds,lat:9,Ht:15,dy:0});SITES.barge=makeBarge(ds,18);
     addBoats(6,R,[1000,300,2600,900]);
     const lh=new GB();const L0=onGround(frS(TR.L-40,60,0));const[x,y,z]=L0.at;if(heightAt(x,z)>1)for(let k=0;k<4;k++)lh.cyl(2.6-k*.3,2.3-k*.3,4,24,{c:k%2?0xd8262a:0xf7f5f0,r:.6,mode:3,at:[x,y+2+k*4,z]});if(!lh.empty){lh.cyl(1.2,1.2,2,16,{c:0xfff2b0,e:2.2,at:[x,y+17,z]});lh.cyl(1.5,0,1.6,16,{c:0xd8262a,at:[x,y+18.8,z]});addStatic(lh.mesh())}}}}
@@ -318,3 +343,99 @@ function sceneSydney(){URB=[['Central',650],['Town Hall',550],['Wynyard',550],['
     addBoats(10,R,[-1200,-1200,800,-780],0x2f6b3a)}}}
 
 const SCENES={logging:sceneLogging,country:sceneCountry,mining:sceneMining,mountain:sceneMountain,sydney:sceneSydney};
+
+/* ---------- detailed logging camp and timber wharf ---------- */
+const CORR=11;   /* shader mode: corrugated iron (ridges, galvanised mottling, rust streaks) */
+/* a corrugated-iron shed: walls, gable roof with overhang, gutters, a roller door on the track side, small windows */
+function tinShed(g,F,w,d,h,o={}){const P=lp=>placeIn(F,lp),R=F.R,wc=o.c||0x9aa1a6,rc=o.roof||0x8e959a;
+  g.box(w,.3,d,{c:0x8a8680,r:.9,mode:3,R,at:P([0,.1,0])});
+  for(const[sx,sz,lw,ld]of[[1,0,.12,d],[-1,0,.12,d],[0,1,w,.12],[0,-1,w,.12]])g.box(lw,h,ld,{c:wc,r:.55,m:.4,mode:CORR,R,at:P([sx*w/2,h/2+.2,sz*d/2])});
+  const rh=o.rh||w*.22,rl=Math.hypot(w/2+.5,rh);for(const sx of[-1,1])g.box(rl,.08,d+.9,{c:rc,r:.5,m:.45,mode:CORR,R:mulR(R,eul([0,0,-sx*Math.atan2(rh,w/2+.5)])),at:P([sx*(w/4+.25),h+.2+rh/2,0])});
+  for(const sz of[-1,1]){g.add({p:[-w/2,0,0, w/2,0,0, 0,rh,0],n:[0,0,1,0,0,1,0,0,1],i:[0,1,2,0,2,1]},{c:wc,r:.55,m:.4,mode:CORR,R,at:P([0,h+.2,sz*(d/2)])})}
+  for(const sx of[-1,1]){g.box(.18,.16,d+.9,{c:0x7a8086,r:.4,m:.6,R,at:P([sx*(w/2+.55),h+.12,0])});g.tube(P([sx*(w/2+.5),h+.1,d/2+.3]),P([sx*(w/2+.5),.25,d/2+.3]),.06,.06,{c:0x7a8086,r:.4,m:.6},6)}
+  const ds=o.door||1;if(ds){const dw=Math.min(d*.5,5.5),dh=Math.min(h-.6,4.2);g.box(.06,dh,dw,{c:o.dc||0x6e7478,r:.45,m:.5,mode:CORR,R,at:P([ds*(w/2+.05),dh/2+.2,0])});
+    g.box(.14,.3,dw+.4,{c:0x50565a,r:.5,m:.5,R,at:P([ds*(w/2+.1),dh+.35,0])});for(const zz of[-1,1])g.box(.14,dh+.3,.15,{c:0x50565a,r:.5,m:.5,R,at:P([ds*(w/2+.1),dh/2+.3,zz*(dw/2+.08)])})}
+  for(const z of[-d/2+1.5,d/2-1.5])if(Math.abs(z)>2.2){g.box(.08,.9,1.3,{c:0x1b242a,r:.05,m:.4,R,at:P([-ds*(w/2+.04),h*.62,z])});g.box(.1,.08,1.45,{c:0xe8e4dc,r:.6,R,at:P([-ds*(w/2+.06),h*.62-.49,z])})}
+  if(o.sign){g.box(.1,1.1,Math.min(d*.6,9),{c:o.signC||0xf2efe6,r:.6,R,at:P([ds*(w/2+.12),h-.2,0])})}}
+/* a weatherboard cottage (site office) with a verandah, windows, steps, a brick chimney and a tin roof */
+function cottage(g,F,w,d,h,o={}){const P=lp=>placeIn(F,lp),R=F.R,wc=o.c||0xe6dcc4,tr=o.trim||0x2f5a3a;
+  g.box(w+.4,.7,d+.4,{c:0x6a645c,r:.9,mode:3,R,at:P([0,.15,0])});g.box(w,h,d,{c:wc,r:.75,mode:2,R,at:P([0,h/2+.5,0])});
+  const rh=w*.3;for(const sx of[-1,1])g.box(Math.hypot(w/2+.6,rh),.08,d+1.2,{c:o.roof||0x8a2e24,r:.5,m:.3,mode:CORR,R:mulR(R,eul([0,0,-sx*Math.atan2(rh,w/2+.6)])),at:P([sx*(w/4+.3),h+.5+rh/2,0])});
+  for(const sz of[-1,1]){g.add({p:[-w/2,0,0, w/2,0,0, 0,rh,0],n:[0,0,1,0,0,1,0,0,1],i:[0,1,2,0,2,1]},{c:wc,r:.75,mode:2,R,at:P([0,h+.5,sz*d/2])})}
+  const fx=w/2;for(const z of[-d/2+1.4,d/2-1.4,0]){if(z===0){g.box(.08,2.1,1.0,{c:tr,r:.5,R,at:P([fx+.03,1.55,z])});g.box(.1,.08,1.15,{c:0xf4f0e6,R,at:P([fx+.05,2.62,z])});continue}
+    g.box(.06,1.2,1.0,{c:0x1b242a,r:.05,m:.4,R,at:P([fx+.03,1.95,z])});for(const yy of[1.33,2.57])g.box(.1,.08,1.15,{c:0xf4f0e6,R,at:P([fx+.05,yy,z])});for(const zz of[-.55,.55])g.box(.1,1.3,.08,{c:0xf4f0e6,R,at:P([fx+.05,1.95,z+zz])});g.box(.1,1.2,.05,{c:0xf4f0e6,R,at:P([fx+.05,1.95,z])})}
+  /* verandah on the front */g.box(2.2,.15,d,{c:0x7a5a3c,r:.85,mode:2,R,at:P([fx+1.1,.55,0])});g.box(2.6,.06,d+.4,{c:0x9aa0a4,r:.5,m:.4,mode:CORR,R:mulR(R,eul([0,0,-.18])),at:P([fx+1.2,h+.15,0])});
+  for(let k=0;k<5;k++){const z=-d/2+.2+k*(d-.4)/4;g.box(.14,h-.4,.14,{c:0xf0ece2,r:.6,R,at:P([fx+2.1,(h-.4)/2+.6,z])});g.box(.06,.08,(d-.4)/4,{c:0xf0ece2,R,at:P([fx+2.1,1.4,z+(k<4?(d-.4)/8:0)])})}
+  for(let k=0;k<3;k++)g.box(.35,.18,1.4,{c:0x7a5a3c,r:.85,mode:2,R,at:P([fx+2.35+k*.35,.45-k*.17,0])});
+  g.box(.9,2.2,.9,{c:0x9a4a32,r:.9,mode:4,R,at:P([-w/2+.7,h+1.1,d/2-1.2])});g.box(1.05,.15,1.05,{c:0x6a645c,R,at:P([-w/2+.7,h+2.25,d/2-1.2])});
+  if(o.tank){g.cyl(1.0,1.0,2.2,16,{c:0x9aa0a4,r:.5,m:.4,mode:CORR,at:P([-w/2-1.3,1.6,-d/2+1.2])});g.cyl(1.05,.2,.3,16,{c:0x8a9094,m:.4,at:P([-w/2-1.3,2.85,-d/2+1.2])});g.box(2.3,.5,2.3,{c:0x7a5a3c,mode:2,R,at:P([-w/2-1.3,.25,-d/2+1.2])})}}
+/* a deck of logs: a pyramid of rows, mixed girths and bark, cut ends showing, steel stanchions holding the ends */
+function logDeck(g,F,len,n,o={}){const P=lp=>placeIn(F,lp),R=F.R,Rn=rng(o.seed||7);const barks=[0x5e3f26,0x6e4a2b,0x4f3a28,0x725438];let y0=.15;
+  for(let row=0;row<n;row++){const cnt=n-row;const rr=.36;for(let k=0;k<cnt;k++){const r=.27+Rn()*.14,x=(k-(cnt-1)/2)*rr*2.05,L=len*(.92+Rn()*.12),zo=(Rn()-.5)*.6;
+      const bark=barks[Rn()*4|0];g.add(cylP(r,r*.94,L,12),{c:bark,r:.97,mode:2,R:mulR(R,eul([Math.PI/2,0,0])),at:P([x,y0+r,zo])});
+      for(const s of[1,-1]){g.add(cylP(r*.9,r*.9,.03,12),{c:0xc89b62,r:.9,R:mulR(R,eul([Math.PI/2,0,0])),at:P([x,y0+r,zo+s*(L/2+.01)])});g.add(cylP(r*.35,r*.35,.035,10),{c:0x9a6a3a,r:.9,R:mulR(R,eul([Math.PI/2,0,0])),at:P([x,y0+r,zo+s*(L/2+.012)])})}}
+    y0+=rr*1.75}
+  const hw=n*.37+.2;for(const z of[-len/2+1.2,len/2-1.2]){for(const sx of[-1,1])g.box(.16,y0+.4,.16,{c:0x3a3e42,r:.5,m:.6,R,at:P([sx*hw,(y0+.4)/2,z])});g.box(hw*2+.3,.22,.35,{c:0x6a5038,r:.9,mode:2,R,at:P([0,.08,z])})}}
+/* a logging truck with a loaded trailer */
+function logTruck(g,F,o={}){const P=lp=>placeIn(F,lp),R=F.R,cc=o.c||0xc23a22,K={c:0x1e2022,r:.6};
+  g.box(1.1,.35,13,{...K,R,at:P([0,1.05,0])});g.box(2.45,1.5,2.0,{c:cc,r:.35,m:.2,R,at:P([0,2.2,5.2])});g.box(2.35,.95,.04,{c:0x1b242a,r:.05,m:.4,R,at:P([0,2.6,6.21])});
+  g.box(2.3,1.0,1.9,{c:cc,r:.35,m:.2,R,at:P([0,1.65,6.9])});g.box(2.0,.6,.08,{c:0x9aa0a6,r:.3,m:.8,R,at:P([0,1.5,7.86])});for(const sx of[-1,1]){g.box(.06,.6,.9,{c:0x1b242a,r:.05,R,at:P([sx*1.23,2.6,5.2])});g.tube(P([sx*1.0,2.0,4.2]),P([sx*1.0,3.6,4.2]),.08,.08,{c:0x9aa0a6,m:.8,r:.3},8)}
+  for(const z of[6.6,3.6,2.4,-3.2,-4.4,-5.6])for(const sx of[-1,1])g.add(cylP(.52,.52,.36,14),{c:0x161616,r:.85,R:mulR(R,eul([0,0,Math.PI/2])),at:P([sx*1.05,.52,z])});
+  for(const z of[3.0,-.2,-3.6])g.box(2.5,.2,.3,{...K,R,at:P([0,1.35,z])}),[-1,1].forEach(sx=>g.box(.14,1.8,.14,{...K,R,at:P([sx*1.2,2.2,z])}));
+  const lg=new GB();logDeck(lg,{at:[0,0,0],R:eul([0,0,0])},8.5,3,{seed:o.seed||4});g.add({p:lg.P,n:lg.N,c:lg.C,m:lg.M,i:lg.I},{R,at:P([0,1.35,-.3])})}
+/* a crawler dozer parked in the yard */
+function dozer(g,F){const P=lp=>placeIn(F,lp),R=F.R,Y=0xe0a21b;for(const sx of[-1,1]){g.box(.6,.9,3.6,{c:0x1e1e1e,r:.8,R,at:P([sx*1.1,.45,0])});for(const z of[-1.4,1.4])g.add(cylP(.45,.45,.62,12),{c:0x2a2a2a,r:.7,R:mulR(R,eul([0,0,Math.PI/2])),at:P([sx*1.1,.45,z])})}
+  g.box(1.6,1.0,3.2,{c:Y,r:.45,m:.1,R,at:P([0,1.35,.1])});g.box(1.5,1.3,1.3,{c:Y,r:.45,R,at:P([0,2.5,-.6])});g.box(1.4,.9,1.2,{c:0x1b242a,r:.05,m:.4,R,at:P([0,2.6,-.6])});g.box(3.0,1.1,.25,{c:Y,r:.5,R,at:P([0,.7,2.4])});g.tube(P([.4,1.9,.8]),P([.4,2.8,.8]),.06,.06,{c:0x222222},6)}
+/* post and rail fence between two frames */
+function fence(g,a,b,h=1.1){const L=Math.hypot(b[0]-a[0],b[2]-a[2]),n=Math.max(1,Math.round(L/2.6));for(let k=0;k<=n;k++){const t=k/n,x=lerp(a[0],b[0],t),z=lerp(a[2],b[2],t),y=heightAt(x,z);g.box(.14,h,.14,{c:0x6a5038,r:.9,mode:2,at:[x,y+h/2,z]})}
+  for(const yy of[.45,.95]){const ya=heightAt(a[0],a[2])+yy,yb=heightAt(b[0],b[2])+yy;g.seg([a[0],ya,a[2]],[b[0],yb,b[2]],.08,{c:0x7a5e42,r:.9,mode:2})}}
+
+function buildLoggingCamp(R){const g=new GB(),gs=new GB();
+  /* log decks beside the loader, a mix of long and short logs */
+  for(let k=0;k<6;k++){const F=onGround(frS(50+k*14,-19,0),-.15);logDeck(g,F,10+(k%3)*1.2,5+(k%2),{seed:k+3})}
+  for(let k=0;k<5;k++){const F=onGround(frS(140+k*15,-21,0),-.15);logDeck(g,F,8+(k%2)*2,4+(k%3),{seed:k+11})}
+  /* loose logs and chocks near the loader */
+  for(let k=0;k<6;k++){const F=onGround(frS(30+R()*190,-12-R()*4,0),.05);const r=.3+R()*.1;g.add(cylP(r,r,6+R()*5,12),{c:0x5e3f26,r:.97,mode:2,R:mulR(F.R,eul([Math.PI/2,0,R()*.4])),at:placeIn(F,[0,r,0])})}
+  /* the mill: an open-sided shed on posts over a saw bench, with sawn timber stacked beside it and a sawdust heap */
+  {const F=onGround(frS(175,-40,0));const P=lp=>placeIn(F,lp),Rr=F.R;for(const x of[-5,5])for(let z=-10;z<=10;z+=5)gs.box(.3,5.2,.3,{c:0x6a5038,r:.9,mode:2,R:Rr,at:P([x,2.6,z])});
+    for(const sx of[-1,1])gs.box(Math.hypot(5.8,1.6),.08,21.5,{c:0x8e959a,r:.5,m:.45,mode:CORR,R:mulR(Rr,eul([0,0,-sx*Math.atan2(1.6,5.8)])),at:P([sx*2.9,6.0,0])});
+    gs.box(10.4,.3,22,{c:0x8a8680,r:.9,mode:3,R:Rr,at:P([0,.1,0])});gs.box(1.4,.9,14,{c:0x5a5048,r:.8,R:Rr,at:P([0,.75,0])});gs.add(cylP(.75,.75,.06,24),{c:0xb8bcc0,m:.9,r:.25,R:mulR(Rr,eul([0,0,Math.PI/2])),at:P([0,1.4,1])});
+    gs.box(2.2,1.6,2.0,{c:0x2f5d8a,r:.5,R:Rr,at:P([1.6,1.0,1])});const lg=new GB();logBundle(lg,8,{rows:[[0,0]]});g.add({p:lg.P,n:lg.N,c:lg.C,m:lg.M,i:lg.I},{R:Rr,at:P([0,1.2,-3])});
+    for(let k=0;k<4;k++){const z=-8+k*4.6;for(let j=0;j<6;j++)for(let i=0;i<5;i++)gs.box(.24,.14,3.6,{c:j%2?0xd0a874:0xc89a64,r:.85,mode:2,R:Rr,at:P([8.2+i*.26,.3+j*.17,z])});for(const zz of[-1.3,0,1.3])gs.box(1.5,.1,.1,{c:0x6a5038,R:Rr,at:P([8.7,.2,z+zz])})}
+    gs.add(sphP(1,14,8),{c:0xc9a46e,r:1,s:[3.2,1.8,3.6],R:Rr,at:P([-8.5,0,6])})}
+  /* site office cottage, workshop and bunkhouse sheds, fuel tank and drums, a water tank */
+  cottage(gs,onGround(frS(28,-38,0)),6,10,3.0,{tank:true});
+  tinShed(gs,onGround(frS(95,-44,0)),10,16,5.5,{door:1,c:0x9aa1a6,sign:1});
+  tinShed(gs,onGround(frS(220,-36,0)),8,12,4.2,{door:1,c:0x6f8a6a,roof:0x8a2e24});
+  tinShed(gs,onGround(frS(160,26,0)),12,18,6,{door:-1,c:0xa8aeb3});
+  {const F=onGround(frS(132,-40,0));const P=lp=>placeIn(F,lp);gs.add(cylP(1.3,1.3,6,18),{c:0xd8d4cc,r:.5,m:.3,R:mulR(F.R,eul([Math.PI/2,0,0])),at:P([0,2.2,0])});for(const z of[-2,2])gs.box(2.4,.9,.4,{c:0x6a6e72,R:F.R,at:P([0,.45,z])});
+    for(let k=0;k<7;k++)gs.cyl(.3,.3,.9,12,{c:[0x2f5d8a,0xb8361e,0x3a6a3a][k%3],r:.5,m:.4,at:P([2.4+(k%3)*.66,.45,-1.5+(k/3|0)*.66])})}
+  {const F=onGround(frS(206,-44,0));const P=lp=>placeIn(F,lp);for(const x of[-1.4,1.4])for(const z of[-1.4,1.4])gs.box(.25,4,.25,{c:0x6a5038,mode:2,R:F.R,at:P([x,2,z])});gs.box(3.4,.25,3.4,{c:0x6a5038,mode:2,R:F.R,at:P([0,4.1,0])});
+    gs.cyl(1.6,1.6,2.6,20,{c:0x9aa0a4,r:.5,m:.4,mode:CORR,at:P([0,5.5,0])});gs.cyl(1.65,.25,.4,20,{c:0x8a9094,m:.4,at:P([0,7.0,0])})}
+  /* vehicles: a loaded truck waiting, an empty one, the dozer */
+  logTruck(gs,onGround(frS(60,-46,0)),{seed:5});logTruck(gs,onGround(frS(245,-48,0)),{c:0x2f6a9a,seed:9});dozer(gs,onGround(frS(120,-30,0)));
+  /* a fence round the yard and a gate, light poles, stumps, firewood */
+  {const pts=[[8,-56],[60,-58],[120,-60],[180,-58],[250,-56]].map(([s,l])=>frS(s,l,0).at);for(let k=0;k<pts.length-1;k++)fence(gs,pts[k],pts[k+1])}
+  for(const s of[40,110,190]){const F=onGround(frS(s,-28,0));const P=lp=>placeIn(F,lp);gs.cyl(.13,.1,9,8,{c:0x6a5038,mode:2,at:P([0,4.5,0])});gs.box(1.6,.12,.12,{c:0x6a5038,R:F.R,at:P([0,8.6,0])});for(const x of[-.7,.7])gs.box(.35,.25,.4,{c:0xfff2c0,e:.4,R:F.R,at:P([x,8.45,0])})}
+  for(let k=0;k<26;k++){const F=onGround(frS(20+R()*220,(R()<.5?-1:1)*(32+R()*30),0));const r=.4+R()*.35;gs.cyl(r,r*1.1,.4+R()*.5,10,{c:0x7a5a3a,r:.9,mode:2,at:placeIn(F,[0,.25,0])});gs.cyl(r*.9,r*.9,.02,10,{c:0xc8a06a,at:placeIn(F,[0,.5+R()*.2,0])})}
+  addStatic(g.mesh());addStatic(gs.mesh({ds:true}))}
+
+function buildTimberWharf(R,ds,i0,n){const g=new GB();
+  /* the wharf face: fender piles, a timber kerb, bollards, ladders, lamps */
+  for(let k=0;k<n;k+=2){const F=fr(i0+k,13.25,0);g.cyl(.22,.22,5.4,8,{c:0x3e3026,r:.9,mode:2,at:placeIn(F,[0,-2.4,0])})}
+  ribSharp(g,[[12.6,.05],[12.6,.35],[13.1,.35],[13.1,.05]],i0,n,{c:0x5a4636,r:.9,mode:2});
+  for(let k=6;k<n;k+=12){const F=fr(i0+k,12.2,0);const P=lp=>placeIn(F,lp);g.cyl(.22,.26,.55,12,{c:0x2a2c2e,r:.5,m:.6,at:P([0,.3,0])});g.cyl(.34,.34,.1,12,{c:0x2a2c2e,r:.5,m:.6,at:P([0,.62,0])})}
+  for(let k=12;k<n;k+=24){const F=fr(i0+k,13.05,0);for(const dx of[-.25,.25])g.box(.05,4.2,.05,{c:0x8a9094,m:.8,r:.4,R:F.R,at:placeIn(F,[0,-1.75,dx])});for(let r=0;r<12;r++)g.box(.05,.04,.5,{c:0x8a9094,m:.8,R:F.R,at:placeIn(F,[0,-3.6+r*.35,0])})}
+  for(let k=3;k<n;k+=10){const F=fr(i0+k,3.4,0);const P=lp=>placeIn(F,lp);g.cyl(.09,.07,6.5,8,{c:0x3a3e42,r:.5,m:.6,at:P([0,3.3,0])});g.box(.9,.1,.1,{c:0x3a3e42,R:F.R,at:P([.35,6.55,0])});g.box(.4,.18,.3,{c:0xfff2c0,e:.6,R:F.R,at:P([.7,6.45,0])})}
+  /* packs of sawn timber waiting to ship, clear of the crane rails */
+  for(const off of[-62,-50,48,60]){const F=frS(ds+off,9,.05);const P=lp=>placeIn(F,lp);for(let j=0;j<5;j++)for(let i=0;i<8;i++)g.box(.28,.16,5.2,{c:j%2?0xd2aa78:0xc8996a,r:.85,mode:2,R:F.R,at:P([(i-3.5)*.3,.25+j*.19,0])});for(const zz of[-2,0,2])g.box(2.6,.12,.12,{c:0x6a5038,R:F.R,at:P([0,.12,zz])})}
+  /* the timber store at the shore end: corrugated, roller doors facing the line, a sign */
+  tinShed(g,onGround(frS(ds+90,24,0)),12,26,7.5,{door:-1,c:0xa8aeb3,sign:1,signC:0x2f5d8a});
+  tinShed(g,onGround(frS(ds+118,26,0)),9,12,5,{door:-1,c:0x8a2e24,roof:0x9aa0a4});
+  /* mooring lines from the barge to the bollards */
+  for(const off of[-20,20]){const a=frS(ds+off,12.2,.6).at,b=frS(ds+off*1.15,15.5,SC.water+1.4-trackAt(ds)[1]).at;g.tube(a,b,.04,.04,{c:0xd8c8a0,r:.9},5)}
+  /* a small tug lying off the end of the wharf */
+  {const F=frS(ds+75,40,0);F.at[1]=SC.water;const P=lp=>placeIn(F,lp);g.box(4,1.6,11,{c:0x1e2a33,r:.6,R:F.R,at:P([0,.1,0])});g.box(4.1,.5,11.1,{c:0x9a2a1e,r:.6,R:F.R,at:P([0,1.0,0])});
+    g.box(3,2.2,4,{c:0xf2efe6,r:.6,R:F.R,at:P([0,2.3,1])});g.box(3.05,.7,4.05,{c:0x1b242a,r:.05,m:.4,R:F.R,at:P([0,2.9,1])});g.cyl(.4,.4,2.2,10,{c:0x1e1e1e,at:P([0,3.6,-1.6])});
+    for(let k=0;k<6;k++)g.add(torP(.3,.12,10,6),{c:0x141414,r:.9,R:mulR(F.R,eul([0,0,Math.PI/2])),at:P([2.1,.6,-4+k*1.6])})}
+  addStatic(g.mesh({ds:true}))}
