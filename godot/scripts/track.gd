@@ -80,6 +80,17 @@ func fr(i: int, lat: float, up: float) -> Transform3D:
 func fr_s(s: float, lat: float, up: float) -> Transform3D:
 	return fr(s_i(s), lat, up)
 
+## distance to the nearest track, from the baked grid (999 far from the line)
+func dist_at(x: float, z: float) -> float:
+	var W := GNX + 1
+	var gx := clampf((x - GX0) / TST, 0.0, GNX - 0.001)
+	var gz := clampf((z - GZ0) / TST, 0.0, GNZ - 0.001)
+	var i := int(gx)
+	var j := int(gz)
+	var fx := gx - i
+	var fz := gz - j
+	return lerpf(lerpf(DTF[j * W + i], DTF[j * W + i + 1], fx), lerpf(DTF[(j + 1) * W + i], DTF[(j + 1) * W + i + 1], fx), fz)
+
 func height_at(x: float, z: float) -> float:
 	var W := GNX + 1
 	var gx := clampf((x - GX0) / TST, 0.0, GNX - 0.001)

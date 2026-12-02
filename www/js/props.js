@@ -107,7 +107,9 @@ function sceneLogging(){return{id:'logging',closed:false,cell:18,margin:750,flat
   paveF(x,z){if(!TR)return 0;const[d,k]=nearestTrack(x,z);if(k<0)return 0;const s=k*TR.ds;if(s<265)return .85*(1-sstep(34,50,d));if(s>TR.L-230&&s<TR.L-20)return .7*(1-sstep(14,24,d));return 0},
   flags(){ttFlags();SITES.load={c:95,half:30};SITES.unload={c:TR.L-120,half:30};for(let q=10;q<=240;q+=20){const F=frS(q,-16,0);flatSpot(F,24,trackAt(q)[1]-.45)}const F2=frS(160,24,0);flatSpot(F2,10,trackAt(160)[1]-.45)},
   rocks:{n:500,cols:[0x8a8a84,0x75736c,0x9a978e],size:[.5,2.2],dens:(x,z,h)=>h>2.5?.6:0},
-  trees:{n:9000,t:[['pine',.55],['round',.3],['bush',.15]],dens:(x,z,h,d)=>{if(h<2.5)return 0;const camp=Math.hypot(x-TR.P[0][0]-60,z-TR.P[0][2]);if(camp<120)return 0;return x<600?1:x<1100?.45:.12}},
+  trees:{n:24000,t:[['pine',.6],['round',.27],['bush',.13]],dens:(x,z,h,d)=>{if(h<2.5)return 0;const camp=Math.hypot(x-TR.P[0][0]-60,z-TR.P[0][2]);if(camp<120)return 0;
+    /* a thick forest: the front row beside the line keeps its old spacing (those are the detailed trees in the Godot game), everything behind it is denser */
+    return (d<22?.38:1)*(x<600?1:x<1100?.75:.35)}},
   decorate(R){SITES.tt=[buildTurntable(false),buildTurntable(true)];
     buildLoggingCamp(R);
     const road=new GB();ribSharp(road,[[-12.5,-.55],[-5.5,-.55]],sI(20),Math.round(170/TR.ds),{c:0x7a6a55,r:.95,mode:5});addStatic(road.mesh({cast:false}));
@@ -116,7 +118,7 @@ function sceneLogging(){return{id:'logging',closed:false,cell:18,margin:750,flat
     /* dock */const d=new GB();const ds=SITES.unload.c,i0=sI(ds-70),n=Math.round(140/TR.ds);ribSharp(d,[[3,-1.8],[3,.05],[13,.05],[13,-1.8]],i0,n,{c:0x6e5a44,r:.9,mode:2});
     for(let k=0;k<n;k+=4)for(const lat of[4,8.5,12.5]){const F=fr(i0+k,lat,0);d.cyl(.25,.25,8,8,{c:0x4a3a2c,r:.9,mode:2,R:F.R,at:placeIn(F,[0,-3.8,0])})}
     for(const lat of[6.6,11.4])ribSharp(d,[[lat-.06,.05],[lat-.06,.2],[lat+.06,.2],[lat+.06,.05]],i0,n,{c:0x8a8f96,m:.9,r:.3});
-    addStatic(d.mesh({ds:true}));buildTimberWharf(R,ds,i0,n);
+    addStatic(d.mesh({ds:true}));buildTimberWharf(R,ds,i0,n);buildSeasideVillage(R,ds);
     SITES.crane=makeCrane({look:'jib',s:ds,lat:9,Ht:15,dy:0});SITES.barge=makeBarge(ds,18);
     addBoats(6,R,[1000,300,2600,900]);
     const lh=new GB();const L0=onGround(frS(TR.L-40,60,0));const[x,y,z]=L0.at;if(heightAt(x,z)>1)for(let k=0;k<4;k++)lh.cyl(2.6-k*.3,2.3-k*.3,4,24,{c:k%2?0xd8262a:0xf7f5f0,r:.6,mode:3,at:[x,y+2+k*4,z]});if(!lh.empty){lh.cyl(1.2,1.2,2,16,{c:0xfff2b0,e:2.2,at:[x,y+17,z]});lh.cyl(1.5,0,1.6,16,{c:0xd8262a,at:[x,y+18.8,z]});addStatic(lh.mesh())}}}}
@@ -505,6 +507,42 @@ function buildLoggingCamp(R){const g=new GB(),gs=new GB();
   for(let k=0;k<26;k++){const F=onGround(frS(20+R()*220,(R()<.5?-1:1)*(32+R()*30),0));const r=.4+R()*.35;gs.cyl(r,r*1.1,.4+R()*.5,10,{c:0x7a5a3a,r:.9,mode:2,at:placeIn(F,[0,.25,0])});gs.cyl(r*.9,r*.9,.02,10,{c:0xc8a06a,at:placeIn(F,[0,.5+R()*.2,0])})}
   addStatic(g.mesh());addStatic(gs.mesh({ds:true}))}
 
+/* A timber-town by the sea behind the dock: an esplanade along the line, streets climbing the hill, painted
+   weatherboard cottages with iron roofs, a two-storey hotel, a store, a church, and boatsheds and a jetty on the shore. */
+function buildSeasideVillage(R,ds){const g=new GB(),rd=new GB();const s0=Math.max(300,ds-420),s1=Math.min(TR.L-15,ds+90);
+  const WC=[0xf2eee4,0xdfe8ec,0xcfe0d4,0xf0e6c4,0xe8d4c8,0xd6e2ee,0xc9dcc8],RC=[0x8a3a2a,0x9aa3a8,0x4f6a4a,0x6b6e72,0x2f4a5a];
+  // esplanade road along the line, and streets running up the hill every 70 m
+  ribSharp(rd,[[-30,-.4],[-22,-.4]],sI(s0),Math.round((s1-s0)/TR.ds),{c:0x4a4a48,r:.85,mode:5});
+  for(let sc=s0+40;sc<s1-20;sc+=70)for(let lat=-34;lat>-190;lat-=8){const F=frS(sc,lat,0);const y=heightAt(F.at[0],F.at[2]);rd.box(7,1.4,8.4,{c:0x4a4a48,r:.85,mode:5,R:F.R,at:[F.at[0],y-.55,F.at[2]]})}
+  const house=(sc,lat,face,big)=>{const F=frS(sc,lat,0);const[x,z]=[F.at[0],F.at[2]];if(!okPlace(x,z,big?9:6.5))return false;if(heightAt(x,z)<SC.water+1.2)return false;
+    const RF=mulR(F.R,eul([0,face,0]));const w=big?14:8+R()*2.5,d=big?10:7+R()*2;
+    const P=lp=>[x+RF[0]*lp[0]+RF[6]*lp[2],0,z+RF[2]*lp[0]+RF[8]*lp[2]];const ys=[[-w/2,-d/2],[w/2,-d/2],[-w/2,d/2],[w/2,d/2]].map(([a,b])=>{const q=P([a,0,b]);return heightAt(q[0],q[2])});
+    const y0=Math.min(...ys),dy=Math.max(...ys)-y0;if(dy>4.5)return false;const Q=lp=>{const q=P(lp);return[q[0],y0+lp[1],q[2]]};
+    const wc=big?0xf0e6c4:WC[R()*WC.length|0],rc=RC[R()*RC.length|0],hh=big?7:3.2+R()*.5;
+    g.box(w,hh+dy+.6,d,{c:wc,r:.85,mode:2,R:RF,at:Q([0,(hh+dy-.6)/2+.3,0])});g.add(roofP(),{c:rc,r:.5,m:.35,mode:11,s:[w+.8,big?2.4:2+R(),d+.8],R:RF,at:Q([0,hh+dy-.02,0])});
+    for(const xx of big?[-5,-2,2,5]:[-w/4-.3,w/4+.4])for(const yy of big?[1.8,5]:[hh*.55])g.add(quadP(1.1,1.4),{c:0x1e2a33,r:.1,m:.4,R:RF,at:Q([xx,yy+dy,d/2+.03])});
+    g.add(quadP(1,2.1),{c:[0x2f4f6a,0x7a2a22,0x3d5a3a,0x5a3422][R()*4|0],r:.6,R:RF,at:Q([big?0:.2,1.05+dy,d/2+.03])});
+    if(big||R()<.6){const vh=big?3.6:hh*.85;g.box(w+.2,.12,2.4,{c:rc,r:.5,m:.35,mode:11,R:mulR(RF,eul([-.1,0,0])),at:Q([0,vh+dy,d/2+1.2])});for(let px=-w/2+.2;px<=w/2;px+=big?3.4:w-.4)g.box(.13,vh,.13,{c:0xf2eee4,r:.6,R:RF,at:Q([px,vh/2+dy,d/2+2.3])});
+      if(big){g.box(w+.2,.12,2.4,{c:0x8a3a2a,r:.5,mode:11,R:RF,at:Q([0,7+dy,d/2+1.2])});g.box(w,.9,.08,{c:0xf2eee4,r:.6,R:RF,at:Q([0,4.1+dy,d/2+2.35])})}}
+    if(!big&&R()<.5)g.box(.6,1.8,.6,{c:0x9a5236,r:.9,mode:4,R:RF,at:Q([w/3,hh+dy+1,-d/5])});
+    occupied.push([x,z,Math.max(w,d)*.62+1]);return true};
+  // hotel and store on the esplanade, then rows of cottages up the hill
+  house(ds-200,-42,0,true);house(ds-130,-40,0,false);
+  {const F=frS(ds-60,-48,0);const[x,z]=[F.at[0],F.at[2]];if(okPlace(x,z,12)&&heightAt(x,z)>SC.water+1.5){const y=heightAt(x,z),RF=F.R;const P=lp=>placeIn({at:[x,y,z],R:RF},lp);
+    g.box(8,6,14,{c:0xf2eee4,r:.85,mode:2,R:RF,at:P([0,2.6,0])});g.add(roofP(),{c:0x9aa3a8,r:.5,m:.35,mode:11,s:[9,4,14.6],R:RF,at:P([0,5.6,0])});g.box(3.4,8,3.4,{c:0xf2eee4,r:.85,mode:2,R:RF,at:P([0,4,8.6])});
+    g.cyl(2.6,0,4.5,4,{c:0x9aa3a8,r:.5,m:.35,R:mulR(RF,eul([0,Math.PI/4,0])),at:P([0,10.2,8.6])});for(const zz of[-4,0,4])g.add(quadP(1,2.2),{c:0x2a3a5a,r:.1,m:.4,R:mulR(RF,eul([0,Math.PI/2,0])),at:P([4.03,3,zz])});occupied.push([x,z,12])}}
+  let n=0;for(let sc=s0+10;sc<s1;sc+=11+R()*5)for(const lat of[-40,-58,-76,-96,-116,-138,-160]){if(R()<.18)continue;const face=lat%2?0:Math.PI;if(house(sc+(R()-.5)*4,lat+(R()-.5)*4,(Math.round(-lat/18)%2)?0:Math.PI,false))n++}
+  // boatsheds on stilts and a small jetty on the shore west of the wharf, rowing boats pulled up on the sand
+  for(let sc=ds-330;sc<ds-110;sc+=14+R()*8){const F=frS(sc,16+R()*3,0);const[x,z]=[F.at[0],F.at[2]];const gy=heightAt(x,z);if(gy>1.5||gy<-3||!okPlace(x,z,5))continue;
+    const RF=mulR(F.R,eul([0,Math.PI/2,0]));const P=lp=>placeIn({at:[x,.9,z],R:RF},lp);const c=[0xc8443a,0x2f6a8a,0xe8e2d0,0x3d6a4a][R()*4|0];
+    g.box(4.2,2.8,6,{c,r:.85,mode:2,R:RF,at:P([0,1.6,0])});g.add(roofP(),{c:0x9aa3a8,r:.5,m:.35,mode:11,s:[4.8,1.6,6.6],R:RF,at:P([0,3,0])});g.add(quadP(2.6,2.2),{c:0x3a2a20,r:.8,R:RF,at:P([0,1.3,3.03])});
+    for(const a of[-1.8,1.8])for(const b of[-2.6,2.6])g.box(.22,gy<0?3.6:2,.22,{c:0x4a3a2c,r:.9,mode:2,R:RF,at:P([a,-.6,b])});occupied.push([x,z,5])}
+  {const sj=ds-220,F=frS(sj,18,0),F2=frS(sj,60,0);const a=[F.at[0],.6,F.at[2]],b=[F2.at[0],.6,F2.at[2]];const L=Math.hypot(b[0]-a[0],b[2]-a[2]);
+    const RJ=basis(nrm3(cross3([0,1,0],nrm3([b[0]-a[0],0,b[2]-a[2]]))),[0,1,0],nrm3([b[0]-a[0],0,b[2]-a[2]]));g.box(2.4,.25,L,{c:0x7a6248,r:.9,mode:2,R:RJ,at:[(a[0]+b[0])/2,.6,(a[2]+b[2])/2]});
+    for(let t=0;t<=L;t+=4)for(const sx of[-1.1,1.1]){const px=a[0]+(b[0]-a[0])*t/L+RJ[0]*sx,pz=a[2]+(b[2]-a[2])*t/L+RJ[2]*sx;g.cyl(.14,.14,5,6,{c:0x4a3a2c,r:.9,at:[px,-1.9,pz]})}}
+  for(let k=0;k<7;k++){const F=frS(ds-320+R()*200,12+R()*6,0);const[x,z]=[F.at[0],F.at[2]];const gy=heightAt(x,z);if(gy<-.5||gy>1.6)continue;const RB=eul([0,R()*6.28,0]);
+    g.add(sphP(1,10,6),{c:[0xf2eee4,0x2f6a8a,0xc8443a,0x3d6a4a][R()*4|0],r:.6,s:[.75,.35,2.1],R:RB,at:[x,gy+.25,z]})}
+  if(!rd.empty)addStatic(rd.mesh({cast:false}));if(!g.empty)addStatic(g.mesh())}
 function buildTimberWharf(R,ds,i0,n){const g=new GB();
   /* the wharf face: fender piles, a timber kerb, bollards, ladders, lamps */
   for(let k=0;k<n;k+=2){const F=fr(i0+k,13.25,0);g.cyl(.22,.22,5.4,8,{c:0x3e3026,r:.9,mode:2,at:placeIn(F,[0,-2.4,0])})}

@@ -496,6 +496,9 @@ var lod_src := {}     # detailed mesh -> {"cells": {Vector2i: PackedFloat32Array
 var lod_nodes := {}   # detailed mesh -> MultiMeshInstance3D
 var lod_far := {}     # detailed mesh -> simple mesh
 var lod_at := Vector3(1e9, 0, 1e9)
+const FILLER_ROUTES := ["logging"]
+const FRONT_ROW := 22.0   # trees nearer the line than this are the detailed front row
+var filler_mesh := {}
 var lod_r := 0.0
 
 func _lod_radius() -> float:
@@ -504,26 +507,120 @@ func _lod_radius() -> float:
 func _tree_lod_src(n: MultiMeshInstance3D) -> void:
 	var mm: MultiMesh = n.multimesh
 	var key: Mesh = mm.mesh
-	if key.get_surface_count() < 1 or key.surface_get_array_index_len(0) < 240:
+	if key.get_surface_count() < 1:
+		return
+	var leafy: bool = key.surface_get_array_index_len(0) >= 240 and _has_tex(key)
+	var split: bool = pack.name in FILLER_ROUTES
+	if not split and not leafy:
 		return   # trunks and other small meshes are cheap enough as they are
-	if not lod_far.has(key):
-		var far := _simple_tree(key)
-		if far == null:
-			return
-		lod_far[key] = far
-		lod_src[key] = {"cells": {}}
-	var S: Dictionary = lod_src[key]
+	if leafy and not lod_far.has(key):
+		var far := _simple_tree(key, 4, 5)
+		if far:
+			lod_far[key] = far
+			lod_src[key] = {"cells": {}}
+		else:
+			leafy = false
 	var b: PackedFloat32Array = mm.buffer
 	var stride := 16 if mm.use_colors else 12
+	# forest routes: only the first row of trees beside the line is ever drawn in full; every tree behind it is a
+	# very simple filler at any distance, so the forest can be thick without the cost of leaf cards
+	var tr: Track = LR.track
+	var keep := PackedFloat32Array()
+	var fill := PackedFloat32Array()
 	for i in mm.instance_count:
 		var row := b.slice(i * stride, i * stride + stride)
 		if stride == 12:
 			row.append_array(PackedFloat32Array([1, 1, 1, 1]))
-		var c := Vector2i(int(floor(row[3] / LOD_CELL)), int(floor(row[11] / LOD_CELL)))
-		if not S.cells.has(c):
-			S.cells[c] = PackedFloat32Array()
-		S.cells[c].append_array(row)
-	mm.mesh = lod_far[key]
+		if split and tr.dist_at(row[3], row[11]) > FRONT_ROW:
+			fill.append_array(row)
+			continue
+		keep.append_array(row)
+		if leafy:
+			var S: Dictionary = lod_src[key]
+			var c := Vector2i(int(floor(row[3] / LOD_CELL)), int(floor(row[11] / LOD_CELL)))
+			if not S.cells.has(c):
+				S.cells[c] = PackedFloat32Array()
+			S.cells[c].append_array(row)
+	if leafy:
+		mm.mesh = lod_far[key]
+	if not split:
+		return
+	mm.instance_count = 0
+	mm.use_colors = true
+	mm.instance_count = keep.size() / 16
+	if keep.size() > 0:
+		mm.buffer = keep
+	if fill.is_empty():
+		return
+	if not filler_mesh.has(key):
+		filler_mesh[key] = _simple_tree(key, 3, 5, 1.15) if _has_tex(key) else _simple_trunk(key)
+	var fmesh: ArrayMesh = filler_mesh[key]
+	if fmesh == null:
+		return
+	var fm := MultiMesh.new()
+	fm.transform_format = MultiMesh.TRANSFORM_3D
+	fm.use_colors = true
+	fm.mesh = fmesh
+	fm.instance_count = fill.size() / 16
+	fm.buffer = fill
+	var fnode := MultiMeshInstance3D.new()
+	fnode.multimesh = fm
+	fnode.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	fnode.visibility_range_end = n.visibility_range_end
+	far_trees.append(fnode)
+	add_child(fnode)
+
+func _has_tex(m: Mesh) -> bool:
+	var mat = m.surface_get_material(0)
+	return mat is ShaderMaterial and mat.get_shader_parameter("use_tex") == true
+
+## a filler trunk: a plain four-sided post in the trunk's colour (8 triangles)
+func _simple_trunk(m: Mesh) -> ArrayMesh:
+	var a := m.surface_get_arrays(0)
+	var P: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	if P.size() < 4:
+		return null
+	var C = a[Mesh.ARRAY_COLOR]
+	var y0 := INF
+	var y1 := -INF
+	for p in P:
+		y0 = minf(y0, p.y); y1 = maxf(y1, p.y)
+	var H := y1 - y0
+	var ds := []
+	var col := Color(0, 0, 0)
+	var nc := 0
+	for i in P.size():
+		if P[i].y < y0 + H * 0.3:
+			ds.append(Vector2(P[i].x, P[i].z).length())
+		if C is PackedColorArray and i < C.size():
+			col += C[i]; nc += 1
+	ds.sort()
+	var r: float = ds[ds.size() / 2] if ds.size() > 0 else 0.2
+	col = col / maxf(nc, 1)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var top := y0 + H * 0.8
+	for j in 4:
+		var a0 := TAU * j / 4.0 + PI / 4
+		var a1 := TAU * (j + 1) / 4.0 + PI / 4
+		var p0 := Vector3(cos(a0) * r, y0, sin(a0) * r)
+		var p1 := Vector3(cos(a1) * r, y0, sin(a1) * r)
+		var q0 := Vector3(cos(a0) * r * 0.6, top, sin(a0) * r * 0.6)
+		var q1 := Vector3(cos(a1) * r * 0.6, top, sin(a1) * r * 0.6)
+		var nn := Vector3(cos((a0 + a1) / 2), 0, sin((a0 + a1) / 2))
+		for v in [p0, p1, q0, p1, q1, q0]:
+			st.set_normal(nn)
+			st.set_color(Color(col.r, col.g, col.b, 0))
+			st.set_uv2(Vector2(1.0, 0.0))
+			st.add_vertex(v)
+	var out := st.commit()
+	var mat := ShaderMaterial.new()
+	mat.shader = Mats.lit_shader("cull_back", false)
+	mat.set_shader_parameter("instanced", true)
+	mat.set_shader_parameter("proc_far", 0.0)
+	out.surface_set_material(0, mat)
+	out.custom_aabb = m.get_aabb()
+	return out
 
 func _tree_lod_build() -> void:
 	lod_r = _lod_radius()
@@ -576,7 +673,7 @@ func _tree_lod(cam: Vector3) -> void:
 
 ## A stand-in for a tree seen from afar: a solid six-sided shape that follows the outline of the real tree at five
 ## heights, coloured from its vertex colours and the average colour of its leaf texture.
-func _simple_tree(m: Mesh) -> ArrayMesh:
+func _simple_tree(m: Mesh, RINGS := 4, SIDES := 5, bright := 0.72) -> ArrayMesh:
 	var a := m.surface_get_arrays(0)
 	var P: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 	if P.size() < 8:
@@ -604,8 +701,6 @@ func _simple_tree(m: Mesh) -> ArrayMesh:
 		y0 = minf(y0, p.y); y1 = maxf(y1, p.y); cx += p.x; cz += p.z
 	cx /= P.size(); cz /= P.size()
 	var H := maxf(y1 - y0, 0.01)
-	const RINGS := 4
-	const SIDES := 5
 	# colour samples: points inside each triangle, coloured as the shader would (vertex colour squared x texel), cut-out texels skipped
 	var samp_y := PackedFloat32Array()
 	var samp_c := []
@@ -668,7 +763,7 @@ func _simple_tree(m: Mesh) -> ArrayMesh:
 		ring_pts.append(pts)
 	var shade := func(l: Color) -> Color:
 		# colours are linear here; a solid shape has none of the shade between the leaf cards, so darken it a little
-		l = l * 0.72
+		l = l * bright
 		return Color(sqrt(l.r), sqrt(l.g), sqrt(l.b), 0.0)
 	var add := func(p: Vector3, c: Color) -> void:
 		var nr := Vector3(p.x - cx, 0, p.z - cz)
