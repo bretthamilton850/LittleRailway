@@ -3,7 +3,7 @@ extends Node
 ## Gameplay for each job, ported from jobs.js.
 ##  freight: load at the camp/mine -> haul -> unload at the dock/port -> turntable -> haul back -> turntable -> load again
 ##  loop:    stop at every station round a loop, passengers step off and new ones board
-##  metro:   Sydney Central -> Hornsby stopping at every station, then switch to the train back
+##  metro:   Sydney Town Hall -> Hornsby stopping at every station, then switch to the train back
 
 const TXT := {
 	"logs": {"load": "Load the logs", "unload": "Unload the logs", "home": "the logging camp", "away": "the dock", "slow": "Slow down! The dock is coming up.",
@@ -789,9 +789,9 @@ func after_stop(st: Dictionary) -> void:
 		if w.stations.find(st) == last:
 			phase = "switch"
 			set_obj("End of the line at %s." % st.name, null)
-			var label := "Switch to the train back to Central" if g.dir > 0 else "Switch to the train to Hornsby"
-			show_action(label, func():
-				LR.hud.fade("Changing to the platform for Central…" if g.dir > 0 else "Changing to the platform for Hornsby…", func():
+			var other: String = (w.stations[0] if g.dir > 0 else w.stations[w.stations.size() - 1]).name
+			show_action("Switch to the train to " + other, func():
+				LR.hud.fade("Changing to the platform for %s…" % other, func():
 					g.dir = -g.dir
 					g.s = st_front(st)
 					g.v = 0

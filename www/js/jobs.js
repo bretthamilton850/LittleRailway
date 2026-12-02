@@ -2,7 +2,7 @@
 /* Gameplay for each job.
    freight: load at the camp/mine -> haul -> unload at the dock/port -> turntable -> haul back -> turntable -> load again
    loop:    stop at every station round a loop, passengers step off and new ones board
-   metro:   Sydney Central -> Hornsby stopping at every station, then switch to the train back */
+   metro:   Sydney Town Hall -> Hornsby stopping at every station, then switch to the train back */
 let JOB=null;let J={};
 const TXT={logs:{load:'Load the logs',unload:'Unload the logs',home:'the logging camp',away:'the dock',slow:'Slow down! The dock is coming up.',slowHome:'Slow down for the camp turntable!',loaded:'All loaded! Take the logs to the dock.',done:'Logs delivered to the barge!',unit:'Loads delivered'},
   ore:{load:'Load the ore',unload:'Unload the ore',home:'the mine',away:'the port',slow:'Slow down! The port is coming up.',slowHome:'Slow down for the mine turntable!',loaded:'Hoppers full! Take the ore to the port.',done:'Ore is on its way to the ship!',unit:'Loads delivered'}};
@@ -79,5 +79,5 @@ function nextObj(){const st=STN[J.next];let txt='Next stop: '+st.name;
   setObj(txt,stFront(st),`Slow down for ${st.name}!`)}
 const n1=()=>STN.length-1;
 function afterStop(st){if(JOB.kind==='metro'){const last=G.dir>0?n1():0;if(STN.indexOf(st)===last){J.phase='switch';setObj(`End of the line at ${st.name}.`,null);
-      showAction(G.dir>0?'Switch to the train back to Central':'Switch to the train to Hornsby',()=>fade(G.dir>0?'Changing to the platform for Central…':'Changing to the platform for Hornsby…',()=>{G.dir=-G.dir;G.s=stFront(st);G.v=0;placeTrain();CAM.snap=true;J.phase='run';J.next=STN.indexOf(st)+G.dir;nextObj();toast('Doors closing, please stand clear')}));return}}
+      showAction(`Switch to the train to ${G.dir>0?STN[0].name:STN[n1()].name}`,()=>fade(`Changing to the platform for ${G.dir>0?STN[0].name:STN[n1()].name}…`,()=>{G.dir=-G.dir;G.s=stFront(st);G.v=0;placeTrain();CAM.snap=true;J.phase='run';J.next=STN.indexOf(st)+G.dir;nextObj();toast('Doors closing, please stand clear')}));return}}
   advance()}

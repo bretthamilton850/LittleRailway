@@ -16,7 +16,7 @@ const ENGINES_FOR := {"logging": ["steam", "diesel"], "mining": ["steam", "diese
 const ORDER := ["logging", "mining", "country", "mountain", "sydney"]
 const SHORT := {"logging": "Logging train", "mining": "Ore train", "country": "Country passenger", "mountain": "Mountain express", "sydney": "T1 North Shore Line"}
 const WHERE := {"logging": "Forest camp → seaside dock", "mining": "Outback mine → iron ore port", "country": "Hilly countryside loop",
-	"mountain": "City terminal → Alpine Chalet", "sydney": "Central → Hornsby · 11 stations"}
+	"mountain": "City terminal → Alpine Chalet", "sydney": "Town Hall → Hornsby · 11 stations"}
 
 var step := 0
 var job_id := "logging"

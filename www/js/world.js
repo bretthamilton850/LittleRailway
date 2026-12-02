@@ -14,7 +14,7 @@ const JOBS=[
  {id:'mountain',eng:'diesel',name:'Mountain express',kind:'loop',cars:['coach','coach','coach','coach'],
   blurb:'From the big city terminal up to the mountain chalet, then back to the city a different way.'},
  {id:'sydney',eng:'electric',name:'T1 North Shore Line',kind:'metro',cars:['coach','coach','coach','coach','coach','coach'],
-  blurb:'Sydney Central to Hornsby over the Harbour Bridge, stopping at 11 stations.'}];
+  blurb:'Sydney Town Hall to Hornsby over the Harbour Bridge, stopping at 11 stations.'}];
 
 /* ---------- world state ---------- */
 let SC=null,LOC=null,TR=null,HF=null,GX0=0,GZ0=0,GNX=1,GNZ=1,TST=20;
