@@ -252,32 +252,37 @@ const SYD=[['Central',-33.8832,151.2063,18],[null,-33.8790,151.2068,12],['Town H
   ['Chatswood',-33.7969,151.1810,62],['Roseville',-33.7838,151.1776,70],['Lindfield',-33.7759,151.1690,76],['Killara',-33.7660,151.1621,80],['Gordon',-33.7560,151.1540,82],['Pymble',-33.7443,151.1430,88],['Turramurra',-33.7329,151.1290,104],
   ['Warrawee',-33.7234,151.1211,108],['Wahroonga',-33.7181,151.1166,112],['Waitara',-33.7098,151.1039,110],['Hornsby',-33.7030,151.0990,104]];
 const SYK=.45,sydXY=(lat,lon)=>[(lon-151.2063)*92500*SYK,-(lat+33.8832)*110950*SYK],sydLL=(x,z)=>[-33.8832-z/(110950*SYK),151.2063+x/(92500*SYK)];
-function harbourDepth(x,z){const[lat,lon]=sydLL(x,z);const south=-33.8592+.0010*Math.sin(lon*900)+.0006*Math.sin(lon*2300),north=-33.8482-.0007*Math.sin(lon*700+1);
+function harbourDepth(x,z){const[lat,lon]=sydLL(x,z);const south=lerp(-33.8592+.0010*Math.sin(lon*900)+.0006*Math.sin(lon*2300),-33.8566,1-sstep(.0010,.0028,Math.abs(lon-151.2086))),north=-33.8482-.0007*Math.sin(lon*700+1);
   let d=Math.min(lat-south,north-lat)*110950*SYK;const op=Math.hypot((lat+33.8578)*110950,(lon-151.2152)*92500)*SYK;if(op<70)d=Math.min(d,(op-70));const kp=Math.hypot((lat+33.8505)*110950,(lon-151.2150)*92500)*SYK;if(kp<140)d=Math.min(d,kp-140);return d}
 /* Sydney Harbour Bridge: two steel arch trusses springing from bearings near the water, the deck hung from the arch
    in the middle and carried on posts near the ends, cross-bracing over the top, and two pairs of granite pylons. */
 function buildHarbourBridge(){let a=-1,b=-1;for(let k=0;k<TR.N;k++){const P=TR.P[k];if(harbourDepth(P[0],P[2])>0){if(a<0)a=k;b=k}}if(a<0)return;
-  const s0=a*TR.ds-20,s1=b*TR.ds+20,sc=(s0+s1)/2,S=s1-s0;const F=frS(sc,0,0),P=lp=>placeIn(F,lp),dy=TR.P[sI(sc)][1];const g=new GB();
+  const s0=a*TR.ds-20,s1=b*TR.ds+20,sc=(s0+s1)/2,S=s1-s0;const F=frS(sc,0,0),dy=TR.P[sI(sc)][1];const g=new GB();
+  // every piece is placed along the track itself (z = distance from the middle of the span), so the rails stay in the
+  // middle of the deck all the way across; the arch keeps a fixed level, the deck follows the track's level
+  const Fz=z=>frS(sc+z,0,0);const Pd=lp=>placeIn(Fz(lp[2]),[lp[0],lp[1],0]);const Pa=lp=>{const p=placeIn(Fz(lp[2]),[lp[0],0,0]);return[p[0],F.at[1]+lp[1],p[2]]};const Rz=z=>Fz(z).R;
   const ST={c:0x6b747a,r:.55,m:.55,mode:6},GR={c:0xbfb39a,r:.9,mode:7},W=14,NP=40;
   const lo=z=>{const u=2*z/S;return -dy+5+(dy+.17*S-5)*(1-u*u)},dep=z=>{const u=2*z/S;return 8+22*u*u},up=z=>lo(z)+dep(z);
+  const dk=z=>Pd([0,0,z])[1]-F.at[1];   // the deck's level relative to the arch's datum
   for(const lat of[-W,W]){for(let k=0;k<NP;k++){const z0=-S/2+S*k/NP,z1=-S/2+S*(k+1)/NP;
-      g.seg(P([lat,lo(z0),z0]),P([lat,lo(z1),z1]),2.6,ST);g.seg(P([lat,up(z0),z0]),P([lat,up(z1),z1]),2.0,ST);   // chords
-      g.seg(P([lat,lo(z0),z0]),P([lat,up(z0),z0]),.9,ST);g.seg(k%2?P([lat,lo(z0),z0]):P([lat,up(z0),z0]),k%2?P([lat,up(z1),z1]):P([lat,lo(z1),z1]),.7,ST);   // verticals, diagonals
-      if(lo(z0)>1.2)g.seg(P([lat,lo(z0),z0]),P([lat,0,z0]),.22,ST);                       // hangers down to the deck
-      else if(lo(z0)<-1.5)g.seg(P([lat,lo(z0),z0]),P([lat,-1.6,z0]),.7,ST)}              // posts up to the deck
-    g.box(4,6,6,{...GR,R:F.R,at:P([lat,-dy+2,-S/2])});g.box(4,6,6,{...GR,R:F.R,at:P([lat,-dy+2,S/2])})}
-  for(let k=0;k<=NP;k+=2){const z=-S/2+S*k/NP;if(up(z)>6){g.seg(P([-W,up(z),z]),P([W,up(z),z]),.5,ST);if(k<NP)g.seg(P([-W,up(z),z]),P([W,up(z+S*2/NP),z+S*2/NP]),.3,ST)}
-    if(lo(z)>6)g.seg(P([-W,lo(z),z]),P([W,lo(z),z]),.45,ST)}
-  // deck: rail in the middle, roads either side, footways, and a girder underneath
-  g.box(2*W+4,1.4,S+70,{c:0x5d6266,r:.6,m:.4,mode:6,R:F.R,at:P([0,-1.7,0])});for(const lat of[-W+3.5,-6,6,W-3.5])g.box(lat*lat>100?6:5,.1,S+70,{c:0x3e4144,r:.85,mode:5,R:F.R,at:P([lat,-.95,0])});
-  for(const lat of[-W-1.4,W+1.4]){g.box(2,.15,S+70,{c:0x9a9a96,r:.8,mode:3,R:F.R,at:P([lat,-.9,0])});g.box(.08,1.1,S+70,{c:0x6b747a,r:.5,m:.5,R:F.R,at:P([lat+Math.sign(lat),-.4,0])})}
-  for(let z=-S/2-30;z<=S/2+30;z+=10)g.box(2*W+4,.6,.4,{c:0x4e5458,r:.6,m:.4,R:F.R,at:P([0,-2.6,z])});
+      g.seg(Pa([lat,lo(z0),z0]),Pa([lat,lo(z1),z1]),2.6,ST);g.seg(Pa([lat,up(z0),z0]),Pa([lat,up(z1),z1]),2.0,ST);
+      g.seg(Pa([lat,lo(z0),z0]),Pa([lat,up(z0),z0]),.9,ST);g.seg(k%2?Pa([lat,lo(z0),z0]):Pa([lat,up(z0),z0]),k%2?Pa([lat,up(z1),z1]):Pa([lat,lo(z1),z1]),.7,ST);
+      if(lo(z0)>dk(z0)+1.2)g.seg(Pa([lat,lo(z0),z0]),Pd([lat,0,z0]),.22,ST);
+      else if(lo(z0)<dk(z0)-1.5)g.seg(Pa([lat,lo(z0),z0]),Pd([lat,-1.6,z0]),.7,ST)}
+    g.box(4,6,6,{...GR,R:Rz(-S/2),at:Pa([lat,-dy+2,-S/2])});g.box(4,6,6,{...GR,R:Rz(S/2),at:Pa([lat,-dy+2,S/2])})}
+  for(let k=0;k<=NP;k+=2){const z=-S/2+S*k/NP;if(up(z)>dk(z)+6){g.seg(Pa([-W,up(z),z]),Pa([W,up(z),z]),.5,ST);if(k<NP)g.seg(Pa([-W,up(z),z]),Pa([W,up(z+S*2/NP),z+S*2/NP]),.3,ST)}
+    if(lo(z)>dk(z)+6)g.seg(Pa([-W,lo(z),z]),Pa([W,lo(z),z]),.45,ST)}
+  // deck in 10 m pieces: rail bed in the middle, roads either side, footways, rails on the edges, cross girders
+  for(let z=-S/2-35;z<S/2+35;z+=10){const zc=z+5,R=Rz(zc);
+    g.box(2*W+4,1.4,10.05,{c:0x5d6266,r:.6,m:.4,mode:6,R,at:Pd([0,-1.7,zc])});for(const lat of[-W+3.5,-7.5,7.5])g.box(lat*lat>100?6:5,.1,10.05,{c:0x3e4144,r:.85,mode:5,R,at:Pd([lat,-.95,zc])});
+    for(const lat of[-W-1.4,W+1.4]){g.box(2,.15,10.05,{c:0x9a9a96,r:.8,mode:3,R,at:Pd([lat,-.9,zc])});g.box(.08,1.1,10.05,{c:0x6b747a,r:.5,m:.5,R,at:Pd([lat+Math.sign(lat),-.4,zc])})}
+    g.box(2*W+4,.6,.4,{c:0x4e5458,r:.6,m:.4,R,at:Pd([0,-2.6,z])})}
   // granite pylons, two at each end, stepped tops with lookout openings
-  for(const z of[-S/2-9,S/2+9])for(const lat of[-W-2,W+2]){const base=-dy-1,ht=dy+30;
-    g.box(12,ht-base,15,{...GR,R:F.R,at:P([lat,(ht+base)/2,z])});g.box(13,1.2,16,{...GR,c:0xcabfa6,R:F.R,at:P([lat,ht+.6,z])});g.box(9,5,12,{...GR,R:F.R,at:P([lat,ht+3.7,z])});
-    g.box(9.4,.8,12.4,{...GR,c:0xcabfa6,R:F.R,at:P([lat,ht+6.6,z])});for(const zz of[-3,3])g.box(12.2,6,1.6,{c:0x3a3632,r:.9,R:F.R,at:P([lat,dy*.4+8,z+zz])})}
+  for(const z of[-S/2-9,S/2+9])for(const lat of[-W-2,W+2]){const base=-dy-1,ht=dy+30,R=Rz(z);
+    g.box(12,ht-base,15,{...GR,R,at:Pa([lat,(ht+base)/2,z])});g.box(13,1.2,16,{...GR,c:0xcabfa6,R,at:Pa([lat,ht+.6,z])});g.box(9,5,12,{...GR,R,at:Pa([lat,ht+3.7,z])});
+    g.box(9.4,.8,12.4,{...GR,c:0xcabfa6,R,at:Pa([lat,ht+6.6,z])});for(const zz of[-3,3])g.box(12.2,6,1.6,{c:0x3a3632,r:.9,R,at:Pa([lat,dy*.4+8,z+zz])})}
   // approach piers beyond the pylons
-  for(const z of[-S/2-30,S/2+30]){const p=P([0,0,z]);const gy=heightAt(p[0],p[2])-dy-1;if(gy<-2.5)for(const lat of[-W,0,W])g.box(4,-1.7-gy,5,{...GR,R:F.R,at:P([lat,(gy-1.7)/2,z])})}
+  for(const z of[-S/2-30,S/2+30]){const p=Pd([0,0,z]);const gy=heightAt(p[0],p[2])-p[1]-1;if(gy<-2.5)for(const lat of[-W,0,W])g.box(4,-1.7-gy,5,{...GR,R:Rz(z),at:Pd([lat,(gy-1.7)/2,z])})}
   addStatic(g.mesh());flagRange(s0-40,s1+40,F_NOBRIDGE)}
 function buildOperaHouse(){const[x,z]=sydXY(-33.8572,151.2153);const y=heightAt(x,z)-.5;const g=new GB();const RR=eul([0,.35,0]);const P=lp=>[x+RR[0]*lp[0]+RR[6]*lp[2],y+lp[1],z+RR[2]*lp[0]+RR[8]*lp[2]];
   g.box(50,6,80,{c:0xc8a27a,r:.85,mode:3,R:RR,at:P([0,3,0])});const W={c:0xf4f2ea,r:.3,m:.05};
@@ -295,7 +300,7 @@ function sceneSydney(){URB=[['Central',650],['Town Hall',550],['Wynyard',550],['
   paveF(x,z){let w=0;for(const[cx,cz,r]of URB)w=Math.max(w,1-sstep(r*.55,r,Math.hypot(x-cx,z-cz)));return w*.45},grassK(x,z){let w=0;for(const[cx,cz,r]of URB)w=Math.max(w,1-sstep(r*.55,r,Math.hypot(x-cx,z-cz)));return 1-.6*w},
   g:{snowL:-999,sandL:1.2},tp:{grassA:0x3b5a2a,grassB:0x5f7a36,dry:0x8a8456,rock:0x8f7a5e,snow:0xffffff,sand:0xd9c08a,grav:0x8e8c86},pts,
   nat(x,z){const[lat]=sydLL(x,z);const ys=SYD.filter(q=>q[0]);let h=40;for(let k=0;k<ys.length-1;k++){const a=ys[k],b=ys[k+1];if(lat>=a[1]&&lat<=b[1]||lat<=a[1]&&lat>=b[1]){h=lerp(a[3],b[3],(lat-a[1])/(b[1]-a[1]));break}}
-    if(lat<-33.8832)h=18;if(lat>-33.7030)h=104;if(lat<-33.858)h=Math.max(h,30);let u=0;for(const[cx,cz,r]of URB)u=Math.max(u,1-sstep(r*.7,r*1.3,Math.hypot(x-cx,z-cz)));h+=6+fbm(x/400,z/400,4,91)*22*(1-.8*u)+fbm(x/90,z/90,3,92)*3*(1-u);
+    if(lat<-33.8832)h=18;if(lat>-33.7030)h=104;if(lat<-33.858)h=Math.max(h,lerp(16,30,sstep(-33.8828,-33.8800,lat)));let u=0;for(const[cx,cz,r]of URB)u=Math.max(u,1-sstep(r*.7,r*1.3,Math.hypot(x-cx,z-cz)));h+=(6+fbm(x/400,z/400,4,91)*22*(1-.8*u))*(lat<-33.858?sstep(-33.8830,-33.8805,lat)*.8+.2:1)+fbm(x/90,z/90,3,92)*3*(1-u);
     const hd=harbourDepth(x,z);if(hd>-40)h=lerp(h,-14,sstep(-30,30,hd));return h},
   flags(){const sOf=name=>{const q=SYD.find(r=>r[0]===name);const[x,z]=sydXY(q[1],q[2]);return nearestS(x,z)};
     for(const r of SYD)if(r[0]){const s=sOf(r[0]);stations.push({name:r[0],s,len:172,style:r[0]==='Town Hall'||r[0]==='Wynyard'?'under':'sydney',under:r[0]==='Town Hall'||r[0]==='Wynyard',sign:'#1c2b4a',signText:'#ffffff',people0:9})}

@@ -85,9 +85,74 @@ func start(job_id: String, eng_id := "") -> void:
 	jobs.start(job)
 	hud.set_lever(0)
 	menu.visible = false
+	load_l.text = "%s\nGetting up steam…" % job.name
+	await _prewarm()
 	hud.visible = true
 	loading.visible = false
 	get_tree().create_timer(2.5).timeout.connect(func(): if hud.visible: hud.toast("Push the lever up to get going!"))
+
+## Draw one tiny copy of every kind of mesh and material in front of the camera while the loading screen is up,
+## so their shaders are compiled now rather than with a stall the first time they come into view on the line.
+func _prewarm() -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null or game == null:
+		return
+	var holder := Node3D.new()
+	add_child(holder)
+	var seen := {}
+	var stack: Array = [game]
+	var k := 0
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		for c in n.get_children():
+			stack.append(c)
+		var copy: GeometryInstance3D = null
+		if n is MeshInstance3D and n.mesh:
+			var key := "m"
+			for i in n.mesh.get_surface_count():
+				var mat: Material = n.get_active_material(i)
+				key += "|%d:%d" % [mat.get_instance_id() if mat else 0, n.mesh.surface_get_format(i) if n.mesh is ArrayMesh else -1]
+			key += "|%d" % n.cast_shadow
+			if seen.has(key):
+				continue
+			seen[key] = true
+			var mi := MeshInstance3D.new()
+			mi.mesh = n.mesh
+			mi.material_override = n.material_override
+			for i in n.mesh.get_surface_count():
+				if n.get_surface_override_material(i):
+					mi.set_surface_override_material(i, n.get_surface_override_material(i))
+			copy = mi
+		elif n is MultiMeshInstance3D and n.multimesh and n.multimesh.mesh:
+			var mm: MultiMesh = n.multimesh
+			var key := "mm"
+			for i in mm.mesh.get_surface_count():
+				var mat: Material = n.material_override if n.material_override else mm.mesh.surface_get_material(i)
+				key += "|%d:%d" % [mat.get_instance_id() if mat else 0, mm.mesh.surface_get_format(i) if mm.mesh is ArrayMesh else -1]
+			key += "|%d|%d" % [n.cast_shadow, int(mm.use_colors)]
+			if seen.has(key):
+				continue
+			seen[key] = true
+			var m2 := MultiMesh.new()
+			m2.transform_format = mm.transform_format
+			m2.use_colors = mm.use_colors
+			m2.use_custom_data = mm.use_custom_data
+			m2.mesh = mm.mesh
+			m2.instance_count = 1
+			m2.set_instance_transform(0, Transform3D.IDENTITY)
+			var mmi := MultiMeshInstance3D.new()
+			mmi.multimesh = m2
+			mmi.material_override = n.material_override
+			copy = mmi
+		if copy:
+			copy.cast_shadow = n.cast_shadow
+			var p := Vector3((k % 9 - 4) * 0.25, (k / 9 % 6 - 3) * 0.2, -4.0)
+			copy.transform = cam.global_transform * Transform3D(Basis().scaled(Vector3.ONE * 0.02), p)
+			holder.add_child(copy)
+			k += 1
+	for i in 3:
+		await RenderingServer.frame_post_draw
+	holder.queue_free()
 
 func _clear() -> void:
 	LR.sfx.stop_all()

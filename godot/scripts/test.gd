@@ -42,6 +42,8 @@ func run(m, path: String) -> void:
 				await get_tree().create_timer(st[1]).timeout
 			"sim":
 				sim(st[1])
+			"scan":
+				print("SCAN ", JSON.stringify(await clearance_scan()))
 			"do", "print":
 				var e := Expression.new()
 				if e.parse(st[1]) != OK:
@@ -177,3 +179,98 @@ func ra_info() -> Array:
 func rinfo() -> Array:
 	var R := RenderingServer
 	return [R.get_rendering_info(R.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), R.get_rendering_info(R.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME), R.get_rendering_info(R.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), Engine.get_frames_per_second()]
+
+## tap the centre of a control the way a phone does: a touch, then the emulated mouse click
+func tap_ctrl(c: Control) -> bool:
+	var xf := get_viewport().get_screen_transform() * c.get_global_transform_with_canvas()
+	var p: Vector2 = xf * (c.size / 2)
+	for pressed in [true, false]:
+		var t := InputEventScreenTouch.new()
+		t.index = 0
+		t.pressed = pressed
+		t.position = p
+		Input.parse_input_event(t)
+		var m := InputEventMouseButton.new()
+		m.button_index = MOUSE_BUTTON_LEFT
+		m.pressed = pressed
+		m.position = p
+		m.global_position = p
+		Input.parse_input_event(m)
+	return true
+
+func menu_rows() -> Array:
+	return main.menu.list.get_children().filter(func(c): return not c.is_queued_for_deletion())
+
+func stations_s() -> Array:
+	var o := []
+	for s in w.stations:
+		o.append([s.name, int(s.s)])
+	return o
+
+func flag_ranges(f: int) -> Array:
+	var o := []
+	var on := false
+	var s := 0.0
+	while s < tr.L:
+		var h := tr.in_flag(s, f)
+		if h != on:
+			o.append(int(s))
+			on = h
+		s += 5
+	return o
+
+func perf_toggle(what: String, on: bool) -> bool:
+	match what:
+		"shadows":
+			w.sun.shadow_enabled = on
+		"trees":
+			for c in w.get_children():
+				if c is MultiMeshInstance3D and c != w.grass_mi:
+					c.visible = on
+		"grass":
+			w.grass_mi.visible = on
+		"chunks":
+			for c in w.get_children():
+				if c is MeshInstance3D:
+					c.visible = on
+		"fog":
+			w.env.fog_enabled = on
+		"msaa":
+			get_viewport().msaa_3d = Viewport.MSAA_2X if on else Viewport.MSAA_DISABLED
+	return true
+
+func fps_now() -> float:
+	return Engine.get_frames_per_second()
+
+## find scenery inside the space a train needs: a box 2.6 m wide from 1.3 to 4.3 m above the rails, every 4 m
+func clearance_scan() -> Array:
+	var space := w.get_world_3d().direct_space_state
+	var body_of := {}
+	for c in w.get_children():
+		if c is MeshInstance3D and c.mesh and c.visible:
+			var sb := StaticBody3D.new()
+			var cs := CollisionShape3D.new()
+			cs.shape = c.mesh.create_trimesh_shape()
+			sb.add_child(cs)
+			c.add_child(sb)
+			body_of[sb.get_rid()] = c
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var box := BoxShape3D.new()
+	box.size = Vector3(2.4, 3.0, 3.6)
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = box
+	var hits := []
+	var s := 10.0
+	while s < tr.L - 10:
+		var M := tr.veh_xform(s + 1.8, s - 1.8)
+		q.transform = Transform3D(M.basis, M.origin + M.basis.y * 2.8)
+		var r := space.intersect_shape(q, 4)
+		if r.size() > 0:
+			var kinds := []
+			for h in r:
+				var n = body_of.get(h.rid)
+				kinds.append("terrain" if n and n.has_meta("terrain") else ("mesh%d" % n.get_index() if n else "?"))
+			hits.append([int(s), kinds, tr.in_flag(s, 1)])
+		s += 4.0
+	return hits

@@ -66,9 +66,39 @@ def mat_key(r):
     return json.dumps({k: v for k, v in r.items() if k not in GEO + ('aabb', 'inst')}, sort_keys=True) + ('|u' if 'u' in r else '')
 
 
+def split_chunk(P, c):
+    """cut a chunk into CHUNK_CELL pieces by triangle centre, so a pack optimised with bigger cells can be re-cut"""
+    if 'aabb' not in c:
+        return [c]
+    b = c['aabb']
+    if b[3] <= CHUNK_CELL * 1.05 and b[5] <= CHUNK_CELL * 1.05:
+        return [c]
+    pos = P.get(c['p']).reshape(-1, 3)
+    idx = P.get(c['i']).reshape(-1, 3)
+    cen = pos[idx].mean(axis=1)
+    cx = np.floor(cen[:, 0] / CHUNK_CELL).astype(int)
+    cz = np.floor(cen[:, 2] / CHUNK_CELL).astype(int)
+    keys = cx * 100003 + cz
+    arrs = {k: P.get(c[k]) for k in GEO if k in c and k != 'i'}
+    out = []
+    for key in np.unique(keys):
+        tri = idx[keys == key]
+        used, inv = np.unique(tri.ravel(), return_inverse=True)
+        m = {k: v for k, v in c.items() if k not in GEO + ('aabb',)}
+        for k, a in arrs.items():
+            m[k] = P.put(a[used], c[k][4])
+        m['i'] = P.put(inv.astype(np.int32), 'i32')
+        pp = pos[used]
+        lo, hi = pp.min(axis=0), pp.max(axis=0)
+        m['aabb'] = [float(lo[0]), float(lo[1]), float(lo[2]), float(hi[0] - lo[0]), float(hi[1] - lo[1]), float(hi[2] - lo[2])]
+        out.append(m)
+    return out
+
+
 def merge_chunks(P, chunks):
     groups = {}
     keep = []
+    chunks = [piece for c in chunks for piece in split_chunk(P, c)]
     for c in chunks:
         if 'aabb' not in c:
             keep.append(c)

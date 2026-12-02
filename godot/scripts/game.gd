@@ -112,8 +112,8 @@ func auto_drive(dt: float) -> void:
 		if it.t >= it.pause:
 			A.list.pop_front()
 		return
-	var want := signf(rem) * minf(3.0, sqrt(2 * 0.45 * absf(rem)))
-	v += clampf(want - v, -1.5 * dt, 1.5 * dt)
+	var want := signf(rem) * minf(5.0, sqrt(2 * 0.8 * absf(rem)))
+	v += clampf(want - v, -2.2 * dt, 2.2 * dt)
 
 func physics(dt: float) -> void:
 	var E: Dictionary = LR.eng
@@ -229,7 +229,7 @@ func set_cam(m: int) -> void:
 	snap = true
 	ts = null
 	cy = 0
-	cp = -0.12
+	cp = -0.12 if m != 3 else -0.04
 	ly = 0
 	lp = 0
 	for v in train.vehs:
@@ -254,7 +254,7 @@ func update_cam(dt: float) -> void:
 	var up := Vector3.UP
 	var fovy := 0.95
 	var near := 0.3
-	var tn = cam_mode != 1 and not (LR.jobs and LR.jobs.turn) and in_tunnel()
+	var tn = cam_mode != 1 and cam_mode != 3 and not (LR.jobs and LR.jobs.turn) and in_tunnel()
 	if tn != in_tun:
 		in_tun = tn
 		snap = true
@@ -289,6 +289,20 @@ func update_cam(dt: float) -> void:
 		up = CM.basis.y
 		fovy = 1.12
 		near = 0.05
+	elif cam_mode == 3:
+		# the driver leaning out of the cab side to see past the long boiler
+		var CM := e.global_transform
+		var c: Vector3 = e.cab if e.cab != null else Vector3(0.9, 3.0, -4.0)
+		var sd := signf(c.x) if c.x != 0 else 1.0
+		var lean := 0.55 + 0.1 * smoothstep(-0.3, 0.6, -sd * cy)
+		eye = CM * Vector3(sd * (1.45 + lean), c.y + 0.12, c.z + 0.35)
+		eye += CM.basis.x * sin(t * 6.1) * 0.01 * minf(1, absf(v) / 15) + Vector3(0, sin(t * 7.3) * 0.008 * minf(1, absf(v) / 15), 0)
+		var cpp := cos(cp)
+		var d := CM.basis * Vector3(sin(cy - sd * 0.035) * cpp, sin(cp), cos(cy - sd * 0.035) * cpp)
+		tgt = eye + d
+		up = Vector3.UP
+		fovy = 1.05
+		near = 0.08
 	else:
 		var dr := dir * (-1 if v < -0.2 else 1)
 		var pick := func(k: float) -> float:
@@ -405,7 +419,7 @@ func _input(ev: InputEvent) -> void:
 			pinch = dd
 			return
 		var r: Vector2 = ev.relative
-		if cam_mode == 1:
+		if cam_mode == 1 or cam_mode == 3:
 			cy = clampf(cy - r.x * 0.005, -2.8, 2.8)
 			cp = clampf(cp - r.y * 0.004, -0.9, 0.7)
 		elif cam_mode == 0 and not in_tun:

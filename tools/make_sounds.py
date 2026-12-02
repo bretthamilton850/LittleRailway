@@ -14,11 +14,15 @@ rng = np.random.default_rng(7)
 
 def t_(dur): return np.arange(int(SR * dur)) / SR
 
-def save(name, x, peak=0.9, rms=0.24):
+LEAD = 0.06   # silence in front of beat sounds: the game starts them part-way in to keep their timing exact
+
+def save(name, x, peak=0.9, rms=0.24, lead=0.0):
     x = np.asarray(x, np.float64)
     env = np.abs(x); act = env > 0.1 * env.max()
     r = np.sqrt(np.mean(x[act] ** 2)) or 1
     x = np.tanh(x / r * rms / peak * 1.3) * peak
+    if lead:
+        x = np.concatenate([np.zeros(int(lead * SR)), x])
     (np.clip(x, -1, 1) * 32767).astype('<i2').tofile(os.path.join(OUT, name + '.pcm'))
     return name
 
@@ -57,10 +61,10 @@ for k in range(4):
     blast = bp(n, 300 * f0, 3200 * f0, 2)
     blast = peak_eq(blast, 650 * f0, 2.2, 10)
     blast = peak_eq(blast, 1400 * f0, 2.5, 6)
-    env = np.minimum(d / 0.004, 1) * (np.exp(-d / 0.06) + 0.18 * np.exp(-d / 0.22))
+    env = np.minimum(d / 0.003, 1) * (np.exp(-d / 0.05) + 0.12 * np.exp(-d / 0.16))
     thump = bp(rng.standard_normal(len(d)), 120, 420) * np.minimum(d / 0.003, 1) * np.exp(-d / 0.04) * 1.2
     x = blast * env + thump
-    clips['chuff%d' % k] = save('chuff%d' % k, x, rms=0.3)
+    clips['chuff%d' % k] = save('chuff%d' % k, x, rms=0.3, lead=LEAD)
 d = t_(2.0)
 work = fshape(rng.standard_normal(len(d)), lambda f: band(f, 220, 2200) * reson(f, 480, 2, 2.5))
 clips['steam_work'] = save('steam_work', work, 0.7)
@@ -87,9 +91,33 @@ def horn(notes, dur, attack, glide, harm, breath, formants, vib=(5.5, 0.003), ro
     a, b = int(1.0 * SR), int(3.9 * SR)
     return crossfade_loop(x, a, b, 0.25)
 
-# LNER A3: a full, breathy steam whistle (two pipes a hair apart), swelling as the valve opens
-clips['horn_steam'] = save('horn_steam', horn([494, 497.5, 740], 4.0, 0.28, 0.16, [1, 0.62, 0.38, 0.22, 0.12, 0.06], 0.45,
-                                               [(494, 3, 5), (990, 3, 3), (2200, 2, 2)], vib=(5, 0.0025)), rms=0.28)
+# The Flying Scotsman's chime whistle: three pipes sounding a soft minor chord. Each pipe is a resonant air column
+# (a feedback comb filter) driven by turbulent steam, so the tone is breathy and alive rather than a pure sine:
+# it wheezes as the valve cracks open, slides up to pitch, then flutters slightly while held.
+def steam_whistle(notes, dur=4.0):
+    d = t_(dur); x = np.zeros(len(d))
+    valve = np.clip(d / 0.3, 0, 1) ** 1.5
+    def nb(f, w):   # noise in a narrow band around f, normalised
+        y = bp(rng.standard_normal(len(d)), f * (1 - w), f * (1 + w), 2)
+        return y / (np.std(y) + 1e-9)
+    for i, f in enumerate(notes):
+        # pitch slides up as the valve opens, then flutters gently with the steam pressure
+        fr = f * (1 - 0.06 * np.exp(-d / 0.16)) * (1 + 0.004 * lp(rng.standard_normal(len(d)), 5) * 18)
+        ph = 2 * np.pi * np.cumsum(fr) / SR
+        tone = sum(a * np.sin(h * ph + i) for h, a in enumerate([1, 0.32, 0.12, 0.05], start=1))
+        tone /= np.std(tone)
+        am = 1 + 0.1 * lp(rng.standard_normal(len(d)), 25) * 6
+        breath = 0.75 * nb(f, 0.035) + 0.3 * nb(2 * f, 0.03) + 0.12 * nb(3 * f, 0.03)
+        x += (tone * am + breath) * [1.0, 0.9, 0.8][i % 3]
+    x /= len(notes)
+    # steam rushing through the valve: strong as it cracks open, a soft hiss under the note
+    hissy = bp(rng.standard_normal(len(d)), 1500, 7000) * (0.9 * np.exp(-d / 0.2) + 0.12)
+    x = x * valve + hissy * np.clip(d / 0.03, 0, 1) * 0.5
+    x = lp(x, 5000)
+    a_, b_ = int(1.0 * SR), int(3.9 * SR)
+    return crossfade_loop(x, a_, b_, 0.25)
+
+clips['horn_steam'] = save('horn_steam', steam_whistle([293.7, 349.2, 440.0]), rms=0.26)
 # EMD FT: a deep two-note air horn, reedy and brassy
 clips['horn_diesel'] = save('horn_diesel', horn([185, 233], 4.0, 0.09, 0.12, [1, 0.9, 0.75, 0.62, 0.5, 0.4, 0.32, 0.25, 0.2, 0.15, 0.11, 0.08, 0.06],
                                                  0.05, [(620, 1.5, 9), (1300, 2, 6), (2600, 2, 3)], vib=(3, 0.001), rough=0.1), rms=0.3)
@@ -130,12 +158,13 @@ clips['elec_inverter'] = save('elec_inverter', inv, 0.6)
 rumble = fshape(rng.standard_normal(len(d)), lambda f: band(f, 30, 220, 2) + 0.25 * band(f, 300, 900))
 clips['rumble'] = save('rumble', rumble, 0.8)
 for k in range(3):
-    dd = t_(0.3)
-    ring = sum(a * np.sin(2 * np.pi * f * (1 + 0.04 * (k - 1)) * dd) * np.exp(-dd / tau) for f, a, tau in
-               [(1250, 1, 0.035), (1850, 0.9, 0.03), (2730, 0.7, 0.022), (3610, 0.5, 0.016), (5240, 0.3, 0.01)])
-    knock = bp(rng.standard_normal(len(dd)), 250, 900) * np.exp(-dd / 0.025) * 2.0
-    tick = hp(rng.standard_normal(len(dd)), 2500) * np.exp(-dd / 0.005) * 1.2
-    clips['clack%d' % k] = save('clack%d' % k, 0.6 * ring + knock + tick, rms=0.3)
+    dd = t_(0.25)
+    f0 = 1 + (k - 1) * 0.05
+    thud = bp(rng.standard_normal(len(dd)), 70 * f0, 260 * f0) * np.exp(-dd / 0.03) * 2.2
+    knock = bp(rng.standard_normal(len(dd)), 380 * f0, 1300 * f0) * np.exp(-dd / 0.018) * 1.4
+    click = bp(rng.standard_normal(len(dd)), 1800, 4200) * np.exp(-dd / 0.004) * 0.5
+    x = (thud + knock + click) * np.minimum(dd / 0.0015, 1)
+    clips['clack%d' % k] = save('clack%d' % k, x, rms=0.3, lead=LEAD)
 
 meta_p = os.path.join(OUT, 'sounds.json')
 meta = json.load(open(meta_p))

@@ -49,7 +49,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	lay = JSON.parse_string(FileAccess.get_file_as_string("res://data/ui/layout.json"))
-	for k in ["cam0_on", "cam0_off", "cam1_on", "cam1_off", "cam2_on", "cam2_off", "dir_fwd", "dir_rev", "pause", "mission"]:
+	for k in ["cam0_on", "cam0_off", "cam1_on", "cam1_off", "cam2_on", "cam2_off", "cam3_on", "cam3_off", "dir_fwd", "dir_rev", "pause", "mission"]:
 		tex[k] = LRData.ui_texture(k)
 	for e in ["steam", "diesel", "electric"]:
 		for k in ["gauge", "needle", "lever", "handle", "brake", "brake_on", "cord", "hornh"]:
@@ -111,8 +111,10 @@ func _tex_button(k: String, r: Array, cb: Callable) -> TextureRect:
 
 func _build() -> void:
 	# camera buttons, direction, pause, mission
-	for k in 3:
-		cams.append(_tex_button("cam%d_off" % k, lay.cam[k], set_cam.bind(k)))
+	var cl: Array = lay.cam.duplicate()
+	cl.append([cl[2][0], cl[2][1] + 56, cl[2][2], cl[2][3]])   # "Lean out": the steam engine only
+	for k in 4:
+		cams.append(_tex_button("cam%d_off" % k, cl[k], set_cam.bind(k)))
 	dir_b = _tex_button("dir_fwd", lay.dirB, toggle_dir)
 	pause_b = _tex_button("pause", lay.pause, open_pause)
 	mis_b = _tex_button("mission", lay.misB, show_mission.bind(5))
@@ -124,7 +126,7 @@ func _build() -> void:
 	pp.add_theme_stylebox_override("panel", sb)
 	pp.add_child(pax)
 	pp.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_place(pp, [lay.pax[0], lay.pax[1], lay.pax[2] + 30, lay.pax[3]], "L", "T")
+	_place(pp, [lay.pax[0], lay.pax[1], lay.pax[2] - 22, lay.pax[3]], "L", "T")
 	add_child(pp)
 	# map
 	mini = Control.new()
@@ -301,6 +303,7 @@ func apply_theme(id: String) -> void:
 	var g: Array = L.gauge
 	_place(act_b, [REF.x / 2 - 150, g[1] - 70, 300, 56], "C", "B")
 	act_b.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	cams[3].visible = id == "steam"
 	set_cam(0)
 	queue_redraw_all()
 
@@ -572,7 +575,7 @@ func update_hud(force := false) -> void:
 	if g == null or j == null:
 		return
 	dir_b.texture = tex["dir_fwd" if g.gear > 0 else "dir_rev"]
-	pax.text = ("%d delivered" % j.count) if LR.job.kind == "freight" else ("%d passengers" % j.pax)
+	pax.text = ("Loads: %d" % j.count) if LR.job.kind == "freight" else ("%d aboard" % j.pax)
 	m_title.text = LR.job.name
 	var ht := j.hud_text()
 	m_text.text = ht[0]

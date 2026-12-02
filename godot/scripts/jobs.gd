@@ -248,13 +248,13 @@ func start_load() -> void:
 			C.q({"t": "call", "fn": _grab.bind(C)}).q({"t": "hook", "y": base + C.Ht - 1.5}).q({"t": "swing", "th": 0.0})
 			C.q({"t": "hook", "y": v.global_position.y + 1.55 + 1.4}).q({"t": "call", "fn": _drop_on_wagon.bind(C, v)})
 			C.q({"t": "hook", "y": base + C.Ht - 1.5})
-		C.q({"t": "move", "s": w.sites.load.c - 40}).q({"t": "call", "fn": done})
+		C.q({"t": "call", "fn": done}).q({"t": "move", "s": w.sites.load.c - 40})
 	else:
 		var list := []
 		var chute := LR.v3(w.sites.chute)
 		for v in wagons():
-			list.append({"front": w.sites.load.c + g.train.offset_of(v), "pause": 2.6, "on_pause": func(dt):
-				v.load = minf(1, v.load + dt / 2.3)
+			list.append({"front": w.sites.load.c + g.train.offset_of(v), "pause": 1.4, "on_pause": func(dt):
+				v.load = minf(1, v.load + dt / 1.2)
 				v.update_parts()
 				for k in 2:
 					g.spawn_p(chute + Vector3((randf() - 0.5) * 0.8, 0, (randf() - 0.5) * 0.8), Vector3(0, -1, 0), {"sh": 0.32, "tint": 1.0, "s0": 0.5, "s1": 0.9, "life": 0.9})
@@ -301,13 +301,13 @@ func start_unload() -> void:
 			C.q({"t": "call", "fn": _take_from_wagon.bind(C, v)}).q({"t": "hook", "y": base + C.Ht - 1.5}).q({"t": "swing", "th": PI})
 			C.q({"t": "hook", "y": w.water_y + 1.4 + 1.35 + floor(B.stacks.size() / 3.0) * 1.2})
 			C.q({"t": "call", "fn": _drop_on_barge.bind(C, B)}).q({"t": "hook", "y": base + C.Ht - 1.5})
-		C.q({"t": "swing", "th": 0.0}).q({"t": "call", "fn": done})
+		C.q({"t": "call", "fn": done}).q({"t": "swing", "th": 0.0})
 	else:
 		var list := []
 		var conv: Props.Conveyor = w.anim("conveyor")
 		for v in wagons():
-			list.append({"front": w.sites.unload.c + g.train.offset_of(v), "pause": 2.8, "on_pause": func(dt):
-				v.load = maxf(0, v.load - dt / 2.3)
+			list.append({"front": w.sites.unload.c + g.train.offset_of(v), "pause": 1.4, "on_pause": func(dt):
+				v.load = maxf(0, v.load - dt / 1.2)
 				v.update_parts()
 				var p: Vector3 = v.global_transform * Vector3(0, 0.8, 0)
 				for k in 2:

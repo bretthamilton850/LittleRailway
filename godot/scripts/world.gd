@@ -43,6 +43,7 @@ func build(job_id: String) -> void:
 		mi.mesh = LRData.mesh(pack, c)
 		mi.cast_shadow = LRData.shadow_mode(c)
 		if c.get("terrain", false):
+			mi.set_meta("terrain", true)
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		else:
 			mi.visibility_range_end = 1600.0 if LR.quality > 0 else 1000.0
@@ -51,9 +52,13 @@ func build(job_id: String) -> void:
 		var n := LRData.node(pack, int(id))
 		if n:
 			n.visibility_range_end = 1100.0 if LR.quality > 0 else 650.0
-			if LR.quality == 0:
-				n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			# tree shadows come from a small set of copies near the camera (see _tree_shadows), not from these big tiles
+			if n is MultiMeshInstance3D and n.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+				_tree_shadow_src(n)
+			n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(n)
+	_tree_shadow_build()
+	_portals()
 	if int(m.water) >= 0:
 		var w := LRData.node(pack, int(m.water))
 		w.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -111,6 +116,7 @@ func _environment() -> void:
 	var amb := LRData.lin(s.top) * 0.55 + LRData.lin(s.hor) * 0.45
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = amb.linear_to_srgb()
+	amb_col = env.ambient_light_color
 	env.ambient_light_energy = amb_base
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
@@ -154,10 +160,14 @@ func _smoke_mat() -> void:
 	_sky_params(smoke_mat)
 
 ## tunnel darkness 0..1
+var amb_col := Color.WHITE
+
 func set_tunnel(k: float) -> void:
 	# underground: no sun, dim grey ambient, no bright sky reflections
 	sun.light_energy = sun_energy * (1.0 - k)
-	env.ambient_light_energy = amb_base * (1.0 + 0.15 * k)
+	# lamp-lit tunnels: neutral warm light rather than the sky's blue, and a little brighter than outside shade
+	env.ambient_light_energy = amb_base * (1.0 + 0.55 * k)
+	env.ambient_light_color = amb_col.lerp(Color(0.86, 0.82, 0.76), k)
 	env.background_energy_multiplier = 1.0 - 0.92 * k
 	env.fog_density = fog_base * (1.0 + k * 2.0)
 	env.fog_light_color = fog_col.lerp(Color(0.12, 0.12, 0.13), k)
@@ -308,8 +318,131 @@ func swap_passengers(st: Dictionary, has_pax: bool) -> Dictionary:
 			nb += 1
 	return {"nb": nb, "na": na}
 
+# ---------- tunnel mouths ----------
+const PORTAL_CUT := 36.0
+func _portals() -> void:
+	var P := PackedVector4Array()
+	var D := PackedVector4Array()
+	var mb := Cabs.MB.new()
+	var s := tr.ds
+	var prev := tr.in_flag(0.0, Track.F_TUN)
+	while s < tr.L:
+		var cur := tr.in_flag(s, Track.F_TUN)
+		if cur != prev and P.size() < 12:
+			var sp := s - tr.ds * 0.5
+			var out := 1 if prev else -1   # which way the open air is, along the track
+			var a := tr.at(sp)
+			var t := tr.at(sp + out * 2.0) - a
+			t.y = 0
+			t = t.normalized()
+			P.append(Vector4(a.x, a.z, a.y, PORTAL_CUT))
+			D.append(Vector4(t.x, t.z, 0, 0))
+			_cutting_walls(mb, sp, out)
+		prev = cur
+		s += tr.ds
+	var m: ShaderMaterial = Mats.terrain_mat
+	if m:
+		m.set_shader_parameter("portal_p", P)
+		m.set_shader_parameter("portal_d", D)
+		m.set_shader_parameter("n_portal", P.size())
+	if P.size() > 0:
+		var n := MeshInstance3D.new()
+		n.mesh = mb.mesh()
+		add_child(n)
+
+## concrete retaining walls either side of the cutting in front of a portal, up to the ground
+func _cutting_walls(mb, sp: float, out: int) -> void:
+	var q := 0.0
+	while q < PORTAL_CUT:
+		var s0 := sp + out * q
+		var s1 := sp + out * (q + 2.0)
+		var a := tr.at(s0)
+		var b := tr.at(s1)
+		var z := b - a
+		z.y = 0
+		var L := z.length()
+		z = z.normalized()
+		var x := Vector3.UP.cross(z).normalized()
+		var B := Basis(x, Vector3.UP, z)
+		var m := (a + b) / 2
+		# the floor of the cutting, under the ballast out to the walls
+		mb.box(Vector3(m.x, m.y - 0.8, m.z), Vector3(11.4, 0.9, L + 0.05), 0x7e7c76, 0.95, 3, 0, 0, B)
+		for side in [-1, 1]:
+			var w: Vector3 = m + x * (side * 5.65)
+			var gy := tr.height_at(w.x, w.z)
+			var top := maxf(gy + 0.4, m.y + 0.6)
+			if gy > m.y - 0.6:
+				var bot := m.y - 1.2
+				mb.box(Vector3(w.x, (top + bot) / 2, w.z), Vector3(0.55, top - bot, L + 0.05), 0xa39a8a, 0.9, 7, 0, 0, B)
+				mb.box(Vector3(w.x, top + 0.12, w.z), Vector3(0.75, 0.24, L + 0.05), 0xb8b0a0, 0.85, 3, 0, 0, B)
+		q += 2.0
+
+# ---------- tree shadows ----------
+# The shadow map only covers ~160 m around the camera, but a tree tile casts as a whole, so every tree in every tile
+# touching that area was drawn again into the shadow map. Instead the tiles cast nothing, and one shadow-only copy per
+# kind of tree holds just the trees near the camera, rebuilt whenever the camera has moved on a little.
+const TS_CELL := 48.0
+const TS_R := 190.0
+var ts_src := {}      # mesh -> {"buf": PackedFloat32Array rows of 16, "cells": {Vector2i: PackedInt32Array}}
+var ts_nodes := {}    # mesh -> MultiMeshInstance3D (shadows only)
+var ts_at := Vector3(1e9, 0, 1e9)
+
+func _tree_shadow_src(n: MultiMeshInstance3D) -> void:
+	var mm: MultiMesh = n.multimesh
+	var key: Mesh = mm.mesh
+	if not ts_src.has(key):
+		ts_src[key] = {"buf": PackedFloat32Array(), "cells": {}, "mat": n.material_override, "colors": mm.use_colors}
+	var S: Dictionary = ts_src[key]
+	var b: PackedFloat32Array = mm.buffer
+	var stride := 16 if mm.use_colors else 12
+	var base: int = S.buf.size() / 16
+	for i in mm.instance_count:
+		var row := b.slice(i * stride, i * stride + stride)
+		if stride == 12:
+			row.append_array(PackedFloat32Array([1, 1, 1, 1]))
+		S.buf.append_array(row)
+		var c := Vector2i(int(floor(row[3] / TS_CELL)), int(floor(row[11] / TS_CELL)))
+		if not S.cells.has(c):
+			S.cells[c] = PackedInt32Array()
+		S.cells[c].append(base + i)
+
+func _tree_shadow_build() -> void:
+	for key in ts_src:
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = key
+		var n := MultiMeshInstance3D.new()
+		n.multimesh = mm
+		n.material_override = ts_src[key].mat
+		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		add_child(n)
+		ts_nodes[key] = n
+
+func _tree_shadows(cam: Vector3) -> void:
+	if ts_src.is_empty() or Vector2(cam.x - ts_at.x, cam.z - ts_at.z).length() < 35.0:
+		return
+	ts_at = cam
+	var c0 := Vector2i(int(floor((cam.x - TS_R) / TS_CELL)), int(floor((cam.z - TS_R) / TS_CELL)))
+	var c1 := Vector2i(int(floor((cam.x + TS_R) / TS_CELL)), int(floor((cam.z + TS_R) / TS_CELL)))
+	for key in ts_src:
+		var S: Dictionary = ts_src[key]
+		var out := PackedFloat32Array()
+		for cx in range(c0.x, c1.x + 1):
+			for cz in range(c0.y, c1.y + 1):
+				var c := Vector2i(cx, cz)
+				if S.cells.has(c):
+					for i in S.cells[c]:
+						out.append_array(S.buf.slice(i * 16, i * 16 + 16))
+		var mm: MultiMesh = ts_nodes[key].multimesh
+		mm.instance_count = 0
+		mm.instance_count = out.size() / 16
+		if out.size() > 0:
+			mm.buffer = out
+
 func tick(dt: float, cam: Vector3, time: float) -> void:
 	update_people(dt)
+	_tree_shadows(cam)
 	for a in anims:
 		a.upd(dt)
 	for b in boats:

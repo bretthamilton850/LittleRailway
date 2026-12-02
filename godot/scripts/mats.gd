@@ -95,11 +95,18 @@ const TERRAIN := """
 shader_type spatial;
 render_mode cull_back;
 uniform vec3 grassA; uniform vec3 grassB; uniform vec3 dry; uniform vec3 rockC; uniform vec3 snowC; uniform vec3 sandC; uniform vec3 gravC;
+uniform vec4 portal_p[12]; uniform vec4 portal_d[12]; uniform int n_portal = 0;
 varying vec3 wpos; varying vec3 w0v; varying vec3 w1v;
 {NOISE}
 void vertex(){ w0v = COLOR.rgb*COLOR.rgb; w1v = vec3(UV2, COLOR.a); wpos = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz; }
 void fragment(){
   vec3 P = wpos; float d = length(CAMERA_POSITION_WORLD-P);
+  // tunnel mouths: the coarse terrain grid cannot step from the hill down to the rails at the portal, so cut a slot
+  // for the line (open in front of the portal, under the hill just inside it); retaining walls line the cutting
+  for (int i = 0; i < n_portal; i++) {
+    vec2 r = P.xz - portal_p[i].xy; float al = dot(r, portal_d[i].xy); float la = abs(dot(r, vec2(-portal_d[i].y, portal_d[i].x)));
+    if (al > -40. && al < portal_p[i].w && la < 5.4 && P.y > portal_p[i].z - .25 && (al > 0. || P.y < portal_p[i].z + 6.6)) discard;
+  }
   vec3 N = normalize((INV_VIEW_MATRIX*vec4(NORMAL,0.)).xyz);
   float m1=vn(P.xz*.011),m2=vn(P.xz*.045+3.),f1=vn(P.xz*1.9),f2=vn(P.xz*7.3),f3=vn(P.xz*23.);
   vec3 gc=mix(grassA,grassB,smoothstep(.2,.8,m2)); gc=mix(gc,dry,smoothstep(.55,.85,m1)*.55); gc*=(.7+.36*f1)*(.86+.22*f2); float hg=f2*.5+f3*.5;

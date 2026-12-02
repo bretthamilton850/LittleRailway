@@ -109,6 +109,7 @@ function buildTunnels(){const runs=[];let a=-1;for(let k=0;k<TR.N;k++){const t=T
     const segs=[];let cur=null;for(let k=r0;k<=r1;k++){const st=STN.find(q=>q.under&&Math.abs(sDist(q.s,k*TR.ds))<q.len/2+6);const w=st?1:0;if(!cur||cur.w!==w){cur={w,a:k,b:k};segs.push(cur)}else cur.b=k}
     for(const sg of segs){const R=sg.w?14:4.6,Lw=4.6,H=sg.w?7.5:6.2;const n=sg.b-sg.a+2;
       ribSharp(g,[[R,-.7],[R,H-1],[R-1.2,H],[-Lw+1.2,H],[-Lw,H-1],[-Lw,-.7]],sg.a,n,{c:sg.w?0xe9e4d6:0x8d8a84,r:sg.w?.35:.9,mode:sg.w?10:3});
+      ribSharp(g,[[-Lw,-.7],[R,-.7]],sg.a,n,{c:0x4a4640,r:.95,mode:3});   // the floor, so nothing shows through under the track
       for(let k=sg.a;k<=sg.b;k+=sg.w?4:7){const F=fr(k,(R-Lw)/2,H-.08);lg.box(sg.w?R+Lw-3:.5,.08,sg.w?.5:1.4,{c:0xfff6dc,e:4,R:F.R,at:F.at})}
       if(sg.w)for(const k of[sg.a,sg.b+1]){const Fw=fr(k,9.3,0),Ft=fr(k,0,0),wc={c:0xe9e4d6,r:.4,mode:10};g.box(9.6,8.4,.6,{...wc,R:Fw.R,at:placeIn(Fw,[0,3.5,0])});g.box(9.4,1.5,.6,{...wc,R:Ft.R,at:placeIn(Ft,[0,6.9,0])})}}
     for(const k of[r0,r1]){const F=fr(k,0,0);const g2=new GB();for(const x of[-6.5,6.5])g2.box(4,9,1.2,{c:0xa39a8a,r:.9,mode:7,R:F.R,at:placeIn(F,[x,3.8,0])});g2.box(17,3,1.2,{c:0xa39a8a,r:.9,mode:7,R:F.R,at:placeIn(F,[0,7.3,0])});addStatic(g2.mesh({cast:true}))}
@@ -174,7 +175,7 @@ function buildTown(sC,count,o={}){const g=new GB();const R=rng(Math.round(sC)+7)
 function buildDistrict(cx,cz,o={}){const g=new GB(),rd=new GB();const R=rng(Math.round(cx*7+cz*3)+19);const yaw=o.yaw||0,c=Math.cos(yaw),sn=Math.sin(yaw);
   const BX=o.bx||64,BZ=o.bz||96,ST=o.street||14,RAD=o.radius||400,HM=o.hmax||150;const RR=eul([0,yaw,0]);
   const W=(u,v)=>[cx+u*c+v*sn,cz-u*sn+v*c];   // local (u along x, v along z) to world
-  const freeOfTrack=(x,z,r)=>{const[d,k]=nearestTrack(x,z);if(k>=0&&d<r+25&&(TR.flag[k]&F_NOBRIDGE||TR.P[k][1]-heightAt(TR.P[k][0],TR.P[k][2])>2.5))return false;return d>r||(k>=0&&(TR.flag[k]&F_TUN)&&d>3)};
+  const freeOfTrack=(x,z,r)=>{const[d,k]=nearestTrack(x,z);if(k>=0&&d<r+25&&(TR.flag[k]&F_NOBRIDGE||TR.P[k][1]-heightAt(TR.P[k][0],TR.P[k][2])>2.5))return false;return d>r||(k>=0&&(TR.flag[k]&F_TUN)&&d>3&&heightAt(x,z)>TR.P[k][1]+12)};
   const dry=(x,z)=>heightAt(x,z)>SC.water+.8;
   const nI=Math.ceil(RAD/(BX+ST))+1,nJ=Math.ceil(RAD/(BZ+ST))+1;const used=new Map();
   const STY={glass:{cols:[0x5f7f98,0x6e8aa0,0x4f6f86,0x7d97a8,0x8fa3ae,0x6b8c8a],r:.16,m:.35},office:{cols:[0xc8c2b6,0xb9b2a4,0xd8d2c4,0x9aa3ab,0xa8a094,0xe0dcd2],r:.45,m:.12},
@@ -182,7 +183,10 @@ function buildDistrict(cx,cz,o={}){const g=new GB(),rd=new GB();const R=rng(Math
   const pickT=f=>{const r=R();const tw=(o.towers??1)*(1-f);return r<.42*tw?'glass':r<.42*tw+.3?'office':r<.42*tw+.3+.18+.1*f?'sand':'brick'};
   const piece=(u0,v0,u1,v1,y,col,mode,rough)=>{const[x,z]=W((u0+u1)/2,(v0+v1)/2);rd.box(Math.abs(u1-u0),.4,Math.abs(v1-v0),{c:col,r:rough,mode,R:RR,at:[x,y-.2,z]})};
   const okB=(i,j)=>{const key=i+','+j;if(used.has(key))return used.get(key);const u=i*(BX+ST),v=j*(BZ+ST);let ok=Math.hypot(u,v)<=RAD&&[[-1,-1],[1,-1],[-1,1],[1,1],[0,0]].every(([a,b])=>{const[x,z]=W(u+a*BX/2,v+b*BZ/2);
-      return dry(x,z)&&freeOfTrack(x,z,a||b?14:BX*.25+8)&&x>GX0+30&&z>GZ0+30&&x<GX0+GNX*TST-30&&z<GZ0+GNZ*TST-30});used.set(key,ok);return ok};
+      return dry(x,z)&&freeOfTrack(x,z,a||b?14:BX*.25+8)&&x>GX0+30&&z>GZ0+30&&x<GX0+GNX*TST-30&&z<GZ0+GNZ*TST-30});
+    /* the whole block, not just its corners: the line can cut across a block between them */
+    for(let a=0;ok&&a<=6;a++)for(let b=0;ok&&b<=6;b++){const[x,z]=W(u+(a/6-.5)*BX,v+(b/6-.5)*BZ);if(!freeOfTrack(x,z,10))ok=false}
+    used.set(key,ok);return ok};
   for(let i=-nI;i<=nI;i++)for(let j=-nJ;j<=nJ;j++){const u=i*(BX+ST),v=j*(BZ+ST);const[bxw,bzw]=W(u,v);const dc=Math.hypot(u,v);
     const cornersOk=okB(i,j);
     // streets on the east and south sides of each block, only next to real blocks (in pieces so they follow the ground)

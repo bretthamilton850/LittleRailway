@@ -89,14 +89,14 @@ class Crane extends Node3D:
 		if not tasks.is_empty():
 			var t: Dictionary = tasks[0]
 			var done := false
-			var spd := {"move": 6.0, "swing": 1.5, "hook": 4.2}
+			var spd := {"move": 11.0, "swing": 2.6, "hook": 7.5}
 			if spd.has(t.t):
 				var key: String = {"move": "s", "swing": "th", "hook": "y"}[t.t]
 				var cur: float = s if t.t == "move" else (th if t.t == "swing" else hook_y)
 				if not t.has("from"):
 					t.from = cur
 					t.k = 0.0
-					t.dur = maxf(0.5, absf(float(t[key]) - cur) / spd[t.t] * 1.4)
+					t.dur = maxf(0.4, absf(float(t[key]) - cur) / spd[t.t] * 1.25)
 				t.k = minf(1.0, t.k + dt / t.dur)
 				var e: float = t.k * t.k * (3.0 - 2.0 * t.k)
 				var v: float = lerpf(t.from, float(t[key]), e)

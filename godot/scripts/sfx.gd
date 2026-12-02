@@ -19,6 +19,8 @@ var pending: Array = []   # [time, volume] rail-joint clicks still to play
 var axles: Array = []    # distance of each axle behind the front of the train, and how loud it is
 var axle_train = null
 var chuff_k := 0
+const LEAD := 0.06
+const CHUFF_ACCENT := [1.0, 0.78, 0.92, 0.72]
 const MASTER := 0.7
 
 func _ready() -> void:
@@ -65,7 +67,7 @@ func vol(name: String, k: float) -> float:
 	return linear_to_db(maxf(k * gains.get(name, 1.0) * MASTER, 0.00001))
 
 var plays := {}
-func play(name: String, k := 1.0, pitch := 1.0) -> void:
+func play(name: String, k := 1.0, pitch := 1.0, late := -1.0) -> void:
 	plays[name] = plays.get(name, 0) + 1
 	if not on:
 		return
@@ -74,7 +76,9 @@ func play(name: String, k := 1.0, pitch := 1.0) -> void:
 			p.stream = clip(name)
 			p.volume_db = vol(name, k)
 			p.pitch_scale = pitch
-			p.play()
+			# beat sounds carry LEAD s of silence: starting late s into it keeps every beat exactly LEAD s behind its true time,
+			# however the frames fall, so the rhythm stays even
+			p.play(clampf(late, 0.0, LEAD - 0.001) if late >= 0.0 else 0.0)
 			return
 
 func set_on(v: bool) -> void:
@@ -181,11 +185,13 @@ func update(dt: float) -> void:
 	# steam: an exhaust beat four times per turn of the 2 m driving wheels
 	if e == "steam":
 		if thr > 0 or av > 0.4:
-			g.chuff += dt * maxf(av, thr * 1.2) / 6.38 * 4.0
+			var rate := maxf(av, thr * 1.2) / 6.38 * 4.0   # beats per second: four per turn of the driving wheels
+			g.chuff += dt * rate
 			if g.chuff >= 1:
 				g.chuff = fmod(g.chuff, 1.0)
-				chuff_k = (chuff_k + 1 + randi() % 2) % 4
-				play("chuff%d" % chuff_k, (0.3 + 0.7 * thr) * (1.0 - 0.45 * ss.call(14.0, 30.0, av)) * 1.3, 0.92 + randf() * 0.16)
+				chuff_k = (chuff_k + 1) % 4
+				var vol_c: float = (0.3 + 0.7 * thr) * (1.0 - 0.45 * ss.call(14.0, 30.0, av)) * 1.3 * CHUFF_ACCENT[chuff_k]
+				play("chuff%d" % chuff_k, vol_c, 0.98 + randf() * 0.04, g.chuff / maxf(rate, 0.01))
 		_mix("steam_work", thr * ss.call(9.0, 24.0, av) * 0.35, 0.9 + av / 80.0)
 		_mix("steam_hiss", (0.25 if thr > 0 and av < 3 else 0.0) + 0.03)
 	else:
@@ -233,7 +239,7 @@ func update(dt: float) -> void:
 	for p in pending:
 		p[0] -= dt
 		if p[0] <= 0:
-			play("clack%d" % (randi() % 3), p[1], 0.94 + randf() * 0.12)
+			play("clack%d" % (randi() % 3), p[1], 0.97 + randf() * 0.06, -p[0])
 		elif p[0] < 3.0:
 			keep.append(p)
 	pending = keep

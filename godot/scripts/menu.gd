@@ -212,6 +212,7 @@ func _button(t: String, primary: bool) -> Button:
 	var b := Button.new()
 	b.text = t
 	b.custom_minimum_size = Vector2(96 if not primary else 150, 40)
+	b.focus_mode = Control.FOCUS_NONE
 	b.add_theme_font_override("font", f_semi)
 	b.add_theme_font_size_override("font_size", 15)
 	var bg := ACC if primary else Color(1, 1, 1, 0.06)
@@ -245,31 +246,49 @@ func _next() -> void:
 	else:
 		start_job.emit(job_id, eng_id)
 
-## one row of the list: a name, a quiet detail on the right, an accent bar when selected
-func _row(sel: bool, name: String, detail: String, cb: Callable) -> Control:
-	var p := PanelContainer.new()
-	var s := _box(Color(1, 1, 1, 0.1) if sel else Color(1, 1, 1, 0.035), 10, Color(ACC, 0.9) if sel else LINE, 14)
-	s.content_margin_top = 9
-	s.content_margin_bottom = 9
-	p.add_theme_stylebox_override("panel", s)
+## one row of the list: a flat button with a name, a quiet detail on the right, an accent bar when selected
+func _row(id: String, name: String, detail: String, cb: Callable) -> Control:
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(0, 40)
+	b.focus_mode = Control.FOCUS_NONE
+	b.set_meta("id", id)
 	var h := HBoxContainer.new()
+	h.name = "HBoxContainer"
 	h.add_theme_constant_override("separation", 10)
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	p.add_child(h)
+	h.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	h.offset_left = 14
+	h.offset_right = -14
+	b.add_child(h)
 	var dot := Panel.new()
+	dot.name = "Dot"
 	dot.custom_minimum_size = Vector2(4, 18)
 	dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	dot.add_theme_stylebox_override("panel", _box(ACC if sel else Color(1, 1, 1, 0.18), 2))
 	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	h.add_child(dot)
-	var n := _label(name, f_semi, 15, TXT if sel else Color(TXT, 0.86))
+	var n := _label(name, f_semi, 15, TXT)
+	n.name = "Name"
 	n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	n.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(n)
-	h.add_child(_label(detail, f_reg, 12, MUT))
-	p.gui_input.connect(func(e):
-		if (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT) or (e is InputEventScreenTouch and e.pressed):
-			cb.call())
-	return p
+	var d := _label(detail, f_reg, 12, MUT)
+	d.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(d)
+	b.pressed.connect(cb)
+	return b
+
+func _style_rows(sel_id: String) -> void:
+	for b in list.get_children():
+		var sel: bool = b.get_meta("id") == sel_id
+		for st in ["normal", "hover", "pressed", "focus"]:
+			var c := Color(1, 1, 1, 0.1) if sel else Color(1, 1, 1, 0.035)
+			if st == "pressed":
+				c = Color(1, 1, 1, 0.16)
+			elif st == "hover" and not sel:
+				c = Color(1, 1, 1, 0.06)
+			b.add_theme_stylebox_override(st, _box(c, 10, Color(ACC, 0.9) if sel else LINE, 14))
+		b.get_node("HBoxContainer/Dot").add_theme_stylebox_override("panel", _box(ACC if sel else Color(1, 1, 1, 0.18), 2))
+		b.get_node("HBoxContainer/Name").add_theme_color_override("font_color", TXT if sel else Color(TXT, 0.86))
 
 func _crumb(n: int, t: String, on: bool, done: bool) -> Control:
 	var h := HBoxContainer.new()
@@ -313,33 +332,31 @@ func _set_hero(t: Texture2D) -> void:
 	var tw := create_tween()
 	tw.tween_property(hero, "modulate:a", 1.0, 0.35)
 
+
+func _select_job(id: String) -> void:
+	job_id = id
+	_details()
+
+func _select_eng(id: String) -> void:
+	eng_id = id
+	_details()
+
 func render() -> void:
 	for c in crumbs.get_children():
 		c.queue_free()
 	crumbs.add_child(_crumb(1, "Job", step == 0, step > 0))
-	var sep := _label("—", f_reg, 12, Color(MUT, 0.5))
-	crumbs.add_child(sep)
+	crumbs.add_child(_label("—", f_reg, 12, Color(MUT, 0.5)))
 	crumbs.add_child(_crumb(2, "Engine", step == 1, false))
 	for c in list.get_children():
+		list.remove_child(c)
 		c.queue_free()
-	for c in d_stats.get_children():
-		c.queue_free()
-	var J := _job(job_id)
 	if step == 0:
 		title.text = "Choose a job"
 		sub.text = "Where are we running today?"
 		for id in ORDER:
 			var ok: Array = ENGINES_FOR[id]
 			var det := " · ".join(ok.map(func(e): return "Steam" if e == "steam" else ("Diesel" if e == "diesel" else "Electric")))
-			list.add_child(_row(id == job_id, SHORT[id], det, func():
-				job_id = id
-				render()))
-		_set_hero(tex[job_id])
-		d_meta.text = WHERE[job_id].to_upper()
-		d_name.text = J.name
-		d_blurb.text = J.blurb
-		back_b.visible = false
-		go_b.text = "Choose engine  →"
+			list.add_child(_row(id, SHORT[id], det, _select_job.bind(id)))
 	else:
 		title.text = "Choose an engine"
 		sub.text = "For the %s" % String(SHORT[job_id]).to_lower() if job_id != "sydney" else "Only the Waratah runs the T1 line"
@@ -348,9 +365,24 @@ func render() -> void:
 			eng_id = ok[0]
 		for id in ok:
 			var E := _eng(id)
-			list.add_child(_row(id == eng_id, E.name, E.type, func():
-				eng_id = id
-				render()))
+			list.add_child(_row(id, E.name, E.type, _select_eng.bind(id)))
+	_details()
+
+## everything that changes when the selection changes (the list itself stays put)
+func _details() -> void:
+	for c in d_stats.get_children():
+		c.queue_free()
+	var J := _job(job_id)
+	if step == 0:
+		_style_rows(job_id)
+		_set_hero(tex[job_id])
+		d_meta.text = WHERE[job_id].to_upper()
+		d_name.text = J.name
+		d_blurb.text = J.blurb
+		back_b.visible = false
+		go_b.text = "Choose engine  →"
+	else:
+		_style_rows(eng_id)
 		var E := _eng(eng_id)
 		_set_hero(tex[eng_id])
 		d_meta.text = ("%s  ·  %s" % [E.type, SHORT[job_id]]).to_upper()
