@@ -15,7 +15,8 @@ vec3 bumpN(vec3 N,vec3 p,float h){vec3 dx=dFdx(p),dy=dFdy(p);float hx=dFdx(h),hy
 const LIT := """
 shader_type spatial;
 render_mode {RM};
-uniform sampler2D tex : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform float grime = 0.0;
 uniform bool use_tex = false;
 uniform bool flipv = false;
 uniform bool instanced = false;
@@ -30,6 +31,7 @@ varying vec3 wnrm;
 varying vec3 vcol;
 varying float metal;
 varying vec2 matv;
+varying vec3 lpos;
 {NOISE}
 void vertex(){
   vcol = COLOR.rgb*COLOR.rgb*tint; metal = COLOR.a; matv = UV2;
@@ -41,6 +43,7 @@ void vertex(){
     VERTEX += (inverse(MODEL_MATRIX)*vec4(off,0.)).xyz;
   }
   if(flipv) UV.y = 1.0-UV.y;
+  lpos = VERTEX;
   wpos = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
   wnrm = normalize(mat3(MODEL_MATRIX)*NORMAL);
 }
@@ -84,6 +87,15 @@ void fragment(){
       h=w*.4; bs=.01; } }
     else { vec2 b=tc/vec2(.2,.2); vec2 f=fract(b); float m=step(.06,f.x)*step(.06,f.y); alb=mix(vec3(.3),alb*(.92+.1*hash(floor(b))),m); ro=mix(.8,.12,m); h=m*.4; bs=.008; }
     N = bumpN(N, P, h*bs*clamp(1.-d/detail_far,0.,1.));
+  }
+  if(grime > 0.0 && em < .5){
+    // rolling stock in service: road dirt and brake dust low down, rain streaks, sun-faded and polished patches
+    float low = 1. - smoothstep(.35, 2.1, lpos.y);
+    float streak = vn(vec2(lpos.z*2.3 + lpos.x*1.7, lpos.y*.35)) * smoothstep(4.5, 1.2, lpos.y);
+    float g = clamp(low*.75 + streak*.35, 0., 1.) * grime;
+    vec3 dirt = vec3(.075,.062,.05);
+    alb = mix(alb, dirt + alb*.35, g*.55) * (.94 + .1*vn(lpos.zy*1.7));
+    ro = mix(ro, .82, g*.7); me = me * (1. - g*.5);
   }
   NORMAL = normalize((VIEW_MATRIX*vec4(N,0.)).xyz);
   ALBEDO = alb; ROUGHNESS = ro; METALLIC = me; EMISSION = alb*em*1.0;
@@ -259,6 +271,8 @@ static func for_record(pack: Dictionary, r: Dictionary, instanced := false) -> M
 	m.set_shader_parameter("leaf", r.get("leaf", 0.0))
 	m.set_shader_parameter("alpha", r.get("alpha", 1.0))
 	m.set_shader_parameter("instanced", instanced)
+	if pack.name == "vehicles":
+		m.set_shader_parameter("grime", 1.0)
 	if blend:
 		m.render_priority = 1
 	cache[key] = m

@@ -20,9 +20,9 @@ function holeP(w,r,t,seg=24){const p=[],n=[],i=[];const h=w/2;
     for(let k=0;k<seg;k++){const I=b+k*2,O=I+1,I2=b+((k+1)%seg)*2,O2=I2+1;if(nz>0)i.push(I,O,I2,O,O2,I2);else i.push(I,I2,O,O,I2,O2)}}
   const b=p.length/3;for(let k=0;k<seg;k++){const a=k/seg*6.28318,c=Math.cos(a),s=Math.sin(a);p.push(c*r,s*r,t/2,c*r,s*r,-t/2);n.push(-c,-s,0,-c,-s,0)}
   for(let k=0;k<seg;k++){const a=b+k*2,c2=b+((k+1)%seg)*2;i.push(a,a+1,c2,a+1,c2+1,c2)}return{p,n,i}}
-function atlas(regions){const S=1024,C=document.createElement('canvas');C.width=C.height=S;const x=C.getContext('2d');let px=0,py=0,rh=0;const R={};
-  for(const k in regions){const[w,h,f]=regions[k];if(px+w>S){px=0;py+=rh;rh=0}x.save();x.translate(px,py);x.beginPath();x.rect(0,0,w,h);x.clip();f(x,w,h);x.restore();
-    R[k]=[(px+.5)/S,1-(py+h-.5)/S,(px+w-.5)/S,1-(py+.5)/S];px+=w+4;rh=Math.max(rh,h+4)}return{tex:makeTex(C),R}}
+function atlas(regions){const K=2,S=1024*K,C=document.createElement('canvas');C.width=C.height=S;const x=C.getContext('2d');let px=0,py=0,rh=0;const R={};
+  for(const k in regions){const[w0,h0,f]=regions[k];const w=w0*K,h=h0*K;if(px+w>S){px=0;py+=rh;rh=0}x.save();x.translate(px,py);x.beginPath();x.rect(0,0,w,h);x.clip();x.scale(K,K);f(x,w0,h0);x.restore();
+    R[k]=[(px+.5)/S,1-(py+h-.5)/S,(px+w-.5)/S,1-(py+.5)/S];px+=w+8;rh=Math.max(rh,h+8)}return{tex:makeTex(C),R}}
 function decal(g,c,U,V,su,sv,rect,o={}){const p=[],u=[];const N=nrm3(cross3(U,V));const off=sc3(N,.004);
   [[-1,-1,rect[0],rect[1]],[1,-1,rect[2],rect[1]],[1,1,rect[2],rect[3]],[-1,1,rect[0],rect[3]]].forEach(([a,b,uu,vv])=>{p.push(...add3(add3(c,off),add3(sc3(U,a*su/2),sc3(V,b*sv/2))));u.push(uu,vv)});
   g.add({p,n:[...N,...N,...N,...N],u,i:[0,1,2,0,2,3]},Object.assign({c:[1,1,1],r:.45},o))}
@@ -65,7 +65,9 @@ function buildSteam(){const v=newV(13.4,4.1),g=v.g,G=v.gl,D=v.dc;
     name:[640,90,(x,w,h)=>{x.fillStyle=brassFill(x,w,h);x.fillRect(0,0,w,h);x.fillStyle='#141414';x.fillRect(8,8,w-16,h-16);x.fillStyle=brassFill(x,w,h);x.font='700 50px Georgia, "Times New Roman", serif';x.textAlign='center';x.textBaseline='middle';x.fillText('FLYING SCOTSMAN',w/2,h/2+3)}],
     line:[32,32,LNER_LINE],
     num:[256,110,(x,w,h)=>goldText(x,w,h,'#4f7f38','4472',92)],
-    beam:[256,64,(x,w,h)=>goldText(x,w,h,'#9a2318','No 4472',46)]});
+    beam:[256,64,(x,w,h)=>goldText(x,w,h,'#9a2318','No 4472',46)],
+    plate:[200,90,(x,w,h)=>{x.fillStyle='#111';x.fillRect(0,0,w,h);x.strokeStyle='#d8d4c8';x.lineWidth=5;x.strokeRect(5,5,w-10,h-10);x.fillStyle='#e8e4d8';x.font='700 58px Arial, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('4472',w/2,h/2+3)}],
+    hole:[64,40,(x,w,h)=>{x.fillStyle='#151617';x.fillRect(0,0,w,h);x.fillStyle='#050505';x.beginPath();x.ellipse(w/2,h/2,w*.4,h*.32,0,0,7);x.fill()}]});
   v.atlas=A.tex;const rp=1.66,top=3.76;
   /* frames and running plate (dips down in front over the cylinders) */
   for(const sx of[-1,1])g.box(.05,1.0,12.4,{...K,at:[sx*.58,1.05,.1]});g.box(1.1,.3,12.4,{...K,at:[0,.85,.1]});
@@ -82,9 +84,15 @@ function buildSteam(){const v=newV(13.4,4.1),g=v.g,G=v.gl,D=v.dc;
   /* smokebox, door, chimney */
   const sy=top-.9;g.cz(.9,1.75,{...K,r:.65,at:[0,sy,4.45]},40);g.box(1.3,1.0,1.5,{...K,r:.7,at:[0,1.7,4.6]});
   g.lathe([[.84,0],[.82,.05],[.7,.1],[.38,.135],[0,.145]],{...K,r:.6,rot:[PI/2,0,0],at:[0,sy,5.32]},40);
-  for(const dy of[.34,-.34])g.box(1.25,.05,.03,{...S,at:[0,sy+dy,5.42]});g.cz(.03,.26,{...S,at:[0,sy,5.52]},8);g.box(.34,.04,.04,{...S,at:[0,sy,5.62]});
+  for(const dy of[.34,-.34])g.box(1.25,.05,.03,{...S,at:[0,sy+dy,5.42]});decal(D,[0,sy+.47,5.47],[1,0,0],[0,1,0],.42,.19,A.R.plate);g.cz(.03,.26,{...S,at:[0,sy,5.52]},8);g.box(.34,.04,.04,{...S,at:[0,sy,5.62]});
   for(const sx of[-1,1])railP(g,[[sx*.6,sy+.58,5.3],[sx*.25,sy+.78,5.35],[-sx*.0,sy+.8,5.36]],.016,S);
-  g.lathe([[.4,0],[.33,.05],[.29,.14],[.28,.28],[.3,.34],[.36,.38],[.37,.43],[.33,.45],[.28,.46]],{...K,r:.55,at:[0,top-.06,4.55]},28);
+  /* double Kylchap chimney: two liners in one oval casing, lipped top */
+  for(const dz of[-.24,.24])g.lathe([[.3,0],[.26,.05],[.23,.14],[.22,.3],[.24,.36],[.29,.4],[.3,.44],[.26,.46],[.2,.465]],{...K,r:.55,at:[0,top-.06,4.55+dz]},24);
+  g.box(.44,.38,.48,{...K,r:.55,at:[0,top+.13,4.55]});g.box(.6,.06,.96,{...K,r:.5,at:[0,top+.33,4.55]});
+  /* German-style smoke deflectors either side of the smokebox, with a hand hole */
+  for(const sx of[-1,1]){const dx=sx*1.33;g.box(.035,1.55,2.05,{...K,r:.45,rot:[0,0,sx*-.06],at:[dx,rp+.78,4.45]});
+    g.box(.035,.42,.5,{...K,r:.45,rot:[-.75,0,sx*-.06],at:[dx,rp+.12,5.62]});
+    for(const yy of[rp+.25,rp+1.3])g.box(.05,.05,.05,{...K,at:[dx-sx*.12,yy,4.0]});decal(D,[dx+sx*.025,rp+1.15,3.65],[0,0,-sx],[0,1,0],.28,.16,A.R.hole)}
   /* taper boiler with black-and-white lined bands, banjo dome, handrails, washout plugs */
   const pl=lin(AG);const bring=(z,r)=>({z,w:r*2,bot:top-2*r,top,shape:'round',round:1});
   const bodyR=[bring(-2.05,.98),bring(.6,.96),bring(3.58,.88)];const rr=z=>z<.6?.98-(.02*(z+2.05)/2.65):.96-(.08*(z-.6)/2.98);
@@ -136,7 +144,9 @@ function buildTender(){const v=newV(8.0,2.85),g=v.g,G=v.gl,D=v.dc;const AG=0x4f7
   for(const sx of[-1,1]){g.box(.08,.55,7.6,{...K,at:[sx*1.02,.92,0]});for(const z of[-2.85,-.95,.95,2.85]){g.box(.24,.34,.38,{...K,at:[sx*1.08,.63,z]});g.box(.12,.09,1.2,{...K,at:[sx*1.08,.9,z]});for(const dz of[-.52,.52])g.box(.05,.3,.05,{...K,at:[sx*1.08,1.02,z+dz]})}}
   g.box(2.1,.16,7.6,{...K,at:[0,1.26,0]});g.box(2.7,1.9,7.5,{...P,at:[0,2.3,-.1]});
   for(const sx of[-1,1]){g.box(.05,.42,7.5,{...P,rot:[0,0,sx*-.3],at:[sx*1.38,3.42,-.1]});panelLines(D,1.35+.026,2.25,-.1,7.1,1.55,A.R.line);decal(D,[sx*1.376,2.4,-.1],[0,0,-sx],[0,1,0],4.6,.6,A.R.let)}
-  const R=rng(5);for(let k=0;k<46;k++)g.add(sphP(.28+R()*.2,7,5),{c:0x18181a,r:.6,m:.1,s:[1,.65,1],at:[(R()-.5)*2.2,3.28+R()*.3,1.2+R()*2.3]});g.box(2.5,.3,3.4,{c:0x18181a,r:.7,at:[0,3.25,2.0]});
+  const R=rng(5);g.add(sphP(1,14,8),{c:0x141416,r:.55,m:.15,s:[1.22,.42,1.75],at:[0,3.25,2.0]});g.box(2.5,.3,3.4,{c:0x18181a,r:.7,at:[0,3.25,2.0]});
+  for(let k=0;k<170;k++){const a=R()*6.283,rr=Math.sqrt(R());const x=Math.cos(a)*rr*1.12,z=2.0+Math.sin(a)*rr*1.6;const y=3.25+.42*Math.sqrt(Math.max(0,1-rr*rr));const sz=.07+R()*.1;
+    g.box(sz,sz*.8,sz*1.1,{c:R()<.5?0x0d0d0f:0x202024,r:.25+R()*.3,m:.25,rot:[R()*3,R()*3,R()*3],at:[x,y,z]})}
   g.box(2.6,.25,4.0,{...P,at:[0,3.3,-1.75]});g.box(.9,2.4,.35,{c:0x222222,r:.9,at:[-.55,2.55,-3.95]});g.box(.7,1.7,.05,{...P,at:[-.55,2.4,-3.86]});
   g.box(2.76,.52,.16,{...RM_(RD),at:[0,1.12,-3.95]});for(const x of[-.88,.88])g.lathe([[0,0],[.1,0],[.1,.24],[.065,.26],[.065,.46],[.21,.47],[.22,.52],[.17,.54],[0,.55]],{...K,rot:[-PI/2,0,0],at:[x,1.12,-4.02]},16);
   for(const x of[.55,.9])g.lathe([[.13,0],[.13,.26],[.09,.3],[.02,.34],[0,.36]],{...W,at:[x,3.1,-3.88]},14);
@@ -150,7 +160,7 @@ function blomberg(v,z,r){const g=v.g,K={c:0x26282a,r:.65,m:.35},wb=2.74;for(cons
     for(const dz of[-.32,.32])for(const k of[0,1])g.cyl(.09,.09,.42,10,{c:0x3d4044,m:.5,r:.45,at:[sx*1.14,.88,z+dz+k*.14-.07]});
     g.box(.16,.1,1.6,{...K,at:[sx*1.2,.7,z]});g.lathe([[.15,0],[.15,.32],[0,.34]],{...K,rot:[0,0,sx*PI/2],at:[sx*1.2,1.02,z+.95]},10)}
   g.box(2.3,.36,.8,{...K,at:[0,1.05,z]});wheels(v,[z-wb/2,z+wb/2],r,0,false)}
-function buildDiesel(){const v=newV(14.8,4.35),g=v.g,G=v.gl,D=v.dc;const GN=0x25352a,GD=0xc9a13b,DG=0x2a2c2e,BK=0x18181a;const Gm={c:GN,r:.32,m:.2},Dm={c:DG,r:.6,m:.35};
+function buildDiesel(){const v=newV(14.8,4.35),g=v.g,G=v.gl,D=v.dc;const GN=0x2e4a37,GD=0xc9a13b,DG=0x2a2c2e,BK=0x18181a;const Gm={c:GN,r:.32,m:.2},Dm={c:DG,r:.6,m:.35};
   const A=atlas({
     stripe:[512,64,(x,w,h)=>{x.fillStyle='#25352a';x.fillRect(0,0,w,h);x.fillStyle='#c9a13b';for(const y of[.18,.5,.82])x.fillRect(0,h*y-3,w,6)}],
     grille:[256,96,(x,w,h)=>louvres(x,w,h,'#25352a','#0d130f',8)],

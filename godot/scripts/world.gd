@@ -8,9 +8,11 @@ var tr: Track
 var env: Environment
 var sun: DirectionalLight3D
 var sun_energy := 3.6
+var fill: DirectionalLight3D
+var fill_energy := 0.55
 var fog_base := 0.0005
 var amb_base := 0.8
-var sat_base := 1.2
+var sat_base := 1.08
 var exp_k := 0.9
 var fog_col := Color.WHITE
 var stations: Array = []     # {name,s,ps,PL,i0,n,under,people:[idx]}
@@ -145,6 +147,15 @@ func _environment() -> void:
 	sun.directional_shadow_split_1 = 0.18
 	sun.shadow_blur = 1.0
 	add_child(sun)
+	# skylight bouncing back from the far side: shaded sides keep their colour and shape instead of going flat and dark
+	fill = DirectionalLight3D.new()
+	var fd := Vector3(-d.x, 0.0, -d.z).normalized() * 0.8 + Vector3(0, 0.6, 0)
+	fill.transform = Transform3D(Basis.looking_at(-fd.normalized(), Vector3.UP), Vector3.ZERO)
+	fill.light_color = LRData.col(int(s.hor)).lerp(Color(1, 1, 1), 0.35)
+	fill.light_energy = fill_energy
+	fill.light_specular = 0.25
+	fill.shadow_enabled = false
+	add_child(fill)
 
 func _sky_params(m: ShaderMaterial) -> void:
 	var s: Dictionary = sc.sky
@@ -165,6 +176,8 @@ var amb_col := Color.WHITE
 func set_tunnel(k: float) -> void:
 	# underground: no sun, dim grey ambient, no bright sky reflections
 	sun.light_energy = sun_energy * (1.0 - k)
+	if fill:
+		fill.light_energy = fill_energy * (1.0 - k)
 	# lamp-lit tunnels: neutral warm light rather than the sky's blue, and a little brighter than outside shade
 	env.ambient_light_energy = amb_base * (1.0 + 0.55 * k)
 	env.ambient_light_color = amb_col.lerp(Color(0.86, 0.82, 0.76), k)
