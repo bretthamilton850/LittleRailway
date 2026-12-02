@@ -17,6 +17,7 @@ class Veh extends Node3D:
 	var is_eng := false
 	var cabin: Node3D       # driver's cab interior (cab view only)
 	var cab_back := false   # the Waratah's rear cab looks backwards
+	var shell: Array = []   # the outside of the vehicle, hidden from inside a closed cab
 
 	func _init(pack: Dictionary, d: Dictionary) -> void:
 		len = d.len
@@ -31,6 +32,7 @@ class Veh extends Node3D:
 			var n := LRData.node(pack, int(d[k]))
 			if n:
 				add_child(n)
+				shell.append(n)
 		inter = null   # replaced by the cab interiors in cabs.gd
 		for p in d.parts:
 			var n := LRData.node(pack, int(p.m))

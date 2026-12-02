@@ -234,7 +234,13 @@ func set_cam(m: int) -> void:
 	lp = 0
 	for v in train.vehs:
 		if v.cabin:
-			v.cabin.visible = m == 1 and v == cab_veh()
+			var inside: bool = m == 1 and v == cab_veh()
+			v.cabin.visible = inside
+			# a closed cab (diesel, electric) hides its own outside, which would otherwise poke into the cab;
+			# the steam engine keeps its boiler, seen through the spectacle glasses
+			if LR.eng.id != "steam":
+				for n in v.shell:
+					n.visible = not inside
 
 ## the cab the driver is in: the Waratah drives from its far end after changing direction at Hornsby
 func cab_veh() -> Train.Veh:
@@ -280,7 +286,10 @@ func update_cam(dt: float) -> void:
 		var CM := cv.global_transform
 		if cv.cabin and not cv.cabin.visible:
 			set_cam(1)
-		eye = CM * cv.cab
+		var ce: Vector3 = cv.cab
+		if LR.eng.id == "steam":   # stand back a little from the backhead, toward the side, to see through the spectacle glass
+			ce += Vector3(signf(ce.x) * 0.1, 0.05, -0.35)
+		eye = CM * ce
 		eye.y += sin(t * 7.3) * 0.006 * minf(1, absf(v) / 15)
 		var cpp := cos(cp)
 		var fz := -1.0 if cv.cab_back else 1.0
