@@ -460,6 +460,8 @@ func _tree_shadow_build() -> void:
 		ts_nodes[key] = n
 
 func _tree_shadows(cam: Vector3) -> void:
+	if not sun.shadow_enabled:
+		return
 	if ts_src.is_empty() or Vector2(cam.x - ts_at.x, cam.z - ts_at.z).length() < 35.0:
 		return
 	ts_at = cam
@@ -597,8 +599,8 @@ func _simple_tree(m: Mesh) -> ArrayMesh:
 		y0 = minf(y0, p.y); y1 = maxf(y1, p.y); cx += p.x; cz += p.z
 	cx /= P.size(); cz /= P.size()
 	var H := maxf(y1 - y0, 0.01)
-	const RINGS := 5
-	const SIDES := 6
+	const RINGS := 4
+	const SIDES := 5
 	# colour samples: points inside each triangle, coloured as the shader would (vertex colour squared x texel), cut-out texels skipped
 	var samp_y := PackedFloat32Array()
 	var samp_c := []
@@ -686,7 +688,7 @@ func _simple_tree(m: Mesh) -> ArrayMesh:
 	var out := st.commit()
 	var mat := ShaderMaterial.new()
 	mat.shader = Mats.lit_shader("cull_back", false)
-	mat.set_shader_parameter("wind", src.get_shader_parameter("wind"))
+	mat.set_shader_parameter("wind", 0.0)   # sway can't be seen this far off; skipping it saves work on every vertex
 	mat.set_shader_parameter("instanced", true)
 	mat.set_shader_parameter("proc_far", 0.0)
 	out.surface_set_material(0, mat)

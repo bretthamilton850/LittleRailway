@@ -684,7 +684,16 @@ func run_speed_test() -> void:
 		["No grass", func(on): if w.grass_mi: w.grass_mi.visible = not on],
 		["No trees", func(on):
 			for n in w.far_trees:
-				n.visible = not on],
+				n.visible = not on
+			for k in w.lod_nodes:
+				w.lod_nodes[k].visible = not on],
+		["No smoke", func(on): if LR.game: LR.game.smk_mmi.visible = not on],
+		["No cab", func(on):
+			if LR.game and LR.game.cam_mode == 1:
+				LR.game.no_cab_test = on
+				var cv = LR.game.cab_veh()
+				if cv.cabin:
+					cv.cabin.visible = not on],
 		["No surface detail", func(on): Mats.set_detail(0.0 if on else Settings.pick(45.0, 110.0, 260.0))],
 		["No edge smoothing", func(on): vp.msaa_3d = Viewport.MSAA_DISABLED if on else base_msaa],
 		["Half resolution", func(on): vp.scaling_3d_scale = 0.5 if on else base_scale],

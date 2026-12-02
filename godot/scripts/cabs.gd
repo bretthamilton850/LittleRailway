@@ -115,13 +115,19 @@ class MB:
 		var mat := ShaderMaterial.new()
 		mat.shader = Mats.lit_shader(rm, false)
 		mat.set_shader_parameter("indoor", 1.0)
-		if cheap: mat.set_shader_parameter("flat_lit", 1.0)
+		mat.render_priority = -127   # draw the cab first, so the scenery hidden behind it is skipped instead of drawn and covered
+		if cheap:
+			mat.set_shader_parameter("flat_lit", 1.0)
+			mat.set_shader_parameter("proc_far", 0.0)   # no grain or rivet bumps worked out per pixel on Low and Medium
 		m.surface_set_material(0, mat)
 		if has_t:
 			tt.commit(m)
 			var tm := ShaderMaterial.new()
 			tm.shader = Mats.lit_shader(rm, false)
-			if cheap: tm.set_shader_parameter("flat_lit", 1.0)
+			tm.render_priority = -127
+			if cheap:
+				tm.set_shader_parameter("flat_lit", 1.0)
+				tm.set_shader_parameter("proc_far", 0.0)
 			tm.set_shader_parameter("tex", Cabs.atlas())
 			tm.set_shader_parameter("use_tex", true)
 			tm.set_shader_parameter("indoor", 1.0)

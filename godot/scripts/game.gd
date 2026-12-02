@@ -47,6 +47,8 @@ var pinch := 0.0
 const SMK_N := 160
 var smk: Array = []
 var smk_mm: MultiMesh
+var smk_mmi: MultiMeshInstance3D
+var no_cab_test := false   # the speed test's "No cab" step
 
 func start(job: Dictionary) -> void:
 	LR.game = self
@@ -76,6 +78,7 @@ func start(job: Dictionary) -> void:
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mmi.custom_aabb = AABB(Vector3(-1e5, -1e3, -1e5), Vector3(2e5, 2e3, 2e5))
 	add_child(mmi)
+	smk_mmi = mmi
 	cam_mode = 0
 	yaw = -0.55
 	pitch = 0.22
@@ -284,7 +287,7 @@ func update_cam(dt: float) -> void:
 	elif cam_mode == 1:
 		var cv := cab_veh()
 		var CM := cv.global_transform
-		if cv.cabin and not cv.cabin.visible:
+		if cv.cabin and not cv.cabin.visible and not no_cab_test:
 			set_cam(1)
 		var ce: Vector3 = cv.cab
 		if LR.eng.id == "steam":   # stand back a little from the backhead, toward the side, to see through the spectacle glass

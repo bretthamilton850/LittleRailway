@@ -221,7 +221,11 @@ void vertex(){
   vec3 c=MODEL_MATRIX[3].xyz; float s=length(MODEL_MATRIX[0].xyz);
   vec3 w=c+(INV_VIEW_MATRIX[0].xyz*VERTEX.x+INV_VIEW_MATRIX[1].xyz*VERTEX.y)*s;
   vc=VERTEX.xy; cd=INSTANCE_CUSTOM;
+  // a puff right at the camera (the plume streaming back over the cab) would cover the screen many times over:
+  // fade puffs out as they come close and drop them entirely once they're on top of the camera
+  float cdist=length(c-INV_VIEW_MATRIX[3].xyz); float nf=smoothstep(s*.9+.5, s*2.2+3., cdist); cd.x*=nf;
   POSITION=PROJECTION_MATRIX*VIEW_MATRIX*vec4(w,1.);
+  if(nf<.01) POSITION=vec4(0.,0.,2.,1.);
 }
 void fragment(){
   float r=length(vc); float n=vn(vc*2.2+cd.z*13.)*.55+vn(vc*5.+cd.z*7.)*.3+vn(vc*11.)*.15;
