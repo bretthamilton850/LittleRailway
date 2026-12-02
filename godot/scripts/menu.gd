@@ -22,12 +22,13 @@ var step := 0
 var job_id := "logging"
 var eng_id := "steam"
 var tex := {}
+var icons := {}
 var hero: TextureRect
 var hero_prev: TextureRect
 var crumbs: HBoxContainer
 var title: Label
 var sub: Label
-var list: VBoxContainer
+var list: GridContainer
 var d_name: Label
 var d_meta: Label
 var d_blurb: Label
@@ -74,6 +75,8 @@ func _ready() -> void:
 	f_semi = _font(580)
 	f_reg = _font(420)
 	f_caps = _font(700, 2)
+	for k in ORDER + ["steam", "diesel", "electric"]:
+		icons[k] = LRData.ui_texture("icon_" + k)
 	for e in LR.engines:
 		tex[e.id] = LRData.ui_texture("hero_" + e.id)
 		if tex[e.id] == null:
@@ -133,8 +136,10 @@ func _ready() -> void:
 	var sp3 := Control.new()
 	sp3.custom_minimum_size = Vector2(0, 10)
 	left.add_child(sp3)
-	list = VBoxContainer.new()
-	list.add_theme_constant_override("separation", 6)
+	list = GridContainer.new()
+	list.columns = 3
+	list.add_theme_constant_override("h_separation", 8)
+	list.add_theme_constant_override("v_separation", 8)
 	left.add_child(list)
 
 	# right: details card pinned to the bottom
@@ -247,33 +252,43 @@ func _next() -> void:
 		start_job.emit(job_id, eng_id)
 
 ## one row of the list: a flat button with a name, a quiet detail on the right, an accent bar when selected
-func _row(id: String, name: String, detail: String, cb: Callable) -> Control:
+func _icon(name: String, sz: float, alpha := 1.0) -> TextureRect:
+	var t := TextureRect.new()
+	t.texture = icons.get(name)
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	t.custom_minimum_size = Vector2(sz, sz)
+	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	t.modulate.a = alpha
+	return t
+
+## a tile with a big picture of the job or engine and, for jobs, little pictures of the engines that can work it
+func _row(id: String, name: String, small: Array, cb: Callable) -> Control:
 	var b := Button.new()
-	b.custom_minimum_size = Vector2(0, 40)
+	b.custom_minimum_size = Vector2(104, 96)
 	b.focus_mode = Control.FOCUS_NONE
+	b.tooltip_text = name
 	b.set_meta("id", id)
+	var v := VBoxContainer.new()
+	v.name = "V"
+	v.add_theme_constant_override("separation", 2)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	b.add_child(v)
+	var big := _icon(id, 62)
+	big.name = "Big"
+	big.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(big)
 	var h := HBoxContainer.new()
-	h.name = "HBoxContainer"
-	h.add_theme_constant_override("separation", 10)
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	h.add_theme_constant_override("separation", 4)
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	h.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	h.offset_left = 14
-	h.offset_right = -14
-	b.add_child(h)
-	var dot := Panel.new()
-	dot.name = "Dot"
-	dot.custom_minimum_size = Vector2(4, 18)
-	dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	h.add_child(dot)
-	var n := _label(name, f_semi, 15, TXT)
-	n.name = "Name"
-	n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	n.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	h.add_child(n)
-	var d := _label(detail, f_reg, 12, MUT)
-	d.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	h.add_child(d)
+	h.custom_minimum_size = Vector2(0, 20)
+	for e in small:
+		h.add_child(_icon(e, 20, 0.7))
+	v.add_child(h)
 	b.pressed.connect(cb)
 	return b
 
@@ -286,9 +301,11 @@ func _style_rows(sel_id: String) -> void:
 				c = Color(1, 1, 1, 0.16)
 			elif st == "hover" and not sel:
 				c = Color(1, 1, 1, 0.06)
-			b.add_theme_stylebox_override(st, _box(c, 10, Color(ACC, 0.9) if sel else LINE, 14))
-		b.get_node("HBoxContainer/Dot").add_theme_stylebox_override("panel", _box(ACC if sel else Color(1, 1, 1, 0.18), 2))
-		b.get_node("HBoxContainer/Name").add_theme_color_override("font_color", TXT if sel else Color(TXT, 0.86))
+			var sb := _box(c, 12, Color(ACC, 0.95) if sel else LINE, 6)
+			if sel:
+				sb.set_border_width_all(2)
+			b.add_theme_stylebox_override(st, sb)
+		b.get_node("V/Big").modulate = Color(1, 1, 1, 1.0 if sel else 0.8)
 
 func _crumb(n: int, t: String, on: bool, done: bool) -> Control:
 	var h := HBoxContainer.new()
@@ -354,9 +371,7 @@ func render() -> void:
 		title.text = "Choose a job"
 		sub.text = "Where are we running today?"
 		for id in ORDER:
-			var ok: Array = ENGINES_FOR[id]
-			var det := " · ".join(ok.map(func(e): return "Steam" if e == "steam" else ("Diesel" if e == "diesel" else "Electric")))
-			list.add_child(_row(id, SHORT[id], det, _select_job.bind(id)))
+			list.add_child(_row(id, SHORT[id], ENGINES_FOR[id], _select_job.bind(id)))
 	else:
 		title.text = "Choose an engine"
 		sub.text = "For the %s" % String(SHORT[job_id]).to_lower() if job_id != "sydney" else "Only the Waratah runs the T1 line"
@@ -365,7 +380,7 @@ func render() -> void:
 			eng_id = ok[0]
 		for id in ok:
 			var E := _eng(id)
-			list.add_child(_row(id, E.name, E.type, _select_eng.bind(id)))
+			list.add_child(_row(id, E.name, [], _select_eng.bind(id)))
 	_details()
 
 ## everything that changes when the selection changes (the list itself stays put)

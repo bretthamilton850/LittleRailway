@@ -1,0 +1,99 @@
+from PIL import Image, ImageDraw
+import math
+S=4; W=96*S
+C=(243,245,248,255); A=(240,180,41,255); T=(0,0,0,0)
+def new(): 
+    im=Image.new('RGBA',(W,W),T); return im, ImageDraw.Draw(im)
+def P(*xy): return [v*S for v in xy]
+def line(d,pts,w,col=C):
+    pts=[(x*S,y*S) for x,y in pts]; d.line(pts,fill=col,width=int(w*S),joint='curve')
+    for x,y in (pts[0],pts[-1]): r=w*S/2; d.ellipse([x-r,y-r,x+r,y+r],fill=col)
+def rr(d,box,r,col=C,outline=None,w=0): d.rounded_rectangle(P(*box),r*S,fill=col,outline=outline,width=int(w*S))
+def circ(d,cx,cy,r,col=C,outline=None,w=0): d.ellipse(P(cx-r,cy-r,cx+r,cy+r),fill=col,outline=outline,width=int(w*S))
+def rails(d,y=86): line(d,[(6,y),(90,y)],3.2)
+def wheels(d,xs,y,r=5.5):
+    for x in xs: circ(d,x,y,r); circ(d,x,y,r-2.6,col=T)
+def save(im,name): im.resize((96,96),Image.LANCZOS).save(f'/home/claude/littlerailway/godot/data/ui/icon_{name}.pngd','PNG')
+
+# logging: a flat wagon carrying a stack of logs (end-on rings)
+im,d=new(); rails(d)
+rr(d,(10,64,86,71),2); wheels(d,[24,72],77)
+for x,y in [(26,52),(48,52),(70,52),(37,33),(59,33)]:
+    circ(d,x,y,10.5); circ(d,x,y,6.5,col=T); circ(d,x,y,3,col=A)
+line(d,[(12,62),(12,28)],3); line(d,[(84,62),(84,28)],3)
+save(im,'logging')
+
+# ore: a hopper wagon heaped with ore
+im,d=new(); rails(d)
+d.polygon([(10*S,40*S),(86*S,40*S),(78*S,68*S),(18*S,68*S)],fill=C)
+d.polygon([(14*S,40*S),(30*S,24*S),(44*S,30*S),(58*S,20*S),(72*S,28*S),(82*S,40*S)],fill=A)
+for x in (36,48,60): line(d,[(x,46),(x,62)],2.6,col=T)
+wheels(d,[26,70],76)
+save(im,'mining')
+
+# country passenger: a coach with passengers in the windows
+im,d=new(); rails(d)
+rr(d,(6,32,90,72),7)
+for x in (16,32,64,80):
+    rr(d,(x-6,40,x+6,56),2,col=T); circ(d,x,46,3.2,col=A); rr(d,(x-4,50,x+4,56),2,col=A)
+rr(d,(42,40,54,68),2,col=T)
+wheels(d,[22,74],77)
+save(im,'country')
+
+# mountain: snowy peak with the line climbing round it
+im,d=new()
+d.polygon([(4*S,84*S),(40*S,20*S),(58*S,46*S),(68*S,34*S),(92*S,84*S)],fill=C)
+d.polygon([(40*S,20*S),(31*S,36*S),(37*S,33*S),(42*S,38*S),(47*S,32*S),(51*S,35*S)],fill=A)
+line(d,[(10,80),(34,68),(60,72),(80,58)],3.4,col=(30,36,46,255))
+for t in range(6):
+    x=12+t*13; 
+save(im,'mountain')
+
+# sydney: the Harbour Bridge arch over the water
+im,d=new()
+pts=[(10+i*76/20, 66-38*(1-((i/10)-1)**2)) for i in range(21)]
+line(d,pts,4.2)
+pts2=[(14+i*68/20, 66-28*(1-((i/10)-1)**2)) for i in range(21)]
+line(d,pts2,2.6)
+for i in range(1,10):
+    x=14+i*68/10; yy=66-28*(1-((i/5)-1)**2)
+    line(d,[(x,yy),(x,62)],1.8)
+rr(d,(4,60,92,66),1.5)
+rr(d,(2,44,13,70),1.5); rr(d,(83,44,94,70),1.5)
+for k in range(3): line(d,[(8+k*28,80),(26+k*28,80)],3,col=A)
+save(im,'sydney')
+
+# steam engine: boiler, chimney, cab and a puff of smoke
+im,d=new(); rails(d)
+rr(d,(16,46,64,66),6)
+rr(d,(60,32,86,68),3); rr(d,(65,38,80,50),2,col=T)
+rr(d,(22,32,32,46),2)
+for cx,cy,r in [(26,22,7),(36,14,6),(46,10,5)]: circ(d,cx,cy,r,col=A)
+d.polygon([(8*S,68*S),(18*S,58*S),(18*S,68*S)],fill=C)
+wheels(d,[30,48],75,7); wheels(d,[76],77,5)
+save(im,'steam')
+
+# diesel: the rounded nose of a streamlined cab unit
+im,d=new(); rails(d)
+d.rounded_rectangle(P(10,34,88,70),10*S,fill=C)
+d.pieslice(P(4,34,40,96),180,270,fill=C)
+rr(d,(18,40,36,50),3,col=T)
+for x in (50,62,74): rr(d,(x-4,42,x+4,48),1.5,col=T)
+line(d,[(10,60),(86,60)],2.6,col=A)
+wheels(d,[24,36,64,76],77,4.6)
+save(im,'diesel')
+
+# electric: a double-deck electric train with its pantograph
+im,d=new(); rails(d)
+line(d,[(8,14),(88,14)],2.2)
+line(d,[(40,30),(52,16),(60,30)],2.6,col=A)
+rr(d,(8,30,88,72),8)
+for x in (20,36,52,68): rr(d,(x-5,37,x+5,46),2,col=T); rr(d,(x-5,53,x+5,62),2,col=T)
+rr(d,(78,38,86,64),2,col=T)
+wheels(d,[22,34,62,74],77,4.6)
+save(im,'electric')
+
+o=Image.new('RGBA',(96*8+70,110),(13,17,22,255))
+for i,n in enumerate(['logging','mining','country','mountain','sydney','steam','diesel','electric']):
+    o.alpha_composite(Image.open(f'/home/claude/littlerailway/godot/data/ui/icon_{n}.pngd'),(i*106,7))
+o.resize((o.width*2,o.height*2)).save('/tmp/icons.png')
