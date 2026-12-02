@@ -266,12 +266,58 @@ function sceneMining(){return{id:'mining',closed:false,cell:20,margin:800,flatW:
   decorate(R){SITES.tt=[buildTurntable(false),buildTurntable(true)];buildMine(R);buildPort(R);occupied.push([SITES.pit[0],SITES.pit[1],230])}}}
 
 /* ---------- city terminal shed and mountain chalet ---------- */
+/* Grand Central City terminus: a glazed iron train shed on arched ribs with glazed end screens, island platforms
+   with lamps, benches and departure boards, and a Beaux-Arts headhouse beside it: rusticated base, a columned
+   portico under a pediment, a great arched window, a mansard roof, and a clock tower with a copper dome. */
+function arcFanP(w,h,seg=12){const p=[0,0,0],n=[0,0,1],i=[];for(let k=0;k<=seg;k++){const a=Math.PI*k/seg;p.push(-Math.cos(a)*w/2,Math.sin(a)*h,0);n.push(0,0,1);if(k)i.push(0,k,k+1)}
+  const m=p.length/3;for(let k=0;k<m;k++){p.push(p[k*3],p[k*3+1],p[k*3+2]);n.push(0,0,-1)}for(let k=1;k<=seg;k++)i.push(m,m+k+1,m+k);return{p,n,i}}
 function buildTerminal(st){const g=new GB(),gl2=new GB();const i0=sI(st.s-st.len/2-10),n=Math.round((st.len+20)/TR.ds);const prof=[];for(let k=0;k<=16;k++){const a=k/16*Math.PI;prof.push([2-Math.cos(a)*16,9+Math.sin(a)*9])}
-  for(let j=0;j<prof.length-1;j++){const pr=ribP([prof[j+1],prof[j]],i0,n+1);(j>5&&j<10?gl2:g).add(pr,j>5&&j<10?{c:0x9fc6d8,r:.05,m:.3}:{c:0x5f6870,r:.5,m:.5,mode:6})}
-  for(let k=0;k<=n;k+=6){const F=fr(i0+k,0,0);for(const lat of[-14,18]){g.box(.6,9,.6,{c:0x5f6870,m:.5,R:F.R,at:placeIn(frS(i0*TR.ds+k*TR.ds,lat,0),[0,4.5,0])})}}
+  for(let j=0;j<prof.length-1;j++){const pr=ribP([prof[j+1],prof[j]],i0,n+1);(j>3&&j<12?gl2:g).add(pr,j>3&&j<12?{c:0x9fc6d8,r:.05,m:.3}:{c:0x5f6870,r:.5,m:.5,mode:6})}
+  const IRON={c:0x3e4a52,r:.45,m:.6},STONE={c:0xd8c8a4,r:.82,mode:7},RUST={c:0xb9a888,r:.88,mode:7},COPPER={c:0x5f9a84,r:.55,m:.3},SLATE={c:0x4a4e56,r:.7,mode:8},GLASS={c:0x24323c,r:.06,m:.5},WH={c:0xf2eee4,r:.6};
+  // arched ribs every 6 m, and columns
+  for(let k=0;k<=n;k+=Math.max(2,Math.round(6/TR.ds))){const F=fr(i0+k,0,0);for(const lat of[-14,18]){g.box(.6,9,.6,{...IRON,R:F.R,at:placeIn(frS(i0*TR.ds+k*TR.ds,lat,0),[0,4.5,0])})}
+    for(let j=0;j<prof.length-1;j++){const A=frS(i0*TR.ds+k*TR.ds,prof[j][0],prof[j][1]+.05).at,B=frS(i0*TR.ds+k*TR.ds,prof[j+1][0],prof[j+1][1]+.05).at;g.seg(A,B,.32,IRON)}
+    for(const lat of[-14,18]){const A=frS(i0*TR.ds+k*TR.ds,lat,7.5).at,B=frS(i0*TR.ds+k*TR.ds,lat+(lat<0?3:-3),9.6).at;g.seg(A,B,.22,IRON)}}
+  // glazed end screens with mullions
+  for(const kk of[0,n]){const s0=(i0+kk)*TR.ds,F=frS(s0,2,9),R0=F.R;const pr=arcFanP(32,9,16);gl2.add(pr,{c:0x9fc6d8,r:.05,m:.3,R:mulR(R0,eul([0,0,0])),at:F.at});
+    for(const x of[-12,-8,-4,0,4,8,12]){const hgt=Math.sqrt(Math.max(0,1-(x/16)**2))*9;g.seg(frS(s0,2+x,9).at,frS(s0,2+x,9+hgt).at,.16,IRON)}
+    g.box(32,.5,.5,{...IRON,R:R0,at:F.at})}
+  // platforms: lamps, benches, departure boards
   for(const lat of[-7,-12])ribSharp(g,[[lat-.8,-.3],[lat-.8,.05],[lat+.8,.05],[lat+.8,-.3]],i0,n,{c:0x7a746b,r:.95,mode:1});
-  const Fe=onGround(frS(st.s-st.len/2+10,-34,0));g.box(44,18,22,{c:0xc9b48e,r:.8,mode:8,R:Fe.R,at:placeIn(Fe,[0,9,0])});g.box(10,32,10,{c:0xc9b48e,r:.8,mode:8,R:Fe.R,at:placeIn(Fe,[-16,16,0])});
-  addStatic(g.mesh({ds:true}));addStatic(gl2.mesh({alpha:.55,cast:false,ds:true}));occupied.push([Fe.at[0],Fe.at[2],30])}
+  for(let k=6;k<n-4;k+=Math.max(4,Math.round(14/TR.ds))){const F=fr(i0+k,-9.5,1.0),P=lp=>placeIn(F,lp);
+    g.cyl(.09,.07,4,8,{...IRON,R:F.R,at:P([0,2,0])});g.add(sphP(.28,10,8),{c:0xfff4d8,e:.6,R:F.R,at:P([0,4.15,0])});
+    g.box(.45,.06,1.8,{c:0x7a5233,r:.7,mode:2,R:F.R,at:P([.9,.46,2])});g.box(.45,.06,1.8,{c:0x7a5233,r:.7,mode:2,R:F.R,at:P([-.9,.46,2])})}
+  {const F=fr(i0+Math.round(n*.25),-9.5,1.0),P=lp=>placeIn(F,lp);g.box(.3,1.4,4,{c:0x1a2028,r:.3,R:F.R,at:P([0,4.2,0])});g.box(.32,.9,3.4,{c:0xf0b030,e:.5,R:F.R,at:P([0,4.25,0])});g.cyl(.08,.08,3.5,6,{...IRON,R:F.R,at:P([0,1.75,-1.6])});g.cyl(.08,.08,3.5,6,{...IRON,R:F.R,at:P([0,1.75,1.6])})}
+  // the headhouse
+  const Fe=onGround(frS(st.s-st.len/2+28,-40,0)),Q=lp=>placeIn(Fe,lp),RR=Fe.R,Rf=mulR(RR,eul([0,-Math.PI/2,0])),Rt=mulR(RR,eul([0,Math.PI/2,0]));const L=72,D=24,H=20;
+  g.box(D,7,L,{...RUST,R:RR,at:Q([0,2.5,0])});g.box(D,H-7,L,{...STONE,R:RR,at:Q([0,7+(H-7)/2-.5,0])});
+  for(const y of[6.6,H-.4])g.box(D+.8,.7,L+.8,{...STONE,c:0xe6d8b6,R:RR,at:Q([0,y,0])});
+  g.add(roofP(),{...SLATE,s:[D+1,6,L+1],R:RR,at:Q([0,H,0])});g.box(.4,.5,L+1,{...COPPER,R:RR,at:Q([0,H+6,0])});
+  for(const z of[-L/2+8,-L/2+20,L/2-20,L/2-8])for(const sx of[-1,1]){g.box(3,3,2.6,{...SLATE,R:RR,at:Q([sx*(D/4),H+2.6,z])});g.add(quadP(1.4,1.8),{...GLASS,R:sx<0?Rf:Rt,at:Q([sx*(D/4+1.52),H+2.6,z])})}
+  // windows on both long faces, two storeys plus the base
+  for(const sx of[-1,1])for(let z=-L/2+4;z<=L/2-4;z+=4.2){if(sx<0&&Math.abs(z)<10)continue;const R=sx<0?Rf:Rt;
+    for(const[y,h]of[[3.4,2.4],[10,3.6],[15.6,2.6]]){g.add(quadP(1.9,h+.4),{...WH,R,at:Q([sx*(D/2+.04),y,z])});g.add(quadP(1.5,h),{...GLASS,R,at:Q([sx*(D/2+.07),y,z])});if(y>8)g.box(.4,.4,2.3,{...STONE,c:0xe6d8b6,R:RR,at:Q([sx*(D/2+.15),y+h/2+.4,z])})}}
+  // portico on the city side: great arched window, six columns, entablature and pediment
+  {const X=-D/2;g.add(quadP(16,12),{...STONE,c:0xe6d8b6,R:Rf,at:Q([X-.05,10,0])});g.add(quadP(12,7),{...GLASS,R:Rf,at:Q([X-.1,9.5,0])});g.add(arcFanP(12,5,14),{...GLASS,R:Rf,at:Q([X-.1,13,0])});
+    for(let k=-5;k<=5;k+=2)g.seg(Q([X-.15,6,k]),Q([X-.15,13+Math.sqrt(Math.max(0,1-(k/6)**2))*5,k]),.12,{c:0xe6d8b6,r:.6});g.box(.3,.25,12,{c:0xe6d8b6,r:.6,R:RR,at:Q([X-.15,13,0])});
+    for(const z of[-7.5,-4.5,-1.5,1.5,4.5,7.5]){g.cyl(.75,.65,13,12,{...STONE,c:0xece0c4,at:Q([X-4,7.2,z])});g.box(1.8,.6,1.8,{...STONE,R:RR,at:Q([X-4,.95,z])});g.box(1.8,.7,1.8,{...STONE,c:0xece0c4,R:RR,at:Q([X-4,14,z])})}
+    g.box(5.4,1.8,19,{...STONE,c:0xe6d8b6,R:RR,at:Q([X-2.9,15.25,0])});g.add(roofP(),{...STONE,c:0xe6d8b6,s:[19.4,3.6,5.6],R:Rf,at:Q([X-2.9,16.15,0])});
+    g.box(6,.5,20,{...RUST,R:RR,at:Q([X-3,.25,0])});for(let k=0;k<4;k++)g.box(1.2,.3,20,{...RUST,R:RR,at:Q([X-6.4-k*1.2,.15-k*.3+.3,0])});
+    for(const z of[-3,0,3]){g.add(quadP(2.2,4),{c:0x3a2a20,r:.6,R:Rf,at:Q([X-.06,2.2,z])})}}
+  // clock tower with belfry, copper dome and lantern
+  {const T=lp=>Q([lp[0],lp[1],lp[2]-L/2-6]);g.box(12,40,12,{...STONE,R:RR,at:T([0,19,0])});g.box(12.8,1,12.8,{...STONE,c:0xe6d8b6,R:RR,at:T([0,26.6,0])});g.box(12.8,1,12.8,{...STONE,c:0xe6d8b6,R:RR,at:T([0,38.9,0])});
+    for(let a=0;a<4;a++){const Ra=mulR(RR,eul([0,a*Math.PI/2,0])),dn=[Math.sin(a*Math.PI/2),Math.cos(a*Math.PI/2)];const P=(r,y)=>T([dn[0]*r,y,dn[1]*r]);
+      g.add(cylP(2.6,2.6,.2,24),{c:0xf6f2e8,r:.4,e:.15,R:mulR(Ra,eul([Math.PI/2,0,0])),at:P(6.06,32.5)});g.add(cylP(2.9,2.9,.15,24),{...COPPER,R:mulR(Ra,eul([Math.PI/2,0,0])),at:P(6.02,32.5)});
+      g.box(.15,1.9,.15,{c:0x1a1a1a,R:Ra,at:P(6.2,33.3)});g.box(.15,1.4,.15,{c:0x1a1a1a,R:mulR(Ra,eul([0,0,1.2])),at:P(6.2,32.2)});
+      for(const o of[-3,0,3]){g.add(quadP(1.6,4.5),{...GLASS,R:Ra,at:[P(6.05,23.5)[0]+Ra[0]*o,P(6.05,23.5)[1],P(6.05,23.5)[2]+Ra[2]*o]})}}
+    g.add(sphP(6.6,16,10),{...COPPER,s:[1,1.2,1],at:T([0,39.4,0])});g.box(13,.6,13,{...STONE,c:0xe6d8b6,R:RR,at:T([0,39.4,0])});
+    g.cyl(1.4,1.4,4,8,{...COPPER,at:T([0,48,0])});g.cyl(1.7,0,3,8,{...COPPER,at:T([0,51.5,0])});g.cyl(.1,.1,4,6,{c:0xc8a040,m:.8,r:.3,at:T([0,54,0])});g.add(sphP(.35,8,6),{c:0xc8a040,m:.8,r:.3,at:T([0,56,0])})}
+  // smaller tower at the other end
+  {const T=lp=>Q([lp[0],lp[1],lp[2]+L/2+4]);g.box(8,28,8,{...STONE,R:RR,at:T([0,13,0])});g.cyl(5.6,0,8,4,{...COPPER,rot:[0,Math.PI/4,0],at:T([0,31,0])});
+    for(let a=0;a<4;a++){const Ra=mulR(RR,eul([0,a*Math.PI/2,0])),dn=[Math.sin(a*Math.PI/2),Math.cos(a*Math.PI/2)];g.add(quadP(1.6,4),{...GLASS,R:Ra,at:T([dn[0]*4.05,21,dn[1]*4.05])})}}
+  // flags along the roof ridge
+  for(const z of[-24,-8,8,24]){g.cyl(.08,.08,5,6,{c:0xd8d8d8,m:.5,r:.4,at:Q([0,H+8.5,z])});g.box(.05,1.2,2,{c:[0xc0302a,0xf4f0e8,0x2a5fb0,0x2f7a4a][(z+24)/16|0],r:.6,R:RR,at:Q([0,H+10.3,z+1])})}
+  addStatic(g.mesh({ds:true}));addStatic(gl2.mesh({alpha:.55,cast:false,ds:true}));occupied.push([Fe.at[0],Fe.at[2],44],[placeIn(Fe,[0,0,-L/2-6])[0],placeIn(Fe,[0,0,-L/2-6])[2],10])}
 /* The Alpine Chalet: a grand mountain hotel above the station, with a stone base, timber balconies,
    snow-laden roofs, dormers, a clock tower, warm lit windows and a timber station house on the platform. */
 /* just the two sloping faces of roofP(): a snow layer that doesn't paint the gable ends white */
@@ -332,9 +378,71 @@ function buildChalet(st){const g=new GB(),sg=new GB();
   // a path of steps up from the platform, lamps along it
   for(let k=0;k<12;k++){const lat=17+k*1.6;const Fp=frS(st.s+18,lat,0);const y=Math.max(heightAt(Fp.at[0],Fp.at[2]),0);g.box(2.4,.35,3,{...STONE,c:0xb0aa9e,R:Fp.R,at:[Fp.at[0],y,Fp.at[2]]});
     if(k%4===1)for(const dz of[-2,2]){g.cyl(.07,.07,3,6,{c:0x2a2a2a,m:.5,r:.5,at:placeIn(Fp,[0,y-Fp.at[1]+1.5,dz])});g.box(.4,.5,.4,{...LIT,at:placeIn(Fp,[0,y-Fp.at[1]+3.1,dz])})}}
-  addStatic(g.mesh({ds:true}));addStatic(sg.mesh({tex,cast:true}));occupied.push([F.at[0],F.at[2],14],[H.at[0],H.at[2],44])}
+  // grander: a four-storey pavilion with a steep pavilion roof at the south end, round turrets with candle-snuffer
+  // roofs on the corners of the front wing, a glazed winter garden, a long glazed loggia, and a lantern on the ridge
+  {const V=lp=>Q([lp[0]+1,lp[1],lp[2]-L/2-7]);g.box(18,10,15,{...STONE,R:RR,at:V([0,1,0])});g.box(18,12,15,{...REND,R:RR,at:V([0,12,0])});g.box(18.6,.5,15.6,{...STONE,c:0xb0aa9e,R:RR,at:V([0,6,0])});
+    g.cyl(13.6,0,13,4,{...SLATE,rot:[0,Math.atan2(RR[6],RR[8])+Math.PI/4,0],at:V([0,24.5,0])});g.cyl(13.8,0,13.2,4,{...SNOW,rot:[0,Math.atan2(RR[6],RR[8])+Math.PI/4,0],at:V([0,24.65,0])});
+    for(const y of[3,7.6,11.4,15.2])for(const z of[-4.5,0,4.5]){const at=V([9.03,y,z]);win(at,RR,1.4,y<5?1.8:2);if(y>5)for(const so of[-1.15,1.15])g.box(.12,2,.75,{...SHUT,R:RR,at:V([9.06,y,z+so])})}
+    for(const x of[-5,0,5])win(V([x,11.4,-7.53]),mulR(RR,eul([0,Math.PI/2,0])),1.4,2);
+    g.box(2,.22,15,{...TIMB,R:RR,at:V([10,9.6,0])});g.box(.12,.12,15,{...DARK,R:RR,at:V([10.9,10.6,0])});for(let z=-7.3;z<=7.3;z+=.55)g.box(.06,.95,.06,{...DARK,R:RR,at:V([10.9,10.1,z])});
+    g.box(1.4,6,1.4,{...STONE,R:RR,at:V([-4,28,4])});g.box(1.8,.4,1.8,{...SNOW,R:RR,at:V([-4,31.1,4])})}
+  for(const z of[-9,9]){const C=lp=>wq([lp[0]+6,lp[1],lp[2]+z]);g.cyl(2.4,2.4,18,14,{...REND,at:C([0,9,0])});g.cyl(2.6,2.6,9.2,14,{...STONE,at:C([0,4.1,0])});
+    g.cyl(3,0,7,14,{...SLATE,at:C([0,21.5,0])});g.cyl(3.1,0,6.9,14,{...SNOW,c:0xeef2f6,at:C([0,21.8,0])});g.cyl(.06,.06,2,6,{c:0x8a8a8a,m:.6,r:.4,at:C([0,26,0])});
+    for(let k=0;k<4;k++){const a=k/4*Math.PI*2+.4;const R2=eul([0,Math.atan2(RR[6],RR[8])+a,0]);g.box(1.1,1.8,.14,{...LIT,R:R2,at:C([Math.sin(a+Math.atan2(RR[6],RR[8]))*0,13.5,0]).map((v,i)=>i===0?v+Math.sin(Math.atan2(RR[6],RR[8])+a)*2.42:i===2?v+Math.cos(Math.atan2(RR[6],RR[8])+a)*2.42:v)})}}
+  {const Gw=lp=>Q([lp[0]+D/2+3.5,lp[1],lp[2]-L/2+9]);g.box(7,.6,14,{...STONE,R:RR,at:Gw([0,.3,0])});g.box(6.6,4.4,13.6,{c:0x9fc6d8,r:.05,m:.4,R:RR,at:Gw([0,2.8,0])});
+    g.add(roofP(),{c:0x9fc6d8,r:.05,m:.4,s:[7,2,14],R:RR,at:Gw([0,5,0])});for(let z=-6.6;z<=6.6;z+=1.65){g.box(6.7,.12,.12,{c:0xf4efe6,r:.5,R:RR,at:Gw([0,5,z])});g.box(.12,4.4,.12,{c:0xf4efe6,r:.5,R:RR,at:Gw([3.33,2.8,z])})}
+    for(const y of[1,2.2,3.4])g.box(.12,.12,13.6,{c:0xf4efe6,r:.5,R:RR,at:Gw([3.33,y+.6,0])})}
+  {g.box(2,2.6,6,{...REND,R:RR,at:Q([0,19.6,0])});g.cyl(2.2,0,3.4,4,{...SLATE,rot:[0,Math.atan2(RR[6],RR[8])+Math.PI/4,0],at:Q([0,22.6,0])});for(const sx of[-1,1])g.box(.14,1.6,4,{...LIT,R:RR,at:Q([sx*1.02,19.8,0])})}
+  addStatic(g.mesh({ds:true}));addStatic(sg.mesh({tex,cast:true}));occupied.push([F.at[0],F.at[2],14],[H.at[0],H.at[2],50])}
+
+/* The chalet's lake: a clear turquoise water surface laid over the hollow, a boathouse and jetty with rowing boats,
+   a lakeside gazebo, benches and lamps along a shore path, and a path down to it from the station. */
+function buildMountainLake(R,st){const L=MLAKE;const w=new GB();const seg=40,p=[L.x,L.y,L.z],n=[0,1,0],i=[];
+  for(let k=0;k<=seg;k++){const a=k/seg*Math.PI*2;p.push(L.x+Math.cos(a)*L.a*1.12,L.y,L.z+Math.sin(a)*L.b*1.12);n.push(0,1,0);if(k)i.push(0,k+1,k)}
+  w.add({p,n,i},{});addStatic(w.mesh({water:true,cast:false,col:lin(0x1f7a86),sh:lin(0x8fe0d6)}));
+  const g=new GB();const WOOD={c:0x6b4226,r:.8,mode:2},DARK={c:0x4a2e1a,r:.8,mode:2},SNOW={c:0xeef2f6,r:.85},SLATE={c:0x4a4440,r:.7,mode:8},STONE={c:0x9a948a,r:.92,mode:7};
+  const shore=(a,off=0)=>{const x=L.x+Math.cos(a)*(L.a+off),z=L.z+Math.sin(a)*(L.b+off);return[x,heightAt(x,z),z]};
+  // boathouse on the north shore, facing the water, with a jetty
+  {const a=Math.PI*.42,[x,y,z]=shore(a,6);const yaw=Math.atan2(Math.cos(a)/L.a,Math.sin(a)/L.b);const RR=eul([0,yaw+Math.PI,0]);const P=lp=>[x+RR[0]*lp[0]+RR[6]*lp[2],L.y+lp[1],z+RR[2]*lp[0]+RR[8]*lp[2]];
+    g.box(8,4,10,{...WOOD,R:RR,at:P([0,2.4,0])});g.box(8.4,1.2,10.4,{...STONE,R:RR,at:P([0,-.2,0])});g.add(roofP(),{...SLATE,s:[10,3.6,11.4],R:RR,at:P([0,4.4,0])});g.add(snowCapP(),{...SNOW,s:[10.3,3.75,11.7],R:RR,at:P([0,4.5,0])});
+    g.add(quadP(4.6,3),{c:0x2a1c12,r:.8,R:RR,at:P([0,1.9,5.03])});g.box(2.2,.25,22,{...WOOD,R:RR,at:P([0,.35,16])});for(let t=6;t<=26;t+=4)for(const sx of[-1,1])g.cyl(.14,.14,4,6,{...DARK,at:P([sx*1,-1.4,t])});
+    for(let k=0;k<3;k++)g.add(sphP(1,10,6),{c:[0xc8443a,0x2f6a8a,0xf2eee4][k],r:.6,s:[.7,.32,2],R:RR,at:P([2.4+k*1.7,.2,12+k*2])});occupied.push([x,z,9])}
+  // gazebo on the east shore
+  {const[x,y,z]=shore(0,10);if(y>L.y){g.box(6,.4,6,{...STONE,at:[x,y+.2,z]});for(let k=0;k<8;k++){const a=k/8*Math.PI*2;g.cyl(.12,.12,3,6,{c:0xf2eee4,r:.6,at:[x+Math.cos(a)*2.6,y+1.9,z+Math.sin(a)*2.6]})}
+    g.cyl(3.6,0,2.4,8,{...SLATE,at:[x,y+4.6,z]});g.cyl(3.7,0,2.5,8,{...SNOW,at:[x,y+4.7,z]});occupied.push([x,z,6])}}
+  // shore path lamps and benches
+  for(let k=0;k<14;k++){const a=Math.PI*.15+k/14*Math.PI*.75;const[x,y,z]=shore(a,5);if(y<L.y+.5)continue;if(k%2){g.cyl(.07,.07,3.4,6,{c:0x2a2a2a,m:.5,r:.5,at:[x,y+1.7,z]});g.box(.4,.5,.4,{c:0xffd27a,r:.3,e:.7,at:[x,y+3.5,z]})}
+    else{const RB=eul([0,Math.atan2(Math.cos(a),Math.sin(a)),0]);g.box(1.8,.08,.45,{...WOOD,R:RB,at:[x,y+.46,z]});g.box(1.8,.45,.06,{...WOOD,R:RB,at:[x+RB[6]*.2,y+.75,z+RB[8]*.2]})}}
+  addStatic(g.mesh())}
+/* City landmarks around the station square: a plaza with a fountain, a town hall with a clock tower, a cathedral
+   with twin spires, and an opera house with a dome */
+function buildCityLandmarks(R,st){const g=new GB(),pv=new GB();const F=frS(st.s-st.len/2+28,-100,0),T=TR.T[sI(st.s)];const yaw=Math.atan2(T[0],T[2]);const RR=eul([0,yaw,0]);
+  const W=(u,v)=>{const x=F.at[0]+RR[0]*u+RR[6]*v,z=F.at[2]+RR[2]*u+RR[8]*v;return[x,heightAt(x,z),z]};const STONE={c:0xd8c8a4,r:.82,mode:7},COPPER={c:0x5f9a84,r:.55,m:.3},SLATE={c:0x4a4e56,r:.7,mode:8},GLASS={c:0x24323c,r:.06,m:.5};
+  // the plaza: paving, a fountain, lamps, trees
+  {const[x,y,z]=W(0,0);pv.box(60,1.2,70,{c:0xb8ae9a,r:.9,mode:3,R:RR,at:[x,y-.5,z]});g.cyl(6,6,.9,24,{...STONE,at:[x,y+.45,z]});g.cyl(5.4,5.4,.2,24,{c:0x5fb0c0,r:.1,m:.2,at:[x,y+.82,z]});
+    g.cyl(1.2,.8,2.4,12,{...STONE,at:[x,y+1.6,z]});g.cyl(2.2,2.2,.3,16,{...STONE,at:[x,y+2.9,z]});g.cyl(.25,.05,2.2,8,{c:0xd8eef4,r:.1,e:.25,at:[x,y+4.1,z]});
+    for(const[a,b]of[[-24,-28],[24,-28],[-24,28],[24,28],[0,-30],[0,30]]){const[lx,ly,lz]=W(a,b);g.cyl(.12,.09,5,8,{c:0x2a2e32,r:.5,m:.5,at:[lx,ly+2.5,lz]});g.add(sphP(.35,8,6),{c:0xfff0c8,e:.6,at:[lx,ly+5.1,lz]})}
+    for(const[a,b]of[[-20,-12],[20,-12],[-20,12],[20,12]]){const[tx,,tz]=W(a,b);(SC.extraTrees=SC.extraTrees||[]).push([tx,tz,'round'])}occupied.push([x,z,40])}
+  const bld=(u,v,r,fn)=>{const[x,y,z]=W(u,v);if(!okPlace(x,z,r))return;const P=lp=>[x+RR[0]*lp[0]+RR[6]*lp[2],y+lp[1],z+RR[2]*lp[0]+RR[8]*lp[2]];fn(P);occupied.push([x,z,r])};
+  // town hall facing the plaza
+  bld(62,0,24,P0=>{const P=lp=>P0([-lp[0],lp[1],lp[2]]);g.box(22,16,44,{...STONE,R:RR,at:P([0,7,0])});g.add(roofP(),{...SLATE,s:[23,5,45],R:RR,at:P([0,15,0])});g.box(9,34,9,{...STONE,R:RR,at:P([8,16,0])});
+    g.cyl(5.8,0,10,4,{...COPPER,rot:[0,yaw+Math.PI/4,0],at:P([8,38,0])});const Rx=mulR(RR,eul([0,-Math.PI/2,0]));g.add(cylP(2.4,2.4,.2,24),{c:0xf6f2e8,r:.4,e:.15,R:mulR(Rx,eul([Math.PI/2,0,0])),at:P([12.6,27,0])});
+    for(let z=-19;z<=19;z+=3.8)for(const y of[4,10]){if(Math.abs(z)<5)continue;g.add(quadP(1.5,2.8),{...GLASS,R:Rx,at:P([11.05,y,z])})}
+    for(const z of[-4,-1.3,1.3,4])g.cyl(.5,.45,9,10,{...STONE,c:0xece0c4,at:P([12.4,4.5,z])});g.box(2.4,1.2,10,{...STONE,c:0xece0c4,R:RR,at:P([12.2,9.6,0])})});
+  // cathedral with twin spires across the square
+  bld(10,92,30,P=>{g.box(20,20,52,{...STONE,c:0xc8b894,R:RR,at:P([0,9,0])});g.add(roofP(),{...SLATE,s:[21,10,53],R:RR,at:P([0,19,0])});
+    for(const z of[-6,6]){g.box(8,36,8,{...STONE,c:0xc8b894,R:RR,at:P([-14,17,z])});g.cyl(5.4,0,22,8,{...SLATE,rot:[0,yaw+Math.PI/8,0],at:P([-14,46,z])})}
+    const Rx=mulR(RR,eul([0,-Math.PI/2,0]));g.add(cylP(3.4,3.4,.2,20),{c:0x3a5a8a,r:.1,m:.3,e:.15,R:mulR(Rx,eul([Math.PI/2,0,0])),at:P([-18.1,24,0])});g.add(quadP(4,7),{c:0x3a2a20,r:.6,R:Rx,at:P([-18.05,3.5,0])});
+    for(let z=-22;z<=22;z+=5.5)for(const sx of[-1,1])g.add(quadP(1.8,6),{c:0x3a5a8a,r:.1,m:.3,R:mulR(RR,eul([0,sx*Math.PI/2,0])),at:P([sx*10.05,10,z])})});
+  // opera house with a dome
+  bld(14,-84,26,P=>{g.box(40,18,30,{...STONE,c:0xe2d2ae,R:RR,at:P([0,8,0])});g.add(sphP(11,18,10),{...COPPER,s:[1,.8,1],at:P([0,17,0])});g.box(42,1.2,32,{...STONE,c:0xece0c4,R:RR,at:P([0,17.4,0])});
+    g.cyl(1.6,1.6,3,10,{...COPPER,at:P([0,27,0])});g.cyl(1.9,0,2,10,{...COPPER,at:P([0,29.5,0])});for(let x=-16;x<=16;x+=4)g.cyl(.6,.55,12,10,{...STONE,c:0xece0c4,at:P([x,6,16.5])});
+    g.box(36,1.6,3,{...STONE,c:0xece0c4,R:RR,at:P([0,12.8,16.4])})});
+  if(!pv.empty)addStatic(pv.mesh({cast:false}));addStatic(g.mesh())}
 
 /* ---------- scene: mountain express ---------- */
+/* the chalet's lake: an ellipse just uphill (south) of the summit station, its surface a few metres below the line */
+const MLAKE={x:20,z:-1775,a:200,b:92,y:449,q(x,z){return Math.hypot((x-this.x)/this.a,(z-this.z)/this.b)}};
 function sceneMountain(){const raw=[[0,22,2500],[-500,24,2420],[-900,34,2050],[-1050,55,1400],[-950,85,700],[-1100,120,0],[-1000,160,-700],[-750,195,-1400],[-400,220,-2000],[0,228,-2260],[400,222,-2050],[800,200,-1450],[1050,165,-750],[1000,125,0],[1100,90,700],[950,60,1400],[850,35,2050],[450,24,2420]];
   /* climb about 430 m from the city to the chalet, up into the snow */
   const pts=raw.map(([x,y,z])=>[x*.72,22+(y-22)*2.1,z*.72]);
@@ -343,13 +451,20 @@ function sceneMountain(){const raw=[[0,22,2500],[-500,24,2420],[-900,34,2050],[-
   g:{snowL:255,sandL:.8},tp:{grassA:0x3a5a2a,grassB:0x6a8a3a,dry:0x9a9058,rock:0x6e6a66,snow:0xdde3ec,sand:0xa89a80,grav:0x77706a},pts,
   nat(x,z){const p=sstep(1500,-1500,z);let h=24+410*p+fbm(x/300,z/300,4,81)*(30+110*p)+fbm(x/80,z/80,3,82)*(3+5*p);
     h+=sstep(650,1250,Math.abs(x))*(200+620*p)*(.6+.4*Math.abs(fbm(x/250,z/250,3,83)));h+=sstep(-1450,-2150,z)*560*(.6+.4*fbm(x/200,z/200,2,84));
-    const lk=Math.hypot(x/330,(z-150)/520);if(lk<1.4)h=lerp(h,-7,1-sstep(.75,1.35,lk));return h},
+    const lk=Math.hypot(x/330,(z-150)/520);if(lk<1.4)h=lerp(h,-7,1-sstep(.75,1.35,lk));
+    /* a clear mountain lake in a hollow just above the chalet, on the uphill side of the line */
+    // the hollow: a gently rising shore round the water, blending into the mountainside further out (a cirque)
+    const q=MLAKE.q(x,z);if(q<2.6){const bed=MLAKE.y-1.2-9*Math.max(0,1-q*q),rim=MLAKE.y+1.2+Math.max(0,q-1)*14;h=q<1?lerp(bed,rim,sstep(.8,1.02,q)):lerp(Math.max(rim,Math.min(h,rim+3)),h,sstep(1.5,2.6,q))}
+    return h},
   flags(){},flatStations:true,post:(x,z,h)=>applyFlatSpots(x,z,h),
-  paveF(x,z){return .45*Math.max(1-sstep(200,320,Math.hypot(x,z-1800)),1-sstep(280,440,Math.hypot(x,z-2100)))},grassK(x,z){return 1-this.paveF(x,z)/.92},
+  paveF(x,z){return .45*Math.max(1-sstep(200,320,Math.hypot(x,z-1800)),1-sstep(280,440,Math.hypot(x,z-2100)))},grassK(x,z){return (1-this.paveF(x,z)/.92)*sstep(1,1.12,MLAKE.q(x,z))},
   stations:[{name:'Grand Central City',at:[0,1800],len:160,style:'terminal'},{name:'Alpine Chalet',at:[0,-1627],len:150,style:'chalet',flat:[[-14,20],[16,20],[46,30],[60,26]]}],
-  rocks:{n:1200,cols:[0x8d8c88,0x7a7a78,0x9c9a94,0x6c6b68],size:[.5,3],dens:(x,z,h)=>h<1?0:.25+.75*sstep(120,460,h)},
-  trees:{n:8000,t:[['pine',.6],['round',.25],['bush',.15]],pick:(x,z,h,t)=>h>235?'snowpine':h<70&&t==='pine'?'round':t,dens:(x,z,h)=>h<1||h>520?0:h>420?.25:z>1500?.15:.4+.6*sstep(-.15,.25,fbm(x/260,z/260,3,85))},
-  decorate(R){const city=STN[0],ch=STN[1];buildTerminal(city);buildChalet(ch);const F=frS(city.s,-10,0),T0=TR.T[sI(city.s)];buildDistrict(F.at[0],F.at[2]+300,{radius:360,hmax:140,yaw:Math.atan2(T0[0],T0[2]),tree:'round'});{const cp=F.at;buildTrackside(0,TR.L,{w:s=>{const p=trackAt(s);return 1-sstep(350,700,Math.hypot(p[0]-cp[0],p[2]-cp[2]-200))},gap:26,towers:.6})}
+  rocks:{n:1200,cols:[0x8d8c88,0x7a7a78,0x9c9a94,0x6c6b68],size:[.5,3],dens:(x,z,h)=>h<1||MLAKE.q(x,z)<1.08?0:.25+.75*sstep(120,460,h)},
+  /* a thick pine forest from the edge of the city up to the snow line (about halfway up), thinning out above it;
+     beside the line only the front row is close-set (those are the detailed trees in the Godot game) */
+  trees:{n:24000,t:[['pine',.82],['round',.1],['bush',.08]],pick:(x,z,h,t)=>h>245?'snowpine':h<70&&t==='pine'&&z>1300?'round':t,
+    dens:(x,z,h,d)=>{if(h<1||h>520||MLAKE.q(x,z)<1.15)return 0;const city=1-sstep(1250,1500,z);const up=h<240?1:h<300?lerp(1,.18,(h-240)/60):h<420?.14:.06;return (d<22?.38:1)*up*(.25+.75*city)*(.75+.25*sstep(-.2,.2,fbm(x/260,z/260,3,85)))}},
+  decorate(R){const city=STN[0],ch=STN[1];buildTerminal(city);buildChalet(ch);buildMountainLake(R,ch);const F=frS(city.s,-10,0),T0=TR.T[sI(city.s)];buildCityLandmarks(R,city);buildDistrict(F.at[0],F.at[2]+300,{radius:440,hmax:150,yaw:Math.atan2(T0[0],T0[2]),tree:'round',park:.05,dense:true});{const cp=F.at;buildTrackside(0,TR.L,{w:s=>{const p=trackAt(s);return 1-sstep(350,700,Math.hypot(p[0]-cp[0],p[2]-cp[2]-200))},gap:26,towers:.6})}
     for(const st of[city])buildTown(st.s,30,{spread:900,lat0:120,lat1:300});addBoats(5,R,[-400,-600,400,1000],0xf2f0e8)}}}
 
 /* ---------- Sydney: T1 North Shore Line ---------- */

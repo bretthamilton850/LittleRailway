@@ -347,6 +347,10 @@ function buildDistrict(cx,cz,o={}){const g=new GB(),rd=new GB();const R=rng(Math
       const T=pickT(f),S=STY[T],col=S.cols[R()*S.cols.length|0];const sb=3.2;const w=lw-sb,d=ld-sb;
       let hh=T==='glass'?(45+Math.pow(R(),1.3)*(HM-45))*(1-.55*f):T==='office'?(22+R()*55)*(1-.4*f):T==='sand'?11+R()*16:9+R()*12;hh=Math.max(hh,8);
       g.box(w,hh,d,{c:col,r:S.r,m:S.m,mode:9,R:RR,at:[x,y0+hh/2,z]});
+      // shopfronts: a band of dark glass round the ground floor, and on older buildings a timber water tank on the roof
+      if(hh>10)g.box(w+.16,3.3,d+.16,{c:0x26323c,r:.12,m:.4,R:RR,at:[x,y0+1.65,z]});
+      if((T==='brick'||T==='sand')&&R()<.35){const[tx,tz]=W(lu+(R()-.5)*w*.4,lv+(R()-.5)*d*.4);g.cyl(1.5,1.5,2.4,10,{c:0x6b5a44,r:.85,mode:2,at:[tx,y0+hh+2.4,tz]});g.cyl(1.7,0,1.2,10,{c:0x4a4440,r:.7,at:[tx,y0+hh+4.2,tz]});
+        for(const[a,b]of[[-1,-1],[1,1],[-1,1],[1,-1]])g.box(.14,1.4,.14,{c:0x3a3e42,r:.6,at:[tx+a*1.1,y0+hh+.7,tz+b*1.1]})}
       if(T!=='glass'){const pc=T==='brick'?0xd8d0c0:T==='sand'?0xe2cca4:0x9a9fa4;g.box(w+.5,.9,d+.5,{c:pc,r:.8,mode:3,R:RR,at:[x,y0+hh+.2,z]});if(T==='sand')g.box(w+.3,.5,d+.3,{c:pc,r:.8,mode:3,R:RR,at:[x,y0+4.3,z]})}
       else g.box(w-.4,1.2,d-.4,{c:0x8a8f94,r:.6,m:.3,R:RR,at:[x,y0+hh+.6,z]});
       if(T!=='glass'&&R()<.75){for(const side of[-1,1]){const[ax,az]=W(lu,lv+side*(d/2+1.3));g.box(w,.18,2.6,{c:0x3a3f44,r:.5,m:.3,R:RR,at:[ax,y0+3.6,az]})}}
