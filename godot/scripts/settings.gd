@@ -31,11 +31,11 @@ static func apply(vp: Viewport) -> void:
 	# draw the 3D scene at a lower resolution and stretch it; the HUD stays at full resolution
 	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
 	vp.scaling_3d_scale = pick(0.6, 0.75, 1.0)
-	vp.msaa_3d = pick(Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_2X)
+	vp.msaa_3d = pick(Viewport.MSAA_DISABLED, Viewport.MSAA_DISABLED, Viewport.MSAA_2X)
 	# a steady frame rate: no racing a 90/120 Hz screen and heating the device
 	Engine.max_fps = pick(30, 60, 60)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED)
-	RenderingServer.directional_shadow_atlas_set_size(pick(1024, 2048, 4096), true)
+	RenderingServer.directional_shadow_atlas_set_size(pick(1024, 1024, 4096), true)
 	Mats.set_detail(pick(45.0, 110.0, 260.0))
 	if is_instance_valid(LR.world):
 		LR.world.apply_quality()

@@ -18,6 +18,17 @@ class Veh extends Node3D:
 	var cabin: Node3D       # driver's cab interior (cab view only)
 	var cab_back := false   # the Waratah's rear cab looks backwards
 	var shell: Array = []   # the outside of the vehicle, hidden from inside a closed cab
+	var blob: MeshInstance3D
+	static var _blob_mat: ShaderMaterial
+	static func blob_mat() -> ShaderMaterial:
+		if _blob_mat == null:
+			var sh := Shader.new()
+			sh.code = """shader_type spatial;
+render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
+void fragment(){ vec2 q = abs(UV - .5) * 2.; ALBEDO = vec3(0.); ALPHA = .5 * (1. - smoothstep(.45, 1., q.x)) * (1. - smoothstep(.8, 1., q.y)); }"""
+			_blob_mat = ShaderMaterial.new()
+			_blob_mat.shader = sh
+		return _blob_mat
 
 	func _init(pack: Dictionary, d: Dictionary) -> void:
 		len = d.len
@@ -34,6 +45,15 @@ class Veh extends Node3D:
 				add_child(n)
 				shell.append(n)
 		inter = null   # replaced by the cab interiors in cabs.gd
+		# a soft shadow on the ballast, used when the sun's shadows are switched off (Low and Medium)
+		blob = MeshInstance3D.new()
+		var pm := PlaneMesh.new()
+		pm.size = Vector2(3.3, len + 0.6)
+		blob.mesh = pm
+		blob.material_override = Veh.blob_mat()
+		blob.position = Vector3(0, -0.08, 0)
+		blob.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(blob)
 		for p in d.parts:
 			var n := LRData.node(pack, int(p.m))
 			add_child(n)
@@ -132,6 +152,8 @@ func build(job: Dictionary) -> void:
 		r.cabin.transform = Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO)
 		r.cabin.visible = false
 		r.add_child(r.cabin)
+	for v in vehs:
+		v.blob.visible = LR.quality < 2
 	length = 0.0
 	for v in vehs:
 		length += v.len

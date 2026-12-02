@@ -10,6 +10,7 @@ var loading: Control
 var load_l: Label
 
 func _ready() -> void:
+	Mats.register_noise()
 	Settings.load_all()
 	Settings.apply(get_viewport())
 	var fv := FontVariation.new()

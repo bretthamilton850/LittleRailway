@@ -87,7 +87,7 @@ func build(job_id: String) -> void:
 		d.people = []
 		stations.append(d)
 	_people(m.get("people"))
-	if sc.get("grass", false):
+	if sc.get("grass", false) and LR.quality > 0:
 		_grass()
 	_smoke_mat()
 
@@ -145,8 +145,7 @@ func _environment() -> void:
 	var d := LR.v3(s.sun).normalized()
 	sun.transform = Transform3D(Basis.looking_at(-d, Vector3.UP if absf(d.y) < 0.99 else Vector3.FORWARD), Vector3.ZERO)
 	sun.light_color = LRData.col(int(s.sunC))
-	sun.light_energy = sun_energy
-	sun.shadow_enabled = true
+	sun.light_energy = sun_energy * (1.0 if LR.quality >= 2 else 2.0)
 	_shadow_quality()
 	sun.directional_shadow_split_1 = 0.18
 	sun.shadow_blur = 1.0
@@ -178,9 +177,14 @@ func _smoke_mat() -> void:
 var amb_col := Color.WHITE
 
 func _shadow_quality() -> void:
-	# High: two shadow zones out to 160 m; Medium: two zones to 110 m on a smaller map; Low: one zone to 70 m
-	sun.directional_shadow_mode = Settings.pick(DirectionalLight3D.SHADOW_ORTHOGONAL, DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS, DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS)
-	sun.directional_shadow_max_distance = Settings.pick(70.0, 110.0, 160.0)
+	# the sun's shadows make this renderer draw everything a second time, so only High has them;
+	# Low and Medium give the trains a soft shadow on the ballast instead
+	sun.shadow_enabled = LR.quality >= 2
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sun.directional_shadow_max_distance = 160.0
+	if LR.game and LR.game.train:
+		for v in LR.game.train.vehs:
+			v.blob.visible = not sun.shadow_enabled
 
 ## the graphics setting changed while driving: what can change without rebuilding
 func apply_quality() -> void:
@@ -194,7 +198,8 @@ func apply_quality() -> void:
 
 func set_tunnel(k: float) -> void:
 	# underground: no sun, dim grey ambient, no bright sky reflections
-	sun.light_energy = sun_energy * (1.0 - k)
+	# this renderer lights a shadow-casting sun more strongly than one without shadows; match the two looks
+	sun.light_energy = sun_energy * (1.0 - k) * (1.0 if sun.shadow_enabled else 2.0)
 	if fill:
 		fill.light_energy = fill_energy * (1.0 - k)
 	# lamp-lit tunnels: neutral warm light rather than the sky's blue, and a little brighter than outside shade

@@ -7,7 +7,8 @@ class_name Mats
 const NOISE := """
 float hash(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
 vec2 hash22(vec2 p){vec3 p3=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));p3+=dot(p3,p3.yzx+33.33);return fract((p3.xx+p3.yz)*p3.zy);}
-float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+global uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
+float vn(vec2 p){return texture(noise_tex, p*(1./256.)).r;}   // value noise from a 256x256 texture: one fetch instead of four hashes
 vec3 bumpN(vec3 N,vec3 p,float h){vec3 dx=dFdx(p),dy=dFdy(p);float hx=dFdx(h),hy=dFdy(h);vec3 r1=cross(dy,N),r2=cross(N,dx);float det=dot(dx,r1);
   if(abs(det)<1e-9)return N;vec3 g=sign(det)*(hx*r1+hy*r2);return normalize(abs(det)*N-g);}
 """
@@ -229,7 +230,8 @@ const SKY := """
 shader_type sky;
 uniform vec3 top; uniform vec3 hor; uniform vec3 gnd; uniform vec3 sun_dir; uniform vec3 sun_col; uniform float cloud;
 float hash(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
-float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+global uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
+float vn(vec2 p){return texture(noise_tex, p*(1./256.)).r;}   // value noise from a 256x256 texture: one fetch instead of four hashes
 uniform int oct = 6;
 float fb(vec2 p){float s=0.,a=.5;for(int i=0;i<6;i++){if(i>=oct)break;s+=a*vn(p);p=p*2.03+17.1;a*=.5;}return s+a*.5;}
 vec3 skyc(vec3 d){float yy=max(d.y,0.);vec3 c=mix(hor,top,pow(yy,.5));c=mix(c,hor*1.12,exp(-yy*14.)*.55);float mu=max(dot(d,sun_dir),0.);
@@ -250,6 +252,21 @@ void sky(){
 
 static var cache := {}
 static var detail := 260.0
+
+## the shared noise texture every shader samples (registered once as a global shader parameter)
+static func register_noise() -> void:
+	if RenderingServer.global_shader_parameter_get_list().has("noise_tex"):
+		return
+	var im := Image.create(256, 256, false, Image.FORMAT_L8)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1234
+	var d := PackedByteArray()
+	d.resize(256 * 256)
+	for i in d.size():
+		d[i] = rng.randi() % 256
+	im.set_data(256, 256, false, Image.FORMAT_L8, d)
+	im.generate_mipmaps()
+	RenderingServer.global_shader_parameter_add("noise_tex", RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, ImageTexture.create_from_image(im))
 
 ## how far the procedural surface detail (planks, bark, corrugation, terrain grain) is worked out
 static func set_detail(far: float) -> void:
