@@ -129,7 +129,7 @@ function sceneCountry(){const pts=[];const N=28,RR=760;for(let k=0;k<N;k++){cons
   nat(x,z){const r=Math.hypot(x,z);let h=14+fbm(x/280,z/280,4,11)*24+fbm(x/60,z/60,3,5)*2.5+sstep(950,1500,r)*120*(.55+.45*fbm(x/200,z/200,2,7));
     const rd=Math.abs(x-(90+60*Math.sin(z/170)));if(rd<40)h=lerp(h,-3.8,1-sstep(10,40,rd));return h},
   flags(){},
-  stations:[['Ashford',.02],['Brookleigh',.27],['Millbrook',.52],['Hawthorn Hill',.77]].map(([name,f])=>({name,f,len:150,style:'country'})),
+  stations:[['Ashford',.02],['Brookleigh',.27],['Millbrook',.52],['Hawthorn Hill',.77]].map(([name,f])=>({name,f,len:150,style:'country',sign:'#24402c',signText:'#f2e8cc'})),
   rocks:{n:250,cols:[0x9a958a,0x86827a],size:[.4,1.4],dens:(x,z,h)=>.5},
   trees:{n:5000,t:[['round',.5],['pine',.32],['bush',.18]],dens:(x,z,h)=>.35+.65*sstep(-.1,.3,fbm(x/300,z/300,3,51))},
   decorate(R){for(const st of STN)buildTown(st.s,26,{spread:320});
