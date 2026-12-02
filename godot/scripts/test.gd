@@ -295,3 +295,8 @@ func metro_end(last: bool) -> bool:
 	j.after_stop(st)
 	j.press_action()
 	return true
+
+## free camera placed relative to the track (heights above the rails, not the ground)
+func look_tr(se: float, late: float, upe: float, st: float, latt: float, upt: float) -> bool:
+	g.free_cam = [tr.fr_s(se, late, upe).origin, tr.fr_s(st, latt, upt).origin]
+	return true

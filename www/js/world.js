@@ -124,17 +124,14 @@ function buildWires(){const g=new GB();const step=25;let prev=null;const last=TR
 /* ---------- stations ---------- */
 /* station: {name,s,len,style,under,people}; platform is on the right of the track (+lat) */
 function buildStation(st){const n=Math.round(st.len/TR.ds),i0=sI(st.s-st.len/2),ic=sI(st.s);const g=new GB(),sg=new GB();const sty=st.style;
-  ribSharp(g,[[1.72,-.7],[1.72,1.0],[5.8,1.0],[5.8,-.9]],i0,n+1,{c:0xb3ada2,r:.85,mode:3});ribSharp(g,[[1.76,1.012],[2.2,1.012]],i0,n+1,{c:0xf2c21b,r:.6});
+  if(sty==='country'){ // old brick platform wall, sandstone coping, gravel-and-tar top, a white safety line
+    ribSharp(g,[[1.72,-.7],[1.72,.82]],i0,n+1,{c:0x9a5a40,r:.88,mode:4});ribSharp(g,[[1.66,.82],[1.66,1.02],[2.3,1.02]],i0,n+1,{c:0xcfc4aa,r:.8,mode:7});
+    ribSharp(g,[[2.3,1.0],[5.8,1.0],[5.8,-.9]],i0,n+1,{c:0x8a847a,r:.9,mode:1});ribSharp(g,[[2.32,1.026],[2.5,1.026]],i0,n+1,{c:0xeeeae0,r:.6})}
+  else{ribSharp(g,[[1.72,-.7],[1.72,1.0],[5.8,1.0],[5.8,-.9]],i0,n+1,{c:0xb3ada2,r:.85,mode:3});ribSharp(g,[[1.76,1.012],[2.2,1.012]],i0,n+1,{c:0xf2c21b,r:.6})}
   if(!st.under)for(const e of[i0,idx(i0+n)]){const F=fr(e,3.76,.15);g.box(4.08,1.7,.3,{c:0xa59f94,r:.9,mode:7,R:F.R,at:F.at})}
   const sign=(k,lat,h)=>{const F=fr(k,lat,1.0);if(!st.under)for(const z of[-1.5,1.5])g.cyl(.05,.05,h,8,{c:0x223047,r:.5,m:.4,R:F.R,at:placeIn(F,[0,h/2,z])});sg.box(.08,.8,3.6,{c:0xffffff,r:.5,R:F.R,at:placeIn(F,[0,h-.2,0])})};
   const sk=Math.max(10,Math.round(n/6));for(let k=sk;k<n;k+=Math.max(sk,Math.round(n/3)))sign(idx(i0+k),st.under?6.9:4.9,st.under?3.2:2.5);
-  if(sty==='country'){const Fc=fr(ic,4.4,1.0),P=lp=>placeIn(Fc,lp);for(const z of[-6,-2,2,6])for(const x of[-1.1,1.1])g.cyl(.08,.08,2.6,8,{c:0x2d5a3d,r:.45,m:.3,mode:6,R:Fc.R,at:P([x,1.3,z])});
-    g.box(3.4,.16,14,{c:0xa52e27,r:.5,m:.2,mode:6,R:mulR(Fc.R,eul([0,0,-.08])),at:P([0,2.7,0])});g.box(.1,2.2,8,{c:0x2d5a3d,r:.4,R:Fc.R,at:P([-1.2,1.1,0])});
-    for(const z of[-3.5,3.5]){g.box(.5,.08,2.2,{c:0x7a5233,r:.8,mode:2,R:Fc.R,at:P([-.7,.48,z])})}
-    const Fb=fr(ic,18,0);Fb.at[1]=Math.min(heightAt(Fb.at[0],Fb.at[2]),TR.P[ic][1]+1)-.3;const B=lp=>placeIn(Fb,lp);
-    g.box(6,6.5,14,{c:0xa25a40,r:.9,mode:4,R:Fb.R,at:B([0,1.6,0])});g.add(roofP(),{c:0x4a4c53,r:.7,mode:8,s:[7.2,2.4,15],R:Fb.R,at:B([0,4.85,0])});
-    for(const z of[-4.5,-1.5,4.5])g.box(.1,1.4,1.1,{c:0x22303a,r:.1,m:.3,R:Fb.R,at:B([3.02,3.2,z])});g.box(.1,2.2,1.4,{c:0x4a2c1c,r:.6,R:Fb.R,at:B([3.02,2.2,1.5])});
-    occupied.push([Fb.at[0],Fb.at[2],12],[Fc.at[0],Fc.at[2],8])}
+  if(sty==='country')heritageStation(g,st,i0,n,ic);
   if(sty==='sydney'||sty==='city'){const roofC=sty==='sydney'?0xd9dcde:0x6d7378;for(let k=6;k<n-6;k+=8){const F=fr(idx(i0+k),3.8,1.0);g.cyl(.1,.1,3.4,8,{c:0x2a3a4a,m:.5,r:.4,R:F.R,at:placeIn(F,[0,1.7,0])})}
     for(let k=4;k<n-4;k+=Math.max(1,Math.round(8/TR.ds))){const F=fr(idx(i0+k),3.7,4.4);g.box(5.6,.18,8.4,{c:roofC,r:.45,m:.4,mode:6,R:mulR(F.R,eul([0,0,.06])),at:F.at})}
     for(let k=10;k<n-10;k+=20){const F=fr(idx(i0+k),4.8,1.0);g.box(1.8,.1,.5,{c:0x5a5f66,m:.5,R:F.R,at:placeIn(F,[0,.48,0])})}
@@ -145,6 +142,85 @@ function buildStation(st){const n=Math.round(st.len/TR.ds),i0=sI(st.s-st.len/2),
     let fs=64;x.font=`700 ${fs}px Fredoka, Arial, sans-serif`;while(x.measureText(st.name).width>w-40&&fs>24){fs-=4;x.font=`700 ${fs}px Fredoka, Arial, sans-serif`}x.textAlign='center';x.textBaseline='middle';x.fillText(st.name,w/2,h/2+4)});
   addStatic(g.mesh());addStatic(sg.mesh({tex,cast:true}));STN.push(st);occupied.push(...[0,.25,.5,.75,1].map(f=>{const F=fr(idx(i0+Math.round(n*f)),4,0);return[F.at[0],F.at[2],6]}))}
 
+/* timber valance: a band with a row of saw-tooth points hanging below it, in the plane x=0, both faces drawn */
+function valanceP(len,h,tw){const p=[],n=[],i=[];const face=sx=>{const T=(a,b,c)=>{const s=p.length/3;p.push(...a,...b,...c);n.push(sx,0,0,sx,0,0,sx,0,0);if(sx>0)i.push(s,s+1,s+2);else i.push(s,s+2,s+1)};
+    const band=h*.4;T([0,0,-len/2],[0,-band,-len/2],[0,-band,len/2]);T([0,0,-len/2],[0,-band,len/2],[0,0,len/2]);
+    const k=Math.max(1,Math.round(len/tw)),w=len/k;for(let j=0;j<k;j++){const z0=-len/2+j*w;T([0,-band,z0],[0,-h,z0+w/2],[0,-band,z0+w])}};
+  face(1);face(-1);return{p,n,i}}
+/* A Victorian country station: a polychrome brick building with a two-storey stationmaster's house at one end,
+   slate roofs, tall chimneys and sash windows; a corrugated-iron platform verandah on cast-iron columns with lace
+   brackets and a saw-tooth valance; gas lamps, cast-iron seats, a clock, flower tubs, milk churns and a luggage
+   barrow; a picket fence; a timber signal box, a semaphore signal, a water column and a goods shed. */
+function heritageStation(g,st,i0,n,ic){const PL=n*TR.ds;const yP=TR.P[ic][1]+1.0;
+  const BR=[0xa0553c,0x9a4e36,0xa85a3c][(st.s|0)%3],CREAM=0xe6d6b0,SLATE=0x4a4e56,GRN=0x2f4a34,MAR=0x6a2a24,WH=0xf2eee4,GLASS=0x1d2832;
+  const Fb=fr(ic,9.6,1.0),B=lp=>placeIn(Fb,lp),RB=Fb.R,RX=mulR(RB,eul([0,Math.PI/2,0])),RXb=mulR(RB,eul([0,-Math.PI/2,0]));
+  const gy=Math.min(...[-1,1].flatMap(a=>[-1,1].map(b=>{const q=B([a*3.5,0,b*11]);return heightAt(q[0],q[2])})));const plinth=Math.max(.3,yP-gy+.6);
+  const win=(x,y,z,face,w=1.0,h=1.7)=>{const R=face>0?RX:RXb,o=face*.03;g.add(quadP(w+.25,h+.25),{c:WH,r:.6,R,at:B([x+o,y,z])});g.add(quadP(w,h),{c:GLASS,r:.08,m:.4,R,at:B([x+o*1.6,y,z])});
+    g.add(quadP(.06,h),{c:WH,r:.6,R,at:B([x+o*2,y,z])});g.add(quadP(w,.06),{c:WH,r:.6,R,at:B([x+o*2,y,z])});g.box(.18,.16,w+.45,{c:CREAM,r:.8,mode:7,R:RB,at:B([x+face*.05,y+h/2+.22,z])});g.box(.22,.08,w+.4,{c:CREAM,r:.8,R:RB,at:B([x+face*.08,y-h/2-.1,z])})};
+  const door=(x,z,face)=>{const R=face>0?RX:RXb,o=face*.03;g.add(quadP(1.5,2.9),{c:WH,r:.6,R,at:B([x+o,1.45,z])});g.add(quadP(1.2,2.2),{c:MAR,r:.6,R,at:B([x+o*1.6,1.1,z])});g.add(quadP(1.2,.45),{c:GLASS,r:.1,m:.4,R,at:B([x+o*1.6,2.55,z])});g.box(.2,.18,1.75,{c:CREAM,r:.8,mode:7,R:RB,at:B([x+face*.05,2.98,z])})};
+  // booking office (single storey) and stationmaster's house (two storeys) at the far end
+  const L1=16,H1=4.4,L2=7,H2=7.6,z2=L1/2+L2/2;
+  g.box(7.4,plinth,L1+L2+.4,{c:0x8e8676,r:.9,mode:7,R:RB,at:B([0,-plinth/2+.05,z2/2-L2/2+L2/2])});
+  g.box(7,H1,L1,{c:BR,r:.88,mode:4,R:RB,at:B([0,H1/2,0])});g.box(7,H2,L2,{c:BR,r:.88,mode:4,R:RB,at:B([0,H2/2,z2])});
+  for(const[zc,len,h]of[[0,L1,H1],[z2,L2,H2]]){for(const y of h>5?[1.2,3.9,H2-.5]:[1.2,H1-.5])g.box(7.08,.22,len+.08,{c:CREAM,r:.8,mode:4,R:RB,at:B([0,y,zc])});
+    for(const a of[-1,1])for(const b of[-1,1])for(let y=.35;y<h-.2;y+=.7)g.box(.5,.32,.5,{c:CREAM,r:.85,mode:7,R:RB,at:B([a*3.32,y,zc+b*(len/2-.17)])})}
+  g.add(roofP(),{c:SLATE,r:.7,mode:8,s:[8.2,2.8,L1+.6],R:RB,at:B([0,H1-.02,0])});g.add(roofP(),{c:SLATE,r:.7,mode:8,s:[8.2,3.4,L2+.6],R:RB,at:B([0,H2-.02,z2])});
+  g.box(.16,.16,L1+.6,{c:0x8a3a2a,r:.6,R:RB,at:B([0,H1+2.8,0])});g.box(.16,.16,L2+.6,{c:0x8a3a2a,r:.6,R:RB,at:B([0,H2+3.4,z2])});
+  for(const z of[-L1/2+.2,L1/2+L2-.2]){const top=z>0?H2+3.4:H1+2.8;g.cyl(.05,.02,.7,6,{c:0x3a3a38,r:.5,m:.6,at:B([0,top+.35,z])})}
+  // bargeboards on the gable ends
+  for(const[zc,len,hh,rh]of[[0,L1,H1,2.8],[z2,L2,H2,3.4]])for(const e of[-1,1]){const ang=Math.atan2(rh,4.1);for(const sx of[-1,1])g.box(.08,.3,Math.hypot(4.1,rh)+.2,{c:WH,r:.6,R:mulR(mulR(RB,eul([0,Math.PI/2,0])),eul([sx*ang,0,0])),at:B([sx*2.05,hh+rh/2,zc+e*(len/2+.3)])})}
+  for(const[z,top]of[[-4,H1+3.6],[4.5,H1+3.6],[z2+1.5,H2+4.2]]){g.box(.9,top-H1+.2,.6,{c:BR,r:.88,mode:4,R:RB,at:B([-1.6,(top+H1)/2,z])});g.box(1.05,.2,.75,{c:CREAM,r:.8,R:RB,at:B([-1.6,top+.1,z])});
+    for(const dz of[-.18,.18])g.cyl(.11,.09,.5,8,{c:0xb0603a,r:.8,at:B([-1.6,top+.45,z+dz])})}
+  for(const z of[-6.2,-3.6,3.6,6.2])win(3.5,2.2,z,1);door(3.5,-.9,1);door(3.5,1.1,1);for(const z of[-5,0,5])win(-3.5,2.2,z,-1);
+  for(const z of[z2-1.5,z2+1.5]){win(3.5,2.2,z,1);win(3.5,5.6,z,1,1,1.5);win(-3.5,5.6,z,-1,1,1.5)}door(-3.5,z2,-1);
+  // platform verandah: corrugated iron on cast-iron columns, lace brackets, saw-tooth valance
+  const VL=L1+8,vz=-1,vx0=3.5,vx1=7.6,vy0=4.05,vy1=3.45,ang=Math.atan2(vy0-vy1,vx1-vx0);
+  g.box(vx1-vx0+.3,.1,VL,{c:0x9aa3a8,r:.5,m:.5,mode:11,R:mulR(RB,eul([0,0,-ang])),at:B([(vx0+vx1)/2+.15,(vy0+vy1)/2,vz])});
+  g.box(.14,.22,VL,{c:GRN,r:.5,R:RB,at:B([vx1+.05,vy1-.05,vz])});
+  g.add(valanceP(VL,.5,.32),{c:CREAM,r:.7,R:RB,at:B([vx1+.14,vy1-.1,vz])});for(const e of[-1,1])g.add(valanceP(vx1-vx0,.5,.32),{c:CREAM,r:.7,R:mulR(RB,eul([0,Math.PI/2,0])),at:B([(vx0+vx1)/2,vy1+.15,vz+e*VL/2])});
+  for(let z=vz-VL/2+1.2;z<=vz+VL/2-1;z+=3.3){const cx=vx1-.35;g.cyl(.075,.075,vy1-.1,10,{c:GRN,r:.4,m:.5,R:RB,at:B([cx,(vy1-.1)/2,z])});g.box(.3,.16,.3,{c:GRN,r:.4,m:.5,R:RB,at:B([cx,.08,z])});g.box(.26,.18,.26,{c:GRN,r:.4,m:.5,R:RB,at:B([cx,vy1-.2,z])});
+    for(const dz of[-1,1])g.seg(B([cx,vy1-.9,z]),B([cx,vy1-.15,z+dz*.75]),.07,{c:GRN,r:.4,m:.5});g.seg(B([cx,vy1-.9,z]),B([cx-.75,vy1-.05,z]),.07,{c:GRN,r:.4,m:.5})}
+  {const F=fr(ic,5.2,1.0),P=lp=>placeIn(F,lp);g.box(.12,.5,.7,{c:GRN,r:.4,R:F.R,at:P([0,2.9,-3])});for(const sx of[-1,1]){g.add(cylP(.27,.27,.08,18),{c:WH,e:.2,R:mulR(F.R,eul([0,0,Math.PI/2])),at:P([sx*.08,2.85,-3])})}}
+  // gas lamps, seats, flower tubs, churns, barrow, fence
+  for(let k=6;k<n-4;k+=Math.max(6,Math.round(18/TR.ds))){const F=fr(idx(i0+k),2.9,1.0),P=lp=>placeIn(F,lp);if(Math.abs((k*TR.ds)-PL/2-vz)<VL/2+1)continue;
+    g.cyl(.07,.1,3.1,8,{c:GRN,r:.4,m:.5,R:F.R,at:P([0,1.55,0])});g.cyl(.14,.14,.12,8,{c:GRN,r:.4,m:.5,R:F.R,at:P([0,.06,0])});g.box(.7,.05,.05,{c:GRN,r:.4,m:.5,R:F.R,at:P([0,2.95,0])});
+    g.box(.2,.06,.2,{c:GRN,r:.4,m:.5,R:F.R,at:P([0,3.1,0])});g.cyl(.1,.15,.34,4,{c:0xf2e2b0,e:.22,r:.2,R:mulR(F.R,eul([0,Math.PI/4,0])),at:P([0,3.3,0])});
+    for(const a of[0,1,2,3]){const q=a*Math.PI/2+Math.PI/4;g.box(.025,.36,.025,{c:GRN,r:.4,m:.5,R:F.R,at:P([Math.cos(q)*.14,3.3,Math.sin(q)*.14])})}
+    g.cyl(.22,0,.2,4,{c:GRN,r:.4,m:.5,R:mulR(F.R,eul([0,Math.PI/4,0])),at:P([0,3.57,0])});g.add(sphP(.04,5,4),{c:GRN,r:.4,m:.5,R:F.R,at:P([0,3.7,0])})}
+  for(const dz of[-7,-2.5,2.5]){const F=fr(ic,5.3,1.0),P=lp=>placeIn(F,lp);const z=dz+vz;g.box(.42,.06,1.9,{c:0x8a5a34,r:.7,mode:2,R:F.R,at:P([0,.46,z])});g.box(.05,.5,1.9,{c:0x8a5a34,r:.7,mode:2,R:mulR(F.R,eul([0,0,.15])),at:P([-.26,.78,z])});
+    for(const e of[-.88,.88]){g.box(.5,.45,.06,{c:GRN,r:.4,m:.5,R:F.R,at:P([0,.23,z+e])});g.box(.06,.6,.06,{c:GRN,r:.4,m:.5,R:F.R,at:P([-.25,.75,z+e])})}}
+  for(const dz of[-PL/2+8,PL/2-8,-PL/2+20,PL/2-20]){const F=fr(ic,4.9,1.0),P=lp=>placeIn(F,lp);g.cyl(.42,.36,.5,10,{c:0x6a4a32,r:.8,mode:2,R:F.R,at:P([0,.25,dz])});g.add(sphP(.5,8,5),{c:0x3d6a2a,r:.9,s:[1,.6,1],R:F.R,at:P([0,.55,dz])});
+    for(let q=0;q<5;q++){const a=q*1.26;g.add(sphP(.09,5,4),{c:[0xd83a3a,0xf0d040,0xf4f0f0,0xd860a0][q%4],r:.7,R:F.R,at:P([Math.cos(a)*.28,.78,dz+Math.sin(a)*.28])})}}
+  {const F=fr(ic,4.8,1.0),P=lp=>placeIn(F,lp),z=vz+VL/2-3;for(const dz of[0,.55,1.1])g.cyl(.2,.17,.62,10,{c:0xb8bcbf,r:.35,m:.7,R:F.R,at:P([.2,.31,z+dz])});
+    g.box(.9,.08,1.8,{c:0x7a5233,r:.7,mode:2,R:F.R,at:P([-.4,.5,z-2.5])});for(const dz of[-.6,.6])g.cz(.22,.08,{c:0x2a2a28,r:.6,m:.5,R:mulR(F.R,eul([0,Math.PI/2,0])),at:P([-.4,.22,z-2.5+dz])},12);
+    g.box(.06,.6,.06,{c:0x7a5233,r:.7,R:F.R,at:P([-.4,.8,z-3.4])})}
+  // fence along the back of the platform, open where the building and verandah stand
+  const gapA=Math.round((-13+(ic-i0)*TR.ds)/TR.ds),gapB=Math.round((15.5+(ic-i0)*TR.ds)/TR.ds);
+  for(const[a,b]of[[0,gapA],[gapB,n]])if(b>a)for(const y of[1.35,1.85])ribSharp(g,[[5.92,y],[5.92,y+.09]],idx(i0+a),b-a+1,{c:WH,r:.7});
+  for(let k=2;k<n-1;k+=Math.max(1,Math.round(1.2/TR.ds))){if(k>gapA&&k<gapB)continue;const F=fr(idx(i0+k),5.94,1.0);g.box(.07,1.05,.09,{c:WH,r:.7,R:F.R,at:placeIn(F,[0,.52,0])});g.cyl(.05,0,.12,4,{c:WH,r:.7,R:F.R,at:placeIn(F,[0,1.1,0])})}
+  occupied.push([Fb.at[0],Fb.at[2],16],[placeIn(Fb,[0,0,z2])[0],placeIn(Fb,[0,0,z2])[2],8]);
+  // signal box beyond the near end of the platform
+  {const F=fr(idx(i0-Math.round(14/TR.ds)),7.5,0);F.at[1]=heightAt(F.at[0],F.at[2]);const P=lp=>placeIn(F,lp),RF=F.R,RFx=mulR(RF,eul([0,Math.PI/2,0]));
+    g.box(4.2,3,5,{c:BR,r:.88,mode:4,R:RF,at:P([0,1.5,0])});g.box(4.4,.2,5.2,{c:CREAM,r:.8,R:RF,at:P([0,3.05,0])});g.box(4.2,2.4,5,{c:0x7a6a4a,r:.8,mode:2,R:RF,at:P([0,4.35,0])});
+    for(const z of[-1.6,0,1.6]){g.add(quadP(1.4,1.4),{c:GLASS,r:.08,m:.4,R:RFx,at:P([2.13,4.55,z])});g.add(quadP(1.5,.08),{c:WH,r:.6,R:RFx,at:P([2.15,5.3,z])})}
+    g.add(quadP(3,1.3),{c:GLASS,r:.08,m:.4,R:RF,at:P([0,4.55,2.52])});g.add(quadP(3,1.3),{c:GLASS,r:.08,m:.4,R:mulR(RF,eul([0,Math.PI,0])),at:P([0,4.55,-2.52])});
+    g.add(roofP(),{c:SLATE,r:.7,mode:8,s:[5.2,1.8,6],R:RF,at:P([0,5.55,0])});g.add(roofP(),{c:SLATE,r:.7,mode:8,s:[6,1.8,5.2],R:mulR(RF,eul([0,Math.PI/2,0])),at:P([0,5.55,0])});
+    const sa=Math.atan2(3.2,4.4);g.box(1,.15,5.4,{c:0x7a6a4a,r:.8,mode:2,R:mulR(RF,eul([-sa,0,0])),at:P([-1.6,1.7,-4.6])});
+    g.box(.08,.06,.6,{c:0xffffff,e:.1,R:RF,at:P([2.16,6.3,0])});occupied.push([F.at[0],F.at[2],6])}
+  // semaphore home signal well beyond the far end, on the other side of the line
+  {const F=fr(idx(i0+n+Math.round(40/TR.ds)),-2.8,0);F.at[1]=heightAt(F.at[0],F.at[2]);const P=lp=>placeIn(F,lp),RF=F.R;
+    g.box(.5,.4,.5,{c:0x8e8676,r:.9,mode:7,R:RF,at:P([0,.2,0])});g.box(.22,7.2,.22,{c:WH,r:.6,R:RF,at:P([0,3.8,0])});g.cyl(.12,0,.4,8,{c:0x2a2a28,r:.5,m:.5,R:RF,at:P([0,7.6,0])});
+    g.box(1.5,.28,.06,{c:0xc02a22,r:.5,R:mulR(RF,eul([0,0,-.7])),at:P([-.62,6.4,.18])});g.box(.6,.28,.07,{c:WH,r:.5,R:mulR(RF,eul([0,0,-.7])),at:P([-.95,6.67,.18])});
+    g.box(.5,.5,.1,{c:0x2a2a28,r:.5,R:RF,at:P([.25,6.2,.2])});g.box(.22,.22,.1,{c:0xd03a2a,e:1.2,R:RF,at:P([.25,6.2,.26])});
+    for(let y=.6;y<6;y+=.45)g.box(.5,.05,.05,{c:0x6a6a68,r:.6,m:.4,R:RF,at:P([0,y,-.3])})}
+  // water column for the engines at the near end of the platform
+  {const F=fr(idx(i0+Math.round(5/TR.ds)),3.3,1.0),P=lp=>placeIn(F,lp),RF=F.R;g.cyl(.22,.18,3.4,10,{c:0x2a2a28,r:.5,m:.6,R:RF,at:P([0,1.7,0])});g.cyl(.36,.36,.3,10,{c:0x2a2a28,r:.5,m:.6,R:RF,at:P([0,.15,0])});
+    g.seg(P([0,3.35,0]),P([0,3.35,2.1]),.2,{c:0x2a2a28,r:.5,m:.6});g.seg(P([0,3.35,2.1]),P([.1,1.6,2.4]),.16,{c:0x3a2a20,r:.9})}
+  // goods shed beside the line past the stationmaster's house
+  {const F=fr(idx(i0+n-Math.round(14/TR.ds)),22,0);F.at[1]=heightAt(F.at[0],F.at[2]);const P=lp=>placeIn(F,lp),RF=F.R;if(okPlace(F.at[0],F.at[2],10)){
+    g.box(9,5,16,{c:0x9aa3a8,r:.5,m:.4,mode:11,R:RF,at:P([0,2.3,0])});g.add(roofP(),{c:0x8a9296,r:.5,m:.4,mode:11,s:[9.8,2.4,16.8],R:RF,at:P([0,4.8,0])});
+    g.add(quadP(3.6,3.6),{c:MAR,r:.7,mode:2,R:mulR(RF,eul([0,Math.PI/2,0])),at:P([4.53,1.9,0])});g.box(1.6,1.0,16,{c:0x8e8676,r:.9,mode:7,R:RF,at:P([5.3,.5,0])});
+    occupied.push([F.at[0],F.at[2],11])}}}
 /* a flat rectangle facing local +z: windows and doors drawn as two triangles instead of a box */
 function quadP(w,h){return{p:[-w/2,-h/2,0,w/2,-h/2,0,w/2,h/2,0,-w/2,h/2,0],n:[0,0,1,0,0,1,0,0,1,0,0,1],u:[0,0,1,0,1,1,0,1],i:[0,1,2,0,2,3]}}
 /* Sydney suburban station: green palisade fence along the back of the platform, a brick station building behind it
