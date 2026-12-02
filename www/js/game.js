@@ -3,7 +3,7 @@
 let TRAIN=[],ENG=null,G=null,running=false,paused=false,trainLen=0,TUN=0;
 const CAM={mode:0,yaw:.55,pitch:.22,dist:24,cy:0,cp:-.12,pos:[0,10,0],tgt:[0,0,0],ts:null,snap:true};
 function buildTrain(job){TRAIN=[];const id=job.eng,el=id==='electric';const e=finishV(el?waratahCar(true,false):buildEngineV(id));e.isEng=true;TRAIN.push(e);if(id==='steam')TRAIN.push(finishV(buildTender()));
-  let ci=0;for(const c of job.cars)TRAIN.push(finishV(buildCar(c,id,c==='coach'?ci++:0)));if(el)TRAIN.push(finishV(flipV(waratahCar(true,false))));
+  let ci=0;for(const c of job.cars)TRAIN.push(finishV(buildCar(c,id,c==='coach'?ci++:0)));if(el)TRAIN.push(finishV(flipV(waratahCar(true,false))));if(id==='shinkansen')TRAIN.push(finishV(flipV(shinkansenCar(true,false))));
   trainLen=TRAIN.reduce((a,v)=>a+v.len,0)+(TRAIN.length-1)*.5}
 function vehMatrix(sf,sr){const pf=trackAt(sf),pr=trackAt(sr);const Z=nrm3(sub3(pf,pr)),X=nrm3(cross3([0,1,0],Z)),Y=cross3(Z,X);const m=lerp3(pf,pr,.5);return m4R(basis(X,Y,Z),[m[0],m[1]+.12,m[2]])}
 /* the train runs toward +s when G.dir=1 and toward -s when G.dir=-1; G.s is always the front of the engine */
@@ -213,7 +213,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){if(running
 /* ---------- menu: pick the train, then the job ---------- */
 const SEL={eng:0,job:'logging'};let step=0;const THUMB={};
 const STEPS=['Train','Job'];
-function jobArt(id){const sky={logging:['#7fb8e8','#dceefa'],country:['#6fb3ee','#d4ebfa'],mining:['#3f82cc','#f1dcc0'],mountain:['#8fb4e0','#e8f0f8'],sydney:['#2f7ad6','#cfe3f5']}[id];
+function jobArt(id){const sky={logging:['#7fb8e8','#dceefa'],country:['#6fb3ee','#d4ebfa'],mining:['#3f82cc','#f1dcc0'],mountain:['#8fb4e0','#e8f0f8'],sydney:['#2f7ad6','#cfe3f5'],shinkansen:['#e8865a','#ffd9b0']}[id];
   let s=`<svg class="pic" viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="g${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient></defs><rect width="320" height="200" fill="url(#g${id})"/>`;
   const pines=(xs,y,c)=>xs.map(x=>`<path d="M${x} ${y} l12 -38 l12 38z" fill="${c}"/>`).join('');
   if(id==='logging')s+=`<rect y="130" width="320" height="70" fill="#2b86c7"/><path d="M0 70 L0 176 H190 Q210 150 200 120 L180 70Z" fill="#3e6b2e"/>${pines([0,22,44,66,88,120,148],140,'#1f4a22')}${pines([10,34,58,96,130],168,'#2a5a26')}<rect x="216" y="138" width="90" height="12" rx="3" fill="#5a4a3a"/>${[0,1,2,3,4].map(k=>`<circle cx="${226+k*16}" cy="132" r="7" fill="#a67a4a" stroke="#6b4a2f" stroke-width="2"/>`).join('')}<g stroke="#2f5d8a" stroke-width="5"><line x1="196" y1="176" x2="196" y2="80"/><line x1="196" y1="84" x2="270" y2="110"/></g><line x1="262" y1="108" x2="262" y2="124" stroke="#222" stroke-width="2"/>`;

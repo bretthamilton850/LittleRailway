@@ -134,6 +134,8 @@ func build(job: Dictionary) -> void:
 			keys.append(c)
 	if id == "electric":
 		keys.append("rearcab")
+	elif id == "shinkansen":
+		keys.append("rearcab_shinkansen")
 	for k in keys:
 		var v := Veh.new(pk, V[k])
 		add_child(v)
@@ -144,7 +146,7 @@ func build(job: Dictionary) -> void:
 		e.cabin = Cabs.build(id, e.cab)
 		e.cabin.visible = false
 		e.add_child(e.cabin)
-	if id == "electric":   # the cab at the other end, used after changing direction at Hornsby
+	if id == "electric" or id == "shinkansen":   # the cab at the other end, used after changing direction at Hornsby
 		var r: Veh = vehs[vehs.size() - 1]
 		r.cab = Vector3(-e.cab.x, e.cab.y, -e.cab.z)
 		r.cab_back = true

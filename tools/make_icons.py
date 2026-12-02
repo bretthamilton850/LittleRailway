@@ -93,7 +93,17 @@ rr(d,(78,38,86,64),2,col=T)
 wheels(d,[22,34,62,74],77,4.6)
 save(im,'electric')
 
-o=Image.new('RGBA',(96*8+70,110),(13,17,22,255))
-for i,n in enumerate(['logging','mining','country','mountain','sydney','steam','diesel','electric']):
+# shinkansen: the long duck-bill nose of a bullet train, with speed lines
+im,d=new(); rails(d)
+d.polygon([tuple(P(x,y)) for x,y in [(4,64),(10,52),(30,42),(52,36),(92,34),(92,70),(4,70)]],fill=C)
+d.polygon([tuple(P(x,y)) for x,y in [(30,44),(46,39),(50,46),(34,49)]],fill=T)
+line(d,[(8,62),(92,58)],2.4,col=A)
+for x in (58,68,78,88): rr(d,(x-3.5,42,x+3.5,50),1.5,col=T)
+for y,x0 in ((24,52),(30,62),(18,70)): line(d,[(x0,y),(x0+20,y)],2.0)
+wheels(d,[30,44,70,84],77,4.2)
+save(im,'shinkansen')
+
+o=Image.new('RGBA',(96*9+80,110),(13,17,22,255))
+for i,n in enumerate(['logging','mining','country','mountain','sydney','steam','diesel','electric','shinkansen']):
     o.alpha_composite(Image.open(f'/home/claude/littlerailway/godot/data/ui/icon_{n}.pngd'),(i*106,7))
 o.resize((o.width*2,o.height*2)).save('/tmp/icons.png')

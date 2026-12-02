@@ -3,7 +3,8 @@
 const ENGINES=[
  {id:'steam',name:'Flying Scotsman',type:'Steam engine',blurb:'LNER A3 No. 4472 in apple green.',vmax:35,acc:.5,brk:1.1,dial:160,sp:70,pw:70},
  {id:'diesel',name:'FT 103',type:'Diesel engine',blurb:'EMD\'s 1939 bulldog-nose diesel in Pullman green and gold.',vmax:33,acc:.75,brk:1.3,dial:160,sp:65,pw:95},
- {id:'electric',name:'Waratah',type:'Electric train',blurb:'Sydney\'s silver and yellow double-decker.',vmax:36,acc:1.7,brk:1.5,dial:160,sp:72,pw:85}];
+ {id:'electric',name:'Waratah',type:'Electric train',blurb:'Sydney\'s silver and yellow double-decker.',vmax:36,acc:1.7,brk:1.5,dial:160,sp:72,pw:85},
+ {id:'shinkansen',name:'Shinkansen',type:'Bullet train',blurb:'An N700-style bullet train: 300 km/h on its own high-speed line.',vmax:83.4,acc:1.0,brk:1.6,dial:320,sp:100,pw:100}];
 const JOBS=[
  {id:'logging',eng:'steam',name:'Logging train',kind:'freight',cars:['logcar','logcar','logcar'],cargo:'logs',
   blurb:'Load logs at the forest camp, steam out to the seaside dock and unload them onto a barge.'},
@@ -14,7 +15,9 @@ const JOBS=[
  {id:'mountain',eng:'diesel',name:'Mountain express',kind:'loop',cars:['coach','coach','coach','coach'],
   blurb:'From the big city terminal up to the mountain chalet, then back to the city a different way.'},
  {id:'sydney',eng:'electric',name:'T1 North Shore Line',kind:'metro',cars:['coach','coach','coach','coach','coach','coach'],
-  blurb:'Sydney Town Hall to Hornsby over the Harbour Bridge, stopping at 11 stations.'}];
+  blurb:'Sydney Town Hall to Hornsby over the Harbour Bridge, stopping at 11 stations.'},
+ {id:'shinkansen',eng:'shinkansen',name:'Shinkansen',kind:'metro',cars:['coach','coach','coach','coach','coach','coach'],
+  blurb:'Shin-Minami to Kitagawa at 300 km/h: out of the city, across the farmland, up a mountain valley, along the river and over it into the far city.'}];
 
 /* ---------- world state ---------- */
 let SC=null,LOC=null,TR=null,HF=null,GX0=0,GZ0=0,GNX=1,GNZ=1,TST=20;
@@ -430,10 +433,10 @@ function buildWorld(job){freeRL(RL);RL={b:[],v:[],t:[]};STATIC.length=0;TREES=[]
   FOGB=Math.min(...TR.P.map(p=>p[1]))-8;GRASSM=SC.grass?grassMesh():null;
   for(const st of SC.stations||[]){if(st.s===undefined)st.s=st.at?nearestS(st.at[0],st.at[1]):st.f*TR.L;if(SC.flatStations)for(let q=-st.len/2;q<=st.len/2;q+=25)for(const[lat,r]of st.flat||[[-14,20],[16,20]]){const F=frS(st.s+q,lat,0);flatSpot(F,r,trackAt(st.s+q)[1]-.5)}}
   buildTerrain();
-  if(SC.water>-50){const g=new GB();const cx=GX0+GNX*TST/2,cz=GZ0+GNZ*TST/2;g.add({p:[-1,0,-1,1,0,-1,1,0,1,-1,0,1].map((v,i)=>i%3===1?0:v*9000),n:[0,1,0,0,1,0,0,1,0,0,1,0],i:[0,2,1,0,3,2]},{at:[cx,SC.water,cz]});WATER=g.mesh({water:true,cast:false,col:lin(SC.water3||0x14404a),sh:lin(SC.wshallow||0x4a8a7a)})}
+  if(SC.water>-50){const g=new GB();const cx=GX0+GNX*TST/2,cz=GZ0+GNZ*TST/2;const WE=Math.max(9000,GNX*TST/2+2000,GNZ*TST/2+2000);g.add({p:[-1,0,-1,1,0,-1,1,0,1,-1,0,1].map((v,i)=>i%3===1?0:v*WE),n:[0,1,0,0,1,0,0,1,0,0,1,0],i:[0,2,1,0,3,2]},{at:[cx,SC.water,cz]});WATER=g.mesh({water:true,cast:false,col:lin(SC.water3||0x14404a),sh:lin(SC.wshallow||0x4a8a7a)})}
   for(const st of SC.stations||[])buildStation(st)
   if(SC.decorate)SC.decorate(R);
-  buildTrackBed();buildBridges();buildTunnels();WIRES=job.eng==='electric';if(WIRES)buildWires();
+  buildTrackBed();buildBridges();buildTunnels();WIRES=job.eng==='electric'||job.eng==='shinkansen';if(WIRES)buildWires();
   if(SC.rocks)buildRocks(SC.rocks,R);buildTrees(SC.trees,R);for(const o of occupied)clearGrassDisc(o[0],o[1],o[2]*.7);
   buildPeople(R);
   const W=GNX+1,hd=new Float32Array(W*(GNZ+1)*4);for(let k=0;k<W*(GNZ+1);k++){hd[k*4]=HF[k];hd[k*4+1]=GRASSW[k];hd[k*4+2]=DTF[k];hd[k*4+3]=0}

@@ -82,7 +82,7 @@ func start(job_id: String, eng_id := "") -> void:
 	LR.jobs = jobs
 	add_child(jobs)
 	game.start(job)
-	hud.apply_theme(LR.eng.id)
+	hud.apply_theme("electric" if LR.eng.id == "shinkansen" else LR.eng.id)
 	hud.build_mini()
 	jobs.start(job)
 	hud.set_lever(0)

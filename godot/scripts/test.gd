@@ -305,3 +305,24 @@ func look_tr(se: float, late: float, upe: float, st: float, latt: float, upt: fl
 func set_weather(k: String) -> bool:
 	preload("res://scripts/weather.gd").force = k
 	return true
+
+## hide one kind of scenery (to measure what it costs): trees, chunks, terrain, grass, water
+func hide_group(name: String, on: bool) -> bool:
+	match name:
+		"trees":
+			for n in w.far_trees:
+				n.visible = not on
+			for k in w.lod_nodes:
+				w.lod_nodes[k].visible = not on
+		"chunks":
+			for n in w.far_chunks:
+				n.visible = not on
+		"terrain":
+			for c in w.get_children():
+				if c is MeshInstance3D and c.has_meta("terrain"):
+					c.visible = not on
+	return true
+
+func set_daymode(k: String) -> bool:
+	preload("res://scripts/daycycle.gd").force = k
+	return true

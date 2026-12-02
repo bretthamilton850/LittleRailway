@@ -12,11 +12,11 @@ const LINE := Color(1, 1, 1, 0.09)
 
 ## which engines can work each job
 const ENGINES_FOR := {"logging": ["steam", "diesel"], "mining": ["steam", "diesel"], "country": ["steam", "diesel"],
-	"mountain": ["steam", "diesel"], "sydney": ["electric"]}
-const ORDER := ["logging", "mining", "country", "mountain", "sydney"]
-const SHORT := {"logging": "Logging train", "mining": "Ore train", "country": "Country passenger", "mountain": "Mountain express", "sydney": "T1 North Shore Line"}
+	"mountain": ["steam", "diesel"], "sydney": ["electric"], "shinkansen": ["shinkansen"]}
+const ORDER := ["logging", "mining", "country", "mountain", "sydney", "shinkansen"]
+const SHORT := {"logging": "Logging train", "mining": "Ore train", "country": "Country passenger", "mountain": "Mountain express", "sydney": "T1 North Shore Line", "shinkansen": "Shinkansen"}
 const WHERE := {"logging": "Forest camp → seaside dock", "mining": "Outback mine → iron ore port", "country": "Hilly countryside loop",
-	"mountain": "City terminal → Alpine Chalet", "sydney": "Town Hall → Hornsby · 11 stations"}
+	"mountain": "City terminal → Alpine Chalet", "sydney": "Town Hall → Hornsby · 11 stations", "shinkansen": "Shin-Minami → Kitagawa · 300 km/h"}
 
 var step := 0
 var job_id := "logging"
@@ -75,7 +75,7 @@ func _ready() -> void:
 	f_semi = _font(580)
 	f_reg = _font(420)
 	f_caps = _font(700, 2)
-	for k in ORDER + ["steam", "diesel", "electric"]:
+	for k in ORDER + ["steam", "diesel", "electric", "shinkansen"]:
 		icons[k] = LRData.ui_texture("icon_" + k)
 	for e in LR.engines:
 		tex[e.id] = LRData.ui_texture("hero_" + e.id)
@@ -374,7 +374,7 @@ func render() -> void:
 			list.add_child(_row(id, SHORT[id], ENGINES_FOR[id], _select_job.bind(id)))
 	else:
 		title.text = "Choose an engine"
-		sub.text = "For the %s" % String(SHORT[job_id]).to_lower() if job_id != "sydney" else "Only the Waratah runs the T1 line"
+		sub.text = "Only the Waratah runs the T1 line" if job_id == "sydney" else ("Only the bullet train runs the high-speed line" if job_id == "shinkansen" else "For the %s" % String(SHORT[job_id]).to_lower())
 		var ok: Array = ENGINES_FOR[job_id]
 		if not ok.has(eng_id):
 			eng_id = ok[0]

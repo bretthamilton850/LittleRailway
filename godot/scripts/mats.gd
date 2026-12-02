@@ -20,6 +20,7 @@ uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic, repeat_d
 uniform float grime = 0.0;
 uniform float indoor = 0.0;
 uniform float flat_lit = 0.0;
+global uniform float night_k;
 global uniform float wet;
 global uniform float snow_cover;   // >0: unshaded cab on Low/Medium, lit by a fixed light baked into the colour
 uniform bool use_tex = false;
@@ -66,7 +67,7 @@ void fragment(){
     if(at > 0.0){ vec2 fw = fwidth(UV)*vec2(textureSize(tex,0)); float lod = max(log2(max(max(fw.x,fw.y),1e-4)),0.); if(t.a*(1.+lod*.45) < at) discard; }
     alb *= t.rgb;
   }
-  vec3 P = wpos; float d = length(CAMERA_POSITION_WORLD - P);
+  vec3 P = wpos; float d = length(CAMERA_POSITION_WORLD - P); vec3 glow = vec3(0.);   // lit windows at night
   if(mode > .5 && (d < proc_far || (mode > 8.5 && mode < 9.5))){
     float h = 0., bs = 0.; vec3 an = abs(N); vec2 tc = an.y>.7 ? P.xz : (an.x>an.z ? P.zy : P.xy);
     if(mode < 1.5){ vec2 q=P.xz*6.5; vec2 cl=floor(q),f=fract(q); float md=9.,id=0.;
@@ -94,7 +95,8 @@ void fragment(){
         float fr=step(.28,f.x)*step(f.x,.72)*step(.16,f.y)*step(f.y,.88)*(1.-w);
         alb=mix(alb*(.85+.25*vn(vec2(hx,P.y)*.5)),vec3(.07,.09,.1),w); alb=mix(alb,vec3(.8,.78,.72),fr); ro=mix(ro,.1,w); me=mix(me,.4,w);
       }
-      h=w*.4; bs=.01; } }
+      h=w*.4; bs=.01;
+      if(night_k > 0.){ vec2 wc=floor(vec2(hx*(st<.3?.67:.41),P.y*.29)); float on=step(st<.3?.7:.55,hash(wc+19.)); glow = mix(vec3(1.,.78,.48),vec3(.85,.9,1.),step(.8,hash(wc+3.)))*.42*w*night_k*on*(.6+.4*hash(wc+7.)); } } }
     else if(mode < 10.5){ vec2 b=tc/vec2(.2,.2); vec2 f=fract(b); float m=step(.06,f.x)*step(.06,f.y); alb=mix(vec3(.3),alb*(.92+.1*hash(floor(b))),m); ro=mix(.8,.12,m); h=m*.4; bs=.008; }
     else { // corrugated iron: ridges running down walls and roof slopes, galvanised mottling, rust streaks from the fixings
       vec2 hn=normalize(N.xz+1e-5); float hx = an.y>.97 ? P.x : dot(P.xz,vec2(-hn.y,hn.x)); float vy = an.y>.97 ? P.z : P.y;
@@ -118,7 +120,7 @@ void fragment(){
     if (snow_cover > 0.) { float sn = snow_cover*upf*(.75+.25*vn(P.xz*.7)); alb = mix(alb, vec3(.82,.85,.9), sn); ro = mix(ro, .75, sn); me *= 1.-sn; }
     if (wet > 0.) { alb *= 1. - .28*wet*(1.-indoor); ro = mix(ro, ro*.35, wet*upf); } }
   NORMAL = normalize((VIEW_MATRIX*vec4(N,0.)).xyz);
-  ALBEDO = alb; ROUGHNESS = ro; METALLIC = me; EMISSION = alb*em*1.0;
+  ALBEDO = alb; ROUGHNESS = ro; METALLIC = me; EMISSION = alb*em*1.0 + glow;
   if(flat_lit > 0.0){ float k = max(dot(N, normalize(vec3(.3,.85,.42))), 0.); ALBEDO = alb*(flat_lit*(1.65 + 1.05*k) + em) + vec3(.035,.038,.042)*(1.-ro)*(.4+.6*k); }
   if(indoor > 0.0){ SPECULAR = .5 - .3*indoor*(1.-me); EMISSION += alb*1.3*indoor; }   // light bouncing round the cab   // inside a cab: much less of the blue sky mirrored in every surface
   {TAIL}
@@ -249,7 +251,7 @@ void fragment(){
 
 const SKY := """
 shader_type sky;
-uniform vec3 top; uniform vec3 hor; uniform vec3 gnd; uniform vec3 sun_dir; uniform vec3 sun_col; uniform float cloud;
+uniform vec3 top; uniform vec3 hor; uniform vec3 gnd; uniform vec3 sun_dir; uniform vec3 sun_col; uniform float cloud; uniform float night = 0.0; uniform float sun_vis = 1.0;
 float hash(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
 global uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 float vn(vec2 p){return texture(noise_tex, p*(1./256.)).r;}   // value noise from a 256x256 texture: one fetch instead of four hashes
@@ -261,7 +263,8 @@ void sky(){
   vec3 d=EYEDIR; float mu=max(dot(d,sun_dir),0.);
   {
   vec3 c=skyc(d);
-  if(!AT_CUBEMAP_PASS) c+=sun_col*smoothstep(.99955,.9998,mu)*6.;
+  if(!AT_CUBEMAP_PASS) c+=sun_col*smoothstep(.99955,.9998,mu)*6.*sun_vis;
+  if(night>0.&&d.y>0.){vec3 q3=floor(d*420.);float st=hash(q3.xy+q3.z*7.31);c+=vec3(.9,.92,1.)*step(.9975,st)*night*(.6+.4*hash(q3.zy))*smoothstep(0.,.15,d.y);}
   if(d.y>0.&&cloud>0.){vec2 q=d.xz/(d.y+.08)*.75;float n=fb(q);float n2=fb(q+sun_dir.xz*.04);
     float cov=smoothstep(.47,.75,n)*smoothstep(0.,.18,d.y)*cloud;float lit=clamp(.55+(n-n2)*6.,.25,1.2);
     vec3 cc=(sun_col*.32*lit+top*.35+hor*.35)*(1.+pow(mu,8.)*1.5*(1.-cov));c=mix(c,cc,cov*.94);}
@@ -277,7 +280,7 @@ static var detail := 260.0
 ## the shared noise texture every shader samples (registered once as a global shader parameter)
 static func register_noise() -> void:
 	var have: Array = Array(RenderingServer.global_shader_parameter_get_list()).map(func(x): return String(x))
-	for nm in ["wet", "snow_cover"]:   # weather (see weather.gd); declared before any shader that reads them compiles
+	for nm in ["wet", "snow_cover", "night_k"]:   # weather, time of day (see weather.gd); declared before any shader that reads them compiles
 		if not nm in have:
 			RenderingServer.global_shader_parameter_add(nm, RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 0.0)
 	if "noise_tex" in have:

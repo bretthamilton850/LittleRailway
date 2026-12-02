@@ -1,0 +1,111 @@
+extends Node
+## Time of day that moves with the journey (the Shinkansen line). Half the runs leave in the late afternoon: the sun
+## sets over the farmland, it is night through the valley and along the river, and dawn breaks as the train crosses
+## the bridge. The other half leave before dawn: the sun rises over the farmland and sets again at the bridge.
+## The hour follows the train's place on the line, so the same place always shows the same light on a run.
+
+static var mode := ""        # "afternoon" or "night"; "" = no day cycle on this line
+static var force := ""        # tests can pin it
+
+const ROUTES := ["shinkansen"]
+# progress along the line (0 at the first station, 1 at the last) -> hour of day (past 24 = next morning)
+const KEYS := {
+	"afternoon": [[0.0, 17.2], [0.12, 18.3], [0.3, 19.2], [0.45, 22.5], [0.66, 26.8], [0.873, 30.15], [1.0, 31.0]],
+	"night": [[0.0, 4.8], [0.12, 5.7], [0.3, 7.0], [0.45, 10.0], [0.66, 14.5], [0.873, 18.85], [1.0, 19.6]],
+}
+const RISE := 6.0
+const SET := 19.0
+
+static func roll(route: String) -> void:
+	mode = ""
+	if not route in ROUTES:
+		return
+	mode = force if force != "" else ("afternoon" if randf() < 0.5 else "night")
+
+static func active() -> bool:
+	return mode != ""
+
+var base := {}   # the route's own fine-day colours
+var hour := 12.0
+var p0 := 0.0
+var p1 := 1.0
+
+func setup(world: Node) -> void:
+	RenderingServer.global_shader_parameter_set("night_k", 0.0)
+	if not active():
+		return
+	var s: Dictionary = world.sc.sky
+	base = {"top": LRData.lin(s.top), "hor": LRData.lin(s.hor), "gnd": LRData.lin(s.gnd), "sunC": LRData.lin(s.sunC),
+		"sun_e": world.sun_energy, "fill_e": world.fill_energy, "amb": world.amb_base, "fog": world.fog_col}
+	var st: Array = world.stations
+	if st.size() >= 2:
+		p0 = float(st[0].s)
+		p1 = float(st[st.size() - 1].s)
+	apply(world, p0)
+
+static func _hour_at(f: float) -> float:
+	var k: Array = KEYS[mode]
+	f = clampf(f, 0.0, 1.0)
+	for i in k.size() - 1:
+		if f <= k[i + 1][0]:
+			var t: float = (f - k[i][0]) / (k[i + 1][0] - k[i][0])
+			return lerpf(k[i][1], k[i + 1][1], t)
+	return k[k.size() - 1][1]
+
+## the sun's height: 1 at noon, 0 on the horizon, negative at night
+static func _elev(h: float) -> float:
+	h = fmod(h, 24.0)
+	if h >= RISE and h <= SET:
+		return sin(PI * (h - RISE) / (SET - RISE))
+	var n := (h - SET) if h > SET else (h + 24.0 - SET)
+	return -sin(PI * n / (24.0 - (SET - RISE)))
+
+func apply(world: Node, s: float) -> void:
+	if not active():
+		return
+	var f := (s - p0) / maxf(p1 - p0, 1.0)
+	hour = _hour_at(f)
+	var e := _elev(hour)
+	var morning := fmod(hour, 24.0) < 12.0
+	# the low sun sits ahead of the train, to the right, whether rising or setting; it climbs high to the south by day
+	var az := lerpf(0.55, 2.4, clampf(e, 0.0, 1.0)) * (1.0 if morning else 1.0)
+	var el := maxf(e, -0.25) * 1.15
+	var d := Vector3(cos(az) * cos(el), sin(el), -sin(az) * cos(el) * 0.6 + 0.35).normalized()
+	# colours: day, golden hour, dusk, night
+	var gold := clampf(1.0 - absf(e) / 0.28, 0.0, 1.0) if e > -0.05 else 0.0
+	var dusk := clampf(1.0 - absf(e + 0.06) / 0.14, 0.0, 1.0)
+	var night := clampf((-e - 0.04) / 0.16, 0.0, 1.0)
+	var top: Color = base.top.lerp(Color(0.18, 0.26, 0.48), gold * 0.6).lerp(Color(0.1, 0.12, 0.3), dusk).lerp(Color(0.012, 0.018, 0.045), night)
+	var hor: Color = base.hor.lerp(Color(1.0, 0.55, 0.28), gold * 0.85).lerp(Color(0.55, 0.32, 0.4), dusk).lerp(Color(0.03, 0.045, 0.09), night)
+	var sunc: Color = base.sunC.lerp(Color(1.0, 0.55, 0.25), gold).lerp(Color(1.0, 0.35, 0.2), dusk)
+	var gnd: Color = base.gnd.lerp(Color(0.05, 0.05, 0.07), night)
+	var sun_k := clampf(e / 0.12, 0.0, 1.0)
+	var moon := night
+	world.sun_dir_now = d if e > -0.02 else Vector3(-0.35, 0.75, 0.45).normalized()
+	var ld: Vector3 = world.sun_dir_now
+	world.sun.transform = Transform3D(Basis.looking_at(-ld, Vector3.UP if absf(ld.y) < 0.99 else Vector3.FORWARD), Vector3.ZERO)
+	world.sun.light_color = sunc.linear_to_srgb() if e > -0.02 else Color(0.62, 0.7, 0.95)
+	world.sun_energy = base.sun_e * (sun_k * (1.0 - 0.35 * gold) + moon * 0.12)
+	world.fill_energy = base.fill_e * (1.0 - 0.75 * night)
+	world.amb_base = base.amb * (1.0 - 0.72 * night - 0.2 * dusk)
+	world.fog_col = (hor * 0.9).linear_to_srgb()
+	world.amb_col = (top * 0.55 + hor * 0.45).linear_to_srgb()
+	world.set_tunnel(world.tunnel_k)   # pushes the energies, ambient and haze colour
+	for m in [world.psm]:
+		m.set_shader_parameter("top", Mats.v(top))
+		m.set_shader_parameter("hor", Mats.v(hor))
+		m.set_shader_parameter("gnd", Mats.v(gnd))
+		m.set_shader_parameter("sun_dir", d)
+		m.set_shader_parameter("sun_col", Mats.v(sunc) * 3.1 * (0.25 + 0.75 * sun_k))
+		m.set_shader_parameter("night", night)
+		m.set_shader_parameter("sun_vis", clampf((e + 0.03) / 0.05, 0.0, 1.0))
+	var others: Array = Mats.water_mats.duplicate()
+	if world.smoke_mat:
+		others.append(world.smoke_mat)
+	for m in others:
+		if is_instance_valid(m):
+			m.set_shader_parameter("sky_top", Mats.v(top))
+			m.set_shader_parameter("sky_hor", Mats.v(hor))
+			m.set_shader_parameter("sun_dir", d)
+			m.set_shader_parameter("sun_col", Mats.v(sunc) * 3.1 * sun_k)
+	RenderingServer.global_shader_parameter_set("night_k", night)

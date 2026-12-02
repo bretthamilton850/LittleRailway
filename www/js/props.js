@@ -652,7 +652,93 @@ function sceneSydney(){URB=[['Central',650],['Town Hall',550],['Wynyard',550],['
       const kk=nearestTrack(x,z)[1];const T=kk>=0?TR.T[kk]:[0,0,1];buildSuburb(x,z,{radius:r[0]==='North Sydney'?380:300,yaw:Math.atan2(T[0],T[2])+.08*((k%3)-1)})}
     addBoats(10,R,[-1200,-1200,800,-780],0x2f6b3a)}}}
 
-const SCENES={logging:sceneLogging,country:sceneCountry,mining:sceneMining,mountain:sceneMountain,sydney:sceneSydney};
+/* ---------- scene: the Shinkansen high-speed line ----------
+   ~28 km, mostly west to east: Shin-Minami (a big modern city) -> rice paddies and farm villages -> a mountain valley,
+   climbing to about 80 m and down again -> along a river with forest on the far side of the line -> over the river on
+   a long bridge -> Kitagawa. Gentle curves only (it's laid out for 300 km/h). */
+const SHK_PTS=[[-14200,12,0],[-12600,12,40],[-11000,13,0],[-9000,15,-120],[-7000,17,-90],[-5000,22,40],[-3600,34,90],[-2000,58,10],[0,80,-100],
+  [2000,60,-60],[3300,40,0],[4800,24,10],[6600,18,70],[8500,16,40],[10000,15,0],[11000,16,-280],[12100,14,-620],[14200,12,-700]];
+function shkAt(x){const P=SHK_PTS;if(x<=P[0][0])return[P[0][1],P[0][2]];for(let k=0;k<P.length-1;k++){const a=P[k],b=P[k+1];if(x<=b[0]){const t=(x-a[0])/(b[0]-a[0]),u=t*t*(3-2*t);return[lerp(a[1],b[1],u),lerp(a[2],b[2],u)]}}const L=P[P.length-1];return[L[1],L[2]]}
+/* the river: alongside the line on its south side through the river section, then on east under the bridge */
+function shkRiverZ(x){return x<10000?shkAt(x)[1]-190+18*Math.sin(x/530):-190+26*Math.sin(x/700)}
+const shkRiverOn=x=>sstep(2900,3500,x);
+const SHK_VALLEY=x=>sstep(-4600,-3400,x)*(1-sstep(2800,4300,x));
+function sceneShinkansen(){
+  return{id:'shinkansen',closed:false,cell:24,margin:1300,flatW:30,water:0,water3:0x14485a,wshallow:0x3c8f8a,grass:true,ballast:0x8a867e,sleeper:0x6d6a66,bridgeCol:0x8a9096,
+  sky:{top:0x3d7fd0,hor:0xcfe0ee,sun:[.4,.6,.35],sunC:0xfff3e0,gnd:0x6a7a58,cloud:.5,exp:.84,fog:1/3200},
+  g:{snowL:-999,sandL:-999},tp:{grassA:0x3f6a2c,grassB:0x6a8c3a,dry:0x9a9a58,rock:0x6e6a64,snow:0xffffff,sand:0xb8a882,grav:0x7a7268},
+  pts:SHK_PTS,
+  nat(x,z){const[ty,tz]=shkAt(x);const dz=Math.abs(z-tz);
+    // the land round the line sits a little below it and rolls gently; the valley walls rise steeply either side
+    let h=ty-2.5+fbm(x/600,z/600,3,141)*7+fbm(x/120,z/120,2,142)*1.5;
+    const v=SHK_VALLEY(x);h+=v*sstep(240,900,dz)*(300+220*fbm(x/400,z/400,3,143))*(.75+.25*sstep(-2500,-1000,x));
+    h+=(1-v)*sstep(1400,2600,dz)*(60+60*fbm(x/700,z/700,2,144));
+    // the river channel
+    const on=shkRiverOn(x);if(on>0){const rz=shkRiverZ(x),d=Math.abs(z-rz);const bed=-3.5+Math.min(d,40)*.02;h=lerp(h,bed,on*(1-sstep(38,86,d)))}
+    return h},
+  flags(){},flatStations:true,post:(x,z,h)=>applyFlatSpots(x,z,h),
+  paveF(x,z){const c1=Math.hypot(x+13300,z-80),c2=Math.hypot(x-13300,z+760);return .55*Math.max(1-sstep(700,950,c1),1-sstep(560,800,c2))},grassK(x,z){return 1-this.paveF(x,z)/.6},
+  stations:[{name:'Shin-Minami',at:[-13650,30],len:240,style:'city',people0:40},{name:'Kitagawa',at:[13650,-700],len:240,style:'city',people0:36}],
+  rocks:{n:700,cols:[0x8d8c88,0x7a7a78,0x9c9a94],size:[.5,2.8],dens:(x,z,h)=>SHK_VALLEY(x)*sstep(30,140,h-shkAt(x)[0])},
+  /* forest along the river on the north side of the line, pines up the valley walls, a few trees in the farmland */
+  trees:{n:26000,t:[['round',.5],['pine',.42],['bush',.08]],pick:(x,z,h,t)=>SHK_VALLEY(x)>.5&&t==='round'?'pine':t,
+    dens:(x,z,h,d)=>{const[ty,tz]=shkAt(x);if(shkRiverOn(x)>0&&Math.abs(z-shkRiverZ(x))<95)return 0;if(Math.abs(x)>11800&&Math.abs(z-tz)<1100)return 0;
+      const front=d<22?.38:1;const v=SHK_VALLEY(x);if(v>.3)return front*v*(h-ty<300?.75:.25);
+      const forest=sstep(3400,4200,x)*(1-sstep(10300,10900,x))*sstep(10,40,z-tz);if(forest>0)return front*forest;
+      return front*(x<-11000?0:.05)}},
+  decorate(R){const A=STN[0],B=STN[1];
+    for(const[st,c,r,hm]of[[A,[-13250,240],880,240],[B,[13350,-980],720,200]]){buildDistrict(c[0],c[1],{radius:r,hmax:hm,yaw:-.02,tree:'round',park:.04,dense:true,towers:1.1});buildShinStation(st)}
+    buildTrackside(0,TR.L,{w:s=>{const p=trackAt(s);return Math.abs(p[0])>11300?1:0},gap:28,towers:.8});
+    buildShinFarmland(R);buildRiverside(R);buildNoiseWalls()}}}
+/* the station: a long island platform under a white wave-form roof, glass screens along the platform edges, and a
+   glass-and-steel concourse building beside the tracks */
+function buildShinStation(st){const g=new GB(),gl=new GB();const i0=sI(st.s-st.len/2),n=Math.round(st.len/TR.ds);
+  for(let k=0;k<=n;k+=Math.max(2,Math.round(12/TR.ds))){const F=fr(idx(i0+k),3.9,1.0),P=lp=>placeIn(F,lp);g.cyl(.22,.22,6,10,{c:0xe8e9e7,r:.4,m:.3,R:F.R,at:P([0,3,0])});
+    g.box(14,.5,Math.max(12,TR.ds*Math.round(12/TR.ds))+.2,{c:0xf2f3f1,r:.4,m:.2,R:mulR(F.R,eul([0,0,.04])),at:P([-1,6.3,0])});
+    for(const sx of[-1,1])g.box(.6,.9,Math.max(12,TR.ds*Math.round(12/TR.ds))+.2,{c:0xd8dad8,r:.4,R:F.R,at:P([sx*6.9-1,6,0])})}
+  for(let k=2;k<n-2;k+=Math.max(2,Math.round(6/TR.ds))){const F=fr(idx(i0+k),2.05,1.0);gl.box(.05,1.3,5.2,{c:0x9fc6d8,r:.05,m:.3,R:F.R,at:placeIn(F,[0,.65,0])});g.box(.12,.08,5.2,{c:0x8a8f96,r:.4,m:.5,R:F.R,at:placeIn(F,[0,1.32,0])})}
+  for(let k=10;k<n-10;k+=Math.max(10,Math.round(30/TR.ds))){const F=fr(idx(i0+k),4.4,1.0),P=lp=>placeIn(F,lp);g.box(.2,.6,2.6,{c:0x1a2028,r:.3,R:F.R,at:P([0,4.6,0])});g.box(.22,.4,2.3,{c:0x6ad0ff,e:.5,R:F.R,at:P([0,4.6,0])})}
+  const Fb=onGround(frS(st.s,-34,0)),Q=lp=>placeIn(Fb,lp);g.box(26,18,90,{c:0xd8dcdf,r:.3,m:.2,mode:9,R:Fb.R,at:Q([0,9,0])});gl.box(26.2,10,60,{c:0x8fb8cc,r:.05,m:.4,R:Fb.R,at:Q([0,6,0])});
+  g.box(30,1,96,{c:0xf2f3f1,r:.4,R:Fb.R,at:Q([0,18.5,0])});for(let z=-42;z<=42;z+=12)g.box(.6,18,.6,{c:0x9aa0a6,r:.4,m:.5,R:Fb.R,at:Q([13.4,9,z])});
+  g.box(4,.6,30,{c:0xf2f3f1,r:.4,R:Fb.R,at:Q([-15,4.5,0])});occupied.push([Fb.at[0],Fb.at[2],48]);
+  addStatic(g.mesh());addStatic(gl.mesh({alpha:.5,cast:false,ds:true}))}
+/* sound walls along the line through both cities */
+function buildNoiseWalls(){const g=new GB();for(let k=0;k<TR.N;){const p=TR.P[k];if(Math.abs(p[0])>11300&&!(TR.flag[k]&F_BRIDGE)){let e=k;while(e<TR.N&&Math.abs(TR.P[e][0])>11300)e++;
+    for(const sx of[-1,1])ribSharp(g,sx<0?[[-6.2,-.4],[-6.2,2.2],[-6.4,2.2],[-6.4,-.4]]:[[6.4,-.4],[6.4,2.2],[6.2,2.2],[6.2,-.4]],k,e-k,{c:0xb8bcc0,r:.7,mode:3});k=e}else k++}
+  addStatic(g.mesh())}
+/* farmland: patchwork rice paddies and vegetable fields on the terrain grid, farm compounds (a house with a dark tiled
+   hip roof, a white kura storehouse, plastic greenhouse tunnels), a few small villages with a shrine and its red torii */
+function buildShinFarmland(R){const g=new GB(),fg=new GB();const COLS=[0x3f7a2a,0x4f8a30,0x5c9636,0x7a9a3a,0xa89a42,0x5e4a32];let nf=0;
+  for(let t=0;t<2600&&nf<70;t++){const x=-11000+R()*6200;const[ty,tz]=shkAt(x);const side=R()<.5?-1:1,off=60+R()*900;const z=tz+side*off;if(heightAt(x,z)<SC.water+1.5||nearestTrack(x,z)[0]<45||!okPlace(x,z,30))continue;
+    const y=heightAt(x,z),yaw=R()*.3,RR=eul([0,yaw,0]);const P=lp=>[x+RR[0]*lp[0]+RR[6]*lp[2],y+lp[1],z+RR[2]*lp[0]+RR[8]*lp[2]];
+    g.box(11,4,8,{c:0xe8e0cc,r:.85,mode:2,R:RR,at:P([0,1.6,0])});g.add(roofP(),{c:0x3d4148,r:.7,mode:8,s:[13,3.2,10],R:RR,at:P([0,3.6,0])});g.box(11.4,.4,.3,{c:0x5a3a22,r:.8,R:RR,at:P([0,1,4.1])});
+    g.box(5,5,5,{c:0xf2f0ea,r:.8,R:RR,at:P([-11,2.5,2])});g.add(roofP(),{c:0x3d4148,r:.7,mode:8,s:[6.4,2.4,6.4],R:RR,at:P([-11,5,2])});g.box(5.05,1.2,5.05,{c:0x2a2c30,r:.8,R:RR,at:P([-11,.6,2])});
+    for(let k=0;k<(R()*4|0);k++)g.cz(2.6,16,{c:0xe8eef0,r:.2,m:.05,s:[1,1,1],R:RR,at:P([10+k*6,0,-14])},10);
+    (SC.extraTrees=SC.extraTrees||[]).push([P([6,0,-6])[0],P([6,0,-6])[2],'round']);occupied.push([x,z,22]);
+    for(let f=0;f<5;f++){const nx=3+(R()*5|0),nz=2+(R()*4|0),a=R()*6.28,dd=60+R()*120;const x0=Math.round((x+Math.cos(a)*dd-nx*TST/2-GX0)/TST)*TST+GX0,z0=Math.round((z+Math.sin(a)*dd-nz*TST/2-GZ0)/TST)*TST+GZ0;
+      if(!fieldOk(x0,z0,nx,nz))continue;if(cropField(fg,x0,z0,nx,nz,COLS[R()*COLS.length|0])){for(let r=0;r<=nz;r++)for(let c=0;c<=nx;c++)occupied.push([x0+c*TST,z0+r*TST,TST*.55])}}
+    nf++}
+  // the patchwork: rice paddies and vegetable plots filling the land either side of the line, in blocks between farm tracks
+  const PAD=[0x3f7a2a,0x4f8a30,0x5c9636,0x36702a,0x7a9a3a,0xa89a42,0x6a5236,0x58702e];
+  for(let x=-11000;x<-4700;x+=TST*5)for(const side of[-1,1])for(let off=34;off<760;off+=TST*4){if(R()<.18)continue;const[ty,tz]=shkAt(x);const nx=4,nz=3;
+    const x0=Math.round((x-GX0)/TST)*TST+GX0,z0=Math.round((tz+side*(off+nz*TST/2)-nz*TST/2-GZ0)/TST)*TST+GZ0;if(!fieldOk(x0,z0,nx-1,nz-1))continue;
+    if(cropField(fg,x0,z0,nx-1,nz-1,PAD[R()*PAD.length|0]))for(let r=0;r<nz;r++)for(let c=0;c<nx;c++)occupied.push([x0+c*TST,z0+r*TST,TST*.55])}
+  // villages: a cluster of houses, a shrine and its torii gate
+  for(const vx of[-10200,-7600,-5600]){const[ty,tz]=shkAt(vx);const vz=tz+(vx%2?260:-260);if(!okPlace(vx,vz,40))continue;const y0=heightAt(vx,vz);
+    for(let k=0;k<16;k++){const a=R()*6.28,r=20+R()*70,x=vx+Math.cos(a)*r,z=vz+Math.sin(a)*r;if(!okPlace(x,z,7))continue;const y=heightAt(x,z),RR=eul([0,R()*.4,0]);
+      g.box(8,3.4,7,{c:[0xe8e0cc,0xd8d0bc,0xc9b89a][R()*3|0],r:.85,mode:2,R:RR,at:[x,y+1.4,z]});g.add(roofP(),{c:[0x3d4148,0x4a3a34,0x2f4a5a][R()*3|0],r:.7,mode:8,s:[9.6,2.6,8.6],R:RR,at:[x,y+3.1,z]});occupied.push([x,z,7])}
+    const sx=vx+40,sz=vz+60;if(okPlace(sx,sz,10)){const y=heightAt(sx,sz);g.box(5,2.6,6,{c:0x8a5a30,r:.8,mode:2,at:[sx,y+1.3,sz]});g.add(roofP(),{c:0x2f5a4a,r:.6,s:[7,2.4,8],at:[sx,y+2.6,sz]});
+      for(const dx of[-1.6,1.6])g.cyl(.18,.18,4.2,8,{c:0xd8382a,r:.6,at:[sx+dx,y+2.1,sz+12]});g.box(4.6,.3,.4,{c:0x2a2a2a,r:.6,at:[sx,y+4.3,sz+12]});g.box(4.0,.25,.3,{c:0xd8382a,r:.6,at:[sx,y+3.7,sz+12]});occupied.push([sx,sz,12])}}
+  // utility poles along the farm roads beside the line
+  for(let x=-11000;x<-4600;x+=55){const[ty,tz]=shkAt(x);const z=tz+48,y=heightAt(x,z);g.cyl(.14,.12,9,6,{c:0x9a958c,r:.8,at:[x,y+4.5,z]});g.box(.1,.1,1.6,{c:0x9a958c,r:.8,at:[x,y+8.6,z]})}
+  addStatic(fg.mesh({cast:false}));addStatic(g.mesh())}
+/* along the river: a riverside road and embankment path, a few fishing huts, boats, a weir */
+function buildRiverside(R){const g=new GB();for(let x=3600;x<10200;x+=380){const rz=shkRiverZ(x);const z=rz-52,y=heightAt(x,z);if(y<1)continue;
+    if(R()<.35){const RR=eul([0,R()*.5,0]);g.box(4,2.6,5,{c:0x7a5a3a,r:.85,mode:2,R:RR,at:[x,y+1.3,z]});g.add(roofP(),{c:0x3d4148,r:.7,s:[5,1.6,6],R:RR,at:[x,y+2.6,z]})}}
+  for(let k=0;k<8;k++){const x=4000+R()*6000,z=shkRiverZ(x)+(R()-.5)*30;g.add(sphP(1,10,6),{c:[0xf2eee4,0x2f6a8a,0xc8443a][k%3],r:.6,s:[.8,.35,2.6],R:eul([0,R()*.6,0]),at:[x,.25,z]})}
+  addStatic(g.mesh())}
+
+const SCENES={logging:sceneLogging,country:sceneCountry,mining:sceneMining,mountain:sceneMountain,sydney:sceneSydney,shinkansen:sceneShinkansen};
 
 /* ---------- detailed logging camp and timber wharf ---------- */
 const CORR=11;   /* shader mode: corrugated iron (ridges, galvanised mottling, rust streaks) */

@@ -103,6 +103,9 @@ func build(job_id: String) -> void:
 	weather = Weather.new()
 	add_child(weather)
 	weather.setup(self)
+	daycycle = DayCycle.new()
+	add_child(daycycle)
+	daycycle.setup(self)
 
 func anim(k: String):
 	if sites.has(k) and sites[k] is Dictionary and sites[k].has("anim"):
@@ -188,6 +191,10 @@ func _smoke_mat() -> void:
 
 var fog_raw := 0.0
 const Weather := preload("res://scripts/weather.gd")
+const DayCycle := preload("res://scripts/daycycle.gd")
+var daycycle: Node
+var sun_dir_now := Vector3.UP
+var day_t := 0.0
 var weather: Node
 var tunnel_k := 0.0
 var psm: ShaderMaterial
@@ -532,7 +539,7 @@ var lod_src := {}     # detailed mesh -> {"cells": {Vector2i: PackedFloat32Array
 var lod_nodes := {}   # detailed mesh -> MultiMeshInstance3D
 var lod_far := {}     # detailed mesh -> simple mesh
 var lod_at := Vector3(1e9, 0, 1e9)
-const FILLER_ROUTES := ["logging", "mountain", "mining"]
+const FILLER_ROUTES := ["logging", "mountain", "mining", "shinkansen"]
 const FRONT_ROW := 22.0   # trees nearer the line than this are the detailed front row
 var filler_mesh := {}
 var lod_r := 0.0
@@ -859,6 +866,11 @@ func tick(dt: float, cam: Vector3, time: float) -> void:
 	_tree_lod(cam)
 	if weather:
 		weather.tick(dt, self, LR.game != null and LR.game.cam_mode == 1)
+	if daycycle and DayCycle.active() and LR.game:
+		day_t -= dt
+		if day_t <= 0.0:
+			day_t = 0.1
+			daycycle.apply(self, LR.game.s)
 	for a in anims:
 		a.upd(dt)
 	for b in boats:

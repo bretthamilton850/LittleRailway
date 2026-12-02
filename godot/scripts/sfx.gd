@@ -184,11 +184,14 @@ func update(dt: float) -> void:
 			horn_p.pitch_scale = 1.0
 	var av := absf(g.v)
 	var e: String = LR.eng.id
+	var hs := e == "shinkansen"   # a bullet train: electric motors pitched for 300 km/h, a roar of wind, welded rail
+	if hs:
+		e = "electric"
 	var t := g.time
 	var thr: float = 0.0 if g.lock else g.thr
 	var ss := func(a: float, b: float, x: float) -> float: return smoothstep(a, b, x)
 	# air and wheels
-	_mix("wind", minf(0.22, pow(av / 45, 2) * 0.22))
+	_mix("wind", minf(0.45, pow(av / 80, 2) * 0.45) if LR.eng.id == "shinkansen" else minf(0.22, pow(av / 45, 2) * 0.22))
 	_mix("rumble", ss.call(0.5, 25.0, av) * 0.5, 0.7 + av / 50.0)
 	# steam: an exhaust beat four times per turn of the 2 m driving wheels
 	if e == "steam":
@@ -220,8 +223,9 @@ func update(dt: float) -> void:
 			_mix(k, 0)
 	# electric: traction motors whine with speed, the inverter sings in steps when pulling away
 	if e == "electric":
-		_mix("elec_motor", ss.call(0.3, 4.0, av) * (0.18 + 0.32 * thr), 0.35 + av / 36.0 * 2.4)
-		_mix("elec_inverter", (1.0 - ss.call(13.0, 22.0, av)) * 0.22 * thr, 0.6 + floor(av / 2.2) * 0.08)
+		var pv_av := av * (0.42 if hs else 1.0)
+		_mix("elec_motor", ss.call(0.3, 4.0, av) * (0.18 + 0.32 * thr), 0.35 + pv_av / 36.0 * 2.4)
+		_mix("elec_inverter", (1.0 - ss.call(13.0, 22.0, pv_av)) * 0.22 * thr, 0.6 + floor(pv_av / 2.2) * 0.08)
 	else:
 		_mix("elec_motor", 0)
 		_mix("elec_inverter", 0)
@@ -237,6 +241,8 @@ func update(dt: float) -> void:
 		_axles(g.train)
 		joint = int(g.dist / 18.3)
 	var jn := int(g.dist / 18.3)
+	if hs:
+		joint = jn   # long welded rail: no joints to click over
 	if jn != joint:
 		joint = jn
 		if av > 1.0:

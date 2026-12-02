@@ -254,6 +254,53 @@ function waratahCar(cab,panto){const len=20.3,v=newV(len,7.25),g=v.g,D=v.dc;cons
   v.kind=cab?'electric':'waratah';return v}
 function buildElectric(){return waratahCar(true,false)}
 
+/* ---------- Shinkansen: an N700-style bullet train. White body, a deep blue stripe and window line, a long
+   flattened "aero double-wing" nose with the cab windscreen set into its crown, skirts down over the bogies,
+   single-arm pantographs behind wind shrouds on some cars. ---------- */
+const SHINK_ATLAS=()=>atlas({
+  win:[1024,64,(x,w,h)=>{x.fillStyle='#f4f5f3';x.fillRect(0,0,w,h);x.fillStyle='#14181d';const n=16;for(let k=0;k<n;k++){const x0=10+k*(w-20)/n;x.beginPath();x.roundRect?x.roundRect(x0+4,10,(w-20)/n-8,h-20,8):x.rect(x0+4,10,(w-20)/n-8,h-20);x.fill()}
+    x.fillStyle='rgba(255,255,255,.12)';for(let k=0;k<n;k++){const x0=10+k*(w-20)/n;x.fillRect(x0+8,13,10,h-26)}}],
+  door:[128,256,(x,w,h)=>{x.fillStyle='#f4f5f3';x.fillRect(0,0,w,h);x.strokeStyle='#8a8f96';x.lineWidth=3;x.strokeRect(6,6,w-12,h-12);x.fillStyle='#14181d';x.fillRect(30,24,w-60,70)}],
+  logo:[256,64,(x,w,h)=>{x.fillStyle='#f4f5f3';x.fillRect(0,0,w,h);x.fillStyle='#1c3f94';x.font='italic 800 40px Arial, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('N700',w/2,h/2+2)}],
+  num:[128,48,(x,w,h)=>plateText(x,w,h,'#f4f5f3','#1c3f94','783-1',28)],
+  line:[8,8,(x,w,h)=>{x.fillStyle='#9aa0a6';x.fillRect(0,0,w,h)}]});
+function shinkansenCar(cab,panto,idx=0){const len=25,v=newV(len,8.75),g=v.g,D=v.dc;const A=SHINK_ATLAS();v.atlas=A.tex;
+  const WH=lin(0xf4f5f3),BL=lin(0x1c3f94),GL=lin(0x10151a),GR=lin(0x9aa0a6),BKc=lin(0x26292d),BOT=.62,TOP=3.95,Wd=3.38,h=len/2,NOSE=10.5;
+  const rings=[];const zEnd=cab?h-NOSE:h-.05;for(const z of[-h+.05,-h+1.2,0,zEnd])rings.push({z,w:Wd,bot:BOT,top:TOP,shape:'coach',t:-1});
+  // the nose: the roof drops in a long curve while the sides tuck in, flattening to a broad low snout
+  if(cab)for(let k=1;k<=22;k++){const t=k/22;const tt=Math.pow(t,1.15);rings.push({z:zEnd+t*(NOSE-.02),w:Wd*(1-.55*Math.pow(t,2.6)),bot:BOT+.32*Math.pow(t,3),
+    top:TOP-(TOP-1.45)*(1-Math.pow(1-tt,1.9))*.97-.2*Math.pow(t,6),shape:'coach',round:.25+.75*Math.pow(t,1.4),t})}
+  const colF=(q,rg)=>{const y=q[1],xr=Math.abs(q[0])/(rg.w/2);
+    if(rg.t>0){ // the nose: cab windscreen set into the crown, blue stripe sweeping down to the tip
+      if(rg.t>.08&&rg.t<.42&&xr<.62&&y>(TOP-(TOP-1.45)*(rg.t*1.6))-.55)return[GL,.04,.35,0];
+      if(y>1.05&&y<1.32)return[BL,.3,.15,0];if(y<.8)return[BKc,.6,.2,0];return[WH,.22,.1,0]}
+    if(y>1.6&&y<1.78)return[BL,.3,.15,0];if(y>1.85&&y<1.92)return[BL,.3,.15,0];if(y<.75)return[GR,.5,.3,0];return[WH,.22,.1,0]};
+  g.add(profLoftP(rings,56,colF,true,true));
+  // windows and doors
+  const wz0=-h+(cab?3.2:2.6),wz1=(cab?zEnd-1.2:h-2.6);
+  for(const sx of[1,-1]){decal(D,[sx*(Wd/2-.02),2.42,(wz0+wz1)/2],[0,0,-sx],[0,1,0],wz1-wz0,.62,A.R.win);
+    for(const z of cab?[-h+1.35]:[-h+1.35,h-1.35])decal(D,[sx*(Wd/2-.02),1.95,z],[0,0,-sx],[0,1,0],1.05,2.05,A.R.door);
+    if(idx%3===1)decal(D,[sx*(Wd/2-.015),3.1,0],[0,0,-sx],[0,1,0],1.6,.4,A.R.logo);decal(D,[sx*(Wd/2-.015),3.25,-h+3.2],[0,0,-sx],[0,1,0],.6,.22,A.R.num);
+    for(const z of[-h+.3])decal(D,[sx*(Wd/2-.005),1.9,z],[0,0,-sx],[0,1,0],.02,2.8,A.R.line)}
+  // gangway bellows at inner ends
+  for(const s of cab?[-1]:[1,-1])g.box(2.4,2.9,.3,{c:0x2a2d31,r:.9,at:[0,2.15,s*(h+.08)]});
+  // underfloor equipment between the bogies (behind the skirt) and roof fairings
+  g.box(Wd-.3,.4,len-8,{c:0x3a3d42,r:.7,at:[0,.55,0]});g.box(1.2,.16,len-3,{c:0xdedfdd,r:.4,at:[0,TOP+.02,0]});
+  if(panto){const pz=-2;g.box(1.5,.55,4.2,{c:0xe8e9e7,r:.3,m:.1,at:[0,TOP+.2,pz]});for(const s of[-1,1])g.box(1.5,.38,.6,{c:0xe8e9e7,r:.3,rot:[s*.5,0,0],at:[0,TOP+.25,pz+s*2.3]});
+    const S={c:0x7d838a,r:.3,m:.85};const base=[0,TOP+.5,pz+.8],knee=[0,TOP+1.15,pz-.4],head=[0,TOP+1.55,pz+.4];g.tube(base,knee,.05,.04,S,8);g.tube(knee,head,.04,.03,S,8);g.box(1.3,.05,.08,{c:0x2a2a2a,r:.7,at:[0,TOP+1.58,pz+.4]})}
+  // the nose: headlights, tail lights, coupler cover seam, cab side windows
+  if(cab){const fz=h-.4;for(const sx of[-1,1]){g.add(sphP(.16,10,6),{c:0xfffbe6,e:5,r:.1,s:[1.6,.6,1],at:[sx*.68,1.05,h-1.6]});g.add(sphP(.1,8,5),{c:0xff2a1a,e:1.5,s:[1.4,.5,1],at:[sx*.95,1.0,h-2.3]});
+      g.box(.02,.42,1.0,{c:0x10151a,r:.05,m:.3,at:[sx*(Wd/2*.93),2.7,zEnd+.9]})}
+    g.box(.9,.02,1.2,{c:0x8a8f96,r:.5,at:[0,.98,fz-.4]})}
+  for(const z of[h-4.3,-(h-4.3)])if(!(cab&&z>0))bogie(v,z>0?8.75:-8.75,2.5,.43);if(cab)bogie(v,8.75,2.5,.43);
+  // skirts over the bogies
+  for(const sx of[-1,1])g.box(.05,.42,len-(cab?3:1),{c:0xdedfdd,r:.4,at:[sx*(Wd/2-.08),.82,cab?-1.5:0]});
+  couplers(v,'none');
+  if(cab){const it=v.it,cz=zEnd+2.6;it.box(2.4,.3,1.2,{c:0x2e3238,r:.6,m:.2,rot:[.28,0,0],at:[0,1.95,cz+.45]});it.box(2.4,1.2,.1,{c:0x24272b,r:.7,at:[0,1.35,cz-.2]});
+    for(const[x,c]of[[-.65,0x1c5a86],[0,0x1d6b4a],[.65,0x7a4a1c]]){it.box(.5,.32,.03,{c:0x0b0f14,r:.2,rot:[-.35,0,0],at:[x,2.18,cz+.62]});it.box(.46,.28,.02,{c,e:1.3,r:.15,rot:[-.35,0,0],at:[x,2.18,cz+.605]})}
+    for(const sx of[-1,1])it.box(.08,1.6,2.2,{c:0xe3e4e2,r:.6,at:[sx*1.45,2.4,cz-.8]});it.box(2.8,.06,2.6,{c:0xe3e4e2,r:.7,at:[0,3.35,cz-.8]});it.box(2.8,.05,2.8,{c:0x50545a,r:.8,at:[0,1.25,cz-.6]});
+    it.box(2.8,2.2,.08,{c:0xd0d2d0,r:.6,at:[0,2.35,cz-2]});v.cab=[.42,2.55,cz-.6]}
+  v.kind=cab?'shinkansen':'coach';return v}
 /* ---------- carriages that match each engine ---------- */
 function teakCoach(){const len=17.6,v=newV(len,len/2-2.4),g=v.g,D=v.dc;
   const A=atlas({side:[1024,150,(x,w,h)=>{const R=rng(41);x.fillStyle='#6b3f1f';x.fillRect(0,0,w,h);for(let k=0;k<400;k++){x.fillStyle=`rgba(${60+R()*50|0},${30+R()*25|0},${10+R()*12|0},${.15+R()*.2})`;x.fillRect(R()*w,R()*h,40+R()*160,1+R()*2)}
