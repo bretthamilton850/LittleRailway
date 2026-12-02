@@ -26,6 +26,7 @@ uniform bool instanced = false;
 uniform float at = 0.0;
 uniform float wind = 0.0;
 uniform float leaf = 0.0;
+uniform float lod_cut = 0.0;   // trees: >0 the detailed tree, drawn only nearer than this; <0 the simple far tree, only beyond it
 uniform float alpha = 1.0;
 uniform vec3 tint = vec3(1.0);
 uniform float detail_far = 70.0;
@@ -38,18 +39,21 @@ varying vec2 matv;
 varying vec3 lpos;
 {NOISE}
 void vertex(){
+  bool lod_hide = false;
+  if(lod_cut != 0.0){ vec2 dd = MODEL_MATRIX[3].xz - INV_VIEW_MATRIX[3].xz; lod_hide = (dot(dd,dd) > lod_cut*lod_cut) == (lod_cut > 0.0); }
   vcol = COLOR.rgb*COLOR.rgb*tint; metal = COLOR.a; matv = UV2;
   if(wind > 0.0){
     vec3 o = MODEL_MATRIX[3].xyz; float hh = max(VERTEX.y, 0.0);
     float s = sin(TIME*1.3+o.x*.05+o.z*.07)*.6+sin(TIME*2.3+o.x*.11)*.4;
     vec3 off = vec3(.8,0.,.5)*s*wind*hh*hh*.004;
     off += vec3(sin(TIME*5.+VERTEX.x*2.+o.z), sin(TIME*4.3+VERTEX.z*2.+o.x), cos(TIME*5.7+VERTEX.y*2.))*wind*.035*min(hh*.15,1.);
-    VERTEX += (inverse(MODEL_MATRIX)*vec4(off,0.)).xyz;
+    mat3 mb = mat3(MODEL_MATRIX); VERTEX += transpose(mb)*off/dot(mb[0],mb[0]);   // = inverse(M)*off for rotate+scale, without a 4x4 inverse per vertex
   }
   if(flipv) UV.y = 1.0-UV.y;
   lpos = VERTEX;
   wpos = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
   wnrm = normalize(mat3(MODEL_MATRIX)*NORMAL);
+  if(lod_hide) VERTEX = vec3(0.0);   // every triangle of this tree collapses to a point and draws nothing
 }
 void fragment(){
   vec3 N = normalize(wnrm); if(!FRONT_FACING) N = -N;

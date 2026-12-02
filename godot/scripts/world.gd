@@ -62,8 +62,11 @@ func build(job_id: String) -> void:
 			if n is MultiMeshInstance3D and n.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
 				_tree_shadow_src(n)
 			n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if n is MultiMeshInstance3D:
+				_tree_lod_src(n)
 			add_child(n)
 	_tree_shadow_build()
+	_tree_lod_build()
 	_portals()
 	if int(m.water) >= 0:
 		var w := LRData.node(pack, int(m.water))
@@ -477,9 +480,223 @@ func _tree_shadows(cam: Vector3) -> void:
 		if out.size() > 0:
 			mm.buffer = out
 
+# ---------- tree detail by distance ----------
+# Most of a route's trees are far away, yet each was drawn with its full leaf cards, every card cut out pixel by pixel.
+# Now the big tiles hold a simple solid tree (a few dozen triangles, nothing cut out) and draw it only beyond LOD_R;
+# the detailed trees come from one small set per kind holding just the trees around the camera, drawn only within LOD_R.
+const LOD_CELL := 48.0
+var lod_src := {}     # detailed mesh -> {"cells": {Vector2i: PackedFloat32Array of 16-float rows}, "mat": Material}
+var lod_nodes := {}   # detailed mesh -> MultiMeshInstance3D
+var lod_far := {}     # detailed mesh -> simple mesh
+var lod_at := Vector3(1e9, 0, 1e9)
+var lod_r := 0.0
+
+func _lod_radius() -> float:
+	return Settings.pick(150.0, 210.0, 330.0)
+
+func _tree_lod_src(n: MultiMeshInstance3D) -> void:
+	var mm: MultiMesh = n.multimesh
+	var key: Mesh = mm.mesh
+	if key.get_surface_count() < 1 or key.surface_get_array_index_len(0) < 240:
+		return   # trunks and other small meshes are cheap enough as they are
+	if not lod_far.has(key):
+		var far := _simple_tree(key)
+		if far == null:
+			return
+		lod_far[key] = far
+		lod_src[key] = {"cells": {}}
+	var S: Dictionary = lod_src[key]
+	var b: PackedFloat32Array = mm.buffer
+	var stride := 16 if mm.use_colors else 12
+	for i in mm.instance_count:
+		var row := b.slice(i * stride, i * stride + stride)
+		if stride == 12:
+			row.append_array(PackedFloat32Array([1, 1, 1, 1]))
+		var c := Vector2i(int(floor(row[3] / LOD_CELL)), int(floor(row[11] / LOD_CELL)))
+		if not S.cells.has(c):
+			S.cells[c] = PackedFloat32Array()
+		S.cells[c].append_array(row)
+	mm.mesh = lod_far[key]
+
+func _tree_lod_build() -> void:
+	lod_r = _lod_radius()
+	for key in lod_src:
+		var mat: ShaderMaterial = (key as Mesh).surface_get_material(0).duplicate()
+		mat.set_shader_parameter("lod_cut", lod_r)
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = key
+		var n := MultiMeshInstance3D.new()
+		n.multimesh = mm
+		n.material_override = mat
+		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(n)
+		lod_nodes[key] = n
+		(lod_far[key] as Mesh).surface_get_material(0).set_shader_parameter("lod_cut", -lod_r)
+
+func _tree_lod(cam: Vector3) -> void:
+	if lod_src.is_empty():
+		return
+	var r := _lod_radius()
+	if r != lod_r:   # graphics setting changed
+		lod_r = r
+		for key in lod_src:
+			(lod_nodes[key].material_override as ShaderMaterial).set_shader_parameter("lod_cut", r)
+			(lod_far[key] as Mesh).surface_get_material(0).set_shader_parameter("lod_cut", -r)
+		lod_at = Vector3(1e9, 0, 1e9)
+	if Vector2(cam.x - lod_at.x, cam.z - lod_at.z).length() < 30.0:
+		return
+	lod_at = cam
+	var R := r + 40.0   # the camera can move 30 m before the next rebuild; the shader trims to exactly r
+	var c0 := Vector2i(int(floor((cam.x - R) / LOD_CELL)), int(floor((cam.z - R) / LOD_CELL)))
+	var c1 := Vector2i(int(floor((cam.x + R) / LOD_CELL)), int(floor((cam.z + R) / LOD_CELL)))
+	for key in lod_src:
+		var cells: Dictionary = lod_src[key].cells
+		var out := PackedFloat32Array()
+		for cx in range(c0.x, c1.x + 1):
+			for cz in range(c0.y, c1.y + 1):
+				var cc := Vector2i(cx, cz)
+				if cells.has(cc):
+					var ctr := Vector2((cx + 0.5) * LOD_CELL - cam.x, (cz + 0.5) * LOD_CELL - cam.z)
+					if ctr.length() < R + LOD_CELL * 0.71:
+						out.append_array(cells[cc])
+		var mm: MultiMesh = lod_nodes[key].multimesh
+		mm.instance_count = 0
+		mm.instance_count = out.size() / 16
+		if out.size() > 0:
+			mm.buffer = out
+
+## A stand-in for a tree seen from afar: a solid six-sided shape that follows the outline of the real tree at five
+## heights, coloured from its vertex colours and the average colour of its leaf texture.
+func _simple_tree(m: Mesh) -> ArrayMesh:
+	var a := m.surface_get_arrays(0)
+	var P: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	if P.size() < 8:
+		return null
+	var C = a[Mesh.ARRAY_COLOR]
+	var U2 = a[Mesh.ARRAY_TEX_UV2]
+	var UV = a[Mesh.ARRAY_TEX_UV]
+	var IDX = a[Mesh.ARRAY_INDEX]
+	var src: ShaderMaterial = m.surface_get_material(0)
+	var im: Image = null
+	var t = src.get_shader_parameter("tex") if src.get_shader_parameter("use_tex") else null
+	if t is Texture2D and UV is PackedVector2Array and UV.size() == P.size():
+		im = (t as Texture2D).get_image()
+		if im and im.is_compressed():
+			im.decompress()
+	if im == null:
+		return null   # only leaf-card foliage is worth swapping; plain solid meshes are cheap already
+	var flip: bool = src.get_shader_parameter("flipv") == true
+	var has_c: bool = C is PackedColorArray and C.size() == P.size()
+	var y0 := INF
+	var y1 := -INF
+	var cx := 0.0
+	var cz := 0.0
+	for p in P:
+		y0 = minf(y0, p.y); y1 = maxf(y1, p.y); cx += p.x; cz += p.z
+	cx /= P.size(); cz /= P.size()
+	var H := maxf(y1 - y0, 0.01)
+	const RINGS := 5
+	const SIDES := 6
+	# colour samples: points inside each triangle, coloured as the shader would (vertex colour squared x texel), cut-out texels skipped
+	var samp_y := PackedFloat32Array()
+	var samp_c := []
+	if IDX is PackedInt32Array and IDX.size() >= 3:
+		var bary := [Vector3(1, 1, 1) / 3.0, Vector3(0.6, 0.2, 0.2), Vector3(0.2, 0.6, 0.2), Vector3(0.2, 0.2, 0.6)]
+		for ti in range(0, IDX.size() - 2, 3):
+			var i0: int = IDX[ti]
+			var i1: int = IDX[ti + 1]
+			var i2: int = IDX[ti + 2]
+			for w in bary:
+				var cc := Color(1, 1, 1)
+				if has_c:
+					var vc: Color = C[i0] * w.x + C[i1] * w.y + C[i2] * w.z
+					cc = Color(vc.r * vc.r, vc.g * vc.g, vc.b * vc.b)
+				if im:
+					var uv: Vector2 = UV[i0] * w.x + UV[i1] * w.y + UV[i2] * w.z
+					if flip:
+						uv.y = 1.0 - uv.y
+					var px := im.get_pixel(clampi(int(uv.x * im.get_width()), 0, im.get_width() - 1), clampi(int(uv.y * im.get_height()), 0, im.get_height() - 1))
+					if px.a < 0.42:
+						continue
+					cc = Color(cc.r * pow(px.r, 2.2), cc.g * pow(px.g, 2.2), cc.b * pow(px.b, 2.2))
+				samp_y.append((P[i0] * w.x + P[i1] * w.y + P[i2] * w.z).y)
+				samp_c.append(cc)
+	var rad := []
+	var col := []
+	for k in RINGS:
+		var yk := y0 + H * (0.08 + 0.84 * k / (RINGS - 1.0))
+		var ds := []
+		for i in P.size():
+			if absf(P[i].y - yk) < H * 0.16:
+				ds.append(Vector2(P[i].x - cx, P[i].z - cz).length())
+		ds.sort()
+		rad.append(ds[int(ds.size() * 0.6)] * 0.8 if ds.size() > 0 else 0.0)
+		var cs := Color(0, 0, 0)
+		var n := 0
+		for j in samp_y.size():
+			if absf(samp_y[j] - yk) < H * 0.2:
+				cs += samp_c[j]; n += 1
+		col.append(Color(cs.r / n, cs.g / n, cs.b / n) if n > 0 else Color(-1, 0, 0))
+	# rings with no samples borrow from the nearest ring that has some
+	for k in RINGS:
+		if col[k].r < 0.0:
+			for dk in range(1, RINGS):
+				for kk in [k - dk, k + dk]:
+					if kk >= 0 and kk < RINGS and col[kk].r >= 0.0 and col[k].r < 0.0:
+						col[k] = col[kk]
+		if col[k].r < 0.0:
+			col[k] = Color(0.1, 0.15, 0.06)
+	var uv2 := Vector2(1.0, 0.0)   # plain material, fully rough: a far tree shouldn't mirror the sky
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var ring_pts := []
+	for k in RINGS:
+		var yk := y0 + H * (0.08 + 0.84 * k / (RINGS - 1.0))
+		var pts := []
+		for j in SIDES:
+			var an := TAU * (j + 0.5 * (k % 2)) / SIDES
+			pts.append(Vector3(cx + cos(an) * rad[k], yk, cz + sin(an) * rad[k]))
+		ring_pts.append(pts)
+	var shade := func(l: Color) -> Color:
+		# colours are linear here; a solid shape has none of the shade between the leaf cards, so darken it a little
+		l = l * 0.72
+		return Color(sqrt(l.r), sqrt(l.g), sqrt(l.b), 0.0)
+	var add := func(p: Vector3, c: Color) -> void:
+		var nr := Vector3(p.x - cx, 0, p.z - cz)
+		var nn := (nr.normalized() * 0.9 + Vector3.UP * 0.3).normalized() if nr.length() > 1e-4 else Vector3.UP
+		st.set_normal(nn)
+		st.set_color(shade.call(c))
+		st.set_uv2(uv2)
+		st.add_vertex(p)
+	for k in RINGS - 1:
+		for j in SIDES:
+			var a0: Vector3 = ring_pts[k][j]
+			var a1: Vector3 = ring_pts[k][(j + 1) % SIDES]
+			var b0: Vector3 = ring_pts[k + 1][j]
+			var b1: Vector3 = ring_pts[k + 1][(j + 1) % SIDES]
+			add.call(a0, col[k]); add.call(a1, col[k]); add.call(b0, col[k + 1])
+			add.call(a1, col[k]); add.call(b1, col[k + 1]); add.call(b0, col[k + 1])
+	var top := Vector3(cx, y1, cz)
+	var bot := Vector3(cx, y0 + H * 0.04, cz)
+	for j in SIDES:
+		add.call(ring_pts[RINGS - 1][j], col[RINGS - 1]); add.call(ring_pts[RINGS - 1][(j + 1) % SIDES], col[RINGS - 1]); add.call(top, col[RINGS - 1])
+		add.call(ring_pts[0][(j + 1) % SIDES], col[0]); add.call(ring_pts[0][j], col[0]); add.call(bot, col[0])
+	var out := st.commit()
+	var mat := ShaderMaterial.new()
+	mat.shader = Mats.lit_shader("cull_back", false)
+	mat.set_shader_parameter("wind", src.get_shader_parameter("wind"))
+	mat.set_shader_parameter("instanced", true)
+	mat.set_shader_parameter("proc_far", 0.0)
+	out.surface_set_material(0, mat)
+	out.custom_aabb = m.get_aabb()
+	return out
+
 func tick(dt: float, cam: Vector3, time: float) -> void:
 	update_people(dt)
 	_tree_shadows(cam)
+	_tree_lod(cam)
 	for a in anims:
 		a.upd(dt)
 	for b in boats:
