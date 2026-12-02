@@ -4,6 +4,8 @@ class_name Cabs
 ## Geometry is vertex-coloured boxes, cylinders and wheels; gauge faces and screens come from a small texture
 ## painted at start-up, so the whole cab is two draw calls.
 
+const CAB_LAYER := 2   # render layer 2: the cab interiors
+
 # colours
 const BRASS := 0x9a8650
 const COPPER := 0x8f5a38
@@ -106,14 +108,20 @@ class MB:
 		cyl(tip - dir.normalized() * 0.03, tip + dir.normalized() * 0.05, r * 2.6, knob, 0.4, 0.0, 10)
 	func mesh() -> ArrayMesh:
 		var m := st.commit()
+		# On Low and Medium the cab is drawn unshaded with its light baked in: it fills most of the screen, and full
+		# lighting on every one of those pixels was what halved the frame rate in the cab on tablets.
+		var cheap := LR.quality < 2
+		var rm := "cull_disabled, unshaded" if cheap else "cull_disabled"
 		var mat := ShaderMaterial.new()
-		mat.shader = Mats.lit_shader("cull_disabled", false)
+		mat.shader = Mats.lit_shader(rm, false)
 		mat.set_shader_parameter("indoor", 1.0)
+		if cheap: mat.set_shader_parameter("flat_lit", 1.0)
 		m.surface_set_material(0, mat)
 		if has_t:
 			tt.commit(m)
 			var tm := ShaderMaterial.new()
-			tm.shader = Mats.lit_shader("cull_disabled", false)
+			tm.shader = Mats.lit_shader(rm, false)
+			if cheap: tm.set_shader_parameter("flat_lit", 1.0)
 			tm.set_shader_parameter("tex", Cabs.atlas())
 			tm.set_shader_parameter("use_tex", true)
 			tm.set_shader_parameter("indoor", 1.0)
@@ -277,22 +285,28 @@ static func build(id: String, eye: Vector3) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh = mb.mesh()
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	# a soft cab lamp so the inside reads in warm tones rather than taking the sky's blue ambient
-	var lamp := OmniLight3D.new()
-	lamp.position = eye + Vector3(-eye.x * 0.6, 0.35, -0.3)
-	lamp.light_color = Color(1.0, 0.82, 0.62) if id == "steam" else Color(1.0, 0.95, 0.88)
-	lamp.light_energy = 1.1 if id == "steam" else 0.7
-	lamp.omni_range = 3.4
-	lamp.shadow_enabled = false
-	mi.add_child(lamp)
-	if id == "steam":   # the fire's glow on the footplate
-		var fire := OmniLight3D.new()
-		fire.position = Vector3(0, eye.y - 1.65 + 0.8, eye.z + 0.25)
-		fire.light_color = Color(1.0, 0.55, 0.2)
-		fire.light_energy = 0.9
-		fire.omni_range = 2.6
-		fire.shadow_enabled = false
-		mi.add_child(fire)
+	# the cab and its lamps live on their own render layer: a lamp here lights only the cab, so the ground, track and
+	# train under it aren't drawn over again for every lamp. Low and Medium have no lamps at all (the cab's own fill
+	# light in the shader is enough); High adds a warm lamp and, on the footplate, the fire's glow.
+	mi.layers = CAB_LAYER
+	if LR.quality >= 2:
+		var lamp := OmniLight3D.new()
+		lamp.position = eye + Vector3(-eye.x * 0.6, 0.35, -0.3)
+		lamp.light_color = Color(1.0, 0.82, 0.62) if id == "steam" else Color(1.0, 0.95, 0.88)
+		lamp.light_energy = 1.1 if id == "steam" else 0.7
+		lamp.omni_range = 3.4
+		lamp.shadow_enabled = false
+		lamp.light_cull_mask = CAB_LAYER
+		mi.add_child(lamp)
+		if id == "steam":
+			var fire := OmniLight3D.new()
+			fire.position = Vector3(0, eye.y - 1.65 + 0.8, eye.z + 0.25)
+			fire.light_color = Color(1.0, 0.55, 0.2)
+			fire.light_energy = 0.9
+			fire.omni_range = 2.6
+			fire.shadow_enabled = false
+			fire.light_cull_mask = CAB_LAYER
+			mi.add_child(fire)
 	return mi
 
 ## LNER A3: open-backed cab behind the boiler, spectacle windows either side of the firebox, brass fittings

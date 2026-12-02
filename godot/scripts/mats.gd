@@ -19,6 +19,7 @@ render_mode {RM};
 uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform float grime = 0.0;
 uniform float indoor = 0.0;
+uniform float flat_lit = 0.0;   // >0: unshaded cab on Low/Medium, lit by a fixed light baked into the colour
 uniform bool use_tex = false;
 uniform bool flipv = false;
 uniform bool instanced = false;
@@ -108,6 +109,7 @@ void fragment(){
   }
   NORMAL = normalize((VIEW_MATRIX*vec4(N,0.)).xyz);
   ALBEDO = alb; ROUGHNESS = ro; METALLIC = me; EMISSION = alb*em*1.0;
+  if(flat_lit > 0.0){ float k = max(dot(N, normalize(vec3(.3,.85,.42))), 0.); ALBEDO = alb*(flat_lit*(1.65 + 1.05*k) + em) + vec3(.035,.038,.042)*(1.-ro)*(.4+.6*k); }
   if(indoor > 0.0){ SPECULAR = .5 - .3*indoor*(1.-me); EMISSION += alb*1.3*indoor; }   // light bouncing round the cab   // inside a cab: much less of the blue sky mirrored in every surface
   {TAIL}
 }
