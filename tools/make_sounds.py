@@ -56,14 +56,17 @@ clips = {}
 
 # ---------- steam: exhaust chuffs (4 variants), working roar, drain hiss ----------
 for k in range(4):
-    d = t_(0.5); n = rng.standard_normal(len(d))
-    f0 = 1 + (k - 1.5) * 0.06
-    blast = bp(n, 300 * f0, 3200 * f0, 2)
-    blast = peak_eq(blast, 650 * f0, 2.2, 10)
-    blast = peak_eq(blast, 1400 * f0, 2.5, 6)
-    env = np.minimum(d / 0.003, 1) * (np.exp(-d / 0.05) + 0.12 * np.exp(-d / 0.16))
-    thump = bp(rng.standard_normal(len(d)), 120, 420) * np.minimum(d / 0.003, 1) * np.exp(-d / 0.04) * 1.2
-    x = blast * env + thump
+    d = t_(0.6); n = rng.standard_normal(len(d))
+    f0 = 1 + (k - 1.5) * 0.05
+    # exhaust steam leaving the chimney: a soft-edged whoosh with body, not a crack
+    body = bp(n, 120 * f0, 1500 * f0, 2)
+    body = peak_eq(body, 380 * f0, 1.3, 7)
+    body = peak_eq(body, 800 * f0, 2.0, 3)
+    body = lp(body, 2200, 2)
+    env = (1 - np.exp(-d / 0.018)) * (np.exp(-d / 0.085) + 0.22 * np.exp(-d / 0.25))
+    puff = bp(rng.standard_normal(len(d)), 60, 220) * (1 - np.exp(-d / 0.01)) * np.exp(-d / 0.06) * 0.9
+    air = hp(rng.standard_normal(len(d)), 2500) * (1 - np.exp(-d / 0.03)) * np.exp(-d / 0.12) * 0.12
+    x = body * env + puff + air
     clips['chuff%d' % k] = save('chuff%d' % k, x, rms=0.3, lead=LEAD)
 d = t_(2.0)
 work = fshape(rng.standard_normal(len(d)), lambda f: band(f, 220, 2200) * reson(f, 480, 2, 2.5))
@@ -127,22 +130,31 @@ clips['horn_electric'] = save('horn_electric', horn([466, 587], 4.0, 0.04, 0.04,
 
 # ---------- diesel: EMD 16-cylinder two-stroke at idle, mid and full throttle ----------
 def diesel(rpm, load):
-    d = t_(2.0); n = len(d); ff = rpm / 60 * 16 / 2   # 16 cylinders, two-stroke: firing pulses grouped in pairs (V engine)
-    N = int(round(ff * 2.0)); x = np.zeros(n)
-    per = n / N; amp = 1 + 0.35 * rng.standard_normal(N)
+    """EMD 16-567, two-stroke, Roots-blown: sixteen exhaust blats per turn of the crank, each a short ringing burst
+    through the exhaust stack, cylinders a little uneven, then driven into soft saturation for the throaty growl"""
+    d = t_(2.0); n = len(d)
     crank = rpm / 60
+    ff = crank * 16
+    N = int(round(ff * 2.0)); per = n / N
+    x = np.zeros(n)
+    cyl = 1 + 0.28 * rng.standard_normal(16)            # each cylinder fires a little differently, every turn
     for i in range(N):
-        p = int((i + 0.03 * rng.standard_normal()) * per) % n
-        x[p] += amp[i] * (1 + 0.4 * np.sin(2 * np.pi * crank * p / SR))
-    pulse = np.exp(-np.arange(int(SR * 0.01)) / (SR * 0.0014))
-    x = np.real(np.fft.ifft(np.fft.fft(x) * np.fft.fft(pulse, n)))
-    bark = fshape(x, lambda f: band(f, 70, 900 + 900 * load, 2) * reson(f, 320, 2, 2.5) * reson(f, 720, 2.5, 1.8) * reson(f, 1400, 3, 0.8))
-    rumble = fshape(x, lambda f: band(f, 30, 160, 2))
-    clatter = fshape(rng.standard_normal(n) * (0.3 + np.abs(x) / (np.max(np.abs(x)) + 1e-9)), lambda f: band(f, 1500, 5000))
-    blower = sum(np.sin(2 * np.pi * round(fb * 2) / 2 * d) * a for fb, a in [(crank * 26, 0.6), (crank * 52, 0.3)])
-    roar = fshape(rng.standard_normal(n), lambda f: band(f, 150, 1200) * reson(f, 450, 1.5, 1.5))
-    y = bark / np.std(bark) + 0.3 * rumble / np.std(rumble) + 0.12 * clatter / np.std(clatter) + (0.05 + 0.12 * load) * blower + (0.1 + 0.45 * load) * roar / np.std(roar)
-    return y
+        p = int((i + 0.04 * rng.standard_normal()) * per) % n
+        x[p] += cyl[i % 16] * (1 + 0.1 * rng.standard_normal())
+    kt = np.arange(int(SR * 0.05)) / SR
+    blat = np.exp(-kt / 0.011) * (np.sin(2 * np.pi * 135 * kt) + 0.7 * np.sin(2 * np.pi * 265 * kt + 1) + 0.35 * np.sin(2 * np.pi * 410 * kt + 2))
+    blat += np.exp(-kt / 0.004) * bp(rng.standard_normal(len(kt)), 300, 1600) * 0.8
+    y = np.real(np.fft.ifft(np.fft.fft(x) * np.fft.fft(blat, n)))
+    # the stack and the engine room: broad resonances that make it sound like a big engine, not a buzz
+    y = fshape(y, lambda f: band(f, 45, 1100 + 1300 * load, 2) * reson(f, 180, 1.4, 2.2) * reson(f, 430, 1.8, 1.6) * reson(f, 950, 2.5, 0.7 * (0.4 + load)))
+    y = np.tanh(y / np.std(y) * (1.6 + 1.2 * load))      # overdriven: the growl
+    # turbulence riding on the firing pulses, more under load
+    env = fshape(np.abs(y), lambda f: band(f, 0.5, 60, 1))
+    roar = fshape(rng.standard_normal(n), lambda f: band(f, 200, 1500) * reson(f, 520, 1.5, 1.2)) * (0.4 + env / (np.max(env) + 1e-9))
+    sub = fshape(x, lambda f: band(f, 25, 110, 2))
+    blower = sum(np.sin(2 * np.pi * round(fb * 2) / 2 * d) * a for fb, a in [(crank * 26, 0.5), (crank * 52, 0.2)])
+    out = y / np.std(y) + (0.12 + 0.35 * load) * roar / np.std(roar) + 0.25 * sub / (np.std(sub) + 1e-9) + (0.02 + 0.05 * load) * blower
+    return out
 for name, rpm, load in [('diesel_idle', 275, 0.0), ('diesel_mid', 520, 0.5), ('diesel_full', 800, 1.0)]:
     clips[name] = save(name, diesel(rpm, load), 0.85, rms=0.3)
 

@@ -25,6 +25,10 @@ const MASTER := 0.7
 
 func _ready() -> void:
 	LR.sfx = self
+	if AudioServer.get_bus_effect_count(0) == 0:   # the louder horn on top of everything must never clip
+		var lim := AudioEffectHardLimiter.new()
+		lim.ceiling_db = -0.5
+		AudioServer.add_bus_effect(0, lim)
 	var meta = JSON.parse_string(FileAccess.get_file_as_string("res://data/snd/sounds.json"))
 	rate = int(meta.rate)
 	for k in meta.clips:
@@ -63,8 +67,12 @@ func clip(name: String, loop := false) -> AudioStreamWAV:
 	clips[key] = w
 	return w
 
+## the whistle/horn sits well above the running sounds
+const HORN_K := 1.35
+const RUN_K := 0.6
 func vol(name: String, k: float) -> float:
-	return linear_to_db(maxf(k * gains.get(name, 1.0) * MASTER, 0.00001))
+	var b := HORN_K if name.begins_with("horn_") else (1.0 if name in ["ding", "chime", "bell", "sad", "click", "notch"] else RUN_K)
+	return linear_to_db(maxf(k * b * gains.get(name, 1.0) * MASTER, 0.00001))
 
 var plays := {}
 func play(name: String, k := 1.0, pitch := 1.0, late := -1.0) -> void:
