@@ -61,10 +61,11 @@ window.__EXP=function(kind,arg){
       boats:BOATS.map(b=>({m:mesh(b.m),x:b.x,z:b.z,yaw:b.yaw,ph:b.ph})),fogb:FOGB,wires:!!WIRES};
   }else{
     const V=v=>{finishV(v);return{body:mesh(v.body),dec:mesh(v.dec),glass:mesh(v.glass),inter:mesh(v.inter),len:v.len,bh:v.bh,cab:v.cab,smoke:v.smoke,rod:v.rod||null,kind:v.kind||'',soot:v.soot||null,
-      parts:v.parts.map(p=>({m:mesh(p.m),kind:p.kind,x:p.x,y:p.y,z:p.z,r:p.r||0,side:p.side||1,scale:p.scale||0}))}};
+      parts:v.parts.map(p=>({m:mesh(p.m),kind:p.kind,x:p.x,y:p.y,z:p.z,r:p.r||0,side:p.side||1,scale:p.scale||0,dz:p.dz||0,ph:p.ph||0}))}};
     const vs={};
     vs['steam']=V(buildEngineV('steam'));vs['tender']=V(buildTender());vs['diesel']=V(buildEngineV('diesel'));
     vs['electric']=V(waratahCar(true,false));vs['rearcab']=V(flipV(waratahCar(true,false)));
+    vs['bigboy']=V(buildBigBoy());vs['tender_bigboy']=V(buildBigBoyTender());
     vs['shinkansen']=V(Object.assign(shinkansenCar(true,false)));vs['rearcab_shinkansen']=V(flipV(shinkansenCar(true,false)));
     for(const e of['steam','diesel','electric','shinkansen'])for(const i of[0,1])vs['coach|'+e+'|'+i]=V(buildCar('coach',e,i));
     vs['logcar']=V(buildCar('logcar','steam',0));vs['ore']=V(buildCar('ore','diesel',0));

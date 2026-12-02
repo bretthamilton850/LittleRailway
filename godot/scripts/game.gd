@@ -193,7 +193,7 @@ func spawn_p(p: Vector3, vel: Vector3, o := {}) -> void:
 func smoke_update(dt: float) -> void:
 	var e: Train.Veh = train.vehs[0]
 	if e.smoke != null and not (LR.jobs and LR.jobs.turn):
-		var st = LR.eng.id == "steam"
+		var st = LR.is_steam()
 		var rate := (5 + thr * 22 + absf(v) * 0.6) if st else (1.5 + thr * 12)
 		smoke_t += dt * rate
 		while smoke_t > 1:
@@ -297,7 +297,7 @@ func update_cam(dt: float) -> void:
 		if cv.cabin and not cv.cabin.visible and not no_cab_test:
 			set_cam(1)
 		var ce: Vector3 = cv.cab
-		if LR.eng.id == "steam":   # stand back a little from the backhead, toward the side, to see through the spectacle glass
+		if LR.is_steam():   # stand back a little from the backhead, toward the side, to see through the spectacle glass
 			ce += Vector3(signf(ce.x) * 0.1, 0.05, -0.35)
 		eye = CM * ce
 		eye.y += sin(t * 7.3) * 0.006 * minf(1, absf(v) / 15)

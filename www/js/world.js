@@ -4,6 +4,7 @@ const ENGINES=[
  {id:'steam',name:'Flying Scotsman',type:'Steam engine',blurb:'LNER A3 No. 4472 in apple green.',vmax:35,acc:.5,brk:1.1,dial:160,sp:70,pw:70},
  {id:'diesel',name:'FT 103',type:'Diesel engine',blurb:'EMD\'s 1939 bulldog-nose diesel in Pullman green and gold.',vmax:33,acc:.75,brk:1.3,dial:160,sp:65,pw:95},
  {id:'electric',name:'Waratah',type:'Electric train',blurb:'Sydney\'s silver and yellow double-decker.',vmax:36,acc:1.7,brk:1.5,dial:160,sp:72,pw:85},
+ {id:'bigboy',name:'Big Boy',type:'Steam engine',blurb:'Union Pacific 4014: a 4-8-8-4 articulated giant that hauls eight wagons instead of three.',vmax:30,acc:.5,brk:1.1,dial:160,sp:60,pw:100},
  {id:'shinkansen',name:'Shinkansen',type:'Bullet train',blurb:'An N700-style bullet train: 300 km/h on its own high-speed line.',vmax:83.4,acc:1.0,brk:1.6,dial:320,sp:100,pw:100}];
 const JOBS=[
  {id:'logging',eng:'steam',name:'Logging train',kind:'freight',cars:['logcar','logcar','logcar'],cargo:'logs',

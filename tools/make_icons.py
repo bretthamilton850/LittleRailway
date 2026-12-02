@@ -103,7 +103,17 @@ for y,x0 in ((24,52),(30,62),(18,70)): line(d,[(x0,y),(x0+20,y)],2.0)
 wheels(d,[30,44,70,84],77,4.2)
 save(im,'shinkansen')
 
-o=Image.new('RGBA',(96*9+80,110),(13,17,22,255))
-for i,n in enumerate(['logging','mining','country','mountain','sydney','steam','diesel','electric','shinkansen']):
+# big boy: a huge articulated steam engine, two sets of drivers under a long boiler
+im,d=new(); rails(d)
+rr(d,(14,36,70,58),10); rr(d,(66,30,90,64),3)
+rr(d,(20,26,26,38),1.5); rr(d,(30,28,36,38),2)
+rr(d,(4,56,20,64),2); circ(d,10,47,4,col=A)
+rr(d,(70,36,84,46),1.5,col=T)
+wheels(d,[18,28,38,48,58,68,80],76,4.4)
+circ(d,30,18,5,col=A); circ(d,39,12,4,col=A)
+save(im,'bigboy')
+
+o=Image.new('RGBA',(96*10+90,110),(13,17,22,255))
+for i,n in enumerate(['logging','mining','country','mountain','sydney','steam','diesel','electric','shinkansen','bigboy']):
     o.alpha_composite(Image.open(f'/home/claude/littlerailway/godot/data/ui/icon_{n}.pngd'),(i*106,7))
 o.resize((o.width*2,o.height*2)).save('/tmp/icons.png')

@@ -68,6 +68,11 @@ func start(job_id: String, eng_id := "") -> void:
 	var job: Dictionary = LR.job_list.filter(func(j): return j.id == job_id)[0].duplicate()
 	if eng_id != "":
 		job.eng = eng_id
+	if job.eng == "bigboy":   # the Big Boy hauls eight wagons instead of three
+		var c: String = job.cars[0]
+		job.cars = []
+		for k in 8:
+			job.cars.append(c)
 	load_l.text = "%s\nLaying the tracks…" % job.name
 	loading.visible = true
 	await get_tree().process_frame
@@ -82,7 +87,7 @@ func start(job_id: String, eng_id := "") -> void:
 	LR.jobs = jobs
 	add_child(jobs)
 	game.start(job)
-	hud.apply_theme("electric" if LR.eng.id == "shinkansen" else LR.eng.id)
+	hud.apply_theme({"shinkansen": "electric", "bigboy": "steam"}.get(LR.eng.id, LR.eng.id))
 	hud.build_mini()
 	jobs.start(job)
 	hud.set_lever(0)

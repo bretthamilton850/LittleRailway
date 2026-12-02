@@ -4,6 +4,7 @@ class_name Cabs
 ## Geometry is vertex-coloured boxes, cylinders and wheels; gauge faces and screens come from a small texture
 ## painted at start-up, so the whole cab is two draw calls.
 
+static var steam_dark := false
 const CAB_LAYER := 2   # render layer 2: the cab interiors
 
 # colours
@@ -285,7 +286,9 @@ static func rivets(mb: MB, a: Vector3, b: Vector3, n: int, out: Vector3, col: in
 static func build(id: String, eye: Vector3) -> MeshInstance3D:
 	var mb := MB.new()
 	match id:
-		"steam": _steam(mb, eye)
+		"steam", "bigboy":
+			steam_dark = id == "bigboy"
+			_steam(mb, eye)
 		"diesel": _diesel(mb, eye)
 		_: _electric(mb, eye)
 	var mi := MeshInstance3D.new()
@@ -298,13 +301,13 @@ static func build(id: String, eye: Vector3) -> MeshInstance3D:
 	if LR.quality >= 2:
 		var lamp := OmniLight3D.new()
 		lamp.position = eye + Vector3(-eye.x * 0.6, 0.35, -0.3)
-		lamp.light_color = Color(1.0, 0.82, 0.62) if id == "steam" else Color(1.0, 0.95, 0.88)
-		lamp.light_energy = 1.1 if id == "steam" else 0.7
+		lamp.light_color = Color(1.0, 0.82, 0.62) if id in ["steam", "bigboy"] else Color(1.0, 0.95, 0.88)
+		lamp.light_energy = 1.1 if id in ["steam", "bigboy"] else 0.7
 		lamp.omni_range = 3.4
 		lamp.shadow_enabled = false
 		lamp.light_cull_mask = CAB_LAYER
 		mi.add_child(lamp)
-		if id == "steam":
+		if id in ["steam", "bigboy"]:
 			var fire := OmniLight3D.new()
 			fire.position = Vector3(0, eye.y - 1.65 + 0.8, eye.z + 0.25)
 			fire.light_color = Color(1.0, 0.55, 0.2)
@@ -323,8 +326,8 @@ static func _steam(mb: MB, e: Vector3) -> void:
 	var zb := e.z - 1.55    # open back toward the tender
 	var W := 1.38
 	var sd := signf(e.x)    # the driver's side
-	var green := 0x3f7a45
-	var cream := 0xcfc09a
+	var green := 0x22242a if steam_dark else 0x3f7a45   # the Big Boy's cab is Union Pacific black
+	var cream := 0x8a8478 if steam_dark else 0xcfc09a
 	var zc := (zf + zb) / 2
 	# floor: boards with a steel fall plate at the back
 	for k in 9:

@@ -11,7 +11,7 @@ const ACC := Color("#f0b429")
 const LINE := Color(1, 1, 1, 0.09)
 
 ## which engines can work each job
-const ENGINES_FOR := {"logging": ["steam", "diesel"], "mining": ["steam", "diesel"], "country": ["steam", "diesel"],
+const ENGINES_FOR := {"logging": ["steam", "diesel", "bigboy"], "mining": ["steam", "diesel", "bigboy"], "country": ["steam", "diesel"],
 	"mountain": ["steam", "diesel"], "sydney": ["electric"], "shinkansen": ["shinkansen"]}
 const ORDER := ["logging", "mining", "country", "mountain", "sydney", "shinkansen"]
 const SHORT := {"logging": "Logging train", "mining": "Ore train", "country": "Country passenger", "mountain": "Mountain express", "sydney": "T1 North Shore Line", "shinkansen": "Shinkansen"}
@@ -75,7 +75,7 @@ func _ready() -> void:
 	f_semi = _font(580)
 	f_reg = _font(420)
 	f_caps = _font(700, 2)
-	for k in ORDER + ["steam", "diesel", "electric", "shinkansen"]:
+	for k in ORDER + ["steam", "diesel", "electric", "shinkansen", "bigboy"]:
 		icons[k] = LRData.ui_texture("icon_" + k)
 	for e in LR.engines:
 		tex[e.id] = LRData.ui_texture("hero_" + e.id)

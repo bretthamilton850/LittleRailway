@@ -57,7 +57,8 @@ void fragment(){ vec2 q = abs(UV - .5) * 2.; ALBEDO = vec3(0.); ALPHA = .5 * (1.
 		for p in d.parts:
 			var n := LRData.node(pack, int(p.m))
 			add_child(n)
-			parts.append({"n": n, "kind": p.kind, "x": p.get("x", 0.0), "y": p.get("y", 0.0), "z": p.get("z", 0.0), "r": p.get("r", 1.0), "side": p.get("side", 1), "a": 0.0})
+			parts.append({"n": n, "kind": p.kind, "x": p.get("x", 0.0), "y": p.get("y", 0.0), "z": p.get("z", 0.0), "r": p.get("r", 1.0), "side": p.get("side", 1), "a": 0.0,
+				"dz": p.get("dz", 0.0), "ph": p.get("ph", 0.0)})
 		update_parts()
 
 	func seg(a: Vector3, b: Vector3) -> Transform3D:
@@ -85,15 +86,16 @@ void fragment(){ vec2 q = abs(UV - .5) * 2.; ALBEDO = vec3(0.); ALPHA = .5 * (1.
 						continue
 					var sx: float = p.side
 					var R := rod
-					var a: float = wa + (0.0 if sx > 0 else PI / 2)
+					var dz: float = p.dz   # the Big Boy's front engine unit: the same motion moved forward, a little out of step
+					var a: float = wa + p.ph + (0.0 if sx > 0 else PI / 2)
 					var rc: float = R.rc
 					var wy: float = R.wy
-					var pin := Vector3(sx * R.px, wy + rc * cos(a), R.wz + rc * sin(a))
+					var pin := Vector3(sx * R.px, wy + rc * cos(a), R.wz + dz + rc * sin(a))
 					if p.kind == "crod":
-						n.transform = Transform3D(Basis(), Vector3(sx * R.px, pin.y, R.wmid + rc * sin(a)))
+						n.transform = Transform3D(Basis(), Vector3(sx * R.px, pin.y, R.wmid + dz + rc * sin(a)))
 					elif p.kind == "ecc":
-						var e := Vector3(sx * R.ex, wy + R.erc * cos(a + PI / 2), R.wz + R.erc * sin(a + PI / 2))
-						n.transform = seg(e, Vector3(sx * R.ex, R.link[1], R.link[0]))
+						var e := Vector3(sx * R.ex, wy + R.erc * cos(a + PI / 2), R.wz + dz + R.erc * sin(a + PI / 2))
+						n.transform = seg(e, Vector3(sx * R.ex, R.link[1], R.link[0] + dz))
 					else:
 						var dy: float = pin.y - R.cy
 						var cz: float = pin.z + sqrt(maxf(R.lr * R.lr - dy * dy, 0.0))
@@ -125,6 +127,8 @@ func build(job: Dictionary) -> void:
 	var keys := [id]
 	if id == "steam":
 		keys.append("tender")
+	elif id == "bigboy":
+		keys.append("tender_bigboy")
 	var ci := 0
 	for c in job.cars:
 		if c == "coach":

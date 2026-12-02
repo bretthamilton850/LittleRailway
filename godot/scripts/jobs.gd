@@ -42,7 +42,7 @@ func wagons() -> Array:
 	return g.train.wagons()
 
 func n_turn() -> int:
-	return 2 if LR.eng.id == "steam" else 1
+	return 2 if LR.is_steam() else 1
 
 func is_stopped() -> bool:
 	return absf(g.v) < 0.15 and g.auto == null
@@ -55,8 +55,13 @@ func zone_front(z: Dictionary) -> float:
 	return z.c + g.dir * wagons_off()
 
 func wagons_in(z: Dictionary) -> bool:
+	# a long train (the Big Boy's eight wagons) can't fit the yard's marked zone: then it just has to stand centred on it
+	var lw := 0.0
 	for v in wagons():
-		if absf(v.sc - z.c) > z.half - v.len / 2 + 3:
+		lw += v.len + 0.5
+	var half: float = maxf(z.half, lw / 2.0 + 6.0)
+	for v in wagons():
+		if absf(v.sc - z.c) > half - v.len / 2 + 3:
 			return false
 	return true
 
@@ -136,7 +141,7 @@ func start(j: Dictionary) -> void:
 		txt = TXT[job.cargo]
 		tr.ext0 = 0.0
 		g.train.set_propel(false)
-		if LR.eng.id == "steam":   # the Scotsman pushes its wagons home onto a short siding beyond the camp turntable
+		if LR.is_steam():   # the Scotsman pushes its wagons home onto a short siding beyond the camp turntable
 			var lw := 0.0
 			for v in wagons():
 				lw += v.len + 0.5
@@ -328,7 +333,7 @@ func start_turn(t) -> void:
 	g.pitch = 0.45
 	g.cdist = maxf(g.cdist, 36)
 	LR.sfx.play("stop_thud")
-	if LR.eng.id == "steam":
+	if LR.is_steam():
 		_steam_turn(t)
 		return
 	var lp: Dictionary = loops[t.end]

@@ -254,6 +254,66 @@ function waratahCar(cab,panto){const len=20.3,v=newV(len,7.25),g=v.g,D=v.dc;cons
   v.kind=cab?'electric':'waratah';return v}
 function buildElectric(){return waratahCar(true,false)}
 
+/* ---------- Union Pacific Big Boy 4014: a 4-8-8-4 articulated freight giant. Two engine units of eight drivers
+   each under one huge boiler, a four-wheel leading truck, a four-wheel trailing truck under the wide firebox, a
+   graphite smokebox with a centre headlight and number boards, a double stack, air pumps on the pilot deck, and a
+   long seven-axle tender lettered UNION PACIFIC. (Compressed in length so the engine and tender still fit the
+   turntables, like the other engines.) ---------- */
+function buildBigBoy(){const v=newV(16.4,4.6),g=v.g,G=v.gl,D=v.dc;
+  const BK=0x17181a,GR=0x56595c,ST=0x8d9297,WH=0xeeeeea,RD=0xb02a1e;const K={c:BK,r:.45,m:.35},Gp={c:GR,r:.5,m:.45},S={c:ST,r:.28,m:.9},W={c:WH,r:.4,m:.1};
+  const A=atlas({num:[256,110,(x,w,h)=>{x.fillStyle='#17181a';x.fillRect(0,0,w,h);x.fillStyle='#eeeeea';x.font='700 90px Arial, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('4014',w/2,h/2+4)}],
+    board:[200,80,(x,w,h)=>{x.fillStyle='#111';x.fillRect(0,0,w,h);x.fillStyle='#fff7d8';x.font='700 56px Arial, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('4014',w/2,h/2+3)}],
+    plate:[160,160,(x,w,h)=>{x.fillStyle='#17181a';x.fillRect(0,0,w,h);x.strokeStyle='#eeeeea';x.lineWidth=8;x.beginPath();x.arc(w/2,h/2,w*.42,0,7);x.stroke();x.fillStyle='#eeeeea';x.font='700 44px Arial, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('4014',w/2,h/2+2)}]});
+  v.atlas=A.tex;const rp=1.78,top=4.45,br=1.16;
+  // frames, running boards, pilot deck
+  for(const sx of[-1,1]){g.box(.06,1.0,15.2,{...K,at:[sx*.62,1.05,.4]});g.box(.5,.06,12.2,{...K,at:[sx*1.3,rp,.6]});g.box(.05,.22,12.2,{...K,at:[sx*1.55,rp-.11,.6]})}
+  g.box(1.2,.32,15.2,{...K,at:[0,.84,.4]});g.box(3.0,.1,1.6,{...K,at:[0,1.55,7.55]});
+  // pilot: a steel footboard pilot with the coupler, and the buffer beam
+  g.box(3.0,.55,.18,{c:BK,r:.45,m:.35,at:[0,1.15,8.2]});for(let k=0;k<6;k++)g.box(3.0-k*.25,.05,.35,{...K,rot:[.5,0,0],at:[0,.55+k*.09,8.35+k*.05]});g.box(.35,.3,.55,{...S,at:[0,1.0,8.45]});
+  // smokebox (graphite), door, headlight, number boards, double stack
+  const sy=top-br;g.cz(br+.02,2.2,{...Gp,at:[0,sy,6.55]},40);g.lathe([[br-.02,0],[br-.04,.05],[.95,.1],[.5,.14],[0,.16]],{...Gp,rot:[PI/2,0,0],at:[0,sy,7.64]},40);
+  g.cz(.34,.4,{...K,at:[0,sy+.15,7.85]},20);g.cz(.28,.05,{c:0xfff6d8,e:5,r:.1,at:[0,sy+.15,8.06]},20);decal(D,[0,sy+.85,7.72],[1,0,0],[0,1,0],.5,.2,A.R.board);
+  for(const sx of[-1,1])decal(D,[sx*.72,sy+.62,7.6],[Math.cos(sx*.6),0,-Math.sin(sx*.6)],[0,1,0],.42,.17,A.R.board);decal(D,[0,sy-.35,7.8],[1,0,0],[0,1,0],.5,.5,A.R.plate);
+  for(const dz of[-.42,.42])g.lathe([[.3,0],[.27,.06],[.25,.3],[.27,.36],[.3,.42],[.26,.44]],{...K,at:[0,top-.05,6.4+dz]},20);g.box(.66,.22,1.5,{...K,at:[0,top+.03,6.4]});
+  // the boiler: long, fat, black, with sand and steam domes, a whistle, handrails, and the wide firebox at the back
+  const bring=(z,r)=>({z,w:r*2,bot:top-2*r,top,shape:'round',round:1});const bl=lin(BK);
+  g.add(profLoftP([bring(-4.6,br),bring(1.0,br),bring(5.45,br-.04)],52,()=>[bl,.42,.35,0],false,false));
+  for(const z of[-3,-1,1,3])g.add(cylP(br+.015,br+.015,.08,44,false),{...K,r:.3,rot:[PI/2,0,0],at:[0,top-br,z]});
+  for(const[z,l,h]of[[3.9,1.6,.4],[.2,2.2,.45],[-2.6,1.2,.38]])g.lathe([[.48,0],[.46,.08],[.38,.2],[.2,h],[0,h+.04]],{...K,s:[1,1,l],at:[0,top-.1,z]},24);
+  g.lathe([[.06,0],[.06,.4],[.1,.42],[.1,.62],[0,.64]],{c:0xb8923a,r:.25,m:.95,at:[.3,top-.08,-1.5]},12);
+  for(const sx of[-1,1])railP(g,[[sx*.95,top-.35,5.3],[sx*.95,top-.38,-4.2]],.02,S);
+  const fb=z=>({z,w:3.0,bot:2.05,top:top-.04,shape:'round',round:.65});g.add(profLoftP([fb(-6.0),fb(-4.5)],48,()=>[lin(GR),.5,.45,0],false,false));
+  // air pumps on the pilot deck, piping, feedwater heater over the smokebox
+  for(const sx of[-1,1]){g.cyl(.24,.24,1.2,14,{...K,at:[sx*1.0,2.25,7.45]});g.cyl(.18,.18,.5,12,{...S,at:[sx*1.0,2.95,7.45]})}g.box(1.1,.35,.6,{...K,at:[0,top+.08,5.1]});
+  for(const sx of[-1,1])g.tube([sx*1.32,2.0,6.6],[sx*1.32,2.0,-4],.05,.05,K,6);
+  // two engine units: cylinders, eight drivers each (white-walled), Walschaerts motion on both
+  const dr=.8;const front=[5.0,3.68,2.36,1.04],rear=[-.75,-2.07,-3.39,-4.71];
+  for(const[zc]of[[6.55],[.55]])for(const sx of[-1,1]){g.cz(.46,1.4,{...K,at:[sx*1.36,1.2,zc]},26);for(const e of[-1,1])g.lathe([[.48,0],[.46,.06],[0,.1]],{...S,rot:[e*PI/2,0,0],at:[sx*1.36,1.2,zc+e*.7]},20);
+    g.box(.06,.06,1.3,{...S,at:[sx*1.36,1.38,zc-1.3]});g.box(.06,.06,1.3,{...S,at:[sx*1.36,1.02,zc-1.3]})}
+  wheels(v,front,dr,0x1c1c1e,true);wheels(v,rear,dr,0x1c1c1e,true);wheels(v,[7.45,6.5],.48,0x1c1c1e,true);wheels(v,[-5.7,-6.65],.55,0x1c1c1e,true);
+  for(const sx of[-1,1])for(const z of[...front,...rear])g.add(cylP(dr+.005,dr+.005,.04,32,false),{c:WH,r:.5,rot:[0,0,PI/2],at:[sx*.89,dr,z]});
+  const mk=(w,h,l,o)=>{const q=new GB();q.box(w,h,l,o);return q.mesh()};
+  const crod=mk(.08,.16,4.3,S),conrod=mk(.09,.18,1,S),ecc=mk(.05,.08,1,S);const pg=new GB();pg.box(.06,.06,1.0,{c:0xb8bcc0,r:.2,m:1,at:[0,0,.45]});pg.box(.18,.34,.34,{c:0x6a6e73,r:.4,m:.8});const pist=pg.mesh();
+  const U=front[2]-rear[2];for(const[dz,ph]of[[0,0],[U,.8]])for(const sx of[-1,1])v.parts.push({m:crod,kind:'crod',side:sx,dz,ph},{m:conrod,kind:'conrod',side:sx,dz,ph},{m:pist,kind:'piston',side:sx,dz,ph},{m:ecc,kind:'ecc',side:sx,dz,ph});
+  v.rod={px:1.0,cx:1.36,cx2:1.18,ex:1.2,wy:dr,rc:.36,erc:.24,wz:rear[2],wmid:(rear[0]+rear[3])/2,cy:1.2,lr:3.05,link:[rear[0]+.5,1.7]};
+  // cab: big all-steel cab with two side windows, roof vents, number on the side
+  const c0=-5.1,c1=-7.95,cc=(c0+c1)/2,cl=c0-c1;g.box(3.1,.06,cl,{c:0x3e3328,r:.9,mode:2,at:[0,rp+.25,cc]});
+  for(const sx of[-1,1]){g.box(.06,1.15,cl,{...K,at:[sx*1.55,rp+.8,cc]});g.box(.06,.9,.3,{...K,at:[sx*1.55,3.4,c0-.15]});g.box(.06,.9,.25,{...K,at:[sx*1.55,3.4,cc]});g.box(.06,.9,.2,{...K,at:[sx*1.55,3.4,c1+.1]});
+    g.box(.06,.25,cl,{...K,at:[sx*1.55,3.97,cc]});for(const z of[c0-.75,cc-.65])G.box(.02,.7,.62,{c:0x203038,r:.05,m:.2,at:[sx*1.55,3.38,z]});decal(D,[sx*1.585,2.55,cc],[0,0,-sx],[0,1,0],1.3,.56,A.R.num)}
+  g.box(3.1,2.4,.06,{...K,at:[0,3.0,c0]});for(const sx of[-1,1])G.box(.6,.5,.02,{c:0x203038,r:.05,m:.2,at:[sx*.95,3.75,c0+.04]});
+  g.add(loftP([{z:c0+.15,w:3.4,h:.46,yc:4.18,e:2.6},{z:c1-.3,w:3.4,h:.46,yc:4.18,e:2.6}],44,()=>[lin(BK),.45,.35,0],true,true));
+  // cab interior (the generic steam cab is built in the game; this backhead shows through the windows)
+  const it=v.it;const bz=c0-.06;it.cz(1.1,.06,{c:0x2a2826,r:.55,m:.6,at:[0,top-1.15,bz]},28);it.box(.6,.42,.05,{c:0x231d19,r:.5,m:.5,at:[0,2.3,bz-.06]});it.box(.5,.3,.04,{c:0xff7a20,e:6,r:.6,at:[0,2.3,bz-.09]});
+  v.cab=[1.0,3.95,-6.15];v.smoke=[0,top+.45,6.4];v.kind='bigboy';return v}
+function buildBigBoyTender(){const v=newV(8.6,3.0),g=v.g,D=v.dc;const BK=0x17181a;const K={c:BK,r:.45,m:.35};
+  const A=atlas({name:[1024,96,(x,w,h)=>{x.fillStyle='#17181a';x.fillRect(0,0,w,h);x.fillStyle='#eeeeea';x.font='700 78px Arial, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('UNION   PACIFIC',w/2,h/2+4)}]});v.atlas=A.tex;
+  const rings=[];for(const z of[-4.3,-4.1,4.1,4.3])rings.push({z,w:3.1,bot:1.25,top:4.15,shape:'carbody',round:.15});g.add(profLoftP(rings,48,()=>[lin(BK),.42,.35,0],true,true));
+  g.box(2.9,.1,3.2,{c:0x0d0d0f,r:.8,at:[0,4.1,2.2]});for(let k=0;k<60;k++){const x=(k%6-2.5)*.42,z=1.0+Math.floor(k/6)*.25;g.box(.3,.22,.3,{c:k%3?0x0d0d0f:0x202024,r:.3,m:.2,rot:[k,k*2,k*3],at:[x,4.18,z]})}
+  for(const sx of[-1,1])decal(D,[sx*1.555,3.15,-.2],[0,0,-sx],[0,1,0],6.8,.62,A.R.name);
+  g.box(2.0,.3,8.2,{...K,at:[0,1.1,0]});for(const sx of[-1,1])g.box(.08,.5,8.0,{...K,at:[sx*.95,.85,0]});
+  wheels(v,[3.4,2.45,1.45,.45,-.55,-1.55,-2.55,-3.5].slice(0,7).map(z=>z),.42,0x1c1c1e,false);
+  g.box(2.8,.5,.16,{...K,at:[0,1.15,-4.35]});g.box(.32,.26,.5,{c:0x2b2b2b,m:.5,r:.5,at:[0,.98,-4.55]});v.kind='tender';return v}
+
 /* ---------- Shinkansen: an N700-style bullet train. White body, a deep blue stripe and window line, a long
    flattened "aero double-wing" nose with the cab windscreen set into its crown, skirts down over the bogies,
    single-arm pantographs behind wind shrouds on some cars. ---------- */
