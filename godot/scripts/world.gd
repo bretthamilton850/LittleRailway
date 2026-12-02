@@ -50,13 +50,13 @@ func build(job_id: String) -> void:
 			mi.set_meta("terrain", true)
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		else:
-			mi.visibility_range_end = Settings.pick(1000.0, 1300.0, 1600.0)
+			mi.visibility_range_end = chunk_range()
 			far_chunks.append(mi)
 		add_child(mi)
 	for id in m.trees:
 		var n := LRData.node(pack, int(id))
 		if n:
-			n.visibility_range_end = Settings.pick(600.0, 850.0, 1100.0)
+			n.visibility_range_end = tree_range()
 			far_trees.append(n)
 			# tree shadows come from a small set of copies near the camera (see _tree_shadows), not from these big tiles
 			if n is MultiMeshInstance3D and n.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
@@ -110,7 +110,7 @@ func _environment() -> void:
 	env = Environment.new()
 	env.background_mode = Environment.BG_SKY
 	var sky := Sky.new()
-	var psm := ShaderMaterial.new()   # sky with clouds, ported from the web version
+	psm = ShaderMaterial.new()   # sky with clouds, ported from the web version
 	psm.shader = Mats.shader("sky", Mats.SKY)
 	psm.set_shader_parameter("top", Mats.v(LRData.lin(s.top)))
 	psm.set_shader_parameter("hor", Mats.v(LRData.lin(s.hor)))
@@ -134,7 +134,8 @@ func _environment() -> void:
 	env.adjustment_enabled = true
 	env.adjustment_saturation = sat_base
 	env.adjustment_contrast = 1.08
-	fog_base = float(s.get("fog", 1.0 / 1500.0)) * 0.3
+	fog_raw = float(s.get("fog", 1.0 / 1500.0)) * 0.3
+	fog_base = fog_raw * _fog_k()
 	env.fog_enabled = true
 	fog_col = LRData.col(int(s.hor))
 	env.fog_light_color = fog_col
@@ -150,7 +151,6 @@ func _environment() -> void:
 	sun.light_color = LRData.col(int(s.sunC))
 	sun.light_energy = sun_energy * (1.0 if LR.quality >= 2 else 2.0)
 	_shadow_quality()
-	sun.directional_shadow_split_1 = 0.18
 	sun.shadow_blur = 1.0
 	add_child(sun)
 	# skylight bouncing back from the far side: shaded sides keep their colour and shape instead of going flat and dark
@@ -176,6 +176,12 @@ func _smoke_mat() -> void:
 	smoke_mat.shader = Mats.shader("smoke", Mats.SMOKE.replace("{NOISE}", Mats.NOISE))
 	_sky_params(smoke_mat)
 
+var fog_raw := 0.0
+var psm: ShaderMaterial
+## Low draws less of the far distance, so its haze thickens to hide where the scenery ends
+func _fog_k() -> float:
+	return Settings.pick(1.7, 1.25, 1.0)
+
 ## tunnel darkness 0..1
 var amb_col := Color.WHITE
 
@@ -183,8 +189,11 @@ func _shadow_quality() -> void:
 	# the sun's shadows make this renderer draw everything a second time, so only High has them;
 	# Low and Medium give the trains a soft shadow on the ballast instead
 	sun.shadow_enabled = LR.quality >= 2
+	# High (flagship): two cascades reaching a little further than before, on a 4096 map. Four cascades looked
+	# only slightly better but drew the shadow-casting scenery twice as often (measured: +40% triangles).
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	sun.directional_shadow_max_distance = 160.0
+	sun.directional_shadow_max_distance = 200.0
+	sun.directional_shadow_split_1 = 0.22
 	if LR.game and LR.game.train:
 		for v in LR.game.train.vehs:
 			v.blob.visible = not sun.shadow_enabled
@@ -194,10 +203,20 @@ func apply_quality() -> void:
 	_shadow_quality()
 	for n in far_chunks:
 		if is_instance_valid(n):
-			n.visibility_range_end = Settings.pick(1000.0, 1300.0, 1600.0)
+			n.visibility_range_end = chunk_range()
 	for n in far_trees:
 		if is_instance_valid(n):
-			n.visibility_range_end = Settings.pick(600.0, 850.0, 1100.0)
+			n.visibility_range_end = tree_range()
+	fog_base = fog_raw * _fog_k()
+	env.fog_density = fog_base
+	if psm:
+		psm.set_shader_parameter("oct", Settings.pick(3, 4, 6))
+
+static func chunk_range() -> float:
+	return Settings.pick(850.0, 1300.0, 2200.0)
+
+static func tree_range() -> float:
+	return Settings.pick(480.0, 800.0, 1500.0)
 
 func set_tunnel(k: float) -> void:
 	# underground: no sun, dim grey ambient, no bright sky reflections
@@ -256,8 +275,8 @@ func _grass() -> void:
 	grass_mat.set_shader_parameter("hf", hf_tex)
 	grass_mat.set_shader_parameter("hfi", Vector3(tr.GX0, tr.GZ0, tr.TST))
 	grass_mat.set_shader_parameter("water_y", water_y)
-	var R: float = Settings.pick(14.0, 18.0, 30.0)
-	var sp: float = Settings.pick(0.75, 0.6, 0.45)
+	var R: float = Settings.pick(14.0, 18.0, 38.0)
+	var sp: float = Settings.pick(0.75, 0.6, 0.42)
 	var n := int(ceil(2 * R / sp))
 	grass_mat.set_shader_parameter("R", R)
 	grass_mat.set_shader_parameter("sp", sp)
@@ -502,7 +521,7 @@ var filler_mesh := {}
 var lod_r := 0.0
 
 func _lod_radius() -> float:
-	return Settings.pick(150.0, 210.0, 330.0)
+	return Settings.pick(120.0, 200.0, 420.0)
 
 func _tree_lod_src(n: MultiMeshInstance3D) -> void:
 	var mm: MultiMesh = n.multimesh
@@ -510,7 +529,8 @@ func _tree_lod_src(n: MultiMeshInstance3D) -> void:
 	if key.get_surface_count() < 1:
 		return
 	var leafy: bool = key.surface_get_array_index_len(0) >= 240 and _has_tex(key)
-	var split: bool = pack.name in FILLER_ROUTES
+	# forest routes always; every other route too on Low, where leaf cards are the tablet's biggest cost
+	var split: bool = pack.name in FILLER_ROUTES or LR.quality == 0
 	if not split and not leafy:
 		return   # trunks and other small meshes are cheap enough as they are
 	if leafy and not lod_far.has(key):

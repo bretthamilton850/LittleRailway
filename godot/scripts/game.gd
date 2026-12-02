@@ -48,6 +48,7 @@ const SMK_N := 160
 var smk: Array = []
 var smk_mm: MultiMesh
 var smk_mmi: MultiMeshInstance3D
+var smk_cap: int = Settings.pick(70, 110, SMK_N)   # fewer, the same-looking plume: each puff is sorted and placed every frame
 var no_cab_test := false   # the speed test's "No cab" step
 
 func start(job: Dictionary) -> void:
@@ -60,7 +61,7 @@ func start(job: Dictionary) -> void:
 	add_child(train)
 	train.build(job)
 	cam = Camera3D.new()
-	cam.far = 5000
+	cam.far = Settings.pick(3500.0, 4200.0, 5000.0)
 	add_child(cam)
 	cam.current = true
 	var mm := MultiMesh.new()
@@ -177,7 +178,7 @@ func physics(dt: float) -> void:
 
 # ---------- smoke and particles ----------
 func spawn_p(p: Vector3, vel: Vector3, o := {}) -> void:
-	if smk.size() >= SMK_N:
+	if smk.size() >= smk_cap:
 		smk.pop_front()
 	var q := {"p": p, "v": vel, "age": 0.0, "life": 1.6, "s0": 0.5, "s1": 0.9, "sh": 0.4, "a": 0.9, "sd": randf(), "g": 9.8, "tint": 1.0}
 	q.merge(o, true)
@@ -458,3 +459,8 @@ func _unhandled_input(ev: InputEvent) -> void:
 			KEY_SPACE: LR.hud.brake(true)
 	elif ev is InputEventKey and not ev.pressed and ev.keycode == KEY_SPACE:
 		LR.hud.brake(false)
+
+## the graphics setting changed while driving
+func apply_quality() -> void:
+	cam.far = Settings.pick(3500.0, 4200.0, 5000.0)
+	smk_cap = Settings.pick(70, 110, SMK_N)

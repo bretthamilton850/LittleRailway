@@ -31,11 +31,15 @@ static func apply(vp: Viewport) -> void:
 	# draw the 3D scene at a lower resolution and stretch it; the HUD stays at full resolution
 	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
 	vp.scaling_3d_scale = pick(0.6, 0.75, 1.0)
-	vp.msaa_3d = pick(Viewport.MSAA_DISABLED, Viewport.MSAA_DISABLED, Viewport.MSAA_2X)
+	# flagship phones resolve 4x MSAA in tile memory almost for free; mid-range ones get none
+	vp.msaa_3d = pick(Viewport.MSAA_DISABLED, Viewport.MSAA_DISABLED, Viewport.MSAA_4X)
 	# a steady frame rate: no racing a 90/120 Hz screen and heating the device
 	Engine.max_fps = pick(30, 60, 60)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED)
-	RenderingServer.directional_shadow_atlas_set_size(pick(1024, 1024, 4096), true)
-	Mats.set_detail(pick(45.0, 110.0, 260.0))
+	RenderingServer.directional_shadow_atlas_set_size(pick(512, 512, 4096), true)
+	Mats.set_detail(pick(45.0, 110.0, 320.0))
+	Mats.set_water_quality(pick(2, 3, 5))
 	if is_instance_valid(LR.world):
 		LR.world.apply_quality()
+	if LR.game and is_instance_valid(LR.game.cam):
+		LR.game.apply_quality()

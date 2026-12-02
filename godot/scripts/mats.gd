@@ -158,7 +158,7 @@ const WATER := """
 shader_type spatial;
 render_mode blend_mix, depth_draw_never, cull_disabled, unshaded;
 uniform vec3 water_col; uniform vec3 shallow_col; uniform vec3 sky_top; uniform vec3 sky_hor; uniform vec3 sky_gnd; uniform vec3 sun_dir; uniform vec3 sun_col;
-uniform sampler2D hf : filter_nearest; uniform vec3 hfi;
+uniform sampler2D hf : filter_nearest; uniform vec3 hfi; uniform int waves = 5;
 varying vec3 wpos;
 {NOISE}
 vec3 skyCol(vec3 d){ float yy=max(d.y,0.); vec3 c=mix(sky_hor,sky_top,pow(yy,.5)); c=mix(c,sky_hor*1.12,exp(-yy*14.)*.55); return mix(c,sky_gnd*.5+sky_hor*.3,smoothstep(0.,-.3,d.y)); }
@@ -168,8 +168,8 @@ void vertex(){ wpos=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz; }
 void fragment(){
   vec2 p=wpos.xz; vec2 g=vec2(0.); float t=TIME;
   vec2 D[5]=vec2[5](vec2(.8,.6),vec2(-.6,.8),vec2(.3,-.95),vec2(-.9,-.4),vec2(.1,.99)); float Wf[5]=float[5](.19,.31,.57,.83,1.7); float A[5]=float[5](.22,.13,.08,.05,.025);
-  for(int i=0;i<5;i++){ float ph=dot(D[i],p)*Wf[i]+t*(1.1+float(i)*.45); g+=D[i]*Wf[i]*A[i]*cos(ph); }
-  g+=(vec2(vn(p*1.3+t*.5),vn(p*1.3-t*.45+7.))-.5)*.3;
+  for(int i=0;i<waves;i++){ float ph=dot(D[i],p)*Wf[i]+t*(1.1+float(i)*.45); g+=D[i]*Wf[i]*A[i]*cos(ph); }
+  if(waves>3) g+=(vec2(vn(p*1.3+t*.5),vn(p*1.3-t*.45+7.))-.5)*.3;   // fine ripples: High only
   float gnd=th(p); if(gnd>wpos.y+.3) discard;   // under dry land (e.g. city tunnels below sea level)
   float dep=max(wpos.y-gnd,0.); float dist=length(CAMERA_POSITION_WORLD-wpos); g*=mix(1.,.35,smoothstep(80.,500.,dist));
   vec3 N=normalize(vec3(-g.x,1.,-g.y)); vec3 V=(CAMERA_POSITION_WORLD-wpos)/dist; float fr=.02+.98*pow(1.-max(dot(N,V),0.),5.);
@@ -177,7 +177,7 @@ void fragment(){
   vec3 lightc=sun_col*.18+sky_top*.4+sky_hor*.3;
   vec3 body=mix(shallow_col*lightc*1.6, water_col*lightc, 1.-exp(-dep*.45));
   vec3 col=mix(body,refl,clamp(fr+.04,0.,1.))+sun_col*pow(max(dot(R,sun_dir),0.),400.)*6.;
-  float foam=smoothstep(.5,.0,dep)*smoothstep(.35,.75,vn(p*3.+t*.6)+vn(p*1.1-t*.3)*.5); col=mix(col,vec3(.9)*(sun_col*.3+sky_top*.5+sky_hor*.4),foam*.8);
+  float foam=waves>2?smoothstep(.5,.0,dep)*smoothstep(.35,.75,vn(p*3.+t*.6)+vn(p*1.1-t*.3)*.5):0.; col=mix(col,vec3(.9)*(sun_col*.3+sky_top*.5+sky_hor*.4),foam*.8);
   float a=clamp(1.-exp(-dep*1.6),0.,1.); a=max(a,fr*.9); a=clamp(a+foam,0.,1.);
   ALBEDO=col; ALPHA=a;
 }
@@ -352,6 +352,14 @@ static func terrain(pack: Dictionary) -> ShaderMaterial:
 	terrain_mat = m
 	return m
 
+static var water_waves := 5
+
+static func set_water_quality(n: int) -> void:
+	water_waves = n
+	for m in water_mats:
+		if is_instance_valid(m):
+			m.set_shader_parameter("waves", n)
+
 static func water(pack: Dictionary, r: Dictionary) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = shader("water", WATER.replace("{NOISE}", NOISE))
@@ -360,6 +368,7 @@ static func water(pack: Dictionary, r: Dictionary) -> ShaderMaterial:
 	m.set_shader_parameter("water_col", Vector3(c[0], c[1], c[2]))
 	m.set_shader_parameter("shallow_col", Vector3(s[0], s[1], s[2]))
 	m.render_priority = 2
+	m.set_shader_parameter("waves", water_waves)
 	water_mats.append(m)
 	return m
 
