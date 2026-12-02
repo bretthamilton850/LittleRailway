@@ -28,6 +28,9 @@ var act_b: Button
 var fade_r: ColorRect
 var fade_l: Label
 var pause_m: Control
+var fps_b: Button
+var fps_l: Label
+var fps_t := 0.0
 var snd_b: Button
 var q_b: Button
 var pause_info: Label
@@ -270,14 +273,26 @@ func _build_pause() -> void:
 	snd_b = mk.call("Sound: on", Color("#e8edf3"), func():
 		LR.sfx.set_on(not LR.sfx.on)
 		snd_b.text = "Sound: " + ("on" if LR.sfx.on else "off"))
-	q_b = mk.call("Graphics: " + ["Fast", "Good", "Best"][LR.quality], Color("#e8edf3"), func():
-		LR.quality = (LR.quality + 1) % 3
-		q_b.text = "Graphics: " + ["Fast", "Good", "Best"][LR.quality] + " (restart to apply)"
-		Settings.save())
+	q_b = mk.call("Graphics: " + Settings.NAMES[LR.quality], Color("#e8edf3"), func():
+		LR.quality = (LR.quality + 2) % 3   # High -> Medium -> Low -> High
+		Settings.apply(get_viewport())
+		Settings.save()
+		q_b.text = "Graphics: " + Settings.NAMES[LR.quality])
+	fps_b = mk.call("Frame rate: " + ("shown" if Settings.show_fps else "hidden"), Color("#e8edf3"), func():
+		Settings.show_fps = not Settings.show_fps
+		Settings.save()
+		fps_l.visible = Settings.show_fps
+		fps_b.text = "Frame rate: " + ("shown" if Settings.show_fps else "hidden"))
 	mk.call("Choose another train", Color("#e5392b"), func(): close_pause(); to_menu.emit())
 	pc.add_child(vb)
 	pause_m.add_child(pc)
 	add_child(pause_m)
+	fps_l = _label(13, Color.WHITE)
+	fps_l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	fps_l.add_theme_constant_override("outline_size", 4)
+	_place(fps_l, [REF.x - 230, 6, 120, 20], "R", "T")
+	fps_l.visible = Settings.show_fps
+	add_child(fps_l)
 
 func open_pause() -> void:
 	if LR.game == null:
@@ -640,3 +655,10 @@ func _draw_mini() -> void:
 	var q := _mm(tr.at(g.s - g.dir * g.train.length / 2))
 	mini.draw_circle(q, 12 * k, Color.WHITE)
 	mini.draw_circle(q, 10 * k, Color("#e5392b"))
+
+func _process(dt: float) -> void:
+	if fps_l and fps_l.visible:
+		fps_t -= dt
+		if fps_t <= 0:
+			fps_t = 0.5
+			fps_l.text = "%d fps · %s" % [Engine.get_frames_per_second(), Settings.NAMES[LR.quality]]

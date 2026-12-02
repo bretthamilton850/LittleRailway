@@ -5,6 +5,8 @@ extends Node3D
 var pack: Dictionary
 var sc: Dictionary
 var tr: Track
+var far_chunks: Array = []
+var far_trees: Array = []
 var env: Environment
 var sun: DirectionalLight3D
 var sun_energy := 3.6
@@ -48,12 +50,14 @@ func build(job_id: String) -> void:
 			mi.set_meta("terrain", true)
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		else:
-			mi.visibility_range_end = 1600.0 if LR.quality > 0 else 1000.0
+			mi.visibility_range_end = Settings.pick(1000.0, 1300.0, 1600.0)
+			far_chunks.append(mi)
 		add_child(mi)
 	for id in m.trees:
 		var n := LRData.node(pack, int(id))
 		if n:
-			n.visibility_range_end = 1100.0 if LR.quality > 0 else 650.0
+			n.visibility_range_end = Settings.pick(600.0, 850.0, 1100.0)
+			far_trees.append(n)
 			# tree shadows come from a small set of copies near the camera (see _tree_shadows), not from these big tiles
 			if n is MultiMeshInstance3D and n.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
 				_tree_shadow_src(n)
@@ -83,7 +87,7 @@ func build(job_id: String) -> void:
 		d.people = []
 		stations.append(d)
 	_people(m.get("people"))
-	if sc.get("grass", false) and LR.quality > 0:
+	if sc.get("grass", false):
 		_grass()
 	_smoke_mat()
 
@@ -112,6 +116,7 @@ func _environment() -> void:
 	psm.set_shader_parameter("sun_col", Mats.v(LRData.lin(s.sunC)) * 3.1)
 	psm.set_shader_parameter("cloud", float(s.get("cloud", 0.5)))
 	sky.radiance_size = Sky.RADIANCE_SIZE_64
+	psm.set_shader_parameter("oct", Settings.pick(3, 4, 6))   # fewer layers of cloud noise per pixel on Low/Medium
 	sky.sky_material = psm
 	env.sky = sky
 	# flat sky-coloured ambient like the web version (sky ambient picked up the sun disc and washed everything out)
@@ -141,9 +146,8 @@ func _environment() -> void:
 	sun.transform = Transform3D(Basis.looking_at(-d, Vector3.UP if absf(d.y) < 0.99 else Vector3.FORWARD), Vector3.ZERO)
 	sun.light_color = LRData.col(int(s.sunC))
 	sun.light_energy = sun_energy
-	sun.shadow_enabled = LR.quality > 0 or true
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if LR.quality > 0 else DirectionalLight3D.SHADOW_ORTHOGONAL
-	sun.directional_shadow_max_distance = 160.0 if LR.quality > 0 else 90.0
+	sun.shadow_enabled = true
+	_shadow_quality()
 	sun.directional_shadow_split_1 = 0.18
 	sun.shadow_blur = 1.0
 	add_child(sun)
@@ -172,6 +176,21 @@ func _smoke_mat() -> void:
 
 ## tunnel darkness 0..1
 var amb_col := Color.WHITE
+
+func _shadow_quality() -> void:
+	# High: two shadow zones out to 160 m; Medium: two zones to 110 m on a smaller map; Low: one zone to 70 m
+	sun.directional_shadow_mode = Settings.pick(DirectionalLight3D.SHADOW_ORTHOGONAL, DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS, DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS)
+	sun.directional_shadow_max_distance = Settings.pick(70.0, 110.0, 160.0)
+
+## the graphics setting changed while driving: what can change without rebuilding
+func apply_quality() -> void:
+	_shadow_quality()
+	for n in far_chunks:
+		if is_instance_valid(n):
+			n.visibility_range_end = Settings.pick(1000.0, 1300.0, 1600.0)
+	for n in far_trees:
+		if is_instance_valid(n):
+			n.visibility_range_end = Settings.pick(600.0, 850.0, 1100.0)
 
 func set_tunnel(k: float) -> void:
 	# underground: no sun, dim grey ambient, no bright sky reflections
@@ -229,8 +248,8 @@ func _grass() -> void:
 	grass_mat.set_shader_parameter("hf", hf_tex)
 	grass_mat.set_shader_parameter("hfi", Vector3(tr.GX0, tr.GZ0, tr.TST))
 	grass_mat.set_shader_parameter("water_y", water_y)
-	var R := 18.0 if LR.quality == 1 else 30.0
-	var sp := 0.6 if LR.quality == 1 else 0.45
+	var R: float = Settings.pick(14.0, 18.0, 30.0)
+	var sp: float = Settings.pick(0.75, 0.6, 0.45)
 	var n := int(ceil(2 * R / sp))
 	grass_mat.set_shader_parameter("R", R)
 	grass_mat.set_shader_parameter("sp", sp)

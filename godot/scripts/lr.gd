@@ -12,7 +12,7 @@ static var engines: Array = []
 static var job_list: Array = []
 static var job: Dictionary = {}
 static var eng: Dictionary = {}
-static var quality := 1   # 0 fast, 1 good, 2 best
+static var quality := 1   # 0 low, 1 medium, 2 high (see Settings)
 static var font: Font
 static var mono: Font
 static var ui_font_base: Font   # Inter (variable), for the menu and in-game text

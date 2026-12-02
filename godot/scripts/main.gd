@@ -11,6 +11,7 @@ var load_l: Label
 
 func _ready() -> void:
 	Settings.load_all()
+	Settings.apply(get_viewport())
 	var fv := FontVariation.new()
 	LR.ui_font_base = load("res://fonts/Inter.ttf")
 	fv.base_font = LR.ui_font_base

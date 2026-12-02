@@ -274,3 +274,10 @@ func clearance_scan() -> Array:
 			hits.append([int(s), kinds, tr.in_flag(s, 1)])
 		s += 4.0
 	return hits
+
+func set_quality(q: int) -> bool:
+	LR.quality = q
+	Settings.show_fps = true
+	Settings.apply(get_viewport())
+	hud.fps_l.visible = true
+	return true

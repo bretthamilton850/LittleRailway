@@ -27,6 +27,7 @@ uniform float leaf = 0.0;
 uniform float alpha = 1.0;
 uniform vec3 tint = vec3(1.0);
 uniform float detail_far = 70.0;
+uniform float proc_far = 260.0;
 varying vec3 wpos;
 varying vec3 wnrm;
 varying vec3 vcol;
@@ -58,7 +59,7 @@ void fragment(){
     alb *= t.rgb;
   }
   vec3 P = wpos; float d = length(CAMERA_POSITION_WORLD - P);
-  if(mode > .5 && (d < 260.0 || (mode > 8.5 && mode < 9.5))){
+  if(mode > .5 && (d < proc_far || (mode > 8.5 && mode < 9.5))){
     float h = 0., bs = 0.; vec3 an = abs(N); vec2 tc = an.y>.7 ? P.xz : (an.x>an.z ? P.zy : P.xy);
     if(mode < 1.5){ vec2 q=P.xz*6.5; vec2 cl=floor(q),f=fract(q); float md=9.,id=0.;
       for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){ vec2 g=vec2(float(i),float(j)); vec2 r=g+hash22(cl+g)-f; float dd=dot(r,r); if(dd<md){md=dd;id=hash(cl+g+.5);} }
@@ -115,7 +116,7 @@ const TERRAIN := """
 shader_type spatial;
 render_mode cull_back;
 uniform vec3 grassA; uniform vec3 grassB; uniform vec3 dry; uniform vec3 rockC; uniform vec3 snowC; uniform vec3 sandC; uniform vec3 gravC;
-uniform vec4 portal_p[12]; uniform vec4 portal_d[12]; uniform int n_portal = 0;
+uniform vec4 portal_p[12]; uniform vec4 portal_d[12]; uniform int n_portal = 0; uniform float proc_far = 260.0;
 varying vec3 wpos; varying vec3 w0v; varying vec3 w1v;
 {NOISE}
 void vertex(){ w0v = COLOR.rgb*COLOR.rgb; w1v = vec3(UV2, COLOR.a); wpos = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz; }
@@ -128,9 +129,10 @@ void fragment(){
     if (al > -40. && al < portal_p[i].w && la < 5.4 && P.y > portal_p[i].z - .25 && (al > 0. || P.y < portal_p[i].z + 6.6)) discard;
   }
   vec3 N = normalize((INV_VIEW_MATRIX*vec4(NORMAL,0.)).xyz);
-  float m1=vn(P.xz*.011),m2=vn(P.xz*.045+3.),f1=vn(P.xz*1.9),f2=vn(P.xz*7.3),f3=vn(P.xz*23.);
+  bool near = d < proc_far*.6;   // fine grain only where it can be seen
+  float m1=vn(P.xz*.011),m2=vn(P.xz*.045+3.),f1=vn(P.xz*1.9),f2=near?vn(P.xz*7.3):.5,f3=near?vn(P.xz*23.):.5;
   vec3 gc=mix(grassA,grassB,smoothstep(.2,.8,m2)); gc=mix(gc,dry,smoothstep(.55,.85,m1)*.55); gc*=(.7+.36*f1)*(.86+.22*f2); float hg=f2*.5+f3*.5;
-  float rs=vn(vec2((P.x+P.z)*.12,P.y*1.6))*.6+vn(vec2(P.x*.5-P.z*.4,P.y*5.))*.4; vec3 rc=rockC*(.55+.7*rs)*(.85+.3*f1); float hr=rs*1.4+f2*.6;
+  float rs=vn(vec2((P.x+P.z)*.12,P.y*1.6))*.6+(near?vn(vec2(P.x*.5-P.z*.4,P.y*5.)):.5)*.4; vec3 rc=rockC*(.55+.7*rs)*(.85+.3*f1); float hr=rs*1.4+f2*.6;
   vec3 sc=snowC*(.9+.1*f1); float hs=f1*.4+f2*.2;
   vec3 sd=sandC*(.86+.18*f2+.08*f1); float hd=sin(P.x*2.7+P.z*.8+vn(P.xz*.4)*7.)*.25+f3*.3+.4;
   vec3 gv=gravC*(.78+.3*hash(floor(P.xz*16.))+.12*vn(P.xz*.3)); float hv=f3;
@@ -139,7 +141,7 @@ void fragment(){
   vec3 alb=gc*w0.x+rc*w0.y+sc*w0.z+sd*w1.x+gv*w1.y;
   float mac=vn(P.xz*.0023)*.6+vn(P.xz*.0091+5.)*.4; alb*=.8+.4*mac; alb=mix(alb,alb*vec3(1.06,.97,.9),smoothstep(.55,.8,vn(P.xz*.004+9.))*w0.x*.6); float h=hg*w0.x+hr*w0.y*2.+hs*w0.z+hd*w1.x+hv*w1.y;
   ALBEDO = alb; ROUGHNESS = .95*w0.x+.82*w0.y+.5*w0.z+.92*w1.x+.9*w1.y;
-  N = bumpN(N,P,h*.05*clamp(1.-d/90.,0.,1.));
+  if(near) N = bumpN(N,P,h*.05*clamp(1.-d/90.,0.,1.));
   NORMAL = normalize((VIEW_MATRIX*vec4(N,0.)).xyz);
   AO = w1v.z; AO_LIGHT_AFFECT = .5;
 }
@@ -228,21 +230,36 @@ shader_type sky;
 uniform vec3 top; uniform vec3 hor; uniform vec3 gnd; uniform vec3 sun_dir; uniform vec3 sun_col; uniform float cloud;
 float hash(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
-float fb(vec2 p){float s=0.,a=.5;for(int i=0;i<6;i++){s+=a*vn(p);p=p*2.03+17.1;a*=.5;}return s;}
+uniform int oct = 6;
+float fb(vec2 p){float s=0.,a=.5;for(int i=0;i<6;i++){if(i>=oct)break;s+=a*vn(p);p=p*2.03+17.1;a*=.5;}return s+a*.5;}
 vec3 skyc(vec3 d){float yy=max(d.y,0.);vec3 c=mix(hor,top,pow(yy,.5));c=mix(c,hor*1.12,exp(-yy*14.)*.55);float mu=max(dot(d,sun_dir),0.);
   c+=sun_col*(pow(mu,8.)*.05+pow(mu,96.)*.12);return mix(c,gnd*.5+hor*.3,smoothstep(0.,-.3,d.y));}
 void sky(){
-  vec3 d=EYEDIR; vec3 c=skyc(d); float mu=max(dot(d,sun_dir),0.);
+  vec3 d=EYEDIR; float mu=max(dot(d,sun_dir),0.);
+  {
+  vec3 c=skyc(d);
   if(!AT_CUBEMAP_PASS) c+=sun_col*smoothstep(.99955,.9998,mu)*6.;
   if(d.y>0.&&cloud>0.){vec2 q=d.xz/(d.y+.08)*.75;float n=fb(q);float n2=fb(q+sun_dir.xz*.04);
     float cov=smoothstep(.47,.75,n)*smoothstep(0.,.18,d.y)*cloud;float lit=clamp(.55+(n-n2)*6.,.25,1.2);
     vec3 cc=(sun_col*.32*lit+top*.35+hor*.35)*(1.+pow(mu,8.)*1.5*(1.-cov));c=mix(c,cc,cov*.94);}
   c=mix(c,skyc(normalize(vec3(d.x,.015,d.z))),pow(clamp(1.-d.y*6.,0.,1.),2.)*.5);
   COLOR=c;
+  }
 }
 """
 
 static var cache := {}
+static var detail := 260.0
+
+## how far the procedural surface detail (planks, bark, corrugation, terrain grain) is worked out
+static func set_detail(far: float) -> void:
+	detail = far
+	for k in cache:
+		var m = cache[k]
+		if m is ShaderMaterial:
+			m.set_shader_parameter("proc_far", far)
+	if terrain_mat:
+		terrain_mat.set_shader_parameter("proc_far", far)
 static var water_mats: Array[ShaderMaterial] = []
 
 static func shader(key: String, code: String) -> Shader:
@@ -279,6 +296,7 @@ static func for_record(pack: Dictionary, r: Dictionary, instanced := false) -> M
 	m.set_shader_parameter("leaf", r.get("leaf", 0.0))
 	m.set_shader_parameter("alpha", r.get("alpha", 1.0))
 	m.set_shader_parameter("instanced", instanced)
+	m.set_shader_parameter("proc_far", detail)
 	if pack.name == "vehicles":
 		m.set_shader_parameter("grime", 1.0)
 	if blend:
@@ -303,6 +321,7 @@ static func terrain(pack: Dictionary) -> ShaderMaterial:
 			c = Color(lerpf(c.r, l, 0.25), lerpf(c.g, l, 0.25), lerpf(c.b, l, 0.25)) * 0.7
 		m.set_shader_parameter(k[0], Vector3(c.r, c.g, c.b))
 	m.set_meta("pack", pack.name)
+	m.set_shader_parameter("proc_far", detail)
 	terrain_mat = m
 	return m
 
