@@ -118,7 +118,7 @@ func _ready() -> void:
 	mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	mark.add_theme_stylebox_override("panel", _box(ACC, 4))
 	brand.add_child(mark)
-	brand.add_child(_label("LITTLE RAILWAY", f_caps, 13, TXT))
+	brand.add_child(_label("TRAINS", f_caps, 13, TXT))
 	var sp1 := Control.new()
 	sp1.custom_minimum_size = Vector2(0, 14)
 	left.add_child(sp1)

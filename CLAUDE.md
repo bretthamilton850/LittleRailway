@@ -1,4 +1,4 @@
-# Little Railway: notes for adding trains and routes
+# Trains: notes for adding trains and routes
 
 ## Categories
 Every engine and every route (job) has a category, set in `www/js/world.js` (`ENGINES` and `JOBS`). A route is worked by every engine of its category; the Godot menu (`engines_for` in `godot/scripts/menu.gd`) and the web menu (`jobsFor`) both read the categories, so nothing else needs editing.
@@ -7,7 +7,7 @@ Every engine and every route (job) has a category, set in `www/js/world.js` (`EN
 |-----------|--------------------|---------------------------------------------------------------------|
 | passenger | country, mountain  | LNER A3 "Flying Scotsman" (steam), BREL Class 43 (HST) "InterCity 125" (hst), EMC EA/EB B&O 51 (ea) |
 | freight   | logging, mining    | EMD FT103 (diesel), ALCO 4000 class "Big Boy" (bigboy), EMD DDA40X "Centennial" (dda40x), Datong QJ "Qianjin" (qj) |
-| electric  | sydney             | Downer/CRRC Changchun A set "Waratah" (electric)                    |
+| electric  | sydney             | Downer/CRRC A set "Waratah" (electric)                    |
 | bullet    | shinkansen         | Hitachi/Kawasaki Shinkansen 500 Series (shinkansen)                 |
 
 ## Names and top speeds

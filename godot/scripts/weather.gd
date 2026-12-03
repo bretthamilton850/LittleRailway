@@ -11,6 +11,7 @@ const CHANCE := {
 	"country": [["rain", 0.25], ["snow", 0.10]],
 	"mining": [],
 	"sydney": [["rain", 0.20], ["storm", 0.05]],
+	"shinkansen": [["rain", 0.25], ["storm", 0.10]],
 }
 const NAMES := {"fine": "Fine", "rain": "Rain", "snow": "Snow", "storm": "Thunderstorm"}
 

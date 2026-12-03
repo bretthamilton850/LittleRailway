@@ -1,5 +1,5 @@
 extends Node
-## Little Railway: menu -> load a route -> drive. Builds everything in code.
+## Trains: menu -> load a route -> drive. Builds everything in code.
 
 var ui: Control
 var menu: Menu

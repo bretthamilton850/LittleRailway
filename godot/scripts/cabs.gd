@@ -921,25 +921,61 @@ static func _shk_outside(z: float) -> Vector2:
 	var top := maxf(3.69 - 2.59 * t + 0.3 * exp(-pow((t - 0.26) / 0.085, 2)), bot + 0.12)
 	return Vector2(top, 3.38 / 2 * (1.0 - 0.86 * pow(t, 2.8)))
 
-## the nose from the bottom of the windscreen to the tip: white, with the blue stripe along its sides
+## the nose from the bottom of the windscreen to the tip: white, with the blue stripe along its sides. A continuous
+## skin (not slabs): from the cab the nose falls away almost along the line of sight, and any seam showed the track.
 static func _shinkansen_nose(mb: MB) -> void:
-	var z0 := SHK_END + 0.403 * SHK_NOSE
+	var z0 := SHK_END + 0.395 * SHK_NOSE
 	var z1 := SHK_END + SHK_NOSE - 0.05
-	var n := 14
+	var n := 36
+	var m := 18
+	var rings := []
+	for k in n + 1:
+		var z := z0 + (z1 - z0) * pow(float(k) / n, 1.15)
+		var o := _shk_outside(z)
+		var w := o.y
+		var pts := []
+		for j in m + 1:   # the rounded top, side to side
+			var f := -PI / 2 + PI * float(j) / m
+			pts.append(Vector3(w * sin(f), o.x - 0.5 * w * (1.0 - cos(f)), z))
+		rings.append(pts)
+	var white := mb._vc(0xb9c0c8, 0.18)
+	var blue := mb._vc(0x2a62b8, 0.1)
+	var lower := mb._vc(0x3d4858, 0.1)
+	var uv := Vector2(0.26, 0)
+	var quad := func(a: Vector3, b: Vector3, c: Vector3, d: Vector3, vc: Color, out: Vector3) -> void:
+		var nn := (b - a).cross(d - a).normalized()
+		if nn.dot(out) < 0:
+			nn = -nn
+		# both windings: it's seen only from the cab, and this way no face can be culled
+		mb.tri(a, c, b, nn, vc, uv)
+		mb.tri(a, d, c, nn, vc, uv)
+		mb.tri(a, b, c, nn, vc, uv)
+		mb.tri(a, c, d, nn, vc, uv)
 	for k in n:
-		var za := z0 + (z1 - z0) * pow(float(k) / n, 1.2)
-		var zz := z0 + (z1 - z0) * pow(float(k + 1) / n, 1.2)
-		var a := _shk_outside(za)
-		var b := _shk_outside(zz)
-		var w := (a.y + b.y) / 2
-		var rot := Basis(Vector3(1, 0, 0), -atan2(b.x - a.x, zz - za))
-		var ln := Vector2(zz - za, b.x - a.x).length() + 0.02
-		var yt := (a.x + b.x) / 2
-		mb.box(Vector3(0, yt - 0.04, (za + zz) / 2), Vector3(1.3 * w, 0.08, ln), 0xb9c0c8, 0.26, 0, 0, 0.18, rot)
-		for sx in [-1, 1]:   # the round shoulders, the thin blue line and the blue-grey below it
-			mb.box(Vector3(sx * w * 0.8, yt - 0.18 * w, (za + zz) / 2), Vector3(0.45 * w, 0.06, ln), 0xb2b9c1, 0.26, 0, 0, 0.18, rot * Basis(Vector3(0, 0, 1), sx * 0.6))
-			mb.box(Vector3(sx * w * 0.98, yt - 0.5 * w - 0.05, (za + zz) / 2), Vector3(0.05, 0.05, ln), 0x2a62b8, 0.3, 0, 0, 0.1, rot)
-			mb.box(Vector3(sx * w * 0.99, yt - 0.5 * w - 0.25, (za + zz) / 2), Vector3(0.05, 0.36, ln), 0x3d4858, 0.35, 0, 0, 0.1, rot)
+		var A: Array = rings[k]
+		var B: Array = rings[k + 1]
+		var wa := _shk_outside(A[0].z).y
+		for j in m:
+			var a: Vector3 = A[j]
+			var out := Vector3(a.x, a.y - (_shk_outside(a.z).x - wa), 0.0)
+			quad.call(a, B[j], B[j + 1], A[j + 1], white, Vector3((a.x + A[j + 1].x) / 2, 1.0, 0.2))
+		for side in [0, m]:   # the thin blue line and the blue-grey skirt below the shoulders
+			var a: Vector3 = A[side]
+			var b: Vector3 = B[side]
+			var sx := signf(a.x)
+			var d1 := Vector3(0, -0.06, 0)
+			var d2 := Vector3(0, -0.5, 0)
+			quad.call(a, b, b + d1, a + d1, blue, Vector3(sx, 0, 0))
+			quad.call(a + d1, b + d1, b + d2, a + d2, lower, Vector3(sx, 0, 0))
+		# its underside, so the hollow shell never shows the track through its open bottom
+		var fl := Vector3(0, -0.56, 0)
+		quad.call(A[0] + fl, B[0] + fl, B[m] + fl, A[m] + fl, lower, Vector3(0, -1, 0))
+	# and its back end, closed under the bottom of the windscreen: looking down past the dash, the eye goes in here
+	var R0: Array = rings[0]
+	var c0 := Vector3(0, R0[m / 2].y - 0.3, R0[0].z)
+	for j in m:
+		quad.call(R0[j], R0[j + 1], c0, c0, white, Vector3(0, 0, -1))
+	quad.call(R0[0], R0[m], R0[m] + Vector3(0, -0.56, 0), R0[0] + Vector3(0, -0.56, 0), lower, Vector3(0, 0, -1))
 
 static func _shinkansen(mb: MB, e: Vector3) -> void:
 	var roof := func(z: float) -> float:   # inside of the roof, following the outside's long curve

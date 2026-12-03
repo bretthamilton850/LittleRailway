@@ -1,4 +1,4 @@
-# Little Railway
+# Trains
 
 A kid-friendly 3D train driving game for Android phones and tablets.
 
@@ -19,7 +19,7 @@ The Sydney line follows the real station order and spacing, shrunk to about half
 ## Two versions
 
 - **Web version** (`www/`): the original, plain HTML and JavaScript with its own WebGL 2 renderer, wrapped as an Android app with Capacitor.
-- **Godot version** (`godot/`): the same game ported to [Godot 4.3](https://godotengine.org) for smoother running on phones. It installs as a separate app called *Little Railway* with the id `com.littlerailway.godot`, so you can keep both.
+- **Godot version** (`godot/`): the same game ported to [Godot 4.3](https://godotengine.org) for smoother running on phones. It installs as a separate app called *Trains* with the id `com.littlerailway.godot`, so you can keep both.
 
 The Godot version doesn't rebuild the worlds itself yet. `tools/export_godot.py` runs the web version in a headless browser and bakes every engine, carriage, route, prop, HUD picture and sound into `godot/data/`. If you change a route or a model in `www/`, run it again:
 
@@ -39,7 +39,7 @@ The Godot version's engine, rail-joint and horn sounds are synthesised by `tools
 Every push to `main` builds an Android app automatically:
 
 1. On your phone, open this repo's **Releases** page.
-2. For the Godot version, tap **Little Railway, Godot version (latest build)** and download `LittleRailway-Godot.apk`. For the web version, tap **Little Railway (latest build)** and download `LittleRailway.apk`.
+2. For the Godot version, tap **Trains, Godot version (latest build)** and download `LittleRailway-Godot.apk`. For the web version, tap **Trains (latest build)** and download `LittleRailway.apk`.
 3. Open the file. Android will ask to allow installs from your browser the first time.
 
 The build is also attached to each run on the **Actions** tab.
