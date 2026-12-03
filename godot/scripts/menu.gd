@@ -10,9 +10,8 @@ const MUT := Color("#9aa5b4")
 const ACC := Color("#f0b429")
 const LINE := Color(1, 1, 1, 0.09)
 
-## which engines can work each job
-const ENGINES_FOR := {"logging": ["diesel", "bigboy"], "mining": ["diesel", "bigboy"], "country": ["steam", "hst"],
-	"mountain": ["steam", "hst"], "sydney": ["electric"], "shinkansen": ["shinkansen"]}
+## the order jobs are listed in (any job not named here goes on the end)
+const CATS := {"passenger": "Passenger", "freight": "Freight", "electric": "Electric", "bullet": "Bullet"}
 const ORDER := ["logging", "mining", "country", "mountain", "sydney", "shinkansen"]
 const SHORT := {"logging": "Logging train", "mining": "Ore train", "country": "Country passenger", "mountain": "Mountain express", "sydney": "T1 North Shore Line", "shinkansen": "Shinkansen"}
 const WHERE := {"logging": "Forest camp → seaside dock", "mining": "Outback mine → iron ore port", "country": "Hilly countryside loop",
@@ -75,7 +74,7 @@ func _ready() -> void:
 	f_semi = _font(580)
 	f_reg = _font(420)
 	f_caps = _font(700, 2)
-	for k in ORDER + ["steam", "diesel", "electric", "shinkansen", "bigboy", "hst"]:
+	for k in _order() + LR.engines.map(func(e): return e.id):
 		icons[k] = LRData.ui_texture("icon_" + k)
 	for e in LR.engines:
 		tex[e.id] = LRData.ui_texture("hero_" + e.id)
@@ -235,6 +234,18 @@ func _button(t: String, primary: bool) -> Button:
 		b.add_theme_color_override(c, fg)
 	return b
 
+## the engines that work a job: every engine of the job's category (passenger, freight, electric, bullet)
+func engines_for(id: String) -> Array:
+	var cat: String = _job(id).cat
+	return LR.engines.filter(func(e): return e.cat == cat).map(func(e): return e.id)
+
+func _order() -> Array:
+	var o: Array = ORDER.filter(func(id): return LR.job_list.any(func(j): return j.id == id))
+	for j in LR.job_list:
+		if not o.has(j.id):
+			o.append(j.id)
+	return o
+
 func _job(id: String) -> Dictionary:
 	return LR.job_list.filter(func(j): return j.id == id)[0]
 
@@ -243,14 +254,14 @@ func _eng(id: String) -> Dictionary:
 
 func _next() -> void:
 	if step == 0:
-		var ok: Array = ENGINES_FOR[job_id]
+		var ok: Array = engines_for(job_id)
 		if not ok.has(eng_id):
 			eng_id = ok[0]
 		step = 1
 		render()
 	else:
-		if not ENGINES_FOR[job_id].has(eng_id):   # never start a job with an engine that doesn't work it
-			eng_id = ENGINES_FOR[job_id][0]
+		if not engines_for(job_id).has(eng_id):   # never start a job with an engine that doesn't work it
+			eng_id = engines_for(job_id)[0]
 		start_job.emit(job_id, eng_id)
 
 ## one row of the list: a flat button with a name, a quiet detail on the right, an accent bar when selected
@@ -372,12 +383,13 @@ func render() -> void:
 	if step == 0:
 		title.text = "Choose a job"
 		sub.text = "Where are we running today?"
-		for id in ORDER:
-			list.add_child(_row(id, SHORT[id], ENGINES_FOR[id], _select_job.bind(id)))
+		for id in _order():
+			list.add_child(_row(id, SHORT.get(id, _job(id).name), engines_for(id), _select_job.bind(id)))
 	else:
 		title.text = "Choose an engine"
-		sub.text = "Only the Waratah runs the T1 line" if job_id == "sydney" else ("Only the bullet train runs the high-speed line" if job_id == "shinkansen" else "For the %s" % String(SHORT[job_id]).to_lower())
-		var ok: Array = ENGINES_FOR[job_id]
+		var ok: Array = engines_for(job_id)
+		var short: String = SHORT.get(job_id, _job(job_id).name)
+		sub.text = ("Only the %s runs the %s" % [_eng(ok[0]).name, short]) if ok.size() == 1 else "%s engines for the %s" % [String(CATS.get(_job(job_id).cat, "")), short.to_lower()]
 		if not ok.has(eng_id):
 			eng_id = ok[0]
 		for id in ok:
@@ -393,7 +405,7 @@ func _details() -> void:
 	if step == 0:
 		_style_rows(job_id)
 		_set_hero(tex[job_id])
-		d_meta.text = WHERE[job_id].to_upper()
+		d_meta.text = ("%s  ·  %s" % [CATS.get(J.cat, ""), WHERE.get(job_id, "")]).to_upper()
 		d_name.text = J.name
 		d_blurb.text = J.blurb
 		back_b.visible = false
@@ -402,7 +414,7 @@ func _details() -> void:
 		_style_rows(eng_id)
 		var E := _eng(eng_id)
 		_set_hero(tex[eng_id])
-		d_meta.text = ("%s  ·  %s" % [E.type, SHORT[job_id]]).to_upper()
+		d_meta.text = ("%s  ·  %d %s  ·  %s" % [E.type, E.wagons, "coaches" if J.car == "coach" else "wagons", SHORT.get(job_id, J.name)]).to_upper()
 		d_name.text = E.name
 		d_blurb.text = E.blurb
 		d_stats.add_child(_stat("Speed", E.sp))

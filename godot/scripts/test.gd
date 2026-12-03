@@ -326,3 +326,21 @@ func hide_group(name: String, on: bool) -> bool:
 func set_daymode(k: String) -> bool:
 	preload("res://scripts/daycycle.gd").force = k
 	return true
+
+## make every engine haul n wagons (to try the longest trains the stations are built for)
+func set_wagons(n: int) -> bool:
+	for e in LR.engines:
+		e.wagons = n
+	return true
+
+## stand the train at station i's stopping mark and frame the whole platform from above
+func stop_at(i: int) -> Array:
+	var st: Dictionary = w.stations[i]
+	j.next = i
+	g.v = 0
+	g.s = j.st_front(st)
+	g.place()
+	g.snap = true
+	var m: float = st.ps + st.PL / 2
+	g.free_cam = [tr.fr_s(m - st.PL * 0.55, 70, 55).origin, tr.fr_s(m, 0, 0).origin]
+	return [st.name, st.PL, g.train.length, j.alongside(st), g.s - g.dir * g.train.length >= st.ps - 0.5]

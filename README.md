@@ -28,6 +28,10 @@ pip install playwright numpy pillow && playwright install chromium
 python3 tools/export_godot.py            # or name parts: vehicles logging country mining mountain sydney ui
 ```
 
+### Trains, routes and categories
+
+Every engine and route has a category: **passenger** (country, mountain), **freight** (logging, mining), **electric** (Sydney) or **bullet** (Shinkansen). A route is worked by every engine of its category. Each engine sets how many wagons it hauls (`wagons` in `www/js/world.js`), and each route sets what kind they are (coaches, log cars or ore hoppers). Stations and freight yards are built to take 10 wagons behind the longest engine of their category; `python3 tools/check_platforms.py` checks this after an export. See `CLAUDE.md` for the full rules.
+
 The Godot version's engine, rail-joint and horn sounds are synthesised by `tools/make_sounds.py` (numpy + scipy); the `ui` export step runs it for you.
 
 ## Get it on your phone

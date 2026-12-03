@@ -1,0 +1,116 @@
+#!/usr/bin/env python3
+"""Check that every station fits the longest train its route can see.
+
+Each engine and route has a category (passenger, freight, electric, bullet). A route is worked by every engine
+of its category, and stations must take MAX_WAGONS coaches behind the longest of them. Reads the exported data
+in godot/data, so run tools/export_godot.py first.
+
+    python3 tools/check_platforms.py
+"""
+import json, os, sys, zlib
+import numpy as np
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DATA = os.path.join(ROOT, 'godot', 'data')
+MAX_WAGONS = 10
+GAP = 0.5   # coupler gap between vehicles
+
+
+def train_len(V, eng, car, n):
+    """Length of `eng` hauling n cars of kind `car`, as godot/scripts/train.gd builds it."""
+    keys = [eng]
+    if eng == 'steam':
+        keys.append('tender')
+    elif eng == 'bigboy':
+        keys.append('tender_bigboy')
+    keys += [('coach|%s|%d' % (eng, k % 2)) if car == 'coach' else car for k in range(n)]
+    if eng == 'electric':
+        keys.append('rearcab')
+    elif ('rearcab_' + eng) in V:
+        keys.append('rearcab_' + eng)
+    return sum(V[k]['len'] for k in keys) + GAP * (len(keys) - 1)
+
+
+def load_arr(name, rec, cols=1):
+    o, nz, nraw, cnt, kind = rec
+    with open(os.path.join(DATA, name + '.bin'), 'rb') as f:
+        f.seek(o); raw = zlib.decompress(f.read(nz))
+    a = np.frombuffer(raw, dtype=np.float32)
+    return a.reshape(-1, cols) if cols > 1 else a
+
+
+def bridged(name, route):
+    """Per track point: 2 where the line crosses a bridge or viaduct (the ground more than 2.2 m below the rails,
+    as world.js buildBridges decides), 1 in a tunnel, else 0."""
+    tr, hf = route['tr'], route['hf']
+    P = load_arr(name, tr['P'], 3)
+    fl = load_arr(name, tr['flag']).astype(int)
+    H = load_arr(name, hf['HF']).reshape(hf['GNZ'] + 1, hf['GNX'] + 1)
+    gx = np.clip((P[:, 0] - hf['GX0']) / hf['TST'], 0, hf['GNX'] - 1.001)
+    gz = np.clip((P[:, 2] - hf['GZ0']) / hf['TST'], 0, hf['GNZ'] - 1.001)
+    ix, iz = gx.astype(int), gz.astype(int); fx, fz = gx - ix, gz - iz
+    h = (H[iz, ix] * (1 - fx) + H[iz, ix + 1] * fx) * (1 - fz) + (H[iz + 1, ix] * (1 - fx) + H[iz + 1, ix + 1] * fx) * fz
+    out = np.where(fl & 1, 1, 0)
+    out[(h < P[:, 1] - 2.2) & ((fl & (1 | 4 | 8)) == 0)] = 2
+    return out
+
+
+DECK = 26.0   # a turntable's far edge, measured from its end of the line
+
+
+def check_yards(V, j, engs, route):
+    """Freight: 10 wagons stood centred on the loading and unloading zones must stay off the turntables, and an
+    ore train must be able to draw every hopper over the loader and the dump without running out of track."""
+    L, bad = route['tr']['L'], 0
+    for e in engs:
+        full = train_len(V, e['id'], j['car'], MAX_WAGONS)
+        car = V[j['car']]['len']
+        lw = MAX_WAGONS * car + GAP * (MAX_WAGONS - 1)
+        eng = full - lw - GAP
+        for name in ('load', 'unload'):
+            c = route['sites'][name]['c']
+            a, b = c - lw / 2, c + lw / 2 + GAP + eng   # wagons centred on the zone, engine in front
+            ok = a >= DECK and b <= L - DECK
+            if j['car'] == 'ore':   # the train draws forward until the last hopper is over the chute/dump
+                ok = ok and c + full - car / 2 <= L - 1.0
+            bad += not ok
+            print('   %s %-6s %-8s yard  %5.0f-%5.0fm of %5.0fm' % ('ok' if ok else '!!', e['id'], name, a, b, L))
+    return bad
+
+
+def main():
+    meta = json.load(open(os.path.join(DATA, 'vehicles.json')))
+    V, E, J = meta['vehicles'], meta['engines'], meta['jobs']
+    bad = 0
+    print('%-11s %-11s %-12s %8s %9s' % ('route', 'category', 'engine', 'usual', '10 cars'))
+    for j in J:
+        engs = [e for e in E if e['cat'] == j['cat']]
+        if not engs:
+            print('!! %s (%s) has no engines' % (j['id'], j['cat'])); bad += 1; continue
+        need = 0
+        for e in engs:
+            usual = train_len(V, e['id'], j['car'], e['wagons'])
+            full = train_len(V, e['id'], j['car'], MAX_WAGONS)
+            need = max(need, full)
+            print('%-11s %-11s %-12s %7.0fm %8.0fm' % (j['id'], j['cat'], e['id'], usual, full))
+        route = json.load(open(os.path.join(DATA, j['id'] + '.json')))
+        if j['kind'] == 'freight':
+            bad += check_yards(V, j, engs, route)
+        for st in route['stn']:
+            ok = st['PL'] >= need + 2
+            bad += not ok
+            print('   %s %-22s platform %4.0fm  (needs %.0fm)' % ('ok' if ok else '!!', st['name'], st['PL'], need + 2))
+            fl, ds = bridged(j['id'], route), route['tr']['ds']
+            idx = [(round(st['ps'] / ds) + q) % len(fl) for q in range(round(st['PL'] / ds) + 1)]
+            br = sum(1 for i in idx if fl[i] & 2) * ds
+            tu = sum(1 for i in idx if fl[i] & 1) * ds
+            if br > 0 or (tu > 0 and not st.get('under')):
+                print('   !! %s: %.0fm of platform on a bridge, %.0fm in a tunnel' % (st['name'], br, tu)); bad += 1
+            if not route['tr']['closed'] and (st['ps'] < 0 or st['ps'] + st['PL'] > route['tr']['L']):
+                print('   !! %s runs off the end of the line' % st['name']); bad += 1
+    print('all stations fit %d cars' % MAX_WAGONS if not bad else '%d problem(s)' % bad)
+    sys.exit(1 if bad else 0)
+
+
+if __name__ == '__main__':
+    main()

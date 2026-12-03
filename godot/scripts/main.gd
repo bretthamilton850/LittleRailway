@@ -68,11 +68,11 @@ func start(job_id: String, eng_id := "") -> void:
 	var job: Dictionary = LR.job_list.filter(func(j): return j.id == job_id)[0].duplicate()
 	if eng_id != "":
 		job.eng = eng_id
-	if job.eng == "bigboy":   # the Big Boy hauls eight wagons instead of three
-		var c: String = job.cars[0]
-		job.cars = []
-		for k in 8:
-			job.cars.append(c)
+	# the engine sets how many wagons: the route sets what kind (coaches, log cars, ore hoppers)
+	var E: Dictionary = LR.engines.filter(func(e): return e.id == job.eng)[0]
+	job.cars = []
+	for k in int(E.wagons):
+		job.cars.append(job.car)
 	load_l.text = "%s\nLaying the tracks…" % job.name
 	loading.visible = true
 	await get_tree().process_frame

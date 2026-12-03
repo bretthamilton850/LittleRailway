@@ -1,25 +1,42 @@
 'use strict';
-/* ---------- engines and jobs ---------- */
+/* ---------- engines and jobs ----------
+   Every engine and every route has a category; a route is worked by the engines of its category.
+     passenger: country, mountain       freight: logging, mining
+     electric:  sydney                  bullet:  shinkansen
+   An engine's `wagons` is how many coaches or wagons it hauls (power cars, tenders and rear driving cars aren't counted).
+   A route's `car` is the kind of wagon it uses: coaches, log cars or ore hoppers.
+   Stations, platforms and freight sidings are built for up to MAX_WAGONS of the longest engine in the category. */
+const MAX_WAGONS=10;
+const CATS={passenger:'Passenger',freight:'Freight',electric:'Electric',bullet:'Bullet'};
+/* platform length (m) for each category: MAX_WAGONS of the longest engine in it, plus a few metres to stop in.
+   passenger: InterCity 125, 2 power cars + 10 Mk3 coaches = 264 m;  electric: Waratah, 2 driving cars + 10 = 249 m;
+   bullet: Shinkansen, 2 end cars + 10 = 306 m.  tools/check_platforms.py checks these against the exported trains. */
+const PLATFORM={passenger:272,electric:258,bullet:314};
+function platLen(jobId){return PLATFORM[JOBS.find(j=>j.id===jobId).cat]}
 const ENGINES=[
- {id:'steam',name:'LNER Class A3 4472 "Flying Scotsman"',type:'Steam engine',blurb:'LNER A3 No. 4472 in apple green.',vmax:35,acc:.5,brk:1.1,dial:160,sp:70,pw:70},
- {id:'diesel',name:'General Motors EMD FT103',type:'Diesel engine',blurb:'EMD\'s 1939 bulldog-nose diesel in Pullman green and gold.',vmax:33,acc:.75,brk:1.3,dial:160,sp:65,pw:95},
- {id:'electric',name:'Waratah',type:'Electric train',blurb:'Sydney\'s silver and yellow double-decker.',vmax:36,acc:1.7,brk:1.5,dial:160,sp:72,pw:85},
- {id:'bigboy',name:'Big Boy',type:'Steam engine',blurb:'Union Pacific 4014: a 4-8-8-4 articulated giant that hauls eight wagons instead of three.',vmax:30,acc:.5,brk:1.1,dial:160,sp:60,pw:100},
- {id:'hst',name:'InterCity 125 (Class 43 HST)',type:'Diesel high-speed train',blurb:'British Rail\'s 125 mph InterCity 125: Class 43 power cars at each end, Mark 3 coaches between, in InterCity Executive grey.',vmax:56,acc:.75,brk:1.2,dial:200,sp:90,pw:85},
- {id:'shinkansen',name:'Shinkansen',type:'Bullet train',blurb:'An N700-style bullet train: 300 km/h on its own high-speed line.',vmax:83.4,acc:1.0,brk:1.6,dial:320,sp:100,pw:100}];
+ {id:'steam',cat:'passenger',wagons:4,name:'LNER Class A3 4472 "Flying Scotsman"',type:'Steam engine',blurb:'LNER A3 No. 4472 in apple green.',vmax:35,acc:.5,brk:1.1,dial:160,sp:70,pw:70},
+ {id:'diesel',cat:'freight',wagons:6,name:'General Motors EMD FT103',type:'Diesel engine',blurb:'EMD\'s 1939 bulldog-nose diesel in Pullman green and gold.',vmax:33,acc:.75,brk:1.3,dial:160,sp:65,pw:95},
+ {id:'electric',cat:'electric',wagons:4,name:'Waratah',type:'Electric train',blurb:'Sydney\'s silver and yellow double-decker.',vmax:36,acc:1.7,brk:1.5,dial:160,sp:72,pw:85},
+ {id:'bigboy',cat:'freight',wagons:8,name:'Big Boy',type:'Steam engine',blurb:'Union Pacific 4014: a 4-8-8-4 articulated giant, the biggest steam engine ever built.',vmax:30,acc:.5,brk:1.1,dial:160,sp:60,pw:100},
+ {id:'hst',cat:'passenger',wagons:6,name:'InterCity 125 (Class 43 HST)',type:'Diesel high-speed train',blurb:'British Rail\'s 125 mph InterCity 125: Class 43 power cars at each end, Mark 3 coaches between, in InterCity Executive grey.',vmax:56,acc:.75,brk:1.2,dial:200,sp:90,pw:85},
+ {id:'shinkansen',cat:'bullet',wagons:4,name:'Shinkansen',type:'Bullet train',blurb:'An N700-style bullet train: 300 km/h on its own high-speed line.',vmax:83.4,acc:1.0,brk:1.6,dial:320,sp:100,pw:100}];
 const JOBS=[
- {id:'logging',eng:'bigboy',name:'Logging train',kind:'freight',cars:['logcar','logcar','logcar'],cargo:'logs',
+ {id:'logging',cat:'freight',eng:'bigboy',name:'Logging train',kind:'freight',car:'logcar',cargo:'logs',
   blurb:'Load logs at the forest camp, steam out to the seaside dock and unload them onto a barge.'},
- {id:'country',eng:'steam',name:'Country passenger train',kind:'loop',cars:['coach','coach','coach','coach'],
+ {id:'country',cat:'passenger',eng:'steam',name:'Country passenger train',kind:'loop',car:'coach',
   blurb:'A loop through hilly countryside, stopping at every town station to swap passengers.'},
- {id:'mining',eng:'diesel',name:'Iron ore train',kind:'freight',cars:['ore','ore','ore'],cargo:'ore',
+ {id:'mining',cat:'freight',eng:'diesel',name:'Iron ore train',kind:'freight',car:'ore',cargo:'ore',
   blurb:'Fill the hoppers at the outback mine, cross the desert and drop the ore onto the conveyor to the ship.'},
- {id:'mountain',eng:'hst',name:'Mountain express',kind:'loop',cars:['coach','coach','coach','coach'],
+ {id:'mountain',cat:'passenger',eng:'hst',name:'Mountain express',kind:'loop',car:'coach',
   blurb:'From the big city terminal up to the mountain chalet, then back to the city a different way.'},
- {id:'sydney',eng:'electric',name:'T1 North Shore Line',kind:'metro',cars:['coach','coach','coach','coach','coach','coach'],
+ {id:'sydney',cat:'electric',eng:'electric',name:'T1 North Shore Line',kind:'metro',car:'coach',
   blurb:'Sydney Town Hall to Hornsby over the Harbour Bridge, stopping at 11 stations.'},
- {id:'shinkansen',eng:'shinkansen',name:'Shinkansen',kind:'metro',cars:['coach','coach','coach','coach','coach','coach'],
+ {id:'shinkansen',cat:'bullet',eng:'shinkansen',name:'Shinkansen',kind:'metro',car:'coach',
   blurb:'Shin-Minami to Kitagawa at 300 km/h: out of the city, across the farmland, up a mountain valley, along the river and over it into the far city.'}];
+
+/* the engines that can work a route, and the wagons a run with one of them hauls */
+function enginesFor(job){return ENGINES.filter(e=>e.cat===job.cat)}
+function consist(job,eng){return Array(eng.wagons).fill(job.car)}
 
 /* ---------- world state ---------- */
 let SC=null,LOC=null,TR=null,HF=null,GX0=0,GZ0=0,GNX=1,GNZ=1,TST=20;

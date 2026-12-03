@@ -105,7 +105,7 @@ function sceneLogging(){return{id:'logging',closed:false,cell:18,margin:750,flat
     return h},
   post(x,z,h){if(x>1150&&z>246)h=Math.min(h,-3.5-(z-246)*.08);return applyFlatSpots(x,z,h)},
   paveF(x,z){if(!TR)return 0;const[d,k]=nearestTrack(x,z);if(k<0)return 0;const s=k*TR.ds;if(s<265)return .85*(1-sstep(34,50,d));if(s>TR.L-230&&s<TR.L-20)return .7*(1-sstep(14,24,d));return 0},
-  flags(){ttFlags();SITES.load={c:95,half:30};SITES.unload={c:TR.L-120,half:30};for(let q=10;q<=240;q+=20){const F=frS(q,-16,0);flatSpot(F,24,trackAt(q)[1]-.45)}const F2=frS(160,24,0);flatSpot(F2,10,trackAt(160)[1]-.45)},
+  flags(){ttFlags();SITES.load={c:105,half:30};SITES.unload={c:TR.L-126,half:30};for(let q=10;q<=240;q+=20){const F=frS(q,-16,0);flatSpot(F,24,trackAt(q)[1]-.45)}const F2=frS(160,24,0);flatSpot(F2,10,trackAt(160)[1]-.45)},
   rocks:{n:500,cols:[0x8a8a84,0x75736c,0x9a978e],size:[.5,2.2],dens:(x,z,h)=>h>2.5?.6:0},
   trees:{n:24000,t:[['pine',.6],['round',.27],['bush',.13]],dens:(x,z,h,d)=>{if(h<2.5)return 0;const camp=Math.hypot(x-TR.P[0][0]-60,z-TR.P[0][2]);if(camp<120)return 0;
     /* a thick forest: the front row beside the line keeps its old spacing (those are the detailed trees in the Godot game), everything behind it is denser */
@@ -115,7 +115,7 @@ function sceneLogging(){return{id:'logging',closed:false,cell:18,margin:750,flat
     const road=new GB();ribSharp(road,[[-12.5,-.55],[-5.5,-.55]],sI(20),Math.round(170/TR.ds),{c:0x7a6a55,r:.95,mode:5});addStatic(road.mesh({cast:false}));
     SITES.loader=makeCrane({look:'loader',s:60,lat:-8.5,Ht:7.5,dy:0});
     for(let k=0;k<12;k++)occupied.push([...(()=>{const F=frS(20+k*16,-20,0);return[F.at[0],F.at[2]]})(),18]);
-    /* dock */const d=new GB();const ds=SITES.unload.c,i0=sI(ds-70),n=Math.round(140/TR.ds);ribSharp(d,[[3,-1.8],[3,.05],[13,.05],[13,-1.8]],i0,n,{c:0x6e5a44,r:.9,mode:2});
+    /* dock */const d=new GB();const ds=SITES.unload.c,i0=sI(ds-82),n=Math.round(164/TR.ds);ribSharp(d,[[3,-1.8],[3,.05],[13,.05],[13,-1.8]],i0,n,{c:0x6e5a44,r:.9,mode:2});
     for(let k=0;k<n;k+=4)for(const lat of[4,8.5,12.5]){const F=fr(i0+k,lat,0);d.cyl(.25,.25,8,8,{c:0x4a3a2c,r:.9,mode:2,R:F.R,at:placeIn(F,[0,-3.8,0])})}
     for(const lat of[6.6,11.4])ribSharp(d,[[lat-.06,.05],[lat-.06,.2],[lat+.06,.2],[lat+.06,.05]],i0,n,{c:0x8a8f96,m:.9,r:.3});
     addStatic(d.mesh({ds:true}));buildTimberWharf(R,ds,i0,n);buildSeasideVillage(R,ds);
@@ -131,7 +131,8 @@ function sceneCountry(){const pts=[];const N=28,RR=760;for(let k=0;k<N;k++){cons
   nat(x,z){const r=Math.hypot(x,z);let h=14+fbm(x/280,z/280,4,11)*24+fbm(x/60,z/60,3,5)*2.5+sstep(950,1500,r)*120*(.55+.45*fbm(x/200,z/200,2,7));
     const rd=Math.abs(x-(90+60*Math.sin(z/170)));if(rd<40)h=lerp(h,-3.8,1-sstep(10,40,rd));return h},
   flags(){},
-  stations:[['Ashford',.02],['Brookleigh',.27],['Millbrook',.52],['Hawthorn Hill',.77]].map(([name,f])=>({name,f,len:150,style:'country',sign:'#24402c',signText:'#f2e8cc'})),
+  /* each platform stands on solid ground (no viaducts) and takes 10 InterCity 125 coaches */
+  stations:[['Ashford',.16],['Brookleigh',.33],['Millbrook',.52],['Hawthorn Hill',.86]].map(([name,f])=>({name,f,len:platLen('country'),style:'country',sign:'#24402c',signText:'#f2e8cc'})),
   rocks:{n:250,cols:[0x9a958a,0x86827a],size:[.4,1.4],dens:(x,z,h)=>.5},
   trees:{n:5000,t:[['round',.5],['pine',.32],['bush',.18]],dens:(x,z,h)=>.35+.65*sstep(-.1,.3,fbm(x/300,z/300,3,51))},
   decorate(R){for(const st of STN)buildTown(st.s,26,{spread:320});buildCountryside(R);
@@ -367,7 +368,7 @@ function sceneMining(){return{id:'mining',closed:false,cell:20,margin:800,flatW:
   nat(x,z){let h=30+fbm(x/380,z/380,4,71)*16+fbm(x/90,z/90,3,72)*3;const m=fbm(x/700,z/700,3,73);h+=sstep(.22,.3,m)*45+sstep(.35,.42,m)*25;
     const zc=x>1150?-244:-252-14*Math.sin(x/260);h=lerp(h,-6-Math.max(0,zc-z)*.05,sstep(zc+14,zc-12,z)*sstep(600,1000,x));return h},
   post(x,z,h){if(x>1150&&z<-244)h=Math.min(h,-3.5-(-244-z)*.08);const pc=SITES.pit;if(pc){const d=Math.hypot(x-pc[0],z-pc[1]);if(d<220){const dep=70*(1-sstep(40,220,d));h=Math.min(h,h-Math.floor(dep/9)*9)}}return applyFlatSpots(x,z,h)},
-  flags(){ttFlags();SITES.load={c:95,half:30};SITES.unload={c:TR.L-120,half:30};const F=frS(230,280,0);SITES.pit=[F.at[0],F.at[2]]},
+  flags(){ttFlags();SITES.load={c:95,half:30};SITES.unload={c:TR.L-142,half:30};const F=frS(230,280,0);SITES.pit=[F.at[0],F.at[2]]},
   /* the Pilbara: rocks everywhere (big outcrops in places), spinifex hummocks over everything, a few scattered trees */
   rocks:{n:3600,cols:[0x8a3e22,0x7a3a24,0x9b5a35,0x6e3320,0xa0522d],size:[.3,3.6],dens:(x,z,h)=>h<2?0:.45+.55*sstep(.0,.4,fbm(x/180,z/180,2,31))},
   trees:{n:9000,t:[['spin',.86],['bush',.08],['gum',.06]],dens:(x,z,h,d)=>h<2?0:(d<22?.5:1)*(.45+.55*sstep(.0,.35,fbm(x/200,z/200,2,74)))},
@@ -566,7 +567,7 @@ function sceneMountain(){const raw=[[0,22,2500],[-500,24,2420],[-900,34,2050],[-
     return h},
   flags(){},flatStations:true,post:(x,z,h)=>applyFlatSpots(x,z,h),
   paveF(x,z){return .45*Math.max(1-sstep(200,320,Math.hypot(x,z-1800)),1-sstep(280,440,Math.hypot(x,z-2100)))},grassK(x,z){return (1-this.paveF(x,z)/.92)*sstep(1,1.12,MLAKE.q(x,z))},
-  stations:[{name:'Grand Central City',at:[0,1800],len:160,style:'terminal'},{name:'Alpine Chalet',at:[0,-1627],len:150,style:'chalet',flat:[[-14,20],[16,20],[46,30],[60,26]]}],
+  stations:[{name:'Grand Central City',at:[0,1800],len:platLen('mountain'),style:'terminal'},{name:'Alpine Chalet',at:[0,-1627],len:platLen('mountain'),style:'chalet',flat:[[-14,20],[16,20],[46,30],[60,26]]}],
   rocks:{n:1200,cols:[0x8d8c88,0x7a7a78,0x9c9a94,0x6c6b68],size:[.5,3],dens:(x,z,h)=>h<1||MLAKE.q(x,z)<1.08?0:.25+.75*sstep(120,460,h)},
   /* a thick pine forest from the edge of the city up to the snow line (about halfway up), thinning out above it;
      beside the line only the front row is close-set (those are the detailed trees in the Godot game) */
@@ -636,8 +637,8 @@ function sceneSydney(){URB=[['Central',650],['Town Hall',550],['Wynyard',550],['
     if(lat<-33.8832)h=18;if(lat>-33.7030)h=104;if(lat<-33.858)h=Math.max(h,lerp(16,30,sstep(-33.8828,-33.8800,lat)));let u=0;for(const[cx,cz,r]of URB)u=Math.max(u,1-sstep(r*.7,r*1.3,Math.hypot(x-cx,z-cz)));h+=(6+fbm(x/400,z/400,4,91)*22*(1-.8*u))*(lat<-33.858?sstep(-33.8830,-33.8805,lat)*.8+.2:1)+fbm(x/90,z/90,3,92)*3*(1-u);
     const hd=harbourDepth(x,z);if(hd>-40)h=lerp(h,-14,sstep(-30,30,hd));return h},
   flags(){const sOf=name=>{const q=SYD.find(r=>r[0]===name);const[x,z]=sydXY(q[1],q[2]);return nearestS(x,z)};
-    for(const r of SYD)if(r[0]&&!SYD_SKIP.has(r[0])){const s=sOf(r[0]);stations.push({name:r[0],s,len:172,style:r[0]==='Town Hall'||r[0]==='Wynyard'?'under':'sydney',under:r[0]==='Town Hall'||r[0]==='Wynyard',sign:'#1c2b4a',signText:'#ffffff',people0:SYD_BUSY[r[0]]||18})}
-    stations[0].s=Math.max(stations[0].s,100);stations[stations.length-1].s=Math.min(stations[stations.length-1].s,TR.L-100);
+    for(const r of SYD)if(r[0]&&!SYD_SKIP.has(r[0])){const s=sOf(r[0]);stations.push({name:r[0],s,len:platLen('sydney'),style:r[0]==='Town Hall'||r[0]==='Wynyard'?'under':'sydney',under:r[0]==='Town Hall'||r[0]==='Wynyard',sign:'#1c2b4a',signText:'#ffffff',people0:SYD_BUSY[r[0]]||18})}
+    {const A=stations[0],B=stations[stations.length-1];A.s=Math.max(A.s,A.len/2+12);B.s=Math.min(B.s,TR.L-B.len/2-12)}
     flagRange(Math.max(sOf('Central'),100)+96,sOf('Wynyard')+250,F_TUN)},
   get stations(){return stations},
   rocks:{n:350,cols:[0xc8a070,0xb88f5e,0xd4b07e],size:[.5,2],dens:(x,z,h,d)=>{const[lat]=sydLL(x,z);return lat<-33.8?0:.6}},
@@ -678,7 +679,7 @@ function sceneShinkansen(){
     return h},
   flags(){},flatStations:true,post:(x,z,h)=>applyFlatSpots(x,z,h),
   paveF(x,z){const c1=Math.hypot(x+13300,z-80),c2=Math.hypot(x-13300,z+760);return .55*Math.max(1-sstep(700,950,c1),1-sstep(560,800,c2))},grassK(x,z){return 1-this.paveF(x,z)/.6},
-  stations:[{name:'Shin-Minami',at:[-13650,30],len:240,style:'city',people0:40},{name:'Kitagawa',at:[13650,-700],len:240,style:'city',people0:36}],
+  stations:[{name:'Shin-Minami',at:[-13650,30],len:platLen('shinkansen'),style:'city',people0:40},{name:'Kitagawa',at:[13650,-700],len:platLen('shinkansen'),style:'city',people0:36}],
   rocks:{n:700,cols:[0x8d8c88,0x7a7a78,0x9c9a94],size:[.5,2.8],dens:(x,z,h)=>SHK_VALLEY(x)*sstep(30,140,h-shkAt(x)[0])},
   /* forest along the river on the north side of the line, pines up the valley walls, a few trees in the farmland */
   trees:{n:26000,t:[['round',.5],['pine',.42],['bush',.08]],pick:(x,z,h,t)=>SHK_VALLEY(x)>.5&&t==='round'?'pine':t,
