@@ -109,7 +109,7 @@ func horn_on() -> void:
 		return
 	horn_held = true
 	# the Big Boy's deep chime whistle and the bullet train's horn are the others' sounds, pitched
-	var hid: String = {"bigboy": "steam", "shinkansen": "electric", "hst": "diesel", "dda40x": "dda", "ea": "ea"}.get(LR.eng.id, LR.eng.id)
+	var hid: String = {"bigboy": "steam", "shinkansen": "electric", "hst": "diesel", "dda40x": "dda", "ea": "ea", "qj": "qj"}.get(LR.eng.id, LR.eng.id)
 	horn_p.stream = clip("horn_" + hid)
 	horn_p.volume_db = vol("horn_" + hid, 0.85)
 	horn_p.pitch_scale = {"bigboy": 0.76, "shinkansen": 1.18, "hst": 1.12}.get(LR.eng.id, 1.0)
@@ -139,7 +139,7 @@ func notch() -> void:
 
 ## the brake valve sounds come in three kinds: steam, diesel and electric
 func _brake_kind() -> String:
-	return {"bigboy": "steam", "hst": "diesel", "dda40x": "diesel", "ea": "diesel", "shinkansen": "electric"}.get(LR.eng.id, LR.eng.id)
+	return {"bigboy": "steam", "qj": "steam", "hst": "diesel", "dda40x": "diesel", "ea": "diesel", "shinkansen": "electric"}.get(LR.eng.id, LR.eng.id)
 
 func brake_apply() -> void:
 	play("brake_on_" + _brake_kind())
@@ -191,7 +191,8 @@ func update(dt: float) -> void:
 	var av := absf(g.v)
 	var e: String = LR.eng.id
 	var bb := e == "bigboy"
-	if bb:
+	var qj := e == "qj"   # the QJ: two big cylinders, 1.5 m drivers, a deep hard bark
+	if bb or qj:
 		e = "steam"
 	var hst := e == "hst"   # the HST's Paxman Valenta: the diesel sounds, revved up into its famous scream
 	if hst:
@@ -213,13 +214,13 @@ func update(dt: float) -> void:
 	if e == "steam":
 		if thr > 0 or av > 0.4:
 			# beats per second: four per turn of the driving wheels (the Big Boy: two engines, smaller wheels, eight a turn)
-			var rate := maxf(av, thr * 1.2) / (5.03 if bb else 6.38) * (8.0 if bb else 4.0)
+			var rate := maxf(av, thr * 1.2) / (5.03 if bb else (4.71 if qj else 6.38)) * (8.0 if bb else 4.0)
 			g.chuff += dt * rate
 			if g.chuff >= 1:
 				g.chuff = fmod(g.chuff, 1.0)
 				chuff_k = (chuff_k + 1) % 4
 				var vol_c: float = (0.3 + 0.7 * thr) * (1.0 - 0.45 * ss.call(14.0, 30.0, av)) * 1.3 * CHUFF_ACCENT[chuff_k]
-				play("chuff%d" % chuff_k, vol_c * (1.15 if bb else 1.0), (0.8 if bb else 0.98) + randf() * 0.04, g.chuff / maxf(rate, 0.01))
+				play("chuff%d" % chuff_k, vol_c * (1.15 if bb else (1.25 if qj else 1.0)), (0.8 if bb else (0.84 if qj else 0.98)) + randf() * 0.04, g.chuff / maxf(rate, 0.01))
 		_mix("steam_work", thr * ss.call(9.0, 24.0, av) * 0.35, 0.9 + av / 80.0)
 		_mix("steam_hiss", (0.25 if thr > 0 and av < 3 else 0.0) + 0.03)
 	else:

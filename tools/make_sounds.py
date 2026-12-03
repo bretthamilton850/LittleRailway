@@ -233,6 +233,9 @@ for name, rpm, load in [('ea_idle', 275, 0.0), ('ea_mid', 500, 0.5), ('ea_full',
 clips['horn_ea'] = save('horn_ea', horn([196.0, 207.7], 4.0, 0.06, 0.12, [1, 0.9, 0.75, 0.6, 0.48, 0.38, 0.28, 0.2, 0.14, 0.1, 0.07, 0.05],
                                          0.05, [(700, 1.4, 6), (1500, 2, 4), (2600, 2.5, 2)], vib=(4.0, 0.0015), rough=0.2), rms=0.3)
 
+# ---------- QJ: the deep, mournful single-note steam whistle of China's freight engines ----------
+clips['horn_qj'] = save('horn_qj', steam_whistle([207.7, 211.0]), rms=0.28)
+
 meta_p = os.path.join(OUT, 'sounds.json')
 meta = json.load(open(meta_p))
 for k in clips:

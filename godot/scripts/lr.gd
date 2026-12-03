@@ -19,7 +19,7 @@ static var ui_font_base: Font   # Inter (variable), for the menu and in-game tex
 
 ## the Big Boy is driven, turned, fired and heard like the Scotsman
 static func is_steam() -> bool:
-	return eng.get("id", "") in ["steam", "bigboy"]
+	return eng.get("id", "") in ["steam", "bigboy", "qj"]
 
 static func xform(R: Array, at: Array) -> Transform3D:
 	return Transform3D(Basis(Vector3(R[0], R[1], R[2]), Vector3(R[3], R[4], R[5]), Vector3(R[6], R[7], R[8])), Vector3(at[0], at[1], at[2]))

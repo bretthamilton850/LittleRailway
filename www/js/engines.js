@@ -354,6 +354,83 @@ function buildBigBoyTender(){const v=newV(8.6,3.0),g=v.g,D=v.dc;const BK=0x17181
   wheels(v,[3.4,2.45,1.45,.45,-.55,-1.55,-2.55,-3.5].slice(0,7).map(z=>z),.42,0x1c1c1e,false);
   g.box(2.8,.5,.16,{...K,at:[0,1.15,-4.35]});g.box(.32,.26,.5,{c:0x2b2b2b,m:.5,r:.5,at:[0,.98,-4.55]});v.kind='tender';return v}
 
+/* ---------- China Railways QJ "Qianjin" (前进, "forward"), Datong 1956-88: a 2-10-2 heavy freight engine, 4,700 built.
+   1,500 mm drivers, a 920 mm leading pony, a 1,120 mm trailing truck under the wide firebox, a big boiler pitched high
+   over the wheels, tall smoke deflectors either side of the smokebox, twin headlights stacked on the smokebox door
+   over a red number plate, a red buffer beam with the people's-railway emblem and a red stepped pilot, red wheels,
+   an enclosed cab, and a long six-axle tender with a red line along its sill. (Driver's cab on the left.) ---------- */
+const QJ={BK:0x161718,GR:0x3c3f42,RD:0xb3231c,WH:0xeeeeea};
+function crEmblem(x,cx,cy,r,col){x.strokeStyle=col;x.fillStyle=col;x.lineWidth=r*.12;x.beginPath();x.arc(cx,cy,r,0,7);x.stroke();
+  x.fillRect(cx-r*.55,cy-r*.08,r*1.1,r*.16);x.fillRect(cx-r*.09,cy-r*.08,r*.18,r*.62);x.fillRect(cx-r*.42,cy+r*.48,r*.84,r*.14);   // the rail in section
+  x.beginPath();x.moveTo(cx-r*.5,cy-r*.12);x.lineTo(cx,cy-r*.68);x.lineTo(cx+r*.5,cy-r*.12);x.lineTo(cx+r*.3,cy-r*.12);x.lineTo(cx,cy-r*.44);x.lineTo(cx-r*.3,cy-r*.12);x.fill()}   // 人 over it
+function buildQJ(){const v=newV(16.0,4.4),g=v.g,G=v.gl,D=v.dc,h=8.0;
+  const{BK,GR,RD,WH}=QJ;const K={c:BK,r:.45,m:.35},Gp={c:GR,r:.5,m:.45},S={c:0x8d9297,r:.28,m:.9},R={c:RD,r:.4,m:.15},W={c:WH,r:.4,m:.1};
+  const A=atlas({plate:[256,96,(x,w,h)=>{x.fillStyle='#b3231c';x.fillRect(0,0,w,h);x.strokeStyle='#eeeeea';x.lineWidth=5;x.strokeRect(6,6,w-12,h-12);x.fillStyle='#eeeeea';x.font='700 66px Arial, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('6814',w/2,h/2+3)}],
+    num:[256,96,(x,w,h)=>{x.fillStyle='#161718';x.fillRect(0,0,w,h);x.fillStyle='#d8d4c8';x.font='700 60px Arial, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('QJ 6814',w/2,h/2+3)}],
+    beam:[512,128,(x,w,h)=>{x.fillStyle='#b3231c';x.fillRect(0,0,w,h);crEmblem(x,w/2,h/2,46,'#f2f0ea')}],
+    defl:[256,256,(x,w,h)=>{x.fillStyle='#1b1c1e';x.fillRect(0,0,w,h);for(let y=10;y<h;y+=22){x.fillStyle='#2c2e31';x.fillRect(0,y,w,7);x.fillStyle='#0e0f10';x.fillRect(0,y+7,w,3)}}],
+    board:[200,80,(x,w,h)=>plateText(x,w,h,'#111','#f4efd8','6814',52)]});
+  v.atlas=A.tex;const rp=2.05,yb=3.2,br=1.0,top=yb+br;
+  /* frames, running boards with white edges, the high footplate */
+  for(const sx of[-1,1]){g.box(.08,1.0,14.6,{...K,at:[sx*.6,1.25,0]});g.box(.55,.06,11.4,{...K,at:[sx*1.32,rp,.75]});g.box(.04,.12,11.4,{...K,at:[sx*1.6,rp-.04,.75]});g.box(.045,.025,11.4,{...W,at:[sx*1.62,rp-.07,.75]})}
+  g.box(1.1,.35,14.6,{...K,at:[0,.95,0]});
+  /* buffer beam (red, the emblem on it), the stepped red pilot, the coupler */
+  g.box(3.0,.62,.22,{...R,at:[0,1.28,7.85]});decal(D,[0,1.28,7.965],[1,0,0],[0,1,0],1.5,.4,A.R.beam);
+  for(let k=0;k<5;k++)g.box(2.6-k*.25,.05,.3,{...R,at:[0,.45+k*.13,8.05-k*.06]});for(const sx of[-1,1])g.box(.06,.75,.5,{...R,rot:[0,0,sx*.15],at:[sx*1.25,.65,7.95]});
+  g.box(.35,.3,.55,{...S,at:[0,1.0,8.1]});for(const sx of[-1,1])g.box(.5,.05,.35,{...K,at:[sx*1.3,.62,7.7]});
+  /* smokebox, its door, twin headlights stacked over the red number plate, the chimney */
+  g.cz(br+.04,2.3,{...Gp,at:[0,yb,6.15]},40);g.lathe([[br,0],[br-.02,.05],[.85,.1],[.45,.13],[0,.14]],{...Gp,rot:[PI/2,0,0],at:[0,yb,7.3]},40);
+  g.cz(.08,.08,{...S,at:[0,yb,7.47]},12);for(const a of[-.6,.6])g.box(.06,.06,.9,{...S,rot:[0,0,a],at:[0,yb,7.43]});
+  for(const[y,r]of[[yb+.7,.18],[yb+.32,.18]]){g.cz(r+.05,.34,{...K,at:[-.18,y,7.4]},20);g.cz(r,.05,{c:0xfff6d8,e:.45,r:.1,at:[-.18,y,7.58]},20);v.lamps.push([-.18,y,7.62,r*.9])}
+  decal(D,[.32,yb-.3,7.43],[1,0,0],[0,1,0],.5,.19,A.R.plate);
+  g.lathe([[.36,0],[.33,.06],[.31,.4],[.34,.5],[.38,.56],[.34,.58]],{...K,at:[0,top-.05,6.7]},20);
+  /* the tall smoke deflectors either side, grooved, their tops turned in */
+  for(const sx of[-1,1]){g.box(.04,2.25,2.6,{...K,at:[sx*1.58,rp+1.12,6.05]});decal(D,[sx*1.605,rp+1.12,6.05],[0,0,-sx],[0,1,0],2.6,2.25,A.R.defl);
+    g.box(.04,.5,2.6,{...K,rot:[0,0,sx*.55],at:[sx*1.47,rp+2.42,6.05]});for(const z of[5.0,6.8])g.tube([sx*1.56,rp,z],[sx*1.15,yb,z],.03,.03,K,6)}
+  /* the boiler: black, banded, domes on top, handrails, the big pipes down its sides */
+  const bring=(z,r)=>({z,w:r*2,bot:yb-r,top:yb+r,shape:'round',round:1});
+  g.add(profLoftP([bring(-4.0,br),bring(1.0,br),bring(5.0,br)],52,()=>[lin(BK),.42,.35,0],false,false));
+  for(const z of[-3.2,-1.6,0,1.6,3.2])g.add(cylP(br+.015,br+.015,.07,44,false),{...K,r:.3,rot:[PI/2,0,0],at:[0,yb,z]});
+  for(const[z,l,hh]of[[2.6,1.8,.42],[-.2,1.3,.5]])g.lathe([[.46,0],[.44,.08],[.36,.2],[.18,hh],[0,hh+.04]],{...K,s:[1,1,l],at:[0,top-.1,z]},24);
+  g.box(.5,.32,1.0,{...K,at:[0,top+.1,-1.6]});g.lathe([[.06,0],[.06,.38],[.1,.4],[.1,.6],[0,.62]],{c:0xb8923a,r:.25,m:.95,at:[.32,top-.08,-2.9]},12);
+  for(const sx of[-1,1]){railP(g,[[sx*.98,yb+.45,5.0],[sx*.98,yb+.42,-4.0]],.02,S);
+    g.tube([sx*1.3,rp+.38,4.6],[sx*1.3,rp+.38,-3.2],.15,.15,K,12);for(const z of[3.6,-2.0])g.add(cylP(.16,.16,.08,14,false),{...R,rot:[PI/2,0,0],at:[sx*1.3,rp+.38,z]})}
+  /* air pump on the right, feed pump on the left, sand pipes */
+  g.cyl(.2,.2,1.0,14,{...K,at:[-1.35,rp+.6,1.8]});g.cyl(.16,.16,.4,12,{...K,at:[-1.35,rp+1.25,1.8]});g.cyl(.18,.18,.9,14,{...K,at:[1.35,rp+.55,2.6]});
+  /* the wide firebox behind, over the trailing truck */
+  const fb=z=>({z,w:2.9,bot:2.15,top:top-.02,shape:'round',round:.6});g.add(profLoftP([fb(-5.5),fb(-3.95)],48,()=>[lin(BK),.45,.35,0],false,false));
+  /* cylinders and running gear: five red drivers, red pony and trailing wheels, Walschaerts motion */
+  const dr=.75,drv=[3.4,1.8,.2,-1.4,-3.0];
+  for(const sx of[-1,1]){g.cz(.42,1.2,{...K,at:[sx*1.32,1.15,5.3]},26);for(const e of[-1,1])g.lathe([[.44,0],[.42,.06],[0,.1]],{...S,rot:[e*PI/2,0,0],at:[sx*1.32,1.15,5.3+e*.6]},20);
+    g.box(.2,.5,.9,{...K,at:[sx*1.32,1.6,5.3]});g.box(.06,.06,1.2,{...S,at:[sx*1.32,1.34,4.1]});g.box(.06,.06,1.2,{...S,at:[sx*1.32,.98,4.1]})}
+  wheels(v,drv,dr,RD,true);wheels(v,[6.05],.46,RD,true);wheels(v,[-4.55],.56,RD,true);
+  for(const sx of[-1,1])for(const z of drv)g.add(cylP(dr+.006,dr+.006,.04,32,false),{c:0x232425,r:.4,m:.5,rot:[0,0,PI/2],at:[sx*.86,dr,z]});
+  const mk=(w,hh,l,o)=>{const q=new GB();q.box(w,hh,l,o);return q.mesh()};
+  const crod=mk(.08,.16,drv[0]-drv[4]+.3,S),conrod=mk(.09,.18,1,S),ecc=mk(.05,.08,1,S);const pg=new GB();pg.box(.06,.06,1.0,{c:0xb8bcc0,r:.2,m:1,at:[0,0,.45]});pg.box(.18,.34,.34,{c:0x6a6e73,r:.4,m:.8});const pist=pg.mesh();
+  for(const sx of[-1,1])v.parts.push({m:crod,kind:'crod',side:sx,dz:0,ph:0},{m:conrod,kind:'conrod',side:sx,dz:0,ph:0},{m:pist,kind:'piston',side:sx,dz:0,ph:0},{m:ecc,kind:'ecc',side:sx,dz:0,ph:0});
+  v.rod={px:.96,cx:1.32,cx2:1.14,ex:1.2,wy:dr,rc:.36,erc:.22,wz:drv[2],wmid:(drv[0]+drv[4])/2,cy:1.15,lr:3.6,link:[3.9,1.75]};
+  /* the cab: enclosed, two side windows, a front window either side of the firebox, the number on its side, a red sill */
+  const c0=-5.45,c1=-8.0,cc=(c0+c1)/2,cl=c0-c1,ro=4.72;g.box(3.1,.06,cl,{c:0x3e3328,r:.9,mode:2,at:[0,rp+.2,cc]});
+  for(const sx of[-1,1]){g.box(.06,1.15,cl,{...K,at:[sx*1.55,rp+.78,cc]});g.box(.06,.12,cl,{...R,at:[sx*1.56,rp+.12,cc]});
+    for(const[z,w]of[[c0-.12,.24],[cc+.05,.22],[c1+.1,.2]])g.box(.06,.95,w,{...K,at:[sx*1.55,3.83,z]});g.box(.06,.45,cl,{...K,at:[sx*1.55,4.53,cc]});
+    for(const z of[c0-.68,cc-.62])G.box(.02,.75,.62,{c:0x203038,r:.05,m:.2,at:[sx*1.55,3.83,z]});decal(D,[sx*1.585,2.75,cc+.3],[0,0,-sx],[0,1,0],.9,.34,A.R.num)}
+  g.box(3.1,1.85,.06,{...K,at:[0,rp+.93,c0]});g.box(3.1,.4,.06,{...K,at:[0,ro-.2,c0]});for(const sx of[-1,1]){g.box(.17,.7,.06,{...K,at:[sx*1.465,3.97,c0]});G.box(.5,.62,.02,{c:0x203038,r:.05,m:.2,at:[sx*1.12,3.97,c0+.04]})}
+  g.add(loftP([{z:c0+.2,w:3.35,h:.42,yc:ro+.02,e:2.6},{z:c1-.25,w:3.35,h:.42,yc:ro+.02,e:2.6}],44,()=>[lin(BK),.45,.35,0],true,true));g.box(.8,.12,1.0,{...K,at:[0,ro+.24,cc]});
+  for(const sx of[-1,1])for(let k=0;k<4;k++)g.box(.4,.04,.22,{...K,at:[sx*1.45,.9+k*.32,c1+.35]});
+  const it=v.it;const bz=c0-.06;it.cz(1.05,.06,{c:0x2a2826,r:.55,m:.6,at:[0,top-1.1,bz]},28);it.box(.6,.42,.05,{c:0x231d19,r:.5,m:.5,at:[0,2.5,bz-.06]});it.box(.5,.3,.04,{c:0xff7a20,e:6,r:.6,at:[0,2.5,bz-.09]});
+  v.cab=[.85,3.82,-6.55];v.smoke=[0,top+.62,6.7];v.kind='qj';return v}
+function buildQJTender(){const v=newV(12.6,4.2),g=v.g,D=v.dc;const{BK,RD}=QJ;const K={c:BK,r:.45,m:.35},R={c:RD,r:.4,m:.15};
+  const A=atlas({emb:[128,128,(x,w,h)=>{x.fillStyle='#161718';x.fillRect(0,0,w,h);crEmblem(x,64,64,44,'#d8d4c8')}]});v.atlas=A.tex;
+  const rings=[];for(const z of[-6.25,-6.05,6.05,6.25])rings.push({z,w:3.1,bot:1.5,top:4.2,shape:'carbody',round:.18});g.add(profLoftP(rings,48,()=>[lin(BK),.42,.35,0],true,true));
+  for(const sx of[-1,1]){g.box(.06,.12,12.4,{...R,at:[sx*1.56,1.55,0]});decal(D,[sx*1.562,3.1,3.4],[0,0,-sx],[0,1,0],.5,.5,A.R.emb)}
+  /* coal heaped in the front bunker, sloped sheets, a water hatch and tool boxes behind */
+  g.box(2.9,.1,4.6,{c:0x0d0d0f,r:.8,at:[0,4.15,4.0]});for(let k=0;k<72;k++){const x=(k%6-2.5)*.42,z=2.0+Math.floor(k/6)*.36;g.box(.3,.22,.3,{c:k%3?0x0d0d0f:0x202024,r:.3,m:.2,rot:[k,k*2,k*3],at:[x,4.2+.12*Math.sin(k),z]})}
+  for(const sx of[-1,1])g.box(.08,.5,4.8,{...K,at:[sx*1.5,4.42,3.9]});g.box(2.9,.5,.08,{...K,at:[0,4.42,6.25]});
+  g.cyl(.4,.4,.15,16,{...K,at:[0,4.28,-3.5]});g.box(.8,.3,.6,{...K,at:[-.8,4.35,-1.5]});for(let k=0;k<6;k++)g.box(.35,.03,.04,{...K,at:[1.35,1.9+k*.35,-6.3]});
+  /* frame and two three-axle bogies with red wheels */
+  g.box(2.6,.35,12.2,{...K,at:[0,1.3,0]});for(const zc of[3.9,-3.9]){for(const sx of[-1,1])g.box(.12,.5,3.4,{...K,at:[sx*1.0,.75,zc]});wheels(v,[zc-1.4,zc,zc+1.4],.5,RD,false)}
+  g.box(2.8,.5,.16,{...K,at:[0,1.25,-6.35]});g.box(.32,.26,.5,{c:0x2b2b2b,m:.5,r:.5,at:[0,1.0,-6.55]});v.kind='tender';return v}
+
 /* ---------- EMD DDA40X "Centennial" (Union Pacific 6936, 1969-71): the longest and most powerful single-unit diesel,
    98 ft 5 in over the couplers, two turbocharged 16-645E3A engines (6,600 hp) on one frame, riding on two four-axle
    Flexicoil trucks. A long hood with walkways and the radiators flared out in the middle, a wide cab and FP45-style

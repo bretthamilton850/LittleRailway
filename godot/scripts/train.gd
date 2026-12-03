@@ -131,6 +131,8 @@ func build(job: Dictionary) -> void:
 		keys.append("tender")
 	elif id == "bigboy":
 		keys.append("tender_bigboy")
+	elif id == "qj":
+		keys.append("tender_qj")
 	elif id == "ea":
 		keys.append("booster_ea")
 	var ci := 0

@@ -762,7 +762,7 @@ func cut_step(dt: float) -> void:
 	if gap < 0.5:
 		var closing: float = (ev - cv) if up else (cv - ev)
 		C.cs += (0.5 - gap) * (1.0 if up else -1.0)   # never overlap
-		var me := 4.0 if LR.eng.id == "bigboy" else (2.5 if LR.is_steam() else 2.0)
+		var me := 4.0 if LR.eng.id == "bigboy" else 3.2 if LR.eng.id == "qj" else (2.5 if LR.is_steam() else 2.0)
 		var mw: float = C.ws.size() * 0.7
 		var vc := (me * ev + mw * cv) / (me + mw)
 		if closing > 1.5:   # too fast: the buffers bang and the wagons bounce away

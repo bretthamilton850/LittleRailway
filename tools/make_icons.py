@@ -144,7 +144,18 @@ circ(d,14,56,2.4,col=A)
 wheels(d,[14,22,30],77,3.4); wheels(d,[66,74,82],77,3.4)
 save(im,'ea')
 
-o=Image.new('RGBA',(96*13+100,110),(13,17,22,255))
-for i,n in enumerate(['logging','mining','country','mountain','sydney','steam','diesel','electric','shinkansen','bigboy','hst','dda40x','ea']):
+# qj: a big 2-10-2 freight steam engine with smoke deflectors and its tender
+im,d=new(); rails(d)
+rr(d,(14,36,64,58),9); rr(d,(60,30,80,62),2); rr(d,(80,40,94,66),2)
+rr(d,(4,30,10,58),1.5); rr(d,(20,26,26,38),1.5)
+circ(d,16,42,3,col=A); circ(d,16,50,3,col=A)
+rr(d,(64,36,74,46),1.5,col=T)
+rr(d,(4,60,14,66),1.5,col=A)
+wheels(d,[24,34,44,54,64],76,4.4)
+circ(d,28,18,4,col=A); circ(d,36,12,3.4,col=A)
+save(im,'qj')
+
+o=Image.new('RGBA',(96*14+100,110),(13,17,22,255))
+for i,n in enumerate(['logging','mining','country','mountain','sydney','steam','diesel','electric','shinkansen','bigboy','hst','dda40x','ea','qj']):
     o.alpha_composite(Image.open(f'/home/claude/littlerailway/godot/data/ui/icon_{n}.pngd'),(i*106,7))
 o.resize((o.width*2,o.height*2)).save('/tmp/icons.png')
