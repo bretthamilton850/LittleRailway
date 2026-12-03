@@ -134,7 +134,17 @@ circ(d,6,56,2.2,col=A)
 wheels(d,[22,30,38,46],77,3.6); wheels(d,[62,70,78,86],77,3.6)
 save(im,'dda40x')
 
-o=Image.new('RGBA',(96*12+100,110),(13,17,22,255))
-for i,n in enumerate(['logging','mining','country','mountain','sydney','steam','diesel','electric','shinkansen','bigboy','hst','dda40x']):
+# ea: a 1937 streamliner, the cab up high behind a long sloping nose, porthole windows, A1A trucks
+im,d=new(); rails(d)
+d.polygon([tuple(P(x,y)) for x,y in [(92,34),(40,34),(30,36),(22,44),(8,56),(4,62),(4,68),(92,68)]],fill=C)
+d.polygon([tuple(P(x,y)) for x,y in [(30,38),(38,37),(36,45),(25,45)]],fill=T)
+line(d,[(10,58),(92,58)],2.2,col=A)
+for x in (54,68,82): circ(d,x,46,3.2,col=T)
+circ(d,14,56,2.4,col=A)
+wheels(d,[14,22,30],77,3.4); wheels(d,[66,74,82],77,3.4)
+save(im,'ea')
+
+o=Image.new('RGBA',(96*13+100,110),(13,17,22,255))
+for i,n in enumerate(['logging','mining','country','mountain','sydney','steam','diesel','electric','shinkansen','bigboy','hst','dda40x','ea']):
     o.alpha_composite(Image.open(f'/home/claude/littlerailway/godot/data/ui/icon_{n}.pngd'),(i*106,7))
 o.resize((o.width*2,o.height*2)).save('/tmp/icons.png')

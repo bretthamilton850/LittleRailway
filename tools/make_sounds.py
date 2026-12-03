@@ -200,6 +200,39 @@ for name, rpm, load in [('dda_idle', 275, 0.0), ('dda_mid', 520, 0.5), ('dda_ful
 clips['horn_dda'] = save('horn_dda', horn([311.1, 370.0, 493.9], 4.0, 0.07, 0.08, [1, 0.85, 0.7, 0.55, 0.42, 0.32, 0.24, 0.17, 0.12, 0.08, 0.05],
                                            0.04, [(900, 1.5, 7), (1900, 2, 5), (3200, 2.5, 3)], vib=(3.5, 0.0012), rough=0.14), rms=0.3)
 
+# ---------- EMC EA: two Winton 201-A V12 two-strokes, Roots-blown, 275-750 rpm ----------
+# Twelve exhaust blats per turn from each engine, harder and rattlier than the later 567 (the 201-A was a
+# lightweight engine with a reputation for it), the two engines a fraction apart so they drift in and out of step,
+# and the gear-driven blowers whining over the top.
+def winton(rpm, load):
+    d = t_(2.0); n = len(d)
+    crank = rpm / 60
+    N = int(round(crank * 12 * 2.0)); per = n / N
+    x = np.zeros(n)
+    cyl = 1 + 0.38 * rng.standard_normal(12)
+    for i in range(N):
+        p = int((i + 0.06 * rng.standard_normal()) * per) % n
+        x[p] += cyl[i % 12] * (1 + 0.15 * rng.standard_normal())
+    kt = np.arange(int(SR * 0.05)) / SR
+    blat = np.exp(-kt / 0.009) * (np.sin(2 * np.pi * 160 * kt) + 0.8 * np.sin(2 * np.pi * 330 * kt + 1) + 0.5 * np.sin(2 * np.pi * 620 * kt + 2))
+    blat += np.exp(-kt / 0.003) * bp(rng.standard_normal(len(kt)), 500, 2600) * 1.1   # the clatter
+    y = np.real(np.fft.ifft(np.fft.fft(x) * np.fft.fft(blat, n)))
+    y = fshape(y, lambda f: band(f, 50, 1400 + 1500 * load, 2) * reson(f, 210, 1.4, 2.0) * reson(f, 520, 1.8, 1.7) * reson(f, 1200, 2.5, 0.8 * (0.4 + load)))
+    y = np.tanh(y / np.std(y) * (1.9 + 1.4 * load))
+    env = fshape(np.abs(y), lambda f: band(f, 0.5, 60, 1))
+    roar = fshape(rng.standard_normal(n), lambda f: band(f, 250, 2000) * reson(f, 640, 1.5, 1.2)) * (0.4 + env / (np.max(env) + 1e-9))
+    blower = sum(np.sin(2 * np.pi * round(fb * 2) / 2 * d) * a for fb, a in [(crank * 24, 0.6), (crank * 48, 0.25)])
+    return y / np.std(y) + (0.15 + 0.4 * load) * roar / np.std(roar) + (0.04 + 0.08 * load) * blower
+def ea(rpm, load):
+    a = winton(rpm, load)
+    b = winton(rpm * 1.009, load)
+    return a / np.std(a) + 0.8 * np.roll(b, len(b) // 5) / np.std(b)
+for name, rpm, load in [('ea_idle', 275, 0.0), ('ea_mid', 500, 0.5), ('ea_full', 750, 1.0)]:
+    clips[name] = save(name, ea(rpm, load), 0.85, rms=0.3)
+# a pair of single-note air horns, a little apart in pitch so they beat: the deep, raw blast of the 1930s
+clips['horn_ea'] = save('horn_ea', horn([196.0, 207.7], 4.0, 0.06, 0.12, [1, 0.9, 0.75, 0.6, 0.48, 0.38, 0.28, 0.2, 0.14, 0.1, 0.07, 0.05],
+                                         0.05, [(700, 1.4, 6), (1500, 2, 4), (2600, 2.5, 2)], vib=(4.0, 0.0015), rough=0.2), rms=0.3)
+
 meta_p = os.path.join(OUT, 'sounds.json')
 meta = json.load(open(meta_p))
 for k in clips:

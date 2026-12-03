@@ -23,6 +23,8 @@ def train_len(V, eng, car, n):
         keys.append('tender')
     elif eng == 'bigboy':
         keys.append('tender_bigboy')
+    elif eng == 'ea':
+        keys.append('booster_ea')
     keys += [('coach|%s|%d' % (eng, k % 2)) if car == 'coach' else car for k in range(n)]
     if eng == 'electric':
         keys.append('rearcab')

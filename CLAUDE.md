@@ -5,29 +5,31 @@ Every engine and every route (job) has a category, set in `www/js/world.js` (`EN
 
 | Category  | Routes             | Engines (id)                                                        |
 |-----------|--------------------|---------------------------------------------------------------------|
-| passenger | country, mountain  | LNER A3 "Flying Scotsman" (steam), BREL Class 43 (HST) "InterCity 125" (hst) |
+| passenger | country, mountain  | LNER A3 "Flying Scotsman" (steam), BREL Class 43 (HST) "InterCity 125" (hst), EMC EA/EB B&O 51 (ea) |
 | freight   | logging, mining    | EMD FT103 (diesel), ALCO 4000 class "Big Boy" (bigboy), EMD DDA40X "Centennial" (dda40x) |
 | electric  | sydney             | Downer/CRRC Changchun A set "Waratah" (electric)                    |
 | bullet    | shinkansen         | Hitachi/Kawasaki Shinkansen 500 Series (shinkansen)                 |
 
 ## Names and top speeds
 Use the full name in `name` and the real top speed in `vmax` (m/s), with a speedometer `dial` a little above it:
-EMD FT103 105 km/h, Class 43 HST 200 km/h, A3 145 km/h, Big Boy 110 km/h, 500 Series 300 km/h, Waratah 115 km/h, DDA40X 110 km/h.
+EMD FT103 105 km/h, Class 43 HST 200 km/h, A3 145 km/h, Big Boy 110 km/h, 500 Series 300 km/h, Waratah 115 km/h, DDA40X 110 km/h, EMC EA 145 km/h.
 The Godot HUD needs a dial face for each dial range; the `ui` export makes them (`gauge_<look>_<dial>`).
 
 ## Wagons
-- An engine's `wagons` is how many coaches or wagons it hauls. Power cars, tenders and rear driving cars aren't counted.
+- An engine's `wagons` is how many coaches or wagons it hauls. Power cars, tenders, boosters and rear driving cars aren't counted.
+- Extra units that always run with an engine (tender, `booster_ea`, `rearcab_<id>`) are added in `buildTrain` (game.js), `build` (train.gd) and `train_len` (check_platforms.py).
 - A route's `car` is the kind of wagon it uses: `coach`, `logcar` or `ore`.
 - Counts scale with the engine's power and role:
 
   | Engine | Wagons | Why |
   |---|---|---|
   | ALCO 4000 class "Big Boy" | 10 | the most powerful freight engine |
-| EMD DDA40X "Centennial" | 10 | the most powerful single-unit diesel |
+  | EMD DDA40X "Centennial" | 10 | the most powerful single-unit diesel |
   | EMD FT103 | 8 | heavy freight diesel |
   | Shinkansen 500 Series | 6 | high-capacity bullet train |
   | Class 43 HST "InterCity 125" | 5 | fast express |
   | LNER A3 "Flying Scotsman" | 4 | express steam |
+  | EMC EA "B&O 51" (+ EB booster) | 4 | 1937 streamlined express diesel |
   | A set "Waratah" | 4 | suburban electric |
 
 - **For a new train, propose a wagon count from this scale.** Place it against the engines above by tractive power and role. Freight haulers get more, and suburban and older passenger engines get fewer. Never more than `MAX_WAGONS`.

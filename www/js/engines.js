@@ -430,6 +430,110 @@ function buildDDA40X(){const len=30.0,h=len/2,v=newV(len,9.91),g=v.g,G=v.gl,D=v.
   const it=v.it;it.box(.5,1.1,.8,{c:0x3a3e42,r:.6,at:[-.35,2.4,11.9]});it.box(3.0,.06,2.6,{c:0x4a4d52,r:.8,at:[0,1.82,11.45]});
   v.cab=[-.85,3.75,11.6];v.smoke=[0,HT+.3,6.1];v.soot=[0,6.1,2.0];v.kind='dda40x';return v}
 
+/* ---------- EMC EA/EB, Baltimore & Ohio 51 and 51X (1937): the first streamlined diesel passenger units. Each unit
+   had two 900 hp Winton 201-A V12s (1,800 hp), A1A-A1A trucks with 36-inch wheels, and was 69 ft 1 in (21.06 m) long.
+   The EA carried the elevated cab behind a long, rakishly sloped nose; the EB booster behind it had no cab. Royal
+   blue, medium grey and pale gold, with a black band lined in gold, stainless trim round the nose, doors and windows,
+   the B&O's Capitol dome herald on the nose and a cowled pilot over the coupler. ---------- */
+const BO={BL:0x1d3a86,GY:0x8f9398,GD:0xdcbc62,BK:0x131416,SS:0xc5cbd1};
+/* (the atlas is used as linear colour, so the blue fills that meet the vertex-coloured paint are written in linear) */
+const BO_ATLAS=()=>atlas({
+  band:[1024,64,(x,w,h)=>boBand(x,w,h,[])],
+  bandA:[1024,64,(x,w,h)=>boBand(x,w,h,[.2,.46,.72])],
+  bandB:[1024,64,(x,w,h)=>boBand(x,w,h,[.12,.37,.63,.88])],
+  cband:[1024,64,(x,w,h)=>boBand(x,w,h,null)],
+  ws:[128,96,(x,w,h)=>{const gr=x.createLinearGradient(0,0,w*.6,h);gr.addColorStop(0,'#3a4a55');gr.addColorStop(.55,'#141c22');gr.addColorStop(1,'#1e282f');x.fillStyle='#c5cbd1';x.fillRect(0,0,w,h);x.fillStyle=gr;x.fillRect(5,5,w-10,h-10);
+    x.fillStyle='rgba(255,255,255,.13)';x.beginPath();x.moveTo(20,5);x.lineTo(44,5);x.lineTo(14,h-5);x.lineTo(5,h-5);x.lineTo(5,40);x.fill()}],
+  cabw:[128,80,(x,w,h)=>{x.fillStyle='#030b3d';x.fillRect(0,0,w,h);x.fillStyle='#c5cbd1';rrect(x,4,4,w-8,h-8,14);x.fill();x.fillStyle='#121a20';rrect(x,10,10,w-20,h-20,10);x.fill();x.fillStyle='rgba(255,255,255,.15)';x.fillRect(18,14,8,h-28)}],
+  herald:[128,128,(x,w,h)=>{x.fillStyle='#030b3d';x.fillRect(0,0,w,h);x.strokeStyle='#dcbc62';x.lineWidth=6;x.beginPath();x.arc(64,64,56,0,7);x.stroke();x.lineWidth=2;x.beginPath();x.arc(64,64,47,0,7);x.stroke();
+    x.fillStyle='#dcbc62';x.beginPath();x.arc(64,66,20,Math.PI,0);x.fill();x.fillRect(40,66,48,10);x.fillRect(61,34,6,14);x.fillRect(34,76,60,4);for(let k=0;k<6;k++)x.fillRect(44+k*8,58,3,18);
+    x.font='700 13px Georgia, serif';x.textAlign='center';x.fillText('B & O',64,98)}],
+  name:[1024,72,(x,w,h)=>{x.fillStyle='#030b3d';x.fillRect(0,0,w,h);x.fillStyle='#dcbc62';x.font='700 50px Georgia, "Times New Roman", serif';x.textAlign='center';x.textBaseline='middle';x.fillText('B A L T I M O R E   &   O H I O',w/2,h/2+3)}],
+  lb:[1024,48,(x,w,h)=>{x.fillStyle='#030b3d';x.fillRect(0,0,w,h);x.fillStyle='#dcbc62';x.font='700 32px Georgia, "Times New Roman", serif';x.textAlign='center';x.textBaseline='middle';x.fillText('B A L T I M O R E   A N D   O H I O',w/2,h/2+2)}],
+  n51:[160,96,(x,w,h)=>{x.fillStyle='#030b3d';x.fillRect(0,0,w,h);x.fillStyle='#dcbc62';x.font='700 70px Georgia, serif';x.textAlign='center';x.textBaseline='middle';x.fillText('51',w/2,h/2+4)}],
+  n51x:[200,96,(x,w,h)=>{x.fillStyle='#030b3d';x.fillRect(0,0,w,h);x.fillStyle='#dcbc62';x.font='700 70px Georgia, serif';x.textAlign='center';x.textBaseline='middle';x.fillText('51X',w/2,h/2+4)}],
+  grille:[256,128,(x,w,h)=>louvres(x,w,h,'#2a3a66','#0c1222',12)],
+  fan:[128,128,(x,w,h)=>{x.fillStyle='#22262c';x.fillRect(0,0,w,h);x.strokeStyle='#8a9096';x.lineWidth=3;for(let r=10;r<62;r+=9){x.beginPath();x.arc(64,64,r,0,6.3);x.stroke()}for(let a=0;a<6.28;a+=.63){x.beginPath();x.moveTo(64,64);x.lineTo(64+Math.cos(a)*62,64+Math.sin(a)*62);x.stroke()}}]});
+function rrect(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()}
+/* the side band: gold line, the grey band (with portholes, or the coaches' windows), gold, the black band, gold */
+function boBand(x,w,h,ports){x.fillStyle='#6c7075';x.fillRect(0,0,w,h);x.fillStyle='#131416';x.fillRect(0,h*.76,w,h*.17);x.fillStyle='#dcbc62';for(const y of[0,h*.72,h*.93])x.fillRect(0,y,w,h*.045);
+  if(ports===null){const n=13;for(let k=0;k<n;k++){const cx=w*(.06+.88*k/(n-1));x.fillStyle='#c5cbd1';rrect(x,cx-25,h*.12,50,h*.5,6);x.fill();x.fillStyle='#141b21';rrect(x,cx-22,h*.15,44,h*.44,5);x.fill();x.fillStyle='rgba(255,255,255,.12)';x.fillRect(cx-18,h*.17,6,h*.4)}return}
+  for(const f of ports){const cx=w*f,cy=h*.37,r=h*.27;x.fillStyle='#c5cbd1';x.beginPath();x.ellipse(cx,cy,r*1.08,r,0,0,7);x.fill();x.fillStyle='#141b21';x.beginPath();x.ellipse(cx,cy,r*.84,r*.78,0,0,7);x.fill();x.fillStyle='rgba(255,255,255,.14)';x.beginPath();x.ellipse(cx-r*.3,cy-r*.2,r*.18,r*.3,0,0,7);x.fill()}}
+/* A1A truck: three axles on 14 ft 1 in, the middle one an idler, 36-inch wheels */
+function a1aTruck(v,z,wb=4.29,r=.457){const g=v.g,K={c:0x232528,r:.65,m:.35},az=[-wb/2,0,wb/2];
+  for(const sx of[-1,1]){g.box(.2,.48,wb+1.3,{...K,at:[sx*1.1,.82,z]});g.box(.12,.14,wb+1.0,{...K,at:[sx*1.19,1.1,z]});
+    for(const dz of az)g.cx(.15,.28,{c:0x3a3d41,m:.5,r:.45,at:[sx*1.15,r,z+dz]},10);
+    for(const dz of[-wb/4,wb/4])g.box(.24,.42,.3,{c:0x303336,r:.6,m:.3,at:[sx*1.02,.85,z+dz]})}
+  g.box(2.3,.3,1.0,{...K,at:[0,1.12,z]});wheels(v,az.map(d=>z+d),r,0,false)}
+/* the carbody shared by A and B units: a rounded roof, the sides tucked in a little under the band */
+function boBody(rings,colF){return profLoftP(rings,56,colF,true,true)}
+function buildEA(booster){const len=21.06,h=len/2,v=newV(len,6.55),g=v.g,G=v.gl,D=v.dc;const A=BO_ATLAS();v.atlas=A.tex;
+  const BOT=.95,TOP=4.22,Wd=3.18,bl=lin(BO.BL),gy=lin(BO.GY),dk=lin(0x26282b),gl=lin(0x10161b),ss=lin(BO.SS);
+  const zR=5.4,RAKE=1.35,zN=zR+RAKE,NOSE=3.4;   // the windshield rake, then the long sloping nose
+  const rakeTop=s=>TOP-.82*Math.pow(s,1.2),noseTop=u=>3.4-1.3*u*u,noseW=u=>Wd*(1-.1*Math.pow(u,2.2));
+  const rings=[];const zEnd=booster?h-.05:zR;
+  for(const z of[-h+.05,-h+.5,-4,0,zEnd])rings.push({z,w:Wd,bot:BOT,top:TOP,shape:'coach'});
+  let yHL=0,zHL=0;
+  if(!booster){for(let k=1;k<=8;k++){const s=k/8;rings.push({z:zR+s*RAKE,w:Wd,bot:BOT,top:rakeTop(s),shape:'coach',ws:s})}
+    for(let k=1;k<=20;k++){const u=k/20;rings.push({z:zN+u*NOSE,w:noseW(u),bot:BOT,top:noseTop(u),shape:'coach',round:.08+.3*Math.pow(u,3),n:u})}
+    const uH=.55;zHL=zN+uH*NOSE;yHL=noseTop(uH)-.12}
+  const colF=(q,rg)=>{if(q[1]<BOT+.1)return[dk,.6,.2,0];
+    if(rg.n){const ax=Math.abs(q[0]);if(q[1]<yHL-.3-.22*ax&&q[1]>BOT+.18)return[gy,.38,.12,0]}
+    return[bl,.34,.14,0]};
+  g.add(boBody(rings,colF));
+  const body=rings[2];
+  /* the band down each side, portholes in it; the lettering below; the cab's side window and door */
+  const b0=-h+.35,b1=booster?h-.35:zR-.45;
+  for(const sx of[-1,1]){curvedDecal(D,body,sx,2.22,3.2,(b0+b1)/2,b1-b0,booster?A.R.bandB:A.R.bandA,3);
+    decal(D,[sx*(Wd/2+.004),1.62,-3.2],[0,0,-sx],[0,1,0],7.2,.5,A.R.name);
+    if(!booster){curvedDecal(D,body,sx,3.45,3.98,4.95,.86,A.R.cabw,2);decal(D,[sx*(Wd/2+.004),1.62,5.0],[0,0,-sx],[0,1,0],.75,.45,A.R.n51);
+      for(const[z0,z1]of[[3.65,4.45]]){const zc=(z0+z1)/2,S={c:BO.SS,r:.22,m:.9};g.box(.03,1.85,.04,{...S,at:[sx*(Wd/2+.01),2.12,z0]});g.box(.03,1.85,.04,{...S,at:[sx*(Wd/2+.01),2.12,z1]});
+        g.box(.03,.04,z1-z0,{...S,at:[sx*(Wd/2+.01),3.04,zc]});g.box(.04,.05,.12,{...S,at:[sx*(Wd/2+.02),2.0,z1-.12]});
+        for(let k=0;k<3;k++)g.box(.5,.05,.4,{c:0x2a2c2f,r:.6,at:[sx*1.42,.4+k*.27,zc]})}
+      for(const z of[3.5,4.6])g.tube([sx*1.62,1.3,z],[sx*1.62,2.9,z],.02,.02,{c:BO.SS,m:.9,r:.25},6)}
+    else decal(D,[sx*(Wd/2+.004),1.62,5.6],[0,0,-sx],[0,1,0],.95,.45,A.R.n51x)}
+  /* roof: radiator grilles and fans at the back, an exhaust stack over each Winton, the air horns on the cab roof */
+  g.box(1.9,.08,3.4,{c:0x24314f,r:.5,m:.3,at:[0,TOP-.02,-8.2]});for(const z of[-9.0,-7.4]){g.cyl(.62,.62,.1,24,{c:0x2c2f33,r:.5,m:.4,at:[0,TOP+.04,z]});decal(D,[0,TOP+.1,z],[1,0,0],[0,0,-1],1.18,1.18,A.R.fan)}
+  for(const sx of[-1,1])curvedDecal(D,body,sx,3.36,3.62,-8.2,3.4,A.R.grille,2);
+  for(const z of[-5.0,-.6]){g.cyl(.17,.15,.22,12,{c:0x141414,r:.7,at:[0,TOP+.06,z]});g.box(.9,.06,1.2,{c:0x2a3a66,r:.5,at:[0,TOP-.01,z]})}
+  if(!booster){for(const sx of[-1,1]){g.tube([sx*.28,TOP-.02,4.3],[sx*.28,TOP+.18,4.3],.03,.03,{c:0x2a2c2f,m:.5},6);g.cyl(.04,.13,.55,12,{c:0x8a8e92,m:.85,r:.3,rot:[PI/2,0,0],at:[sx*.28,TOP+.2,4.55]})}
+    /* windshield: two flat panes on the rake, a stainless centre post */
+    const sIn=.12,sOut=.98,zA=zR+sIn*RAKE,zB=zR+sOut*RAKE,yA=rakeTop(sIn),yB=rakeTop(sOut);const Vv=nrm3([0,yA-yB,zA-zB]),Lv=Math.hypot(yA-yB,zA-zB);
+    for(const sx of[-1,1]){const drop=.07;decal(D,[sx*.56,(yA+yB)/2-.035+.01,(zA+zB)/2],nrm3([1,-drop*sx,0]),Vv,.98,Lv,A.R.ws,{r:.05,m:.3})}
+    for(let k=0;k<6;k++){const s0=.05+k*.15,s1=s0+.15;const za=zR+s0*RAKE,zb=zR+s1*RAKE;g.tube([0,rakeTop(s0)+.01,za],[0,rakeTop(s1)+.01,zb],.03,.03,{c:BO.SS,m:.9,r:.25},6)}
+    /* the stainless piece down the nose's leading edge, the herald and headlight on the nose */
+    for(let k=0;k<12;k++){const u0=k/12,u1=(k+1)/12;g.tube([0,noseTop(u0)+.012,zN+u0*NOSE],[0,noseTop(u1)+.012,zN+u1*NOSE],.035,.035,{c:BO.SS,m:.9,r:.22},6)}
+    {const zt=zN+NOSE;g.tube([0,noseTop(1)+.012,zt],[0,BOT+.35,zt+.02],.035,.035,{c:BO.SS,m:.9,r:.22},6)}
+    const nT=u=>[0,noseTop(u),zN+u*NOSE],uh=.3,p0=nT(uh-.03),p1=nT(uh+.03);const tv=nrm3(sub3(p0,p1));
+    decal(D,[0,noseTop(uh)+.012,zN+uh*NOSE],[1,0,0],tv,.62,.62,A.R.herald);
+    g.cz(.2,.3,{c:BO.BL,r:.35,m:.15,at:[0,yHL,zHL+.12]},20);g.cz(.23,.05,{c:BO.SS,r:.2,m:.9,at:[0,yHL,zHL+.28]},20);g.cz(.17,.03,{c:0xfffbe6,e:.5,r:.1,at:[0,yHL,zHL+.3]},20);v.lamps.push([0,yHL,zHL+.33,.17]);
+    /* the cowled pilot over the retracting coupler: grey, its face sloping back under the nose */
+    g.box(Wd-.3,.62,.9,{c:BO.GY,r:.4,m:.15,rot:[-.42,0,0],at:[0,.72,h-.5]});g.box(Wd-.3,.16,.7,{c:BO.GY,r:.4,m:.15,at:[0,1.05,h-.75]});
+    for(const sx of[-1,1])g.add(sphP(.06,8,5),{c:0xff2a1a,e:.4,at:[sx*.9,1.2,h-.62]})}
+  else{g.box(1.3,2.3,.25,{c:0x1b1b1b,r:.9,at:[0,2.35,h+.05]})}
+  g.box(1.3,2.3,.25,{c:0x1b1b1b,r:.9,at:[0,2.35,-h-.05]});
+  /* underneath: the fuel and water tanks and battery boxes between the trucks */
+  g.add(loftP([{z:-3.6,w:2.5,h:.66,yc:.82,e:3},{z:3.0,w:2.5,h:.66,yc:.82,e:3}],32,()=>[lin(0x202224),.6,.3,0],true,true));
+  for(const sx of[-1,1])g.box(.36,.4,1.6,{c:0x26282b,r:.6,at:[sx*1.2,.92,-.3]});
+  a1aTruck(v,6.55);a1aTruck(v,-6.55);couplers(v,'none');
+  /* the cab interior for the web version (Godot builds its own in cabs.gd) */
+  if(!booster){const it=v.it;it.box(2.8,.06,3.1,{c:0x4a4d52,r:.8,at:[0,2.35,5.1]});it.box(.4,.9,.6,{c:0x3a3e42,r:.6,at:[-.12,2.8,5.4]});
+    v.cab=[-.62,3.85,5.2];v.kind='ea'}else v.kind='eb';
+  v.smoke=[0,TOP+.2,-5.0];return v}
+/* the Royal Blue's cars: streamlined heavyweights, royal blue with the grey window band lined in gold, skirts,
+   rounded roofs and six-wheel trucks */
+function boCoach(idx){const len=21.5,h=len/2,v=newV(len,7.6),g=v.g,D=v.dc;const A=BO_ATLAS();v.atlas=A.tex;
+  const BOT=1.0,TOP=4.08,Wd=3.06,bl=lin(BO.BL),dk=lin(0x232528);
+  const rings=[];for(const z of[-h+.05,-h+.5,0,h-.5,h-.05])rings.push({z,w:Wd,bot:BOT,top:TOP,shape:'coach'});
+  g.add(profLoftP(rings,56,q=>q[1]<BOT+.1?[dk,.6,.2,0]:[bl,.34,.14,0],true,true));
+  const b0=-h+1.5,b1=h-1.5;
+  for(const sx of[-1,1]){curvedDecal(D,rings[2],sx,2.2,3.2,0,b1-b0,A.R.cband,3);curvedDecal(D,rings[2],sx,3.34,3.56,0,9.5,A.R.lb,1);
+    for(const zc of[-h+.85,h-.85]){const S={c:BO.SS,r:.22,m:.9};for(const dz of[-.38,.38])g.box(.03,2.0,.04,{...S,at:[sx*(Wd/2+.01),2.1,zc+dz]});g.box(.03,.04,.76,{...S,at:[sx*(Wd/2+.01),3.1,zc]});
+      g.box(.02,.38,.32,{c:0x141b21,r:.05,m:.3,at:[sx*(Wd/2+.012),2.65,zc]});for(let k=0;k<3;k++)g.box(.5,.05,.4,{c:0x2a2c2f,r:.6,at:[sx*1.35,.45+k*.25,zc]})}}
+  for(const s of[1,-1])g.box(1.3,2.3,.25,{c:0x1b1b1b,r:.9,at:[0,2.35,s*(h+.05)]});
+  g.box(2.4,.4,len-7,{c:0x26282b,r:.7,at:[0,.85,0]});for(const sx of[-1,1])g.cz(.2,3.0,{c:0x2a2c2f,r:.6,at:[sx*.7,.75,-1.5]},12);
+  a1aTruck(v,7.6,3.35,.46);a1aTruck(v,-7.6,3.35,.46);couplers(v,'none');v.kind='coach';return v}
+
 /* ---------- Shinkansen 500 series (JR West, 1997): the kingfisher. A round body (circular cross-section for
    tunnels), a 15 m beak of a nose with a fighter-jet canopy, light grey over blue-grey with a thin blue line between,
    T-shaped "wing" current collectors on some cars. End cars 27 m, intermediate cars 25 m. ---------- */
