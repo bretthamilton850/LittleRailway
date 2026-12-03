@@ -13,8 +13,19 @@ Every engine and every route (job) has a category, set in `www/js/world.js` (`EN
 ## Wagons
 - An engine's `wagons` is how many coaches or wagons it hauls. Power cars, tenders and rear driving cars aren't counted.
 - A route's `car` is the kind of wagon it uses: `coach`, `logcar` or `ore`.
-- Current counts: 4 for the Flying Scotsman, Waratah and Shinkansen; 6 for the FT103 and InterCity 125; 8 for the Big Boy.
-- **When the user asks for a new train, they must say how many wagons it hauls. If they haven't, ask before building it.** Also confirm its category. If the category is new, ask which routes it runs.
+- Counts scale with the engine's power and role:
+
+  | Engine | Wagons | Why |
+  |---|---|---|
+  | Union Pacific Big Boy | 10 | the most powerful freight engine |
+  | EMD FT103 | 8 | heavy freight diesel |
+  | Shinkansen | 6 | high-capacity bullet train |
+  | InterCity 125 | 5 | fast express |
+  | Flying Scotsman | 4 | express steam |
+  | Sydney Trains Waratah | 4 | suburban electric |
+
+- **For a new train, propose a wagon count from this scale.** Place it against the engines above by tractive power and role. Freight haulers get more, and suburban and older passenger engines get fewer. Never more than `MAX_WAGONS`.
+- **Ask the user to confirm the count and the category before building the train.** If the category is new, ask which routes it runs.
 
 ## Stations take up to 10 wagons
 - Stations, platforms and freight yards must fit `MAX_WAGONS` (10) behind the longest engine of their category.
