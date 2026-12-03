@@ -87,7 +87,7 @@ func start(job_id: String, eng_id := "") -> void:
 	LR.jobs = jobs
 	add_child(jobs)
 	game.start(job)
-	hud.apply_theme({"shinkansen": "electric", "bigboy": "steam", "hst": "diesel"}.get(LR.eng.id, LR.eng.id))
+	hud.apply_theme({"shinkansen": "electric", "bigboy": "steam", "hst": "diesel", "dda40x": "diesel"}.get(LR.eng.id, LR.eng.id))
 	hud.build_mini()
 	jobs.start(job)
 	hud.set_lever(0)

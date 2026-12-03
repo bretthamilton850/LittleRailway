@@ -122,7 +122,19 @@ for x in (48,62,76): rr(d,(x-4,42,x+4,50),1.5,col=T)
 wheels(d,[24,36,66,78],77,4.6)
 save(im,'hst')
 
-o=Image.new('RGBA',(96*11+100,110),(13,17,22,255))
-for i,n in enumerate(['logging','mining','country','mountain','sydney','steam','diesel','electric','shinkansen','bigboy','hst']):
+# dda40x: the longest diesel, a wide cab and cowl nose over a long hood, two four-axle trucks
+im,d=new(); rails(d)
+rr(d,(22,40,92,66),2)
+d.polygon([tuple(P(x,y)) for x,y in [(4,66),(4,52),(8,48),(22,46),(22,66)]],fill=C)
+rr(d,(14,28,32,48),3)
+rr(d,(17,32,29,40),1.2,col=T)
+rr(d,(44,34,70,42),1.5)
+line(d,[(24,52),(92,52)],2.2,col=A)
+circ(d,6,56,2.2,col=A)
+wheels(d,[22,30,38,46],77,3.6); wheels(d,[62,70,78,86],77,3.6)
+save(im,'dda40x')
+
+o=Image.new('RGBA',(96*12+100,110),(13,17,22,255))
+for i,n in enumerate(['logging','mining','country','mountain','sydney','steam','diesel','electric','shinkansen','bigboy','hst','dda40x']):
     o.alpha_composite(Image.open(f'/home/claude/littlerailway/godot/data/ui/icon_{n}.pngd'),(i*106,7))
 o.resize((o.width*2,o.height*2)).save('/tmp/icons.png')

@@ -6,13 +6,13 @@ Every engine and every route (job) has a category, set in `www/js/world.js` (`EN
 | Category  | Routes             | Engines (id)                                                        |
 |-----------|--------------------|---------------------------------------------------------------------|
 | passenger | country, mountain  | LNER A3 "Flying Scotsman" (steam), BREL Class 43 (HST) "InterCity 125" (hst) |
-| freight   | logging, mining    | EMD FT103 (diesel), ALCO 4000 class "Big Boy" (bigboy)              |
+| freight   | logging, mining    | EMD FT103 (diesel), ALCO 4000 class "Big Boy" (bigboy), EMD DDA40X "Centennial" (dda40x) |
 | electric  | sydney             | Downer/CRRC Changchun A set "Waratah" (electric)                    |
 | bullet    | shinkansen         | Hitachi/Kawasaki Shinkansen 500 Series (shinkansen)                 |
 
 ## Names and top speeds
 Use the full name in `name` and the real top speed in `vmax` (m/s), with a speedometer `dial` a little above it:
-EMD FT103 105 km/h, Class 43 HST 200 km/h, A3 145 km/h, Big Boy 110 km/h, 500 Series 300 km/h, Waratah 115 km/h.
+EMD FT103 105 km/h, Class 43 HST 200 km/h, A3 145 km/h, Big Boy 110 km/h, 500 Series 300 km/h, Waratah 115 km/h, DDA40X 110 km/h.
 The Godot HUD needs a dial face for each dial range; the `ui` export makes them (`gauge_<look>_<dial>`).
 
 ## Wagons
@@ -23,6 +23,7 @@ The Godot HUD needs a dial face for each dial range; the `ui` export makes them 
   | Engine | Wagons | Why |
   |---|---|---|
   | ALCO 4000 class "Big Boy" | 10 | the most powerful freight engine |
+| EMD DDA40X "Centennial" | 10 | the most powerful single-unit diesel |
   | EMD FT103 | 8 | heavy freight diesel |
   | Shinkansen 500 Series | 6 | high-capacity bullet train |
   | Class 43 HST "InterCity 125" | 5 | fast express |
@@ -43,6 +44,10 @@ The Godot HUD needs a dial face for each dial range; the `ui` export makes them 
   ```
 
 - If a new train is longer, raise `PLATFORM` for its category and re-export the routes.
+- Freight turntables have a 31 m deck (`TT_R`, `TT_DECK` in `props.js`; `DECK` in `check_platforms.py`). A freight engine must fit on it, or both need raising.
+
+## Sounds
+- Engine and horn clips are synthesised by `tools/make_sounds.py`; add new clips at the end of the script so the existing ones stay the same. Map the engine in `godot/scripts/sfx.gd` (horn `hid`, engine mix, brake kind).
 
 ## Headlights and wipers
 - Headlamps are listed in the model as `v.lamps.push([x, y, z, radius])` beside a dim lens (`e` about .5). The game lights them from the HUD switch.

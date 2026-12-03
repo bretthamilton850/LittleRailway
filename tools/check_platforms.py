@@ -55,7 +55,7 @@ def bridged(name, route):
     return out
 
 
-DECK = 26.0   # a turntable's far edge, measured from its end of the line
+DECK = 31.6   # a turntable's far edge, measured from its end of the line (props.js: 2 * TT_R + .4)
 
 
 def check_yards(V, j, engs, route):

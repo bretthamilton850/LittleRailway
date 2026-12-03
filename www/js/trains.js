@@ -54,4 +54,4 @@ function finishV(v){const g=v.g;for(let k=0;k<g.P.length/3;k++){const y=g.P[k*3+
   if(v.soot){const[sx,sz,sr]=v.soot;for(let k=0;k<g.P.length/3;k++){if(g.P[k*3+1]<3.4)continue;const d=Math.hypot(g.P[k*3]-sx,g.P[k*3+2]-sz);const f=lerp(.45,1,sstep(.3,sr,d));g.C[k*3]*=f;g.C[k*3+1]*=f;g.C[k*3+2]*=f}}
   v.dec=v.dc.empty||!v.atlas?null:v.dc.mesh({tex:v.atlas,cast:false});delete v.dc;
   v.body=v.g.mesh();v.glass=v.gl.empty?null:v.gl.mesh({alpha:.42,cast:false});v.inter=v.it.empty?null:v.it.mesh({cast:false});v.wa=0;delete v.g;delete v.gl;delete v.it;return v}
-function buildEngineV(id){return id==='steam'?buildSteam():id==='diesel'?buildDiesel():id==='shinkansen'?shinkansenCar(true,false):id==='bigboy'?buildBigBoy():id==='hst'?hstPowerCar():buildElectric()}
+function buildEngineV(id){return id==='steam'?buildSteam():id==='diesel'?buildDiesel():id==='shinkansen'?shinkansenCar(true,false):id==='bigboy'?buildBigBoy():id==='hst'?hstPowerCar():id==='dda40x'?buildDDA40X():buildElectric()}

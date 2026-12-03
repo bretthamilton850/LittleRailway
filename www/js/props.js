@@ -7,7 +7,10 @@ function logBundle(g,len,o={}){const R=rng(o.seed||3);const rows=o.rows||[[-.5,0
   for(const[x,y]of rows){const r=.27+R()*.05;g.cz(r,len+R()*.6,{c:0x6e4a2b,r:.95,mode:2,at:[x,y+r,0]},12);for(const s of[1,-1])g.cz(r*.92,.03,{c:0xc89b62,r:.9,at:[x,y+r,s*(len/2+.31)]},12)}}
 function shed(g,F,w,d,h,o={}){const P=lp=>placeIn(F,lp);g.box(w,h,d,{c:o.c||0x8a6a4a,r:.9,mode:o.mode||2,R:F.R,at:P([0,h/2,0])});g.add(roofP(),{c:o.roof||0x5a5d62,r:.6,m:.3,mode:6,s:[w+.8,o.rh||1.6,d+.8],R:F.R,at:P([0,h,0])});
   if(o.door)g.box(.1,h*.7,d*.4,{c:0x3a2a1c,R:F.R,at:P([w/2+.05,h*.35,0])})}
-function ttFlags(){flagRange(0,25.4,F_TT);flagRange(TR.L-25.4,TR.L,F_TT);for(const s of[12.6,TR.L-12.6]){const F=frS(s,0,0);flatSpot(F,14,F.at[1]-.6)}
+/* the freight turntables take the longest engines whole: a 31 m deck, long enough for the DDA40X's 25 m wheelbase and
+   the Big Boy with its tender, so the deck's centre stands 15.6 m from the end of the line */
+const TT_R=15.6,TT_DECK=31.0;
+function ttFlags(){flagRange(0,2*TT_R+.2,F_TT);flagRange(TR.L-2*TT_R-.2,TR.L,F_TT);for(const s of[TT_R,TR.L-TT_R]){const F=frS(s,0,0);flatSpot(F,TT_R+2.2,F.at[1]-.6)}
   /* level ground for the short siding beyond the home turntable (the steam engine pushes its wagons onto it) */
   const p0=trackAt(0),t0=tanAt(0);for(const d of[6,16,26,36,46,54])flatSpot({at:[p0[0]-t0[0]*d,0,p0[2]-t0[2]*d]},8,p0[1]-.6)}
 function flatSpot(F,r,y){(SC.flatSpots=SC.flatSpots||[]).push([F.at[0],F.at[2],r,y])}
@@ -17,12 +20,12 @@ function addBoats(n,R,area,col){const bg=new GB();bg.box(2.2,.9,6,{c:col||0xf7f7
   let k=0;for(let t=0;t<400&&k<n;t++){const x=area[0]+R()*(area[2]-area[0]),z=area[1]+R()*(area[3]-area[1]);if(heightAt(x,z)<SC.water-3){BOATS.push({m:bm,x,z,yaw:R()*6.28,ph:R()*6.28});k++}}}
 
 /* ---------- turntable: pit, rotating deck; the engine turns with it ---------- */
-function buildTurntable(atEnd){const s=atEnd?TR.L-12.6:12.6;const F=frS(s,0,0);const C=trackAt(s);const g=new GB();
-  g.cyl(12.9,12.9,.5,48,{c:0x9a958c,r:.9,mode:3,at:[C[0],C[1]-.55,C[2]]});g.add(torP(12.7,.25,48,6),{c:0x8d8a84,r:.9,mode:7,at:[C[0],C[1]-.3,C[2]]});
-  g.add(torP(11.6,.09,48,4),{c:0x7a7a7a,m:.8,r:.4,at:[C[0],C[1]-.28,C[2]]});addStatic(g.mesh({cast:false}));
-  const d=new GB();for(const x of[-1.25,1.25])d.box(.35,.75,24.9,{c:0x2c2a28,r:.6,m:.4,at:[x,-.5,0]});for(let z=-12;z<=12;z+=.65)d.box(2.6,.13,.26,{c:0x4a3c30,r:.9,mode:2,at:[0,-.1,z]});
-  for(const x of[-.7175,.7175])d.box(.08,.29,24.9,{c:0x8a8f96,r:.3,m:.9,at:[x,-.02,0]});d.cyl(.6,.6,.6,16,{c:0x444444,m:.6,at:[0,-.75,0]});
-  for(const z of[-12,12])for(const x of[-1.2,1.2])d.cx(.25,.2,{c:0x333333,m:.7,at:[x,-.62,z]},10);for(const sx of[-1,1])d.box(.05,.04,24.5,{c:0xb8bcc0,m:.6,at:[sx*1.55,.45,0]});
+function buildTurntable(atEnd){const s=atEnd?TR.L-TT_R:TT_R;const F=frS(s,0,0);const C=trackAt(s);const g=new GB();const H=TT_DECK/2;
+  g.cyl(TT_R+.3,TT_R+.3,.5,56,{c:0x9a958c,r:.9,mode:3,at:[C[0],C[1]-.55,C[2]]});g.add(torP(TT_R+.1,.25,56,6),{c:0x8d8a84,r:.9,mode:7,at:[C[0],C[1]-.3,C[2]]});
+  g.add(torP(H-.6,.09,56,4),{c:0x7a7a7a,m:.8,r:.4,at:[C[0],C[1]-.28,C[2]]});addStatic(g.mesh({cast:false}));
+  const d=new GB();for(const x of[-1.25,1.25])d.box(.35,.75,TT_DECK,{c:0x2c2a28,r:.6,m:.4,at:[x,-.5,0]});for(let z=-H+.4;z<=H-.4;z+=.65)d.box(2.6,.13,.26,{c:0x4a3c30,r:.9,mode:2,at:[0,-.1,z]});
+  for(const x of[-.7175,.7175])d.box(.08,.29,TT_DECK,{c:0x8a8f96,r:.3,m:.9,at:[x,-.02,0]});d.cyl(.6,.6,.6,16,{c:0x444444,m:.6,at:[0,-.75,0]});
+  for(const z of[-H+.6,H-.6])for(const x of[-1.2,1.2])d.cx(.25,.2,{c:0x333333,m:.7,at:[x,-.62,z]},10);for(const sx of[-1,1])d.box(.05,.04,TT_DECK-.4,{c:0xb8bcc0,m:.6,at:[sx*1.55,.45,0]});
   const deck=d.mesh();const TT={s,end:atEnd?TR.L:0,C,F,ang:0,deck,draw(L){L.push({m:deck,M:m4R(mulR(F.R,eul([0,this.ang,0])),C)})}};ANIMS.push(TT);return TT}
 
 /* ---------- a slewing crane that moves along the track: log loader at the camp, jib crane at the dock ---------- */
@@ -105,7 +108,7 @@ function sceneLogging(){return{id:'logging',closed:false,cell:18,margin:750,flat
     return h},
   post(x,z,h){if(x>1150&&z>246)h=Math.min(h,-3.5-(z-246)*.08);return applyFlatSpots(x,z,h)},
   paveF(x,z){if(!TR)return 0;const[d,k]=nearestTrack(x,z);if(k<0)return 0;const s=k*TR.ds;if(s<265)return .85*(1-sstep(34,50,d));if(s>TR.L-230&&s<TR.L-20)return .7*(1-sstep(14,24,d));return 0},
-  flags(){ttFlags();SITES.load={c:105,half:30};SITES.unload={c:TR.L-126,half:30};for(let q=10;q<=240;q+=20){const F=frS(q,-16,0);flatSpot(F,24,trackAt(q)[1]-.45)}const F2=frS(160,24,0);flatSpot(F2,10,trackAt(160)[1]-.45)},
+  flags(){ttFlags();SITES.load={c:105,half:30};SITES.unload={c:TR.L-138,half:30};for(let q=10;q<=240;q+=20){const F=frS(q,-16,0);flatSpot(F,24,trackAt(q)[1]-.45)}const F2=frS(160,24,0);flatSpot(F2,10,trackAt(160)[1]-.45)},
   rocks:{n:500,cols:[0x8a8a84,0x75736c,0x9a978e],size:[.5,2.2],dens:(x,z,h)=>h>2.5?.6:0},
   trees:{n:24000,t:[['pine',.6],['round',.27],['bush',.13]],dens:(x,z,h,d)=>{if(h<2.5)return 0;const camp=Math.hypot(x-TR.P[0][0]-60,z-TR.P[0][2]);if(camp<120)return 0;
     /* a thick forest: the front row beside the line keeps its old spacing (those are the detailed trees in the Godot game), everything behind it is denser */

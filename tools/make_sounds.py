@@ -178,6 +178,28 @@ for k in range(3):
     x = (thud + knock + click) * np.minimum(dd / 0.0015, 1)
     clips['clack%d' % k] = save('clack%d' % k, x, rms=0.3, lead=LEAD)
 
+# ---------- EMD DDA40X: two turbocharged 16-645E3A two-strokes on one frame, 275-800 rpm ----------
+# The turbochargers soak up the exhaust blats, so the sound is a deeper, smoother roar than the Roots-blown FT's
+# rasp; the two engines never quite run at the same speed, so they beat against each other; and over it all the
+# turbos' whine, faint at idle (gear-driven) and climbing to a scream in notch 8.
+def dda(rpm, load):
+    d = t_(2.0); n = len(d)
+    a = diesel(rpm, load * 0.8)
+    b = diesel(rpm * 1.012, load * 0.8)
+    y = a / np.std(a) + 0.85 * np.roll(b, n // 3) / np.std(b)
+    y = fshape(y, lambda f: band(f, 28, 800 + 1400 * load, 2) * reson(f, 95, 1.3, 1.9) * reson(f, 240, 1.6, 1.3))
+    y /= np.std(y)
+    fw = 900 + 2600 * (rpm - 275) / 525
+    wob = 1 + 0.15 * np.sin(2 * np.pi * 0.5 * d) + 0.08 * np.sin(2 * np.pi * 1.5 * d + 1)
+    whine = sum(np.sin(2 * np.pi * round(f * 2) / 2 * d + i) * w for i, (f, w) in enumerate([(fw, 1), (fw * 1.007, 0.8), (fw * 2, 0.25), (fw * 0.5, 0.2)]))
+    hiss = fshape(rng.standard_normal(n), lambda f: band(f, fw * 0.6, fw * 1.8, 2))
+    return y + (0.05 + 0.3 * load) * whine * wob + (0.03 + 0.25 * load) * hiss / np.std(hiss)
+for name, rpm, load in [('dda_idle', 275, 0.0), ('dda_mid', 520, 0.5), ('dda_full', 800, 1.0)]:
+    clips[name] = save(name, dda(rpm, load), 0.85, rms=0.3)
+# Leslie S3LR: three bright chimes in a major chord, brassy, with a raspy start as the air hits the diaphragms
+clips['horn_dda'] = save('horn_dda', horn([311.1, 370.0, 493.9], 4.0, 0.07, 0.08, [1, 0.85, 0.7, 0.55, 0.42, 0.32, 0.24, 0.17, 0.12, 0.08, 0.05],
+                                           0.04, [(900, 1.5, 7), (1900, 2, 5), (3200, 2.5, 3)], vib=(3.5, 0.0012), rough=0.14), rms=0.3)
+
 meta_p = os.path.join(OUT, 'sounds.json')
 meta = json.load(open(meta_p))
 for k in clips:

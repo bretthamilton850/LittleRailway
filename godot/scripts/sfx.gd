@@ -33,7 +33,7 @@ func _ready() -> void:
 	rate = int(meta.rate)
 	for k in meta.clips:
 		gains[k] = float(meta.clips[k].gain)
-	for k in ["wind", "hiss", "brake_rub", "squeal", "steam_work", "steam_hiss", "diesel_idle", "diesel_mid", "diesel_full", "elec_motor", "elec_inverter", "rumble", "rain"]:
+	for k in ["wind", "hiss", "brake_rub", "squeal", "steam_work", "steam_hiss", "diesel_idle", "diesel_mid", "diesel_full", "dda_idle", "dda_mid", "dda_full", "elec_motor", "elec_inverter", "rumble", "rain"]:
 		var p := AudioStreamPlayer.new()
 		p.stream = clip(k, true)
 		p.volume_db = -80
@@ -109,7 +109,7 @@ func horn_on() -> void:
 		return
 	horn_held = true
 	# the Big Boy's deep chime whistle and the bullet train's horn are the others' sounds, pitched
-	var hid: String = {"bigboy": "steam", "shinkansen": "electric", "hst": "diesel"}.get(LR.eng.id, LR.eng.id)
+	var hid: String = {"bigboy": "steam", "shinkansen": "electric", "hst": "diesel", "dda40x": "dda"}.get(LR.eng.id, LR.eng.id)
 	horn_p.stream = clip("horn_" + hid)
 	horn_p.volume_db = vol("horn_" + hid, 0.85)
 	horn_p.pitch_scale = {"bigboy": 0.76, "shinkansen": 1.18, "hst": 1.12}.get(LR.eng.id, 1.0)
@@ -137,11 +137,15 @@ func pour(_dt: float) -> void:
 func notch() -> void:
 	play("notch")
 
+## the brake valve sounds come in three kinds: steam, diesel and electric
+func _brake_kind() -> String:
+	return {"bigboy": "steam", "hst": "diesel", "dda40x": "diesel", "shinkansen": "electric"}.get(LR.eng.id, LR.eng.id)
+
 func brake_apply() -> void:
-	play("brake_on_" + LR.eng.id)
+	play("brake_on_" + _brake_kind())
 
 func brake_release() -> void:
-	play("brake_off_" + LR.eng.id)
+	play("brake_off_" + _brake_kind())
 
 func stop_all() -> void:
 	for k in loops:
@@ -192,6 +196,9 @@ func update(dt: float) -> void:
 	var hst := e == "hst"   # the HST's Paxman Valenta: the diesel sounds, revved up into its famous scream
 	if hst:
 		e = "diesel"
+	var dd := e == "dda40x"   # the DDA40X: its own twin turbocharged engines, slower to rev
+	if dd:
+		e = "diesel"
 	var hs := e == "shinkansen"   # a bullet train: electric motors pitched for 300 km/h, a roar of wind, welded rail
 	if hs:
 		e = "electric"
@@ -219,17 +226,21 @@ func update(dt: float) -> void:
 		_mix("steam_hiss", 0)
 	# diesel: the engine revs up and down with the power notch
 	if e == "diesel":
-		rpm = move_toward(rpm, 275.0 + 525.0 * thr, dt * 160.0)
-		var vol := 0.6 + 0.45 * thr
+		rpm = move_toward(rpm, 275.0 + 525.0 * thr, dt * (110.0 if dd else 160.0))
+		var vol := (0.7 + 0.5 * thr) if dd else (0.6 + 0.45 * thr)
 		var wi := clampf((520.0 - rpm) / 245.0, 0, 1)
 		var wf := clampf((rpm - 520.0) / 280.0, 0, 1)
 		var wm := 1.0 - wi - wf
 		var pk := 1.45 if hst else 1.0
-		_mix("diesel_idle", vol * wi, rpm / 275.0 * pk)
-		_mix("diesel_mid", vol * wm, rpm / 520.0 * pk)
-		_mix("diesel_full", vol * wf, rpm / 800.0 * pk)
+		var on_p := "dda_" if dd else "diesel_"
+		var off_p := "diesel_" if dd else "dda_"
+		_mix(on_p + "idle", vol * wi, rpm / 275.0 * pk)
+		_mix(on_p + "mid", vol * wm, rpm / 520.0 * pk)
+		_mix(on_p + "full", vol * wf, rpm / 800.0 * pk)
+		for k in ["idle", "mid", "full"]:
+			_mix(off_p + k, 0)
 	else:
-		for k in ["diesel_idle", "diesel_mid", "diesel_full"]:
+		for k in ["diesel_idle", "diesel_mid", "diesel_full", "dda_idle", "dda_mid", "dda_full"]:
 			_mix(k, 0)
 	# electric: traction motors whine with speed, the inverter sings in steps when pulling away
 	if e == "electric":
