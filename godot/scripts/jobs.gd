@@ -66,6 +66,25 @@ func wagons_in(z: Dictionary) -> bool:
 			return false
 	return true
 
+## the train has reached a spot where it should stop to load, unload or take on passengers, but is still rolling:
+## the HUD shows a stop sign
+func at_stop_spot() -> bool:
+	if g == null or g.auto != null or ra != null or turn != null or board != null:
+		return false
+	if absf(g.v) < 0.15:
+		return false
+	if job.kind == "freight":
+		if cut != null or g.train.propel:
+			return false
+		if phase == "toLoad":
+			return g.dir == 1 and wagons_in(w.sites.load)
+		if phase == "toUnload":
+			return wagons_in(w.sites.unload)
+		return false
+	if next < 0 or next >= w.stations.size():
+		return false
+	return alongside(w.stations[next])
+
 func wagons_center() -> float:
 	var ws := wagons()
 	var a := 0.0
@@ -143,15 +162,8 @@ func start(j: Dictionary) -> void:
 		txt = TXT[job.cargo]
 		tr.ext0 = 0.0
 		g.train.set_propel(false)
-		if LR.is_steam():   # the Scotsman pushes its wagons home onto a short siding beyond the camp turntable
-			var lw := 0.0
-			for v in wagons():
-				lw += v.len + 0.5
-			tr.ext0 = lw + 1.0   # the buffer stop leaves the engine standing on the turntable
-			_stub_mesh()
-		else:
-			for t in w.turntables():
-				loops[t.end] = _make_loop(t)
+		for t in w.turntables():   # every engine, steam or diesel, turns and runs round on the loop line
+			loops[t.end] = _make_loop(t)
 		g.s = w.sites.load.c + wagons_off()
 		phase = "toLoad"
 		set_obj('Welcome to %s! Press "%s" to fill the wagons.' % [txt.home, txt.load], null)
@@ -256,12 +268,6 @@ func _tt_block(t) -> String:
 		near = minf(near, a - v.len / 2)
 		far = maxf(far, a + v.len / 2)
 	var beyond := far < 0.0   # all the wagons are past the turntable, on the siding beyond it
-	if LR.is_steam():
-		if t.end <= 0 and not beyond:
-			return "Push the wagons over the turntable onto the siding, then uncouple"
-		if beyond and t.end > 0:
-			return "Leave the wagons behind the engine, then drive onto the turntable"
-		return ""
 	if beyond or near < -0.5:
 		return "Leave the wagons behind the engine, then drive onto the turntable"
 	var shift := maxf(0.0, d_f + 0.8 - near)
@@ -379,9 +385,6 @@ func start_turn(t) -> void:
 	wl.sort_custom(func(a, b): return absf(a.sc - t.s) < absf(b.sc - t.s))
 	T.vehs = T.vehs.slice(0, T.vehs.size() - wl.size()) + wl
 	cut = null
-	if LR.is_steam():
-		_steam_turn(t)
-		return
 	var lp: Dictionary = loops[t.end]
 	var ng := n_turn()
 	var grp: Array = g.train.vehs.slice(0, ng)
@@ -411,9 +414,6 @@ func start_turn(t) -> void:
 
 func finish_turn() -> void:
 	turn = null
-	if ra.kind == "steam":
-		_steam_turned()
-		return
 	ra.stage = "loop"
 	g.lock = ra.auto
 	g.v = 0
@@ -421,7 +421,7 @@ func finish_turn() -> void:
 	LR.hud.set_lever(0)
 	LR.hud.update_hud(true)
 	if ra.auto:
-		set_obj("The Flying Scotsman runs round its wagons on the loop line…", null)
+		set_obj("The engine runs round its wagons on the loop line…", null)
 	else:
 		set_obj("Drive forward along the loop line, past the wagons, onto the main line", null)
 		LR.hud.toast("Drive forward round the loop line")
@@ -502,21 +502,6 @@ func route_at(Lp: Dictionary, q: float) -> Vector3:
 
 func _loop_mesh(Lp: Dictionary, t) -> void:
 	_rail_mesh(func(q): return route_at(Lp, q), Lp.q_start, Lp.q3 + 4.0)
-
-## the siding past the home turntable, ending at a buffer stop
-func _stub_mesh() -> void:
-	var mb: Cabs.MB = _rail_mesh(func(q): return tr.at(-q), -0.2, tr.ext0 + 1.0, false)
-	var e := tr.at(-tr.ext0 - 0.6)
-	var z := -tr.T[0]
-	z.y = 0
-	z = z.normalized()
-	var x := Vector3.UP.cross(z).normalized()
-	var B := Basis(x, Vector3.UP, z)
-	mb.box(e + Vector3(0, 0.45, 0), Vector3(2.6, 0.5, 0.35), 0xb8352a, 0.7, 0, 0, 0, B)      # buffer beam
-	for r in [-1, 1]:
-		mb.box(e + x * (r * 0.75) + Vector3(0, 0.45, -0.25 if false else 0) - z * 0.35, Vector3(0.3, 0.3, 0.4), 0x2a2a2a, 0.5, 0, 0, 0.6, B)
-		mb.box(e + x * (r * 0.75) + z * 0.6 + Vector3(0, 0.1, 0), Vector3(0.18, 0.9, 1.5), 0x3a3a3a, 0.6, 0, 0, 0.5, B)
-	_mesh_out(mb)
 
 func _mesh_out(mb) -> void:
 	var n := MeshInstance3D.new()
@@ -617,9 +602,6 @@ func ra_move(dv: float) -> void:
 
 func ra_update(dt: float) -> void:
 	var R: Dictionary = ra
-	if R.kind == "steam":
-		_steam_update(dt)
-		return
 	var t = R.tt
 	# once the engine is off the turntable the deck swings back to line up with the main line
 	if not R.deck_back and R.stage != "turn" and R.q - R.len_g > R.lp.q_start + 1.0:
@@ -813,106 +795,6 @@ func _recouple() -> void:
 	LR.sfx.play("chime")
 	LR.hud.toast("Coupled up!")
 	LR.hud.update_hud(true)
-
-# ---------- the Flying Scotsman's turn ----------
-## dock/port: turn, then couple the smokebox end to the wagons and push them home.
-## camp/mine: the wagons have been pushed past the turntable; turn, back the tender onto them and pull.
-func _steam_turn(t) -> void:
-	var ng := n_turn()
-	var grp: Array = g.train.vehs.slice(0, ng)
-	var len_g := 0.0
-	for v in grp:
-		len_g += v.len
-	len_g += (ng - 1) * 0.5
-	var out: int = g.dir
-	var ws := wagons()
-	var wsc := []
-	for v in ws:
-		wsc.append(v.sc)
-	var pushed: bool = (ws[0].sc - t.s) * out > 0   # the wagons were pushed over the deck onto the siding beyond it
-	var shift := 0.0
-	if not pushed:   # wagons behind on the main line: roll them clear of the deck first
-		var first: Train.Veh = ws[0]
-		var a_wout: float = (t.s - (first.sc + out * first.len / 2)) * out
-		shift = maxf(0.0, absf(t.end - t.s) + 0.8 - a_wout)
-	ra = {"kind": "steam", "tt": t, "out": out, "grp": grp, "ng": ng, "len_g": len_g, "stage": "turn", "auto": true,
-		"shift": shift, "wsc": wsc, "ws": ws, "pushed": pushed, "deck_back": false, "q": 0.0}
-	g.train.set_propel(false)
-	turn = {"tt": t, "t": 0.0, "n": ng, "gap": 0.0, "fading": false, "ang_t": PI}
-	LR.hud.toast("Round she goes!")
-
-func _steam_turned() -> void:
-	var R: Dictionary = ra
-	var t = R.tt
-	R.tt.ang = 0.0    # the deck has turned a full half circle: lined up with the main line again
-	R.tt.upd(0)
-	g.s = 2.0 * t.s - g.s
-	g.dir = -R.out
-	g.v = 0
-	g.thr = 0
-	R.stage = "couple"
-	g.train.length = R.len_g
-	g.place()
-	set_obj("Backing onto the wagons…" if R.pushed else "Buffering up to the wagons…", null)
-
-## gap between the engine and the end of the wagons it is about to couple to
-func _steam_gap() -> float:
-	var R: Dictionary = ra
-	var ws: Array = R.ws
-	var w1: Train.Veh = ws[0]
-	if R.pushed:   # camp: the tender end goes back onto the wagons beyond the turntable
-		var rear: float = g.s - g.dir * R.len_g
-		var w_end: float = w1.sc + g.dir * w1.len / 2
-		return (rear - w_end) * g.dir
-	var w_near: float = w1.sc - g.dir * w1.len / 2   # dock: the smokebox end buffers up to the first wagon
-	return (w_near - g.s) * g.dir
-
-func _steam_couple() -> void:
-	var R: Dictionary = ra
-	var t = R.tt
-	var T: Train = g.train
-	T.vehs = R.grp + R.ws
-	T.length = 0.0
-	for v in T.vehs:
-		T.length += v.len
-	T.length += (T.vehs.size() - 1) * 0.5
-	var gap := _steam_gap()
-	if R.pushed:
-		g.s -= g.dir * (gap - 0.5)
-		T.set_propel(false)
-	else:
-		g.s += g.dir * (gap - 0.5)
-		T.set_propel(true)
-	g.v = 0
-	g.thr = 0
-	g.gear = 1
-	g.lock = false
-	ra = null
-	g.place()
-	LR.hud.set_lever(0)
-	LR.sfx.play("stop_thud")
-	LR.sfx.play("chime")
-	LR.hud.update_hud(true)
-	if R.pushed:
-		LR.hud.toast("Coupled up! Pull the wagons forward")
-		phase = "toLoad"
-		set_obj("Pull forward and stop with the wagons beside the %s" % ("log loader" if job.cargo == "logs" else "loading bin"), zone_front(w.sites.load), null)
-	else:
-		LR.hud.toast("Coupled up! Push the wagons home")
-		phase = "toTT"
-		set_obj("Push the wagons back to %s, over the turntable onto the siding, then uncouple" % txt.home, 0.6, txt.slow_home)
-
-func _steam_update(dt: float) -> void:
-	var R: Dictionary = ra
-	if R.stage != "couple":
-		return
-	var gap := _steam_gap()
-	var sg := -1.0 if R.pushed else 1.0   # reverse onto the wagons at camp, forward at the dock
-	var want := sg * clampf(sqrt(2 * 0.45 * maxf(gap - 0.5, 0)), 0.4, 2.0)
-	g.v = move_toward(g.v, want, dt * 1.0)
-	g.thr = 0.15
-	if gap < 0.6:
-		_steam_couple()
 
 # ---------- passengers ----------
 func passenger_update(dt: float) -> void:

@@ -31,6 +31,7 @@ var wipe_b: Button   # wipers switch
 var fade_r: ColorRect
 var fade_l: Label
 var pause_m: Control
+var stop_s: Control   # the stop sign: the train is at the right spot, bring it to a stand
 var fps_b: Button
 var fps_l: Label
 var fps_t := 0.0
@@ -201,6 +202,26 @@ func _build() -> void:
 	horn.draw.connect(_draw_horn)
 	horn.gui_input.connect(_horn_input)
 	add_child(horn)
+	# the stop sign: a red octagon with STOP on it, shown when the train has reached its spot but is still moving
+	stop_s = Control.new()
+	stop_s.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stop_s.visible = false
+	stop_s.draw.connect(func():
+		var c := stop_s.size / 2
+		var oct := PackedVector2Array()
+		var oct2 := PackedVector2Array()
+		for k in 8:
+			var a := PI / 8 + k * PI / 4
+			oct.append(c + Vector2(cos(a), sin(a)) * c.x)
+			oct2.append(c + Vector2(cos(a), sin(a)) * (c.x - 5))
+		stop_s.draw_colored_polygon(oct, Color("#f4f4f2"))
+		stop_s.draw_colored_polygon(oct2, Color("#c8102e"))
+		var f := ThemeDB.fallback_font
+		var fs := int(stop_s.size.x * 0.3)
+		var tw := f.get_string_size("STOP", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		stop_s.draw_string(f, Vector2(c.x - tw / 2, c.y + fs * 0.36), "STOP", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color.WHITE))
+	_place(stop_s, [716, 104, 80, 80], "R", "T")   # beside the map, clear of the mission panel and toasts
+	add_child(stop_s)
 	# mission panel
 	mbox = PanelContainer.new()
 	var ms := _panel(Color(1, 1, 1, 0.95), 18)
@@ -666,6 +687,14 @@ func update_hud(force := false) -> void:
 		wipe_b.set_pressed_no_signal(WiperRig.on)
 		wipe_b.queue_redraw()
 	wipe_b.visible = not LR.is_steam()
+	var stop_now: bool = LR.jobs != null and LR.jobs.at_stop_spot()
+	if stop_now != stop_s.visible:
+		stop_s.visible = stop_now
+		if stop_now:
+			LR.sfx.play("click")
+	if stop_now:
+		stop_s.scale = Vector2.ONE * (1.0 + 0.05 * sin(Time.get_ticks_msec() / 160.0))
+		stop_s.pivot_offset = stop_s.size / 2
 	hud_t -= 1
 	if hud_t > 0 and not force:
 		return

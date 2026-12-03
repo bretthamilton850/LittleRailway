@@ -53,8 +53,12 @@ The Godot HUD needs a dial face for each dial range; the `ui` export makes them 
 - Engine and horn clips are synthesised by `tools/make_sounds.py`; add new clips at the end of the script so the existing ones stay the same. Map the engine in `godot/scripts/sfx.gd` (horn `hid`, engine mix, brake kind).
 
 ## Steam engines
-- Steam engines are listed in `LR.is_steam()` (lr.gd), which picks the turntable run-round, the steam HUD, the fire glow and lamp in `Cabs.build`, and the chuff sounds in sfx.gd (beats per wheel turn and pitch per engine).
+- Steam engines are listed in `LR.is_steam()` (lr.gd), which picks the steam HUD, the fire glow and lamp in `Cabs.build`, the chuff sounds in sfx.gd (beats per wheel turn and pitch per engine), and turns the engine with its tender (`n_turn`).
+- Every freight engine, steam or diesel, changes direction the same way: uncouple, turn on the turntable, run round the wagons on the loop line, back on (jobs.gd `_make_loop`).
 - The QJ's cab has the driver on the left (Chinese practice); `v.cab` x sets the side.
+
+## HUD
+- A stop sign shows while the train is rolling through a spot where it should stop (`Jobs.at_stop_spot`): a load or unload zone, or the next station.
 
 ## Headlights and wipers
 - Headlamps are listed in the model as `v.lamps.push([x, y, z, radius])` beside a dim lens (`e` about .5). The game lights them from the HUD switch.
