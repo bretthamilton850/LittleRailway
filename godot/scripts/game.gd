@@ -168,7 +168,7 @@ func physics(dt: float) -> void:
 	if tr.closed:
 		s = fposmod(s, tr.L)
 	else:
-		var lo := 0.3 - tr.ext0
+		var lo := tr.s_min(train.route) + 0.3   # the buffer stop: the line's end, or the end of the siding the train is in
 		var hi := tr.L - 0.3
 		var front := s + dir * train.ahead
 		var back := s - dir * train.behind()
@@ -185,6 +185,8 @@ func physics(dt: float) -> void:
 				LR.sfx.bump(absf(v))
 				LR.hud.toast("Bump! That's the end of the line")
 			v = 0
+	if LR.jobs:
+		LR.jobs.yard_step(dt)
 	if cutd != null:
 		LR.jobs.cut_step(dt)
 	place()

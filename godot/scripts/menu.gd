@@ -12,9 +12,9 @@ const LINE := Color(1, 1, 1, 0.09)
 
 ## the order jobs are listed in (any job not named here goes on the end)
 const CATS := {"passenger": "Passenger", "freight": "Freight", "electric": "Electric", "bullet": "Bullet"}
-const ORDER := ["logging", "mining", "country", "mountain", "sydney", "shinkansen"]
-const SHORT := {"logging": "Logging train", "mining": "Ore train", "country": "Country passenger", "mountain": "Mountain express", "sydney": "T1 North Shore Line", "shinkansen": "Shinkansen"}
-const WHERE := {"logging": "Forest camp → seaside dock", "mining": "Outback mine → iron ore port", "country": "Hilly countryside loop",
+const ORDER := ["logging", "mining", "coal", "country", "mountain", "sydney", "shinkansen"]
+const SHORT := {"logging": "Logging train", "mining": "Ore train", "coal": "Coal train", "country": "Country passenger", "mountain": "Mountain express", "sydney": "T1 North Shore Line", "shinkansen": "Shinkansen"}
+const WHERE := {"logging": "Forest camp → seaside dock", "mining": "Outback mine → iron ore port", "coal": "Coal yard → colliery in the hills", "country": "Hilly countryside loop",
 	"mountain": "City terminal → Alpine Chalet", "sydney": "Town Hall → Hornsby · 11 stations", "shinkansen": "Shin-Minami → Kitagawa · 300 km/h"}
 
 var step := 0

@@ -10,6 +10,7 @@ const CHANCE := {
 	"mountain": [["snow", 0.50]],
 	"country": [["rain", 0.25], ["snow", 0.10]],
 	"mining": [],
+	"coal": [["rain", 0.30], ["storm", 0.05]],
 	"sydney": [["rain", 0.20], ["storm", 0.05]],
 	"shinkansen": [["rain", 0.25], ["storm", 0.10]],
 }

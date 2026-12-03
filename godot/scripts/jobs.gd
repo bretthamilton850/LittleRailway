@@ -9,7 +9,9 @@ const TXT := {
 	"logs": {"load": "Load the logs", "unload": "Unload the logs", "home": "the logging camp", "away": "the dock", "slow": "Slow down! The dock is coming up.",
 		"slow_home": "Slow down for the camp turntable!", "loaded": "All loaded! Take the logs to the dock.", "done": "Logs delivered to the barge!"},
 	"ore": {"load": "Load the ore", "unload": "Unload the ore", "home": "the mine", "away": "the port", "slow": "Slow down! The port is coming up.",
-		"slow_home": "Slow down for the mine turntable!", "loaded": "Hoppers full! Take the ore to the port.", "done": "Ore is on its way to the ship!"}}
+		"slow_home": "Slow down for the mine turntable!", "loaded": "Hoppers full! Take the ore to the port.", "done": "Ore is on its way to the ship!"},
+	"coal": {"load": "Load the coal", "unload": "Unload the coal", "home": "the coal yard", "away": "the colliery", "slow": "Slow down! The colliery is coming up.",
+		"slow_home": "Slow down! The yard and its points are coming up.", "loaded": "Hoppers full of coal!", "done": "Coal tipped into the yard hopper!"}}
 
 var job: Dictionary
 var txt: Dictionary
@@ -27,8 +29,10 @@ var board = null      # {st, t, nb, na}
 var ra = null         # run-around after the turntable: the engine leaves its wagons, goes round the loop line and backs on at the other end
 var cut = null        # wagons the driver has uncoupled: {ws, off, cs, cv, o, ng, len_g, age} - they roll on by themselves
 var loops := {}       # turntable end -> loop line route {R, Q, a3, side}
+var yard_told := 0.0  # the coal yard: when the last "set the points" reminder was given
+const ROAD_NAMES := ["Hopper road", "Wagon siding", "Engine siding"]
 ## which side of the main line the run-around loop is on, at the home and far ends (+ = track right)
-const LOOP_SIDE := {"logging": [1, -1], "mining": [-1, -1]}
+const LOOP_SIDE := {"logging": [1, -1], "mining": [-1, -1], "coal": [1, 1]}
 const LOOP_OFF := 6.5
 var next := 0
 
@@ -164,9 +168,15 @@ func start(j: Dictionary) -> void:
 		g.train.set_propel(false)
 		for t in w.turntables():   # every engine, steam or diesel, turns and runs round on the loop line
 			loops[t.end] = _make_loop(t)
-		g.s = w.sites.load.c + wagons_off()
-		phase = "toLoad"
-		set_obj('Welcome to %s! Press "%s" to fill the wagons.' % [txt.home, txt.load], null)
+		tr.yard = {}
+		tr.route = 0
+		g.train.route = 0
+		if job.get("yard", false) and w.sites.has("yard"):
+			_yard_start()
+		else:
+			g.s = w.sites.load.c + wagons_off()
+			phase = "toLoad"
+			set_obj('Welcome to %s! Press "%s" to fill the wagons.' % [txt.home, txt.load], null)
 	else:
 		var st: Dictionary = w.stations[0]
 		g.s = st.ps + st.PL - 4
@@ -287,10 +297,14 @@ func start_load() -> void:
 	_hold(-1.2 if job.cargo == "logs" else -0.9, 34)
 	var done := func():
 		g.lock = false
-		phase = "toUnload"
 		LR.hud.toast(txt.loaded)
 		LR.sfx.horn_soon()
-		set_obj("Take the %s to %s" % [job.cargo, txt.away], zone_front(w.sites.unload), txt.slow)
+		if job.get("loadFar", false):   # the colliery is at the far end: turn the engine there before heading home
+			phase = "toTT"
+			set_obj("Uncouple the wagons and drive the engine onto the turntable", tr.L - 0.5 if g.dir > 0 else 0.5, null)
+		else:
+			phase = "toUnload"
+			set_obj("Take the %s to %s" % [job.cargo, txt.away], zone_front(w.sites.unload), txt.slow)
 	if job.cargo == "logs":
 		var C: Props.Crane = w.anim("loader")
 		var base := C.F().origin.y
@@ -305,13 +319,13 @@ func start_load() -> void:
 		var list := []
 		var chute := LR.v3(w.sites.chute)
 		for v in wagons():
-			list.append({"front": w.sites.load.c + g.train.offset_of(v), "pause": 1.4, "on_pause": func(dt):
+			list.append({"front": w.sites.load.c + g.dir * g.train.offset_of(v), "pause": 1.4, "on_pause": func(dt):
 				v.load = minf(1, v.load + dt / 1.2)
 				v.update_parts()
 				for k in 2:
 					g.spawn_p(chute + Vector3((randf() - 0.5) * 0.8, 0, (randf() - 0.5) * 0.8), Vector3(0, -1, 0), {"sh": 0.32, "tint": 1.0, "s0": 0.5, "s1": 0.9, "life": 0.9})
 				LR.sfx.pour(dt)})
-		list.sort_custom(func(a, b): return a.front < b.front)
+		list.sort_custom(func(a, b): return a.front * g.dir < b.front * g.dir)   # in the order the train meets them
 		g.auto = {"list": list, "done": done}
 
 func _grab(C) -> void:
@@ -358,7 +372,7 @@ func start_unload() -> void:
 		var list := []
 		var conv: Props.Conveyor = w.anim("conveyor")
 		for v in wagons():
-			list.append({"front": w.sites.unload.c + g.train.offset_of(v), "pause": 1.4, "on_pause": func(dt):
+			list.append({"front": w.sites.unload.c + g.dir * g.train.offset_of(v), "pause": 1.4, "on_pause": func(dt):
 				v.load = maxf(0, v.load - dt / 1.2)
 				v.update_parts()
 				var p: Vector3 = v.global_transform * Vector3(0, 0.8, 0)
@@ -368,7 +382,7 @@ func start_unload() -> void:
 					conv.run = 4.0
 					conv.feed += dt * 8
 				LR.sfx.pour(dt)})
-		list.sort_custom(func(a, b): return a.front < b.front)
+		list.sort_custom(func(a, b): return a.front * g.dir < b.front * g.dir)   # in the order the train meets them
 		g.auto = {"list": list, "done": done}
 
 func start_turn(t) -> void:
@@ -555,6 +569,7 @@ func ra_place() -> void:
 				for i in R.ws.size():
 					var v: Train.Veh = R.ws[i]
 					var c: float = R.wsc[i] + sh
+					LR.track.vroute = 0
 					v.transform = LR.track.veh_xform(c + R.out * v.bh, c - R.out * v.bh)
 					v.sc = c
 			if turn:
@@ -662,13 +677,180 @@ func _couple() -> void:
 	LR.sfx.play("chime")
 	LR.hud.toast("Coupled up! Ready to go")
 	LR.hud.update_hud(true)
-	if t.end > 0:
+	if t.end > 0 and job.get("loadFar", false):
+		phase = "toUnload"
+		set_obj("Take the coal down to the yard. Set the points for the hopper road on the way in", zone_front(w.sites.unload), txt.slow_home)
+	elif t.end > 0:
 		phase = "toTT"
 		set_obj("Head back to %s, uncouple and drive onto the turntable" % txt.home, 0.5, txt.slow_home)
 	else:
 		phase = "toLoad"
-		set_obj("Drive forward and stop with the wagons beside the %s" % ("log loader" if job.cargo == "logs" else "loading bin"), zone_front(w.sites.load), null)
+		set_obj("Drive forward and stop with the wagons beside the %s" % ("log loader" if job.cargo == "logs" else "loading bin"), zone_front(w.sites.load), txt.slow if job.get("loadFar", false) else null)
 
+
+# ---------- the coal yard: sidings, points and the start among the wagons ----------
+## The engine starts alone on the engine siding, its empty wagons beside it on the wagon siding. Drive forward over
+## the points, set them for the wagon siding, back onto the empties; later, coming home loaded, set them for the
+## hopper road. The points can only be changed while nothing stands on them.
+func _yard_start() -> void:
+	tr.yard = w.sites.yard
+	var Y: Dictionary = tr.yard
+	var sp: float = Y.sp
+	var tl: float = Y.tl
+	_yard_mesh()
+	var T: Train = g.train
+	var ws := wagons()
+	var ng := T.vehs.size() - ws.size()
+	var len_g := 0.0
+	for k in ng:
+		len_g += T.vehs[k].len
+	len_g += (ng - 1) * 0.5
+	# the empties on the wagon siding, their top end a little short of the points
+	var c: float = sp - tl - 6.0 - ws[0].len / 2
+	var off := []
+	for i in ws.size():
+		var v: Train.Veh = ws[i]
+		if i > 0:
+			c -= ws[i - 1].len / 2 + 0.5 + v.len / 2
+		v.sc = c
+		v.load = 0.0
+		v.update_parts()
+		off.append(c - ws[0].sc)
+	cut = {"ws": ws, "off": off, "cs": ws[0].sc, "cv": 0.0, "o": 1, "ng": ng, "len_g": len_g, "age": 5.0, "route": 1}
+	T.length = len_g
+	# the engine on the engine siding, facing the points
+	tr.route = 2
+	T.route = 2
+	g.dir = 1
+	g.s = sp - tl - 4.0
+	phase = "yardOut"
+	set_obj("Drive forward out of the engine siding, over the points onto the main line", sp + 4.0 + len_g, null)
+	LR.hud.toast("Welcome to the coal yard! Your empty wagons are on the next siding")
+
+## is any vehicle on the points (the turnout) right now?
+func points_fouled() -> bool:
+	if tr.yard.is_empty():
+		return false
+	var a: float = float(tr.yard.sp) - float(tr.yard.tl) - 2.0
+	var b: float = float(tr.yard.sp) + 2.0
+	var lo := minf(g.s, g.s - g.dir * g.train.length)
+	var hi := maxf(g.s, g.s - g.dir * g.train.length)
+	if hi > a and lo < b:
+		return true
+	if cut != null:
+		var sp := _cut_span()
+		if sp.y > a and sp.x < b:
+			return true
+	return false
+
+## the points button: next road
+func switch_points() -> void:
+	if tr.yard.is_empty():
+		return
+	if points_fouled():
+		LR.hud.toast("Wait until the train is clear of the points")
+		return
+	tr.route = (tr.route + 1) % (tr.yard.sid.size() + 1)
+	LR.sfx.play("notch")
+	LR.sfx.play("click")
+	LR.hud.toast("Points set for the " + ROAD_NAMES[tr.route].to_lower())
+	_points_show()
+	LR.hud.update_hud(true)
+
+func points_label() -> String:
+	return "Points: " + ROAD_NAMES[tr.route]
+
+## is the points button wanted now (the train is near the yard)?
+func points_near() -> bool:
+	if tr.yard.is_empty() or ra != null or turn != null or g.auto != null:
+		return false
+	return absf(g.s - float(tr.yard.sp)) < 600.0 or phase.begins_with("yard")
+
+## once the whole train is out on the main line it follows the points again; prompts on the way
+func yard_step(dt: float) -> void:
+	if tr.yard.is_empty():
+		return
+	var sp: float = tr.yard.sp
+	var lo := minf(g.s, g.s - g.dir * g.train.length)
+	if lo > sp + 0.5 and g.train.route != tr.route:
+		g.train.route = tr.route
+	yard_told -= dt
+	if ra != null or turn != null or g.auto != null:
+		return
+	var stopped := is_stopped()
+	match phase:
+		"yardOut":
+			if lo > sp + 2.0 and cut != null:
+				phase = "yardSwitch"
+				set_obj("Stop, then set the points for the wagon siding", null)
+				LR.hud.toast("Clear of the points! Stop and set them for the wagon siding")
+		"yardSwitch":
+			if tr.route == 1:
+				phase = "yardBack"
+				set_obj("Change to reverse and back gently onto the empty wagons", cut.cs if cut != null else null)
+				LR.hud.toast("Points set! Now back onto the wagons (under 5 km/h)")
+			elif stopped and yard_told <= 0:
+				LR.hud.toast("Tap the Points button until it shows the wagon siding")
+				yard_told = 6.0
+		"yardBack":
+			if tr.route != 1 and g.train.route != 1 and yard_told <= 0:
+				LR.hud.toast("The points must be set for the wagon siding")
+				yard_told = 6.0
+		"toUnload", "readyUnload":
+			# coming home loaded: the points must be set for the hopper road before the train reaches them
+			var front := g.s
+			var ahead := front - sp   # how far the front is from the points (the train heads down toward s = 0)
+			if g.dir < 0 and tr.route != 0 and lo > sp and ahead < 500 and yard_told <= 0:
+				LR.hud.toast("Set the points for the hopper road!")
+				LR.hud.show_mission(4)
+				LR.sfx.play("bell")
+				yard_told = 8.0
+			if g.train.route != 0 and front < sp - 10 and stopped and yard_told <= 0:
+				LR.hud.toast("Wrong road! Back out past the points, then set them for the hopper road")
+				yard_told = 6.0
+
+## the sidings' rails, their buffer stops, and the points lever (thrown to show the road)
+var _lever: Node3D
+func _yard_mesh() -> void:
+	var Y: Dictionary = tr.yard
+	for k in Y.sid.size():
+		var r: int = k + 1
+		var e: float = Y.sid[k].end
+		var mb: Cabs.MB = _rail_mesh(func(q): return tr.at_r(q, r), e - 1.5, float(Y.sp) + 1.0, false)
+		var p := tr.at_r(e - 0.6, r)
+		var z := (tr.at_r(e + 2.0, r) - p)
+		z.y = 0
+		z = -z.normalized()
+		var x := Vector3.UP.cross(z).normalized()
+		var B := Basis(x, Vector3.UP, z)
+		mb.box(p + Vector3(0, 0.75, 0), Vector3(2.6, 0.45, 0.35), 0xb8352a, 0.7, 0, 0, 0, B)      # the buffer stop
+		for sx in [-1, 1]:
+			mb.box(p + x * (sx * 0.75) + Vector3(0, 0.75, 0) - z * 0.35, Vector3(0.3, 0.3, 0.4), 0x2a2a2a, 0.5, 0, 0, 0.6, B)
+			mb.box(p + x * (sx * 0.75) + z * 0.6 + Vector3(0, 0.3, 0), Vector3(0.18, 0.9, 1.5), 0x3a3a3a, 0.6, 0, 0, 0.5, B)
+		_mesh_out(mb)
+	# a ground frame by the points on the right: a white post with the lever
+	var F := tr.fr_s(float(Y.sp) - 6.0, 3.0, 0)
+	var mb2 := Cabs.MB.new()
+	var b := F.origin
+	b.y = tr.at(float(Y.sp) - 6.0).y
+	mb2.box(b + Vector3(0, 0.35, 0), Vector3(0.6, 0.7, 1.2), 0x3a3c3e, 0.6, 0, 0, 0.4, F.basis)
+	mb2.box(b + Vector3(0, 1.4, 0.0) + F.basis.x * 0.6, Vector3(0.12, 2.8, 0.12), 0xeeeeea, 0.6, 0, 0, 0, F.basis)
+	_mesh_out(mb2)
+	_lever = Node3D.new()
+	_lever.transform = Transform3D(F.basis, b + Vector3(0, 0.7, 0))
+	var lm := MeshInstance3D.new()
+	var mb3 := Cabs.MB.new()
+	mb3.box(Vector3(0, 0.55, 0), Vector3(0.08, 1.1, 0.08), 0xd8d4c8, 0.5, 0, 0, 0.3)
+	mb3.box(Vector3(0, 1.12, 0), Vector3(0.16, 0.2, 0.16), 0xc8102e, 0.5)
+	lm.mesh = mb3.mesh()
+	_lever.add_child(lm)
+	w.add_child(_lever)
+	_points_show()
+
+func _points_show() -> void:
+	if _lever != null and is_instance_valid(_lever):
+		var lm: Node3D = _lever.get_child(0)
+		lm.rotation = Vector3(-0.6 + 0.6 * tr.route, 0, 0)
 
 # ---------- uncoupling: the driver can leave the wagons anywhere, even on the move ----------
 func can_uncouple() -> bool:
@@ -688,7 +870,7 @@ func uncouple() -> void:
 	var off := []
 	for v in ws:
 		off.append(v.sc - ws[0].sc)
-	cut = {"ws": ws, "off": off, "cs": ws[0].sc, "cv": g.v * g.dir, "o": g.dir, "ng": ng, "len_g": len_g, "age": 0.0}
+	cut = {"ws": ws, "off": off, "cs": ws[0].sc, "cv": g.v * g.dir, "o": g.dir, "ng": ng, "len_g": len_g, "age": 0.0, "route": T.route}
 	T.set_propel(false)
 	T.length = len_g
 	if phase == "readyLoad" or phase == "readyUnload":
@@ -721,7 +903,7 @@ func cut_step(dt: float) -> void:
 	C.cs += cv * dt
 	# the buffer stops at the ends of the line
 	var sp := _cut_span()
-	var lo := 0.3 - tr.ext0
+	var lo := tr.s_min(int(C.get("route", 0))) + 0.3
 	var hi := tr.L - 0.3
 	var fix := 0.0
 	if sp.x < lo:
@@ -739,6 +921,15 @@ func cut_step(dt: float) -> void:
 	var ev: float = g.v * g.dir
 	var e_lo := minf(g.s, g.s - g.dir * C.len_g)
 	var e_hi := maxf(g.s, g.s - g.dir * C.len_g)
+	if int(C.get("route", 0)) != g.train.route and not tr.yard.is_empty():
+		# different roads: they only meet beyond the points, on the main line
+		var ysp := float(tr.yard.sp)
+		if sp.y < ysp or e_hi < ysp:
+			e_lo = -1e9
+			e_hi = -1e9
+		else:
+			sp.x = maxf(sp.x, ysp)
+			e_lo = maxf(e_lo, ysp)
 	var up := (sp.x + sp.y) > (e_lo + e_hi)   # the wagons are on the high-s side of the engine
 	var gap: float = sp.x - e_hi if up else e_lo - sp.y
 	if gap < 0.5:
@@ -769,6 +960,7 @@ func cut_step(dt: float) -> void:
 		v.update_parts()
 
 func cut_place() -> void:
+	tr.vroute = int(cut.get("route", 0))
 	for i in cut.ws.size():
 		var v: Train.Veh = cut.ws[i]
 		var c: float = cut.cs + cut.off[i]
@@ -781,6 +973,9 @@ func _recouple() -> void:
 	var T: Train = g.train
 	var ws: Array = C.ws.duplicate()
 	var e_mid: float = g.s - g.dir * C.len_g / 2
+	if job.get("yard", false) and phase == "yardBack":   # the empties are on: off up to the colliery
+		phase = "toLoad"
+		set_obj("Drive forward out of the siding and up to the colliery", zone_front(w.sites.load), txt.slow)
 	ws.sort_custom(func(a, b): return absf(a.sc - e_mid) < absf(b.sc - e_mid))
 	var ahead: bool = (ws[0].sc - g.s) * g.dir > 0   # the wagons are at the engine's front: it pushes them
 	T.vehs = T.vehs.slice(0, C.ng) + ws

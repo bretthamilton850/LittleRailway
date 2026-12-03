@@ -75,7 +75,7 @@ def check_yards(V, j, engs, route):
             c = route['sites'][name]['c']
             a, b = c - lw / 2, c + lw / 2 + GAP + eng   # wagons centred on the zone, engine in front
             ok = a >= DECK and b <= L - DECK
-            if j['car'] == 'ore':   # the train draws forward until the last hopper is over the chute/dump
+            if j['car'] in ('ore', 'coal'):   # the train draws forward until the last hopper is over the chute/dump
                 ok = ok and c + full - car / 2 <= L - 1.0
             bad += not ok
             print('   %s %-6s %-8s yard  %5.0f-%5.0fm of %5.0fm' % ('ok' if ok else '!!', e['id'], name, a, b, L))

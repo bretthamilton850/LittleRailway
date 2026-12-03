@@ -69,7 +69,7 @@ window.__EXP=function(kind,arg){
     vs['bigboy']=V(buildBigBoy());vs['dda40x']=V(buildDDA40X());vs['ea']=V(buildEA(false));vs['booster_ea']=V(buildEA(true));vs['qj']=V(buildQJ());vs['tender_qj']=V(buildQJTender());vs['tender_bigboy']=V(buildBigBoyTender());
     vs['shinkansen']=V(Object.assign(shinkansenCar(true,false)));vs['rearcab_shinkansen']=V(flipV(shinkansenCar(true,false)));
     for(const e of['steam','diesel','electric','shinkansen','hst','ea'])for(const i of[0,1])vs['coach|'+e+'|'+i]=V(buildCar('coach',e,i));
-    vs['logcar']=V(buildCar('logcar','steam',0));vs['ore']=V(buildCar('ore','diesel',0));
+    vs['logcar']=V(buildCar('logcar','steam',0));vs['ore']=V(buildCar('ore','diesel',0));vs['coal']=V(buildCar('coal','diesel',0));
     out={vehicles:vs,engines:ENGINES,jobs:JOBS};
   }
   out.meshes=meshes;out.textures=texs;
@@ -340,7 +340,7 @@ async def main():
         errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))
         await pg.goto("file://" + os.path.join(ROOT, 'www', 'index.html')); await pg.wait_for_timeout(6000)
         await pg.evaluate(JS)
-        jobs = ['vehicles', 'logging', 'country', 'mining', 'mountain', 'sydney', 'shinkansen', 'ui']
+        jobs = ['vehicles', 'logging', 'country', 'mining', 'mountain', 'sydney', 'shinkansen', 'coal', 'ui']
         for j in jobs:
             if only and j not in only: continue
             if j == 'ui': await export_ui(pg); continue

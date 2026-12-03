@@ -20,6 +20,14 @@ function buildCar(id,eng,idx=0){let v;
     for(let z=-6;z<=6;z+=3)for(const sx of[-1,1])g.box(.14,2.0,.14,{c:0x2a2c2f,m:.4,at:[sx*1.3,2.5,z]});for(const s of[1,-1])g.box(2.7,1.6,.15,{c:0x3a2c20,mode:2,at:[0,2.3,s*6.7]});
     bogie(v,4.6,2.0,.46);bogie(v,-4.6,2.0,.46);couplers(v,'buffer');const lg=new GB();logBundle(lg,12.6,{rows:[[-.9,0],[-.3,0],[.3,0],[.9,0],[-.6,.55],[0,.55],[.6,.55],[-.3,1.1],[.3,1.1]]});
     v.parts.push({m:lg.mesh(),kind:'load',x:0,y:1.55,z:0});v.load=0;v.kind='logcar';return v}
+  if(id==='coal'){   // a steel coal hopper: black, with the heaped coal as the load part (it works like the ore hopper)
+    v=newV(10.5,3.1);const g=v.g;const K={c:0x2a2b2d,r:.6,m:.45,mode:6};for(const sx of[-1,1])g.box(.1,2.3,9.6,{...K,at:[sx*1.42,2.65,0]});for(const s of[1,-1])g.box(2.9,2.3,.1,{...K,at:[0,2.65,s*4.8]});
+    for(let z=-4;z<=4;z+=1.6)for(const sx of[-1,1])g.box(.08,2.3,.14,{c:0x1c1d1f,m:.5,at:[sx*1.48,2.65,z]});g.box(2.96,.14,9.66,{c:0x1c1d1f,m:.5,at:[0,3.78,0]});
+    for(const sx of[-1,1])g.box(.04,.5,1.2,{c:0xe8e4d8,r:.6,at:[sx*1.475,2.3,0]});
+    for(const z of[-2.4,2.4]){g.cyl(1.4,.35,1.4,4,{...K,rot:[0,PI/4,0],s:[1,1,1.2],at:[0,1.05,z]});g.box(.8,.12,.9,{c:0x333333,at:[0,.38,z]})}g.box(2.4,.3,10,{c:0x2a2c2f,at:[0,1.5,0]});
+    bogie(v,3.1,1.9,.46);bogie(v,-3.1,1.9,.46);couplers(v,'none');const hg=new GB(),CO={c:0x141416,r:.4,m:.25};hg.box(2.7,.2,9.4,CO);const R=rng(9);
+    for(let k=0;k<34;k++)hg.add(sphP(.38+R()*.25,6,4),{...CO,s:[1,.55,1],at:[(R()-.5)*2.2,.2+R()*.3,(R()-.5)*8.4]});
+    hg.lathe([[1.25,0],[1.1,.35],[.6,.75],[0,.9]],{...CO,s:[1,1,3.4]},14);v.parts.push({m:hg.mesh(),kind:'load',x:0,y:3.6,z:0,scale:1});v.load=0;v.kind='ore';return v}
   if(id==='ore'){v=newV(10.5,3.1);const g=v.g;const RU={c:0x7a3a24,r:.75,m:.3,mode:6};for(const sx of[-1,1])g.box(.1,2.2,9.6,{...RU,at:[sx*1.42,2.6,0]});for(const s of[1,-1])g.box(2.9,2.2,.1,{...RU,at:[0,2.6,s*4.8]});
     for(let z=-4;z<=4;z+=1.6)for(const sx of[-1,1])g.box(.08,2.2,.14,{c:0x5a2a1a,at:[sx*1.48,2.6,z]});g.box(2.9,.12,9.6,{...RU,at:[0,3.66,0]});
     for(const z of[-2.4,2.4]){g.cyl(1.4,.35,1.4,4,{...RU,rot:[0,PI/4,0],s:[1,1,1.2],at:[0,1.05,z]});g.box(.8,.12,.9,{c:0x333333,at:[0,.38,z]})}g.box(2.4,.3,10,{c:0x2a2c2f,at:[0,1.5,0]});

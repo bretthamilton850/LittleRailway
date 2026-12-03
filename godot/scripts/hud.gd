@@ -26,6 +26,7 @@ var toast_p: PanelContainer
 var toast_l: Label
 var act_b: Button
 var uc_b: Button
+var pts_b: Button   # the coal yard's points: tap for the next road
 var lamp_b: Button   # headlights switch
 var wipe_b: Button   # wipers switch
 var fade_r: ColorRect
@@ -299,6 +300,24 @@ func _build() -> void:
 	uc_b.visible = false
 	_place(uc_b, [190, 354, 112, 50], "L", "B")
 	add_child(uc_b)
+	# the points (the coal yard): blue, beside the uncouple button
+	pts_b = Button.new()
+	pts_b.add_theme_font_override("font", LR.font)
+	pts_b.add_theme_font_size_override("font_size", 15)
+	for st in ["normal", "hover", "pressed", "focus", "disabled"]:
+		var b := _panel(Color("#2a6aa8") if st in ["normal", "hover", "focus"] else (Color("#1f4f7e") if st == "pressed" else Color(0.35, 0.38, 0.44, 0.75)), 14)
+		b.shadow_color = Color(0, 0, 0, 0.25)
+		b.shadow_offset = Vector2(0, 3 if st != "pressed" else 1)
+		b.content_margin_left = 8
+		b.content_margin_right = 8
+		pts_b.add_theme_stylebox_override(st, b)
+	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		pts_b.add_theme_color_override(c, Color.WHITE)
+	pts_b.focus_mode = Control.FOCUS_NONE
+	pts_b.pressed.connect(func(): LR.jobs.switch_points())
+	pts_b.visible = false
+	_place(pts_b, [308, 354, 190, 50], "L", "B")
+	add_child(pts_b)
 	# headlight and wiper switches, lit amber while on
 	lamp_b = _switch([78, 354, 50, 50], _draw_lamp, func(): Headlights.on = not Headlights.on)
 	wipe_b = _switch([134, 354, 50, 50], _draw_wiper, func(): WiperRig.on = not WiperRig.on)
@@ -675,10 +694,17 @@ func update_hud(force := false) -> void:
 	if LR.jobs and LR.job.get("kind", "") == "freight":
 		var free: bool = LR.jobs.cut != null
 		uc_b.visible = free or LR.jobs.can_uncouple()
+		pts_b.visible = LR.jobs.points_near()
+		if pts_b.visible:
+			pts_b.text = LR.jobs.points_label()
+			var urge: bool = LR.jobs.phase == "yardSwitch" or (LR.jobs.phase == "toUnload" and LR.track.route != 0)
+			pts_b.scale = Vector2.ONE * ((1.0 + 0.05 * sin(Time.get_ticks_msec() / 200.0)) if urge else 1.0)
+			pts_b.pivot_offset = pts_b.size / 2
 		uc_b.disabled = free
 		uc_b.text = "Uncoupled" if free else "Uncouple"
 	else:
 		uc_b.visible = false
+		pts_b.visible = false
 	# the switches follow the state (it can also change at the start of a run); steam engines have no wipers
 	if lamp_b.button_pressed != Headlights.on:
 		lamp_b.set_pressed_no_signal(Headlights.on)

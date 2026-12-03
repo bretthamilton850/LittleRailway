@@ -6,7 +6,7 @@ Every engine and every route (job) has a category, set in `www/js/world.js` (`EN
 | Category  | Routes             | Engines (id)                                                        |
 |-----------|--------------------|---------------------------------------------------------------------|
 | passenger | country, mountain  | LNER A3 "Flying Scotsman" (steam), BREL Class 43 (HST) "InterCity 125" (hst), EMC EA/EB B&O 51 (ea) |
-| freight   | logging, mining    | EMD FT103 (diesel), ALCO 4000 class "Big Boy" (bigboy), EMD DDA40X "Centennial" (dda40x), Datong QJ "Qianjin" (qj) |
+| freight   | logging, mining, coal | EMD FT103 (diesel), ALCO 4000 class "Big Boy" (bigboy), EMD DDA40X "Centennial" (dda40x), Datong QJ "Qianjin" (qj) |
 | electric  | sydney             | Downer/CRRC A set "Waratah" (electric)                    |
 | bullet    | shinkansen         | Hitachi/Kawasaki Shinkansen 500 Series (shinkansen)                 |
 
@@ -35,6 +35,11 @@ The Godot HUD needs a dial face for each dial range; the `ui` export makes them 
 
 - **For a new train, propose a wagon count from this scale.** Place it against the engines above by tractive power and role. Freight haulers get more, and suburban and older passenger engines get fewer. Never more than `MAX_WAGONS`.
 - **Ask the user to confirm the count and the category before building the train.** If the category is new, ask which routes it runs.
+
+## Coal line yard and points
+- The coal route (`coal` in `JOBS`, `sceneCoal` in props.js) loads at the far end (`loadFar`) and starts in a yard (`yard`): `SITES.yard` = `COAL` gives the points (`sp`, turnout length `tl`) and the sidings (`off` to the side, buffer `end`). It is Godot-only (`godotOnly` hides it from the web menu).
+- Godot: `Track.route` is how the points are set, `Train.route` and each cut's `route` the road they are on; `Track.at_r`/`veh_xform` place vehicles on their road. jobs.gd `_yard_start`, `switch_points`, `yard_step` run the yard and its prompts; the HUD shows a Points button near the yard.
+- Loading and unloading stops work in either direction (`front = c + dir * offset`).
 
 ## Stations take up to 10 wagons
 - Stations, platforms and freight yards must fit `MAX_WAGONS` (10) behind the longest engine of their category.

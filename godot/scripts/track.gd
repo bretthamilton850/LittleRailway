@@ -12,6 +12,12 @@ var N := 0
 var ds := 2.0
 var closed := false
 var ext0 := 0.0   # extra straight track beyond s = 0 (the siding past the home turntable)
+## sidings leaving the main line through one set of points (the coal yard): {sp, tl, sid: [{off, end, name}]}.
+## A siding runs back from the points at sp toward s = 0, easing out sideways over tl metres to `off` metres from the
+## main line (+ right), and ends at a buffer stop at s = end. Everything keeps the main line's s.
+var yard := {}
+var route := 0    # which way the points are set: 0 the main line, k the k-th siding
+var vroute := 0   # the road of the vehicle being placed right now (Train and Jobs set it before they place)
 var P: PackedVector3Array
 var T: PackedVector3Array
 var Rt: PackedVector3Array
@@ -66,6 +72,31 @@ func at(s: float) -> Vector3:
 	var i := int(floor(f))
 	return P[idx(i)].lerp(P[idx(i + 1)], f - i)
 
+## how far a road lies to the side of the main line at s (0 on the main line)
+func lat_of(s: float, r: int) -> float:
+	if r <= 0 or yard.is_empty():
+		return 0.0
+	var sd: Dictionary = yard.sid[r - 1]
+	var u := clampf((float(yard.sp) - s) / float(yard.tl), 0.0, 1.0)
+	return float(sd.off) * u * u * (3.0 - 2.0 * u)
+
+## the far end of a road toward s = 0: a siding's buffer stop, or the line's own end
+func s_min(r: int) -> float:
+	if r <= 0 or yard.is_empty():
+		return -ext0
+	return float(yard.sid[r - 1].end)
+
+func at_r(s: float, r: int) -> Vector3:
+	var p := at(s)
+	var l := lat_of(s, r)
+	if l == 0.0:
+		return p
+	var f := wrap_s(s) / ds
+	var i := int(floor(f))
+	var rr := Rt[idx(i)].lerp(Rt[idx(i + 1)], f - i)
+	rr.y = 0
+	return p + rr.normalized() * l
+
 func in_flag(s: float, f: int) -> bool:
 	return (int(flag[s_i(s)]) & f) != 0
 
@@ -107,8 +138,8 @@ func on_ground(t: Transform3D, dy := 0.0) -> Transform3D:
 
 ## Train body transform from front and rear bogie positions (vehMatrix in the web version)
 func veh_xform(sf: float, sr: float) -> Transform3D:
-	var pf := at(sf)
-	var pr := at(sr)
+	var pf := at_r(sf, vroute)
+	var pr := at_r(sr, vroute)
 	var z := (pf - pr).normalized()
 	var x := Vector3.UP.cross(z).normalized()
 	var y := z.cross(x)

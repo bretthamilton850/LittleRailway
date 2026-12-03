@@ -30,6 +30,8 @@ const JOBS=[
   blurb:'A loop through hilly countryside, stopping at every town station to swap passengers.'},
  {id:'mining',cat:'freight',eng:'diesel',name:'Iron ore train',kind:'freight',car:'ore',cargo:'ore',
   blurb:'Fill the hoppers at the outback mine, cross the desert and drop the ore onto the conveyor to the ship.'},
+ {id:'coal',cat:'freight',eng:'qj',name:'Coal train',kind:'freight',car:'coal',cargo:'coal',loadFar:true,yard:true,godotOnly:true,
+  blurb:'Pick up the empties in the yard, climb into the hills to the colliery, fill up under the bin and bring the coal down to the yard hopper.'},
  {id:'mountain',cat:'passenger',eng:'hst',name:'Mountain express',kind:'loop',car:'coach',
   blurb:'From the big city terminal up to the mountain chalet, then back to the city a different way.'},
  {id:'sydney',cat:'electric',eng:'electric',name:'T1 North Shore Line',kind:'metro',car:'coach',

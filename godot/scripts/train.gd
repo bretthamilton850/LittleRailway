@@ -108,6 +108,7 @@ void fragment(){ vec2 q = abs(UV - .5) * 2.; ALBEDO = vec3(0.); ALPHA = .5 * (1.
 
 var vehs: Array = []
 var length := 0.0
+var route := 0        # the road the train is on in a yard (Track.yard); 0 the main line
 var propel := false   # the engine is pushing: its wagons go ahead of it instead of behind
 var ahead := 0.0      # how far the consist reaches in front of the engine's front (pushed wagons)
 
@@ -182,6 +183,7 @@ func build(job: Dictionary) -> void:
 ## G.s is always the front of the engine; dir is which way along the track it faces.
 func place(s: float, dir: int, turn = null) -> void:
 	var tr := LR.track
+	tr.vroute = route
 	var off := 0.0
 	if propel:
 		var fo := 0.5
@@ -211,6 +213,7 @@ func place(s: float, dir: int, turn = null) -> void:
 ## only the first n vehicles (the engine, uncoupled from its wagons)
 func place_group(s: float, dir: int, n: int) -> void:
 	var tr := LR.track
+	tr.vroute = route
 	var off := 0.0
 	for k in n:
 		var v: Veh = vehs[k]

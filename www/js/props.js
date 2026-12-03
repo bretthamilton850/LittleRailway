@@ -803,7 +803,91 @@ function buildRiverside(R){const g=new GB();for(let x=3600;x<10200;x+=380){const
   for(let k=0;k<8;k++){const x=4000+R()*6000,z=shkRiverZ(x)+(R()-.5)*30;g.add(sphP(1,10,6),{c:[0xf2eee4,0x2f6a8a,0xc8443a][k%3],r:.6,s:[.8,.35,2.6],R:eul([0,R()*.6,0]),at:[x,.25,z]})}
   addStatic(g.mesh())}
 
-const SCENES={logging:sceneLogging,country:sceneCountry,mining:sceneMining,mountain:sceneMountain,sydney:sceneSydney,shinkansen:sceneShinkansen};
+
+/* ---------- scene: coal line ----------
+   A colliery branch in green hills. At the bottom, the coal yard: the main line runs straight in past the
+   unloading hopper to a turntable at the end; on the left, two sidings leave it through one set of points, the
+   wagon road (where the empties wait) and the engine road (where the engine starts). The line then climbs into the
+   hills to the pit: a winding tower and engine house, a washery, a conveyor up to the loading bin over the track,
+   and a turntable at the top. Godot lays the sidings' rails and works the points (track.gd, jobs.gd). */
+const COAL_PTS=[[-2400,20,0],[-2200,20,0],[-2000,20,0],[-1800,21,4],[-1550,25,40],[-1250,34,-20],[-950,46,50],[-620,60,-10],[-300,74,-90],[40,88,-40],[380,100,60],[720,110,30],[1040,117,-40],[1320,120,-60],[1600,120,-60],[1880,120,-60]];
+const COAL={sp:330,tl:36,sid:[{off:-4.6,end:110,name:'Wagon siding'},{off:-9.2,end:226,name:'Engine siding'}]};
+function sceneCoal(){return{id:'coal',closed:false,cell:20,margin:800,flatW:34,water:0,water3:0x1c3f4c,wshallow:0x3f7a72,grass:true,ballast:0x4f4c49,sleeper:0x5a564f,
+  sky:{top:0x4a7fc0,hor:0xc9d6df,sun:[.4,.6,.45],sunC:0xfff0dc,gnd:0x55603a,cloud:.8,exp:.8,fog:1/1800},
+  g:{snowL:-999,sandL:-99},tp:{grassA:0x3c5a2a,grassB:0x5c7432,dry:0x7a7450,rock:0x6a6660,snow:0xffffff,sand:0xb8a880,grav:0x4f4c49},
+  pts:COAL_PTS,
+  /* the line climbs a valley: the floor follows the line's own rise, the hills either side get higher toward the pit */
+  nat(x,z){const P=COAL_PTS;let k=0;while(k<P.length-2&&x>P[k+1][0])k++;const f=clamp((x-P[k][0])/(P[k+1][0]-P[k][0]),0,1);
+    const y0=lerp(P[k][1],P[k+1][1],f),zc=lerp(P[k][2],P[k+1][2],f),rise=sstep(-2100,1300,x),off=Math.abs(z-zc);
+    let h=y0-2.5+fbm(x/90,z/90,3,82)*2.5+sstep(50,320,off)*(25+70*rise)*(.65+.35*fbm(x/400,z/400,3,81))+fbm(x/250,z/250,3,84)*6*sstep(40,120,off);
+    return h},
+  post(x,z,h){return applyFlatSpots(x,z,h)},
+  paveF(x,z){if(!TR)return 0;const[d,k]=nearestTrack(x,z);if(k<0)return 0;const s=k*TR.ds;if(s<COAL.sp+60)return .7*(1-sstep(16,26,d));if(s>TR.L-330)return .7*(1-sstep(20,34,d));return 0},
+  flags(){ttFlags();SITES.unload={c:128,half:30};SITES.load={c:TR.L-142,half:30};SITES.yard=COAL;
+    for(let q=10;q<=COAL.sp+80;q+=20){const F=frS(q,-6,0);flatSpot(F,22,trackAt(q)[1]-.45)}
+    for(let q=TR.L-320;q<=TR.L-10;q+=20){const F=frS(q,-20,0);flatSpot(F,34,trackAt(q)[1]-.45)}},
+  rocks:{n:900,cols:[0x6a6660,0x58554f,0x7a756c],size:[.4,2.4],dens:(x,z,h)=>.5},
+  trees:{n:16000,t:[['pine',.45],['round',.4],['bush',.15]],dens:(x,z,h,d)=>(d<22?.3:1)*(.35+.65*sstep(-.05,.35,fbm(x/300,z/300,2,83)))},
+  decorate(R){SITES.tt=[buildTurntable(false),buildTurntable(true)];buildCoalYard(R);buildColliery(R)}}}
+/* the yard: the unloading hopper over the main line with a conveyor out to the stockpile, the yard office, a coaling
+   stage and water tank by the engine road, lamps; everything kept clear of the sidings (left) and the loop (right) */
+function buildCoalYard(R){const g=new GB();const S={c:0x5a5e62,r:.5,m:.5,mode:6},CL={c:0x7d8a8e,r:.5,m:.3,mode:6},RF={c:0x3d4a52,r:.55,m:.35,mode:6},CO={c:0x17171a,r:.95};
+  const sU=SITES.unload.c,F=frS(sU,0,0),P=lp=>placeIn(F,lp);
+  // the hopper house: a steel portal shed over the line, open at the ends, clad sides, a pit between the rails
+  for(let z=-16;z<=16;z+=8)for(const x of[-3.9,3.9]){g.box(.4,8,.4,{...S,R:F.R,at:P([x,4,z])})}
+  for(const x of[-4,4])g.box(.12,4.5,32.4,{...CL,R:F.R,at:P([x,5.6,0])});g.add(roofP(),{...RF,s:[9.4,2.4,33],R:F.R,at:P([0,8,0])});
+  g.box(2.6,.1,30,{c:0x101012,r:.9,R:F.R,at:P([0,-.02,0])});for(let z=-14;z<=14;z+=1.2)g.box(2.4,.08,.12,{c:0x3a3a3a,m:.6,R:F.R,at:P([0,.05,z])});
+  g.box(4,6,6,{...CL,R:F.R,at:P([7,3,-10])});g.add(roofP(),{...RF,s:[4.4,1.4,6.4],R:F.R,at:P([7,6,-10])});   // the control cabin
+  // the conveyor from the pit out to the stockpile on the right, over the loop line, and the heap
+  // (it comes up out of the ground in a transfer house beyond the loop line, so engines on the loop pass under nothing)
+  const Ft=onGround(frS(sU+4,13,0));g.box(4,6,4,{...CL,R:Ft.R,at:placeIn(Ft,[0,3,0])});g.add(roofP(),{...RF,s:[4.4,1.2,4.4],R:Ft.R,at:placeIn(Ft,[0,6,0])});
+  const a=placeIn(Ft,[0,5,0]),pile=onGround(frS(sU+20,58,0)),b=placeIn(pile,[0,15,0]);conveyor(g,a,b);
+  g.cyl(22,0,15,28,{...CO,R:pile.R,at:placeIn(pile,[0,7.5,0])});for(let k=0;k<26;k++){const q=placeIn(pile,[(R()-.5)*38,0,(R()-.5)*38]);g.add(sphP(1.2+R()*1.4,7,5),{...CO,s:[1,.5,1],at:[q[0],heightAt(q[0],q[2])+.3,q[2]]})}
+  // the yard office, by the main line on the right just past the points
+  const Fo=onGround(frS(COAL.sp+40,22,0));g.box(14,5,8,{c:0xa65a3a,r:.85,mode:8,R:Fo.R,at:placeIn(Fo,[0,2.5,0])});g.add(roofP(),{c:0x3a3e44,r:.6,s:[15,3,9],R:Fo.R,at:placeIn(Fo,[0,5,0])});
+  for(const x of[-4,0,4])g.box(1.4,1.4,.1,{c:0x26323c,r:.1,m:.4,R:Fo.R,at:placeIn(Fo,[x,2.8,-4.05])});
+  // at the end of the engine road: a water tank on its tower and a coaling stage
+  const Fw=onGround(frS(COAL.sid[1].end+12,-15.5,0));for(const x of[-2,2])for(const z of[-2,2])g.box(.4,7,.4,{...S,R:Fw.R,at:placeIn(Fw,[x,3.5,z])});
+  g.cyl(3.2,3.2,4,20,{c:0x3e4246,r:.6,m:.4,R:Fw.R,at:placeIn(Fw,[0,9,0])});g.seg(placeIn(Fw,[3,10,0]),placeIn(Fw,[5.6,7,0]),.35,{c:0x2a2c2f,m:.4});
+  const Fc=onGround(frS(COAL.sid[1].end+50,-16,0));g.box(5,4.5,18,{c:0x4a3a2c,r:.9,mode:2,R:Fc.R,at:placeIn(Fc,[0,2.25,0])});g.box(5.2,.6,18.2,{...S,R:Fc.R,at:placeIn(Fc,[0,4.8,0])});
+  for(let k=0;k<5;k++)g.box(1.4,1.1,1.1,{c:0x2a2c2f,m:.3,R:Fc.R,at:placeIn(Fc,[-1.2,5.6,-6+k*3])});
+  // lamps along the yard
+  for(let s=60;s<COAL.sp+40;s+=60){const Fl=onGround(frS(s,-14,0));g.cyl(.12,.12,8,8,{...S,at:placeIn(Fl,[0,4,0])});g.box(.8,.25,.4,{c:0x2a2c2f,R:Fl.R,at:placeIn(Fl,[.3,8,0])});g.box(.6,.06,.3,{c:0xfff2c0,e:1.2,R:Fl.R,at:placeIn(Fl,[.3,7.85,0])})}
+  addStatic(g.mesh());
+  for(let s=0;s<COAL.sp+60;s+=10){for(const lat of[-9,4,9]){const Fo2=frS(s,lat,0);occupied.push([Fo2.at[0],Fo2.at[2],lat<0?14:9])}}
+  occupied.push([pile.at[0],pile.at[2],30],[Fo.at[0],Fo.at[2],12],[Fw.at[0],Fw.at[2],8],[Fc.at[0],Fc.at[2],14])}
+/* the colliery at the top: the loading bin over the line fed by a conveyor from the washery, the winding tower over the
+   shaft with its engine house and chimney, a spoil heap, the pit-head baths and offices; all left of the line, as the
+   run-round loop is on the right */
+function buildColliery(R){const g=new GB();const S={c:0x5a5e62,r:.5,m:.5,mode:6},BR={c:0x8a4a32,r:.85,mode:8},CO={c:0x17171a,r:.95},RF={c:0x3a3e44,r:.6,m:.3,mode:6};
+  const sL=SITES.load.c,F=frS(sL,0,0),P=lp=>placeIn(F,lp);
+  // the loading bin: a steel box on four legs over the track, a roof, the chute down to the wagons
+  for(const x of[-3.6,3.6])for(const z of[-3,3])g.box(.6,16,.6,{...S,R:F.R,at:P([x,8,z])});g.box(8,6,7,{c:0x3c3f42,r:.6,m:.4,mode:6,R:F.R,at:P([0,14,0])});
+  g.add(roofP(),{...S,s:[8.4,2.5,7.4],R:F.R,at:P([0,17,0])});g.cyl(1.6,.5,2.5,12,{...S,R:F.R,at:P([0,9.8,0])});g.box(1,1.6,1,{...S,R:F.R,at:P([0,7.9,0])});
+  SITES.chute=P([0,6.4,0]);
+  // the washery on the left and its conveyor up to the bin; the coal stockpile beside it
+  const Fw=onGround(frS(sL+30,-42,0));g.box(22,16,18,{c:0x6a6e70,r:.6,m:.3,mode:6,R:Fw.R,at:placeIn(Fw,[0,8,0])});g.add(roofP(),{...RF,s:[23,4,19],R:Fw.R,at:placeIn(Fw,[0,16,0])});
+  for(let k=0;k<4;k++)g.box(.1,1.2,14,{c:0x26323c,r:.1,m:.4,R:Fw.R,at:placeIn(Fw,[11.05,4+k*3.2,0])});
+  conveyor(g,placeIn(Fw,[10,14,0]),P([-3,17,0]));
+  const pile=onGround(frS(sL-40,-46,0));g.cyl(20,0,13,28,{...CO,R:pile.R,at:placeIn(pile,[0,6.5,0])});
+  // the winding tower: a steel headframe over the shaft with its sheave wheels, the brick engine house and chimney
+  const Fh=onGround(frS(sL+90,-60,0));lattice(g,Fh.at,34,5,{c:0x2c2f33,r:.5,m:.5});
+  for(const x of[-1.2,1.2]){const c=placeIn(Fh,[x,33,0]);g.add(torP(3,.25,24,6),{c:0x2c2f33,m:.6,r:.4,R:mulR(Fh.R,eul([0,PI/2,0])),at:c});g.cx(.4,.8,{c:0x2c2f33,R:Fh.R,at:c},10)}
+  g.box(6,4,6,{...BR,R:Fh.R,at:placeIn(Fh,[0,2,0])});
+  const Fe=onGround(frS(sL+90,-92,0));g.box(16,11,12,{...BR,R:Fe.R,at:placeIn(Fe,[0,5.5,0])});g.add(roofP(),{c:0x4a3a34,r:.7,s:[17,4,13],R:Fe.R,at:placeIn(Fe,[0,11,0])});
+  for(const z of[-3.5,0,3.5])g.box(.1,4,1.6,{c:0x26323c,r:.1,m:.4,R:Fe.R,at:placeIn(Fe,[8.05,6,z])});
+  g.seg(placeIn(Fe,[6,9,0]),placeIn(Fh,[0,33,0]),.12,{c:0x1a1a1a,m:.7});g.seg(placeIn(Fe,[6,9.5,0]),placeIn(Fh,[0,33.5,0]),.12,{c:0x1a1a1a,m:.7});
+  const Fc=onGround(frS(sL+125,-92,0));g.cyl(2.6,1.7,38,16,{...BR,R:Fc.R,at:placeIn(Fc,[0,19,0])});g.cyl(1.9,1.9,1.2,16,{c:0x5a3022,R:Fc.R,at:placeIn(Fc,[0,38.5,0])});
+  // the pit-head baths and offices, a spoil heap behind, mine cars on a short track
+  const Fb=onGround(frS(sL-10,-90,0));g.box(26,7,12,{...BR,R:Fb.R,at:placeIn(Fb,[0,3.5,0])});g.add(roofP(),{c:0x4a3a34,r:.7,s:[27,3,13],R:Fb.R,at:placeIn(Fb,[0,7,0])});
+  for(let k=-5;k<=5;k++)g.box(1.2,1.6,.1,{c:0x26323c,r:.1,m:.4,R:Fb.R,at:placeIn(Fb,[k*2.2,4,-6.05])});
+  const Fs=onGround(frS(sL+60,-170,0));g.cyl(55,0,32,24,{c:0x2a2826,r:.95,s:[1,1,.7],R:Fs.R,at:placeIn(Fs,[0,16,0])});
+  for(let k=0;k<6;k++){const Fm=onGround(frS(sL+70+k*3.4,-48,0));g.box(1.6,1.1,2.6,{c:0x3a3c3e,m:.3,R:Fm.R,at:placeIn(Fm,[0,1.1,0])});g.box(1.4,.5,2.4,{...CO,R:Fm.R,at:placeIn(Fm,[0,1.8,0])})}
+  addStatic(g.mesh());
+  occupied.push([F.at[0],F.at[2],12],[Fw.at[0],Fw.at[2],20],[pile.at[0],pile.at[2],26],[Fh.at[0],Fh.at[2],10],[Fe.at[0],Fe.at[2],14],[Fc.at[0],Fc.at[2],6],[Fb.at[0],Fb.at[2],18],[Fs.at[0],Fs.at[2],60]);
+  for(let s=TR.L-340;s<TR.L;s+=10)for(const lat of[4,9]){const Fo=frS(s,lat,0);occupied.push([Fo.at[0],Fo.at[2],9])}}   // the run-round loop
+
+const SCENES={logging:sceneLogging,country:sceneCountry,mining:sceneMining,mountain:sceneMountain,sydney:sceneSydney,shinkansen:sceneShinkansen,coal:sceneCoal};
 
 /* ---------- detailed logging camp and timber wharf ---------- */
 const CORR=11;   /* shader mode: corrugated iron (ridges, galvanised mottling, rust streaks) */
