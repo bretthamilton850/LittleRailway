@@ -1000,46 +1000,44 @@ static func _diesel(mb: MB, e: Vector3) -> void:
 ## the speedometer and the duplex air gauges), the control stand at the engineer's left with the throttle quadrant,
 ## reverser and transition lever, the Westinghouse electro-pneumatic brake valves on a pedestal at its front, the
 ## fireman's seat across the cab and a door back into the engine room. Art-deco grey-green paint and chrome.
-const EA_BL := 0x1d3a86
+const EA_BL := 0x1b2a5e
+const EA_GY := 0xaab4a9
 const EA_ZR := 5.4      # where the roof starts down the windshield rake (engines.js buildEA)
 const EA_RAKE := 1.35
-const EA_NOSE := 3.4
+const EA_NOSE := 3.0
 static func _ea_rake(s: float) -> float:
 	return 4.22 - 0.82 * pow(s, 1.2)
 static func _ea_nose_top(u: float) -> float:
-	return 3.4 - 1.3 * u * u
+	return 3.4 - 1.95 * u * u
 
 static func _ea_nose(mb: MB) -> void:
 	var zn := EA_ZR + EA_RAKE
-	var n := 10
+	var n := 12
 	for k in n:
 		var u0 := float(k) / n
 		var u1 := float(k + 1) / n
+		var um := (u0 + u1) / 2
 		var z0 := zn + u0 * EA_NOSE
 		var z1 := zn + u1 * EA_NOSE
 		var y0 := _ea_nose_top(u0)
 		var y1 := _ea_nose_top(u1)
-		var w := 3.18 * (1.0 - 0.1 * pow((u0 + u1) / 2, 2.2))
+		var w := 3.18 * (1.0 - 0.1 * um * um)
 		var rot := Basis(Vector3(1, 0, 0), atan2(y0 - y1, z1 - z0))
 		var c := Vector3(0, (y0 + y1) / 2 - 0.06, (z0 + z1) / 2)
 		var L := Vector2(z1 - z0, y1 - y0).length() + 0.02
 		mb.box(c, Vector3(w - 0.5, 0.12, L), EA_BL, 0.34, 0, 0, 0.14, rot)
+		var cw := 2.6 * (1.0 - um / 0.42)   # the grey cap, narrowing down the nose to its point
+		if cw > 0.05:
+			mb.box(c + rot * Vector3(0, 0.008, 0), Vector3(cw, 0.12, L), EA_GY, 0.36, 0, 0, 0.12, rot)
 		for sx in [-1, 1]:   # the rounded shoulders falling away to the sides
 			mb.box(c + Vector3(sx * (w / 2 - 0.2), -0.12, 0), Vector3(0.5, 0.12, L), EA_BL, 0.34, 0, 0, 0.14, rot * Basis(Vector3(0, 0, 1), -sx * 0.55))
 			mb.box(Vector3(sx * (w / 2 - 0.03), (y0 + y1) / 2 - 0.75, (z0 + z1) / 2), Vector3(0.06, 1.1, L), EA_BL, 0.34, 0, 0, 0.14)
-		mb.box(c + Vector3(0, 0.07, 0), Vector3(0.07, 0.03, L), 0xc5cbd1, 0.22, 0, 0, 0.9, rot)   # the stainless strip
-	var uh := 0.55   # the headlight in its blue housing with a chrome ring
+	var uh := 0.17   # the headlight high on the nose, in a grey housing with a chrome ring
 	var hz := zn + uh * EA_NOSE
-	var hy := _ea_nose_top(uh) - 0.12
-	mb.cyl(Vector3(0, hy, hz - 0.03), Vector3(0, hy, hz + 0.27), 0.2, EA_BL, 0.35, 0.15, 20)
-	mb.cyl(Vector3(0, hy, hz + 0.26), Vector3(0, hy, hz + 0.3), 0.23, 0xc5cbd1, 0.2, 0.9, 20)
-	mb.cyl(Vector3(0, hy, hz + 0.29), Vector3(0, hy, hz + 0.32), 0.17, 0xfffbe6, 0.1, 0.0, 20, 0.5)
-	var u3 := 0.3   # the Capitol dome herald: a gold ring on the slope
-	var z3 := zn + u3 * EA_NOSE
-	var r3 := Basis(Vector3(1, 0, 0), atan2(_ea_nose_top(u3 - 0.05) - _ea_nose_top(u3 + 0.05), 0.1 * EA_NOSE))
-	mb.box(Vector3(0, _ea_nose_top(u3) + 0.005, z3), Vector3(0.5, 0.01, 0.5), 0xdcbc62, 0.3, 0, 0, 0.6, r3)
-	mb.box(Vector3(0, _ea_nose_top(u3) + 0.012, z3), Vector3(0.4, 0.01, 0.4), EA_BL, 0.34, 0, 0, 0.14, r3)
-	mb.box(Vector3(0, _ea_nose_top(u3) + 0.018, z3 + 0.02), Vector3(0.2, 0.01, 0.12), 0xdcbc62, 0.3, 0, 0, 0.6, r3)
+	var hy := _ea_nose_top(uh) - 0.1
+	mb.cyl(Vector3(0, hy, hz - 0.05), Vector3(0, hy, hz + 0.29), 0.21, EA_GY, 0.36, 0.12, 20)
+	mb.cyl(Vector3(0, hy, hz + 0.28), Vector3(0, hy, hz + 0.32), 0.24, 0xc5cbd1, 0.2, 0.9, 20)
+	mb.cyl(Vector3(0, hy, hz + 0.31), Vector3(0, hy, hz + 0.34), 0.17, 0xfffbe6, 0.1, 0.0, 20, 0.5)
 
 static func _ea(mb: MB, e: Vector3) -> void:
 	var fl := e.y - 1.5
