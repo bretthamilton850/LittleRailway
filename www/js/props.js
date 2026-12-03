@@ -587,39 +587,100 @@ const SYD=[['Central',-33.8832,151.2063,18],[null,-33.8790,151.2068,12],['Town H
 const SYK=.45,sydXY=(lat,lon)=>[(lon-151.2063)*92500*SYK,-(lat+33.8832)*110950*SYK],sydLL=(x,z)=>[-33.8832-z/(110950*SYK),151.2063+x/(92500*SYK)];
 function harbourDepth(x,z){const[lat,lon]=sydLL(x,z);const south=lerp(-33.8592+.0010*Math.sin(lon*900)+.0006*Math.sin(lon*2300),-33.8566,1-sstep(.0010,.0028,Math.abs(lon-151.2086))),north=-33.8482-.0007*Math.sin(lon*700+1);
   let d=Math.min(lat-south,north-lat)*110950*SYK;const op=Math.hypot((lat+33.8578)*110950,(lon-151.2152)*92500)*SYK;if(op<70)d=Math.min(d,(op-70));const kp=Math.hypot((lat+33.8505)*110950,(lon-151.2150)*92500)*SYK;if(kp<140)d=Math.min(d,kp-140);return d}
-/* Sydney Harbour Bridge: two steel arch trusses springing from bearings near the water, the deck hung from the arch
-   in the middle and carried on posts near the ends, cross-bracing over the top, and two pairs of granite pylons. */
+/* Sydney Harbour Bridge (1932): a two-hinged steel arch, 503 m between the bearings. Each of the two arch trusses
+   has a lower chord springing from the granite abutments at the water and an upper chord that is deep at the ends
+   (57 m) and shallow at the crown (18 m), joined by verticals and diagonals panel by panel; the two trusses are
+   tied together by X-bracing along both chords and portal frames where the deck passes through. The deck hangs
+   from the arch on hangers in the middle and stands on steel posts near the ends; at each end tall end posts rise
+   from the bearings, and a pair of granite-faced pylons flanks the deck. Bridge grey; the deck carries the rails.
+   Proportions follow the real bridge, scaled to the span here (the scene squeezes distances, not the shape). */
 function buildHarbourBridge(){let a=-1,b=-1;for(let k=0;k<TR.N;k++){const P=TR.P[k];if(harbourDepth(P[0],P[2])>0){if(a<0)a=k;b=k}}if(a<0)return;
   const s0=a*TR.ds-20,s1=b*TR.ds+20,sc=(s0+s1)/2,S=s1-s0;const F=frS(sc,0,0),dy=TR.P[sI(sc)][1];const g=new GB();
   // every piece is placed along the track itself (z = distance from the middle of the span), so the rails stay in the
-  // middle of the deck all the way across; the arch keeps a fixed level, the deck follows the track's level
+  // middle of the deck; the arch keeps a fixed level (y measured from the deck at mid-span), the deck follows the rails
   const Fz=z=>frS(sc+z,0,0);const Pd=lp=>placeIn(Fz(lp[2]),[lp[0],lp[1],0]);const Pa=lp=>{const p=placeIn(Fz(lp[2]),[lp[0],0,0]);return[p[0],F.at[1]+lp[1],p[2]]};const Rz=z=>Fz(z).R;
-  const ST={c:0x6b747a,r:.55,m:.55,mode:6},GR={c:0xbfb39a,r:.9,mode:7},W=14,NP=40;
-  const lo=z=>{const u=2*z/S;return -dy+5+(dy+.17*S-5)*(1-u*u)},dep=z=>{const u=2*z/S;return 8+22*u*u},up=z=>lo(z)+dep(z);
-  const dk=z=>Pd([0,0,z])[1]-F.at[1];   // the deck's level relative to the arch's datum
-  for(const lat of[-W,W]){for(let k=0;k<NP;k++){const z0=-S/2+S*k/NP,z1=-S/2+S*(k+1)/NP;
-      g.seg(Pa([lat,lo(z0),z0]),Pa([lat,lo(z1),z1]),2.6,ST);g.seg(Pa([lat,up(z0),z0]),Pa([lat,up(z1),z1]),2.0,ST);
-      g.seg(Pa([lat,lo(z0),z0]),Pa([lat,up(z0),z0]),.9,ST);g.seg(k%2?Pa([lat,lo(z0),z0]):Pa([lat,up(z0),z0]),k%2?Pa([lat,up(z1),z1]):Pa([lat,lo(z1),z1]),.7,ST);
-      if(lo(z0)>dk(z0)+1.2)g.seg(Pa([lat,lo(z0),z0]),Pd([lat,0,z0]),.22,ST);
-      else if(lo(z0)<dk(z0)-1.5)g.seg(Pa([lat,lo(z0),z0]),Pd([lat,-1.6,z0]),.7,ST)}
-    g.box(4,6,6,{...GR,R:Rz(-S/2),at:Pa([lat,-dy+2,-S/2])});g.box(4,6,6,{...GR,R:Rz(S/2),at:Pa([lat,-dy+2,S/2])})}
-  for(let k=0;k<=NP;k+=2){const z=-S/2+S*k/NP;if(up(z)>dk(z)+6){g.seg(Pa([-W,up(z),z]),Pa([W,up(z),z]),.5,ST);if(k<NP)g.seg(Pa([-W,up(z),z]),Pa([W,up(z+S*2/NP),z+S*2/NP]),.3,ST)}
-    if(lo(z)>dk(z)+6)g.seg(Pa([-W,lo(z),z]),Pa([W,lo(z),z]),.45,ST)}
-  // deck in 10 m pieces: rail bed in the middle, roads either side, footways, rails on the edges, cross girders
-  for(let z=-S/2-35;z<S/2+35;z+=10){const zc=z+5,R=Rz(zc);
-    g.box(2*W+4,1.4,10.05,{c:0x5d6266,r:.6,m:.4,mode:6,R,at:Pd([0,-1.7,zc])});for(const lat of[-W+3.5,-7.5,7.5])g.box(lat*lat>100?6:5,.1,10.05,{c:0x3e4144,r:.85,mode:5,R,at:Pd([lat,-.95,zc])});
-    for(const lat of[-W-1.4,W+1.4]){g.box(2,.15,10.05,{c:0x9a9a96,r:.8,mode:3,R,at:Pd([lat,-.9,zc])});g.box(.08,1.1,10.05,{c:0x6b747a,r:.5,m:.5,R,at:Pd([lat+Math.sign(lat),-.4,zc])})}
-    g.box(2*W+4,.6,.4,{c:0x4e5458,r:.6,m:.4,R,at:Pd([0,-2.6,z])})}
-  // granite pylons, two at each end, stepped tops with lookout openings
-  for(const z of[-S/2-9,S/2+9])for(const lat of[-W-2,W+2]){const base=-dy-1,ht=dy+30,R=Rz(z);
-    g.box(12,ht-base,15,{...GR,R,at:Pa([lat,(ht+base)/2,z])});g.box(13,1.2,16,{...GR,c:0xcabfa6,R,at:Pa([lat,ht+.6,z])});g.box(9,5,12,{...GR,R,at:Pa([lat,ht+3.7,z])});
-    g.box(9.4,.8,12.4,{...GR,c:0xcabfa6,R,at:Pa([lat,ht+6.6,z])});for(const zz of[-3,3])g.box(12.2,6,1.6,{c:0x3a3632,r:.9,R,at:Pa([lat,dy*.4+8,z+zz])})}
-  // approach piers beyond the pylons
-  for(const z of[-S/2-30,S/2+30]){const p=Pd([0,0,z]);const gy=heightAt(p[0],p[2])-p[1]-1;if(gy<-2.5)for(const lat of[-W,0,W])g.box(4,-1.7-gy,5,{...GR,R:Rz(z),at:Pd([lat,(gy-1.7)/2,z])})}
+  const GREY=0x6f777c,ST={c:GREY,r:.55,m:.5,mode:6},STd={c:0x5c6468,r:.6,m:.5,mode:6},GR={c:0xc2b49a,r:.9,mode:7},GRd={c:0xab9e86,r:.9,mode:7};
+  const W=13.5,NP=28,wat=-dy;   // truss half-spacing, panels, the water's level
+  const lo=z=>{const u=2*z/S;return wat+3+.235*S*(1-u*u)};                       // lower chord: a parabola off the bearings
+  const up=z=>{const u=2*z/S;return wat+.27*S-.15*S*u*u};                          // upper chord: flatter, deep at the ends
+  const dk=z=>Pd([0,0,z])[1]-F.at[1];
+  // a member of rectangular section from p to q: tw wide (across the bridge), th deep
+  const mem=(p,q,tw,th,o)=>{const d=sub3(q,p),L=Math.hypot(...d),Z=nrm3(d);const X0=Rz((p[2]+q[2])/2);let X=[X0[0],X0[1],X0[2]];const Y=nrm3(cross3(Z,X));X=cross3(Y,Z);g.add(boxP(tw,th,L),Object.assign({},o,{R:basis(X,Y,Z),at:lerp3(p,q,.5)}))};
+  const zp=k=>-S/2+S*k/NP;
+  for(const lat of[-W,W]){
+    for(let k=0;k<NP;k++){const z0=zp(k),z1=zp(k+1),L0=Pa([lat,lo(z0),z0]),L1=Pa([lat,lo(z1),z1]),U0=Pa([lat,up(z0),z0]),U1=Pa([lat,up(z1),z1]);
+      mem(L0,L1,2.4,4.2,ST);mem(U0,U1,2.2,2.6,ST);                                                 // chords: the lower one the heavy arch rib
+      mem(L0,U0,1.2,1.2,STd);mem(k<NP/2?L0:U0,k<NP/2?U1:L1,.9,.9,STd)}                             // verticals, diagonals sloping to the crown
+    mem(Pa([lat,lo(zp(NP)),zp(NP)]),Pa([lat,up(zp(NP)),zp(NP)]),1.2,1.2,STd);
+    // the end posts: tall steel posts over the bearings up to the upper chord's ends, and the bearing pins
+    for(const e of[-1,1]){const ze=e*S/2,B=Pa([lat,wat+3,ze]);mem(B,Pa([lat,up(ze)+1.5,ze]),3.2,3.2,ST);
+      g.box(7,5,9,{...GR,R:Rz(ze),at:Pa([lat,wat+.5,ze])});g.cx(1.4,2.6,{c:0x4e5458,r:.5,m:.6,R:Rz(ze),at:Pa([lat,wat+3.2,ze])},16)}
+    // where the arch is above the deck it carries it on hangers, where it is below the deck it holds it up on posts
+    for(let k=1;k<NP;k++){const z=zp(k),d=dk(z),y=lo(z);if(y>d+2)mem(Pa([lat,y-2,z]),Pd([lat,0,z]),.5,.5,STd);else if(y<d-3)mem(Pa([lat,y+2,z]),Pd([lat,-2.2,z]),1.4,1.4,STd)}}
+  // bracing between the trusses: X along the upper and lower chords, struts at every panel, portal frames at the deck
+  for(let k=0;k<NP;k++){const z0=zp(k),z1=zp(k+1);
+    for(const f of[up,lo]){const a0=Pa([-W,f(z0),z0]),b0=Pa([W,f(z0),z0]),a1=Pa([-W,f(z1),z1]),b1=Pa([W,f(z1),z1]);
+      if(f(z0)>dk(z0)+5&&f(z1)>dk(z1)+5){mem(a0,b1,.6,.6,STd);mem(b0,a1,.6,.6,STd)}
+      if(f(z0)>dk(z0)+5)mem(a0,b0,.9,.9,STd)}}
+  for(const s of[-1,1]){let z=0;for(let k=0;k<=NP;k++){const zz=zp(k);if(Math.abs(lo(zz)-dk(zz))<6&&zz*s>0)z=zz}
+    if(z){const y0=dk(z)+7.5;mem(Pa([-W,y0,z]),Pa([W,y0,z]),1.6,2.6,ST);for(const lat of[-W,W])mem(Pa([lat,y0,z]),Pa([lat*.55,y0-3.5,z]),.9,.9,STd)}}
+  // the deck in 10 m pieces: rail bed in the middle, roadways, footways, steel rails, cross girders and stringers below
+  for(let z=-S/2-45;z<S/2+45;z+=10){const zc=z+5,R=Rz(zc);
+    g.box(2*W+5,1.4,10.05,{c:0x5d6266,r:.6,m:.4,mode:6,R,at:Pd([0,-1.7,zc])});for(const lat of[-W+3.5,-7.5,7.5])g.box(lat*lat>100?6:5,.1,10.05,{c:0x3e4144,r:.85,mode:5,R,at:Pd([lat,-.95,zc])});
+    for(const lat of[-W-1.7,W+1.7]){g.box(2.2,.15,10.05,{c:0x9a9a96,r:.8,mode:3,R,at:Pd([lat,-.9,zc])});g.box(.08,1.1,10.05,{c:GREY,r:.5,m:.5,R,at:Pd([lat+Math.sign(lat)*1.1,-.4,zc])})}
+    g.box(2*W+5,1.1,.5,{c:0x4e5458,r:.6,m:.4,R,at:Pd([0,-2.8,z])});for(const lat of[-9,-3,3,9])g.box(.5,.9,10.05,{c:0x4e5458,r:.6,m:.4,R,at:Pd([lat,-2.8,zc])})}
+  // the granite pylons, a pair at each end either side of the deck: battered shafts with banded courses, an arched
+  // opening through each at deck level, a cornice, then a stepped top with a lookout storey
+  for(const z of[-S/2-12,S/2+12])for(const lat of[-W-4,W+4]){const R=Rz(z),base=wat-1,top=wat+.177*S,h=top-base;
+    g.box(15,h*.55,20,{...GR,R,at:Pa([lat,base+h*.275,z])});g.box(14,h*.35,19,{...GR,R,at:Pa([lat,base+h*.725,z])});
+    for(let k=1;k<8;k++)g.box(15.2-(k>4?1:0),.35,20.2-(k>4?1:0),{...GRd,R,at:Pa([lat,base+h*k/8.6,z])});
+    g.box(15.4,1.4,20.4,{...GRd,R,at:Pa([lat,top-1.2,z])});g.box(11,h*.09,15,{...GR,R,at:Pa([lat,top+h*.045,z])});g.box(11.6,.8,15.6,{...GRd,R,at:Pa([lat,top+h*.09,z])});
+    g.box(7.5,h*.06,10,{...GR,R,at:Pa([lat,top+h*.12,z])});g.box(8,.6,10.5,{...GRd,R,at:Pa([lat,top+h*.15,z])});
+    for(const zz of[-4.5,0,4.5])g.box(11.2,h*.05,1.6,{c:0x2e2b28,r:.9,R,at:Pa([lat,top+h*.045,z+zz])});            // lookout openings
+    const sgn=Math.sign(lat);g.box(2.4,7,9,{c:0x2e2b28,r:.9,R,at:Pa([lat-sgn*6.4,dk(z)+2.5,z])});g.cx(4.5,2.4,{c:0x2e2b28,r:.9,R:mulR(R,eul([0,0,PI/2])),at:Pa([lat-sgn*6.4,dk(z)+6,z])},16)}
+  // approach spans: steel girders on granite piers beyond the pylons
+  for(const e of[-1,1])for(let k=0;k<3;k++){const z=e*(S/2+30+k*22),p=Pd([0,0,z]);const gy=heightAt(p[0],p[2])-p[1]-1;if(gy<-3)for(const lat of[-W+2,W-2])g.box(5,-2.4-gy,6,{...GR,R:Rz(z),at:Pd([lat,(gy-2.4)/2,z])})}
   addStatic(g.mesh());flagRange(s0-40,s1+40,F_NOBRIDGE)}
-function buildOperaHouse(){const[x,z]=sydXY(-33.8572,151.2153);const y=heightAt(x,z)-.5;const g=new GB();const RR=eul([0,.35,0]);const P=lp=>[x+RR[0]*lp[0]+RR[6]*lp[2],y+lp[1],z+RR[2]*lp[0]+RR[8]*lp[2]];
-  g.box(50,6,80,{c:0xc8a27a,r:.85,mode:3,R:RR,at:P([0,3,0])});const W={c:0xf4f2ea,r:.3,m:.05};
-  for(const[ox,oz,sz,tilt]of[[-12,-22,1,.5],[-12,-8,.9,.5],[-12,4,.75,.5],[12,-18,.9,.5],[12,-5,.8,.5],[12,6,.65,.5],[0,26,.6,-.6]]){g.add(sphP(1,20,12),{...W,s:[7*sz,20*sz,14*sz],R:mulR(RR,eul([tilt,0,0])),at:P([ox,6,oz])})}
+
+/* Sydney Opera House (Utzon, 1973) on Bennelong Point: a pink granite podium with the Monumental Steps on its
+   south side, and on it two groups of tiled shells side by side, the Concert Hall to the west and the Joan Sutherland
+   Theatre to the east, plus a small group for the Bennelong restaurant by the steps. Every shell is a pair of
+   half-shells symmetric about its hall's axis, each a curved triangle standing on a vertex, cut from one sphere; the
+   main shells of each hall face north and south back to back, and their open mouths are closed by amber glass. */
+function sailShell(g,C,RR,H,dir,o){   // one shell (both halves), its foot at C, height H, facing dir (+1 north, -1 south)
+  const T=lp=>{const q=[lp[0]*dir,lp[1],lp[2]*dir];return[C[0]+RR[0]*q[0]+RR[6]*q[2],C[1]+q[1],C[2]+RR[2]*q[0]+RR[8]*q[2]]};
+  // the spherical solution: each half-shell is a triangle cut from a sphere. Corners (in units of H, foot at the
+  // origin): the foot on the axis, the tip at the front of the ridge, the outer corner down on the podium; the sphere's
+  // centre is the point the three are equally far from, so every edge is an arc of one great circle.
+  const F=[0,0,0],Tp=[0,H,.85*H],Cs=[0,-.55*H,.45*H],N=16,vid=(i,j)=>i*(i+1)/2+j;
+  // the corners stay put; between them the skin bows out onto a big sphere centred well below the podium
+  const sph=(p,r)=>add3(Cs,sc3(nrm3(sub3(p,Cs)),r)),rad=p=>Math.hypot(...sub3(p,Cs));
+  for(const sx of[-1,1]){const Sd=[sx*.5*H,0,.78*H],rF=rad(F),rT=rad(Tp),rS=rad(Sd);
+    const p=[],q=[],pi=[],qi=[];
+    for(let i=0;i<=N;i++)for(let j=0;j<=i;j++){const u=i/N,v=i?j/i:0,wF=1-u,wT=u*(1-v),wS=u*v;const pt=sph(lerp3(lerp3(F,Tp,u),lerp3(F,Sd,u),v),(wF*rF+wT*rT+wS*rS)*(1+.16*(wF*wT+wT*wS+wS*wF)));
+      const inn=add3(pt,sc3(nrm3(sub3(Cs,pt)),.35));p.push(...T(pt));q.push(...T(inn))}
+    const flip=(sx*dir>0)!==(dir<0);
+    for(let i=0;i<N;i++)for(let j=0;j<=i;j++){const a=vid(i,j),b=vid(i+1,j),c=vid(i+1,j+1),tri=[[a,b,c]];if(j<i)tri.push([a,c,vid(i,j+1)]);
+      for(const[x,y,z]of tri){if((sx>0)!==(dir<0)){pi.push(x,y,z);qi.push(x,z,y)}else{pi.push(x,z,y);qi.push(x,y,z)}}}
+    g.add({p,n:computeNormals(p,pi),i:pi},o.tile);g.add({p:q,n:computeNormals(q,qi),i:qi},o.under);
+    // the amber glass closing the mouth: a fan from the floor under the tip up to the mouth's arc
+    const gp=[...T([0,0,.8*H])],gi=[];const M=10;for(let k=0;k<=M;k++)gp.push(...T(sph(lerp3(Tp,Sd,k/M),((1-k/M)*rT+k/M*rS)*(1+.16*(1-k/M)*k/M))));
+    for(let k=1;k<=M;k++)gi.push(0,k,k+1);const gi2=[];for(let k=0;k<gi.length;k+=3)gi2.push(gi[k],gi[k+2],gi[k+1]);
+    g.add({p:gp,n:computeNormals(gp,gi),i:gi},o.glass);g.add({p:gp,n:computeNormals(gp,gi2),i:gi2},o.glass);
+    for(let k=1;k<M;k+=3){const top=sph(lerp3(Tp,Sd,k/M),((1-k/M)*rT+k/M*rS)*(1+.16*(1-k/M)*k/M));g.seg(T(top),T([top[0],0,top[2]]),.1,{c:0x2a2520,r:.4,m:.6})}}}   // mullions
+function buildOperaHouse(){const[x,z]=sydXY(-33.8572,151.2153);const y=heightAt(x,z)-.5;const g=new GB();const RR=eul([0,.35,0]);
+  const P=lp=>[x+RR[0]*lp[0]+RR[6]*lp[2],y+lp[1],z+RR[2]*lp[0]+RR[8]*lp[2]];
+  const PG={c:0xc89a82,r:.85,mode:3,R:RR},PGd={c:0xae836e,r:.85,mode:3,R:RR};
+  // the podium: pink granite, the broad Monumental Steps down its south side to the forecourt
+  const ph=7,L=84,Wd=52;g.box(Wd,ph,L,{...PG,at:P([0,ph/2,4])});g.box(Wd+1,.5,L+1,{...PGd,at:P([0,ph+.25,4])});
+  for(let k=0;k<12;k++)g.box(Wd-4,ph*(1-k/12),1.1,{...PG,c:k%2?0xc89a82:0xbf927b,at:P([0,ph*(1-k/12)/2,4-L/2-.55-k*1.1])});
+  g.box(Wd+20,.6,34,{...PGd,at:P([0,.3,4-L/2-26])});   // the forecourt
+  const o={tile:{c:0xf3f0e6,r:.22,m:.04},under:{c:0xd9d3c3,r:.6},glass:{c:0x3a2a14,r:.05,m:.7}};
+  // two halls side by side; along each axis, north to south: A1 and A2 face north, A3, A4 and the louvre shell face south
+  for(const[hx,k]of[[-13,1],[13,.86]]){const base=[0,ph,0];
+    for(const[zz,hh,dir]of[[16,.68,1],[-2,1,1],[-2,.82,-1],[-15,.62,-1],[-25,.42,-1]])sailShell(g,P([hx,ph,zz]),RR,26*k*hh,dir,o)}
+  // the Bennelong restaurant's small group by the steps, on the west
+  for(const[zz,hh,dir]of[[-40,.42,1],[-40,.36,-1]])sailShell(g,P([-21,ph,zz]),RR,26*hh,dir,o);
   addStatic(g.mesh())}
 function buildCentral(st){const F=onGround(frS(st.s+20,34,0),-.5),P=lp=>placeIn(F,lp);const g=new GB();const SS={c:0xd2b48a,r:.85,mode:8};
   g.box(20,14,120,{...SS,R:F.R,at:P([0,7,0])});g.add(roofP(),{c:0x7a3a2a,mode:8,s:[22,4,122],R:F.R,at:P([0,14,0])});const T=placeIn(F,[0,0,-60]);
