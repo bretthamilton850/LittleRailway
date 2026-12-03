@@ -339,11 +339,12 @@ function buildBigBoy(){const v=newV(16.4,4.6),g=v.g,G=v.gl,D=v.dc;
   const c0=-5.1,c1=-7.95,cc=(c0+c1)/2,cl=c0-c1;g.box(3.1,.06,cl,{c:0x3e3328,r:.9,mode:2,at:[0,rp+.25,cc]});
   for(const sx of[-1,1]){g.box(.06,1.15,cl,{...K,at:[sx*1.55,rp+.8,cc]});g.box(.06,.9,.3,{...K,at:[sx*1.55,3.4,c0-.15]});g.box(.06,.9,.25,{...K,at:[sx*1.55,3.4,cc]});g.box(.06,.9,.2,{...K,at:[sx*1.55,3.4,c1+.1]});
     g.box(.06,.25,cl,{...K,at:[sx*1.55,3.97,cc]});for(const z of[c0-.75,cc-.65])G.box(.02,.7,.62,{c:0x203038,r:.05,m:.2,at:[sx*1.55,3.38,z]});decal(D,[sx*1.585,2.55,cc],[0,0,-sx],[0,1,0],1.3,.56,A.R.num)}
-  g.box(3.1,2.4,.06,{...K,at:[0,3.0,c0]});for(const sx of[-1,1])G.box(.6,.5,.02,{c:0x203038,r:.05,m:.2,at:[sx*.95,3.75,c0+.04]});
+  g.box(3.1,1.65,.06,{...K,at:[0,2.625,c0]});g.box(3.1,.15,.06,{...K,at:[0,4.125,c0]});g.box(1.72,.6,.06,{...K,at:[0,3.75,c0]});for(const sx of[-1,1])g.box(.17,.6,.06,{...K,at:[sx*1.465,3.75,c0]});
+  for(const sx of[-1,1])G.box(.52,.6,.02,{c:0x203038,r:.05,m:.2,at:[sx*1.12,3.75,c0+.04]});
   g.add(loftP([{z:c0+.15,w:3.4,h:.46,yc:4.18,e:2.6},{z:c1-.3,w:3.4,h:.46,yc:4.18,e:2.6}],44,()=>[lin(BK),.45,.35,0],true,true));
   // cab interior (the generic steam cab is built in the game; this backhead shows through the windows)
   const it=v.it;const bz=c0-.06;it.cz(1.1,.06,{c:0x2a2826,r:.55,m:.6,at:[0,top-1.15,bz]},28);it.box(.6,.42,.05,{c:0x231d19,r:.5,m:.5,at:[0,2.3,bz-.06]});it.box(.5,.3,.04,{c:0xff7a20,e:6,r:.6,at:[0,2.3,bz-.09]});
-  v.cab=[1.0,3.95,-6.15];v.smoke=[0,top+.45,6.4];v.kind='bigboy';return v}
+  v.cab=[-1.0,3.6,-6.15];v.smoke=[0,top+.45,6.4];v.kind='bigboy';return v}
 function buildBigBoyTender(){const v=newV(8.6,3.0),g=v.g,D=v.dc;const BK=0x17181a;const K={c:BK,r:.45,m:.35};
   const A=atlas({name:[1024,96,(x,w,h)=>{x.fillStyle='#17181a';x.fillRect(0,0,w,h);x.fillStyle='#eeeeea';x.font='700 78px Arial, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('UNION   PACIFIC',w/2,h/2+4)}]});v.atlas=A.tex;
   const rings=[];for(const z of[-4.3,-4.1,4.1,4.3])rings.push({z,w:3.1,bot:1.25,top:4.15,shape:'carbody',round:.15});g.add(profLoftP(rings,48,()=>[lin(BK),.42,.35,0],true,true));

@@ -4,7 +4,6 @@ class_name Cabs
 ## Geometry is vertex-coloured boxes, cylinders and wheels; gauge faces and screens come from a small texture
 ## painted at start-up, so the whole cab is two draw calls.
 
-static var steam_dark := false
 const CAB_LAYER := 2   # render layer 2: the cab interiors
 
 # colours
@@ -145,6 +144,8 @@ const A_SCREEN1 := Rect2(0, 0.25, 0.5, 0.3)    # train status screen
 const A_SCREEN2 := Rect2(0.5, 0.25, 0.5, 0.3)  # speed and brake screen
 const A_BUTTONS := Rect2(0, 0.6, 0.5, 0.15)    # row of lit buttons
 const A_PLATE := Rect2(0.5, 0.6, 0.5, 0.15)    # brass maker's plate
+const A_AWS := Rect2(0, 0.78, 0.125, 0.125)    # the AWS "sunflower": black, or yellow and black when warning
+const A_WHITE := Rect2(0.125, 0.78, 0.125, 0.125)   # BR white speedometer face
 
 static func atlas() -> ImageTexture:
 	if _atlas:
@@ -166,6 +167,19 @@ static func atlas() -> ImageTexture:
 		var y := 314 + (i / 5) * 34
 		im.fill_rect(Rect2i(x, y, 40, 26), Color(0.05, 0.05, 0.05))
 		im.fill_rect(Rect2i(x + 3, y + 3, 34, 20), bc[(i * 3) % 5] * (0.55 if i % 3 == 0 else 1.0))
+	# AWS sunflower: eight yellow petals on black
+	var ac := Vector2(32, 431)
+	for y in range(400, 464):
+		for x in range(0, 64):
+			var d := Vector2(x, y).distance_to(ac)
+			var col := Color(0.25, 0.25, 0.25)
+			if d < 30:
+				col = Color(0.03, 0.03, 0.03)
+				var a := atan2(y - ac.y, x - ac.x)
+				if d > 8 and d < 26 and fmod(a + TAU + PI / 8, PI / 4) < PI / 8:
+					col = Color(0.98, 0.8, 0.05)
+			im.set_pixel(x, y, col)
+	_dial(im, Rect2i(64, 400, 64, 64), Color(0.95, 0.95, 0.93), Color(0.05, 0.05, 0.05), Color(0.85, 0.1, 0.08), 0.9)
 	# brass plate
 	im.fill_rect(Rect2i(256, 307, 256, 77), Color(0.72, 0.56, 0.24))
 	im.fill_rect(Rect2i(262, 313, 244, 65), Color(0.2, 0.16, 0.1))
@@ -286,10 +300,10 @@ static func rivets(mb: MB, a: Vector3, b: Vector3, n: int, out: Vector3, col: in
 static func build(id: String, eye: Vector3) -> MeshInstance3D:
 	var mb := MB.new()
 	match id:
-		"steam", "bigboy":
-			steam_dark = id == "bigboy"
-			_steam(mb, eye)
+		"steam": _steam(mb, eye)
+		"bigboy": _bigboy(mb, eye)
 		"diesel": _diesel(mb, eye)
+		"hst": _hst(mb, eye)
 		_: _electric(mb, eye)
 	var mi := MeshInstance3D.new()
 	mi.mesh = mb.mesh()
@@ -326,8 +340,8 @@ static func _steam(mb: MB, e: Vector3) -> void:
 	var zb := e.z - 1.55    # open back toward the tender
 	var W := 1.38
 	var sd := signf(e.x)    # the driver's side
-	var green := 0x22242a if steam_dark else 0x3f7a45   # the Big Boy's cab is Union Pacific black
-	var cream := 0x8a8478 if steam_dark else 0xcfc09a
+	var green := 0x3f7a45
+	var cream := 0xcfc09a
 	var zc := (zf + zb) / 2
 	# floor: boards with a steel fall plate at the back
 	for k in 9:
@@ -437,6 +451,265 @@ static func _steam(mb: MB, e: Vector3) -> void:
 	# the shovel, leaning on the tender
 	mb.cyl(Vector3(-sd * 0.55, fl + 0.05, tz + 0.05), Vector3(-sd * 0.5, fl + 1.0, tz - 0.05), 0.016, WOOD, 0.6, 0.0, 6)
 	mb.box(Vector3(-sd * 0.56, fl + 0.12, tz + 0.06), Vector3(0.26, 0.3, 0.03), 0x3a3c3e, 0.4, 0, 0, 0.7, Basis(Vector3(1, 0, 0), 0.08))
+
+## Union Pacific 4014: a big all-weather cab. The backhead fills the front, with the brass water glass high in the
+## middle and the tri-cocks beside it; the engineer sits on the right under an overhead throttle, with the power
+## reverse and the brake stand at hand, a modern speedometer and train-control box in the corner; the fireman
+## works the oil-firing valve on the left. Padded seat boxes under the side windows, ribbed steel floor, a skylight.
+static func _bigboy(mb: MB, e: Vector3) -> void:
+	var fl := 2.06               # the outside's cab floor
+	var ro := 3.92               # under the roof
+	var zf := -5.16              # front wall, around the backhead
+	var zb := -7.9
+	var W := 1.48
+	var sd := signf(e.x)         # the engineer's side (the right, -x)
+	var wc := 0x55625c           # cab walls: grey-green
+	var blk := 0x161718
+	var zc := (zf + zb) / 2
+	# ribbed steel floor plate with the engine's number cast in the middle
+	mb.box(Vector3(0, fl - 0.03, zc), Vector3(2 * W, 0.06, zf - zb), 0x4a4d50, 0.5, 3, 0, 0.6)
+	for k in 22:
+		mb.box(Vector3(0, fl + 0.006, zb + 0.15 + k * 0.12), Vector3(2 * W - 0.1, 0.012, 0.03), 0x55595c, 0.45, 0, 0, 0.6)
+	mb.quad(Vector3(0, fl + 0.02, zc + 0.3), Vector3(0.2, 0, 0), Vector3(0, 0, -0.06), A_PLATE, 0.0, 0.3)
+	# arched roof with a skylight hatch and a gauge lamp
+	for k in 8:
+		var a0 := -0.55 + k * 0.1375
+		var a1 := a0 + 0.1375
+		var y0 := ro - 0.1 + cos(a0 * 1.6) * 0.16
+		var y1 := ro - 0.1 + cos(a1 * 1.6) * 0.16
+		var x0 := sin(a0) * W * 1.6
+		var x1 := sin(a1) * W * 1.6
+		mb.box(Vector3((x0 + x1) / 2, (y0 + y1) / 2, zc), Vector3(Vector2(x1 - x0, y1 - y0).length() + 0.01, 0.05, zf - zb), 0x77807a, 0.75, 0, 0, 0, Basis(Vector3(0, 0, 1), atan2(y1 - y0, x1 - x0)))
+	mb.box(Vector3(0, ro + 0.04, zc + 0.35), Vector3(0.7, 0.02, 0.6), 0xeef4f8, 0.2, 0, 1.4)   # skylight
+	for sx in [-1, 1]:
+		mb.box(Vector3(sx * 0.37, ro + 0.0, zc + 0.35), Vector3(0.05, 0.1, 0.66), blk, 0.5)
+	for zz in [zc + 0.03, zc + 0.67]:
+		mb.box(Vector3(0, ro + 0.0, zz), Vector3(0.78, 0.1, 0.05), blk, 0.5)
+	# sides: two windows each (matching the outside), wooden arm rests, the padded seat boxes
+	for sx in [-1, 1]:
+		wall(mb, "x", sx * W, zb, zf, fl, ro, [[-6.16, -5.54, 3.03, 3.73], [-7.485, -6.865, 3.03, 3.73]], wc, 0.6, 6, 0.06, blk)
+		mb.box(Vector3(sx * (W - 0.07), 3.0, -6.5), Vector3(0.12, 0.06, 2.4), WOOD, 0.55, 2)
+		rivets(mb, Vector3(sx * (W - 0.035), fl + 0.12, zb + 0.1), Vector3(sx * (W - 0.035), fl + 0.12, zf - 0.1), 18, Vector3(-sx, 0, 0), wc)
+		var sb := Vector3(sx * 1.08, fl, -6.7)
+		mb.box(sb + Vector3(0, 0.42, 0), Vector3(0.68, 0.84, 1.1), wc, 0.6, 6)          # seat box (tools inside)
+		mb.box(sb + Vector3(0, 0.88, 0.05), Vector3(0.62, 0.1, 0.62), 0x3a2a1c, 0.9)    # cushion
+		mb.box(sb + Vector3(sx * 0.3, 1.25, 0.05), Vector3(0.08, 0.6, 0.55), 0x3a2a1c, 0.9)   # back pad on the wall
+		mb.cyl(Vector3(sx * (W - 0.1), fl + 0.4, zb + 0.06), Vector3(sx * (W - 0.1), fl + 1.8, zb + 0.06), 0.016, STEEL, 0.3, 0.8, 8)
+	# front wall: small square windows either side of the boiler
+	wall(mb, "z", zf, -W, W, fl, ro, [[0.86, 1.38, 3.45, 4.05], [-1.38, -0.86, 3.45, 4.05]], wc, 0.6, 6, 0.06, blk)
+	# the backhead: wide firebox end with a round top, black, lagged
+	var bz := zf - 0.32
+	mb.box(Vector3(0, fl + 0.85, bz), Vector3(1.66, 1.7, 0.6), 0x202224, 0.55, 6, 0, 0.25)
+	mb.cyl(Vector3(0, fl + 1.62, bz - 0.3), Vector3(0, fl + 1.62, bz + 0.3), 0.83, 0x202224, 0.55, 0.25, 28)
+	var bf := bz - 0.305
+	for k in 3:   # lagging bands
+		mb.box(Vector3(0, fl + 0.55 + k * 0.55, bf - 0.005), Vector3(1.6 - k * 0.2, 0.03, 0.02), 0x8a8e90, 0.4, 0, 0, 0.6)
+	# oil-fired firebox: a closed door with a peep hole showing the flame
+	mb.box(Vector3(0, fl + 0.72, bf - 0.03), Vector3(0.62, 0.48, 0.05), 0x2a2c2e, 0.45, 0, 0, 0.6)
+	mb.box(Vector3(0, fl + 0.78, bf - 0.06), Vector3(0.12, 0.05, 0.02), 0xff7a20, 0.5, 0, 4.0)
+	mb.cyl(Vector3(0.24, fl + 0.72, bf - 0.06), Vector3(0.24, fl + 0.72, bf - 0.12), 0.025, STEEL, 0.3, 0.8, 8)
+	# the brass water glass high in the middle, three tri-cocks beside it, the boiler pressure gauge above
+	mb.box(Vector3(0, fl + 1.72, bf - 0.05), Vector3(0.12, 0.62, 0.06), BRASS, 0.3, 0, 0, 0.9)
+	mb.box(Vector3(0, fl + 1.72, bf - 0.085), Vector3(0.05, 0.52, 0.02), 0xd8e8f0, 0.05, 0, 0.12)
+	mb.box(Vector3(0, fl + 1.64, bf - 0.09), Vector3(0.04, 0.34, 0.015), 0x6a8a9a, 0.05, 0, 0.1)
+	for k in 3:
+		var tc := Vector3(-sd * 0.22, fl + 1.5 + k * 0.17, bf - 0.03)
+		mb.cyl(tc, tc + Vector3(0, 0, -0.1), 0.02, BRASS, 0.3, 0.9, 8)
+		mb.lever(tc + Vector3(0, 0, -0.1), Vector3(-sd, -0.3, 0), 0.08, BRASS, BLACK, 0.007)
+	mb.gauge(Vector3(0, fl + 2.22, bf - 0.03), Vector3(0, -0.2, -1), 0.15, A_PRESS, 1.4, BRASS)
+	mb.gauge(Vector3(sd * 0.36, fl + 2.0, bf - 0.03), Vector3(-sd * 0.2, -0.2, -1), 0.1, A_AIR, 0.9, BRASS)    # brake pipe / reservoir
+	mb.gauge(Vector3(sd * 0.36, fl + 1.72, bf - 0.03), Vector3(-sd * 0.3, -0.1, -1), 0.08, A_PRESS, -0.5, BRASS)   # back pressure
+	mb.gauge(Vector3(-sd * 0.4, fl + 1.95, bf - 0.03), Vector3(sd * 0.25, -0.2, -1), 0.08, A_PRESS, 0.2, BRASS)    # steam heat
+	# the turret of valves along the top with silver-painted pipes running down
+	var fy := fl + 2.45
+	mb.cyl(Vector3(-0.55, fy, bf + 0.05), Vector3(0.55, fy, bf + 0.05), 0.06, 0x8a8e90, 0.35, 0.8, 12)
+	for k in 6:
+		var x := -0.5 + k * 0.2
+		mb.cyl(Vector3(x, fy, bf + 0.05), Vector3(x, fy, bf - 0.1), 0.02, 0x8a8e90, 0.35, 0.8, 8)
+		mb.wheel(Vector3(x, fy, bf - 0.12), Vector3(0, 0, -1), 0.05, 0x8a2a1a if k % 3 == 0 else 0x2a2a2a, 4, 0.008)
+	for sx in [-1, 1]:
+		for k in 2:
+			var px: float = sx * (0.5 + k * 0.12)
+			mb.cyl(Vector3(px, fy - 0.1, bf), Vector3(px, fl + 0.15, bf), 0.018, 0x5e6264, 0.4, 0.7, 8)
+	# overhead throttle: pivots on the backhead top on the engineer's side and reaches back over his head,
+	# with a hanging grip; a notched quadrant above
+	var tp := Vector3(sd * 0.5, fl + 2.3, bf - 0.08)
+	var tt := Vector3(e.x - sd * 0.1, fl + 2.14, e.z + 0.2)
+	mb.cyl(tp, tp + Vector3(0, 0, 0.08), 0.05, 0x3a3c3e, 0.3, 0.7, 12)
+	mb.cyl(tp, tt, 0.022, 0x3a3c3e, 0.3, 0.8, 8)
+	mb.cyl(tt, tt + Vector3(0, -0.2, 0.02), 0.018, 0x3a3c3e, 0.3, 0.8, 8)
+	mb.cyl(tt + Vector3(0, -0.2, 0.02), tt + Vector3(0, -0.3, 0.02), 0.03, BLACK, 0.5, 0.0, 10)
+	mb.box(Vector3(sd * 0.75, fl + 2.05, bf - 0.25), Vector3(0.05, 0.05, 0.5), 0x5a5e60, 0.4, 0, 0, 0.6, Basis(Vector3(1, 0, 0), 0.3))
+	# whistle cord across the cab from the roof, with a wooden pull at the engineer
+	var wx: float = e.x + sd * 0.3
+	mb.cyl(Vector3(-W + 0.15, ro + 0.02, e.z + 0.5), Vector3(W - 0.15, ro + 0.02, e.z + 0.5), 0.007, 0x9a8c70, 0.9, 0.0, 4)
+	mb.cyl(Vector3(wx, ro + 0.02, e.z + 0.5), Vector3(wx, ro - 0.3, e.z + 0.5), 0.007, 0x9a8c70, 0.9, 0.0, 4)
+	mb.cyl(Vector3(wx, ro - 0.3, e.z + 0.5), Vector3(wx, ro - 0.4, e.z + 0.5), 0.02, WOOD, 0.6, 0.0, 8)
+	# power reverse: a cylinder on the wall with its lever on a quadrant, by the engineer's right knee
+	var rv := Vector3(sd * 1.3, fl + 1.0, e.z + 0.55)
+	mb.cyl(rv + Vector3(0, -0.5, 0), rv + Vector3(0, 0.3, 0), 0.09, 0x2a2c2e, 0.45, 0.6, 12)
+	mb.box(rv + Vector3(-sd * 0.12, 0.25, 0), Vector3(0.04, 0.04, 0.45), 0x8a8a84, 0.4, 0, 0, 0.6, Basis(Vector3(1, 0, 0), 0.2))
+	mb.lever(rv + Vector3(-sd * 0.12, 0.05, 0), Vector3(-sd * 0.1, 1, -0.25), 0.35, STEEL, 0x7a1a12, 0.013)
+	# brake stand under the front window: automatic and independent brake valves
+	var bs := Vector3(e.x - sd * 0.42, fl + 0.6, zf - 0.8)
+	mb.cyl(bs - Vector3(0, 0.6, 0), bs + Vector3(0, 0.35, 0), 0.06, 0x2a2e30, 0.5, 0.5, 10)
+	for k in 2:
+		var bv := bs + Vector3(0, 0.35 + k * 0.17, 0)
+		mb.cyl(bv, bv + Vector3(0, 0.11, 0), 0.1 - k * 0.018, 0x3a3e40, 0.45, 0.6, 14)
+		mb.lever(bv + Vector3(0, 0.11, 0), Vector3(sd * 0.3, 0.1, -1), 0.3 - k * 0.07, STEEL, BLACK, 0.012)
+	# modern additions in the engineer's corner: speedometer, train-control box with its lights, the radio
+	var mc := Vector3(sd * 1.2, 3.25, zf - 0.25)
+	mb.box(mc, Vector3(0.3, 0.3, 0.2), blk, 0.5)
+	mb.gauge(mc + Vector3(0, 0, -0.105), Vector3(-sd * 0.3, 0, -1), 0.11, A_SPEED, -0.4, 0x2a2a2a)
+	mb.box(mc + Vector3(-sd * 0.05, -0.32, 0), Vector3(0.28, 0.26, 0.16), 0x26282a, 0.5)
+	mb.quad(mc + Vector3(-sd * 0.05, -0.32, -0.082), Vector3(-0.11, 0, 0), Vector3(0, 0.05, 0), A_BUTTONS, 0.8)
+	mb.box(Vector3(sd * 1.25, 2.95, zc - 0.6), Vector3(0.16, 0.24, 0.1), blk, 0.5)
+	# fireman's side: the oil-firing valve and the atomiser, the feedwater pump throttle, a water-level lamp
+	var fx := -sd * 0.6
+	mb.cyl(Vector3(fx, fl + 0.9, bf), Vector3(fx, fl + 0.9, bf - 0.2), 0.03, 0x8a8e90, 0.35, 0.8, 8)
+	mb.wheel(Vector3(fx, fl + 0.9, bf - 0.22), Vector3(0, 0, -1), 0.13, 0x8a2a1a, 4, 0.012)
+	mb.cyl(Vector3(fx - sd * 0.05, fl + 1.25, bf), Vector3(fx - sd * 0.05, fl + 1.25, bf - 0.15), 0.025, 0x8a8e90, 0.35, 0.8, 8)
+	mb.wheel(Vector3(fx - sd * 0.05, fl + 1.25, bf - 0.17), Vector3(0, 0, -1), 0.08, 0x2a2a2a, 4, 0.01)
+	mb.lever(Vector3(-sd * 1.2, fl + 1.5, zf - 0.2), Vector3(0, -0.4, -1), 0.25, STEEL, BLACK, 0.011)
+	mb.cyl(Vector3(0, ro - 0.1, zf - 0.5), Vector3(0, ro - 0.2, zf - 0.5), 0.06, 0xfff0c8, 0.3, 0.0, 10, 1.4)
+	# back: the cab closed in for the Wyoming winters, a doorway to the tender deck with canvas curtains
+	wall(mb, "z", zb, -W, W, fl, ro, [[-0.5, 0.5, fl, fl + 1.95]], wc, 0.6, 6, 0.06, blk)
+	for sx in [-1, 1]:
+		mb.box(Vector3(sx * 0.62, fl + 1.0, zb + 0.08), Vector3(0.28, 1.9, 0.04), 0x5a5440, 0.95)
+		mb.cyl(Vector3(sx * (W - 0.12), fl + 1.6, zb + 0.06), Vector3(sx * (W - 0.12), fl + 1.6, zb + 0.16), 0.012, STEEL, 0.3, 0.8, 6)
+
+## InterCity 125 (Class 43): a one-man cab up in the wedge nose. The driver sits on the left at a dark grey desk under
+## a big raked windscreen: train brake controller at the left hand, power controller at the right, the speedometer
+## and AWS sunflower in a binnacle straight ahead, a secondman's seat on the right, the engine-room door behind.
+static func _hst(mb: MB, e: Vector3) -> void:
+	var fl := e.y - 1.35
+	var zb := e.z - 1.95         # bulkhead to the engine room
+	var zn := e.z + 1.75         # the nose tip, under the bottom of the windscreen
+	var W := 1.22
+	var z_rake := e.z - 0.65     # where the roof starts to fall away into the nose (the outside's zEnd)
+	var NOSE := 3.58
+	var roof := func(z: float) -> float:   # inside of the roof line, following the outside's rake
+		var t := clampf((z - z_rake) / NOSE, 0.0, 1.0)
+		return 3.85 - 2.1 * pow(t, 1.15) - 0.12
+	var ws0 := z_rake + 0.18 * NOSE   # windscreen top and bottom edges (same span as the glass outside)
+	var ws1 := z_rake + 0.66 * NOSE
+	var grey := 0x7c7f7a       # BR cab panels: pale grey
+	var lowc := 0x5e6264
+	var desk := 0x5a5f66
+	var blk := 0x1c1e20
+	var zc := (zb + ws0) / 2
+	# floor: ribbed rubber; flat ceiling with a light, then the raked part over the desk
+	mb.box(Vector3(0, fl - 0.04, (zb + zn) / 2), Vector3(2 * W, 0.08, zn - zb), 0x2a2b2c, 0.95)
+	for k in 10:
+		mb.box(Vector3(e.x, fl + 0.004, zb + 0.4 + k * 0.16), Vector3(0.7, 0.01, 0.05), 0x202122, 0.95)
+	mb.box(Vector3(0, roof.call(zb) + 0.04, (zb + z_rake) / 2), Vector3(2 * W, 0.08, z_rake - zb), 0x8c8c86, 0.7)
+	mb.box(Vector3(0, roof.call(zb) - 0.005, zc - 0.3), Vector3(0.7, 0.02, 0.3), 0xfffbec, 0.3, 0, 1.2)
+	var n_r := 6
+	for k in n_r:   # sloping ceiling down to the top of the windscreen
+		var za := z_rake + (ws0 - z_rake) * k / n_r
+		var zz := z_rake + (ws0 - z_rake) * (k + 1) / n_r
+		var ya: float = roof.call(za)
+		var yb: float = roof.call(zz)
+		mb.box(Vector3(0, (ya + yb) / 2 + 0.04, (za + zz) / 2), Vector3(2 * W, 0.08, Vector2(zz - za, yb - ya).length() + 0.01), 0x8c8c86, 0.7, 0, 0, 0, Basis(Vector3(1, 0, 0), -atan2(yb - ya, zz - za)))
+	# the windscreen: one big raked pane, black rubber all round, two wipers parked along the bottom, roller blinds
+	var sl := atan2(roof.call(ws1) - roof.call(ws0), ws1 - ws0)
+	var rk := Basis(Vector3(1, 0, 0), -sl)
+	var wx := 1.06
+	for k in 8:   # the pillars either side follow the rake
+		var za := ws0 + (ws1 - ws0) * k / 8.0
+		var zz := ws0 + (ws1 - ws0) * (k + 1) / 8.0
+		var ym: float = (roof.call(za) + roof.call(zz)) / 2 + 0.03
+		for sx in [-1, 1]:
+			mb.box(Vector3(sx * (wx + 0.09), ym, (za + zz) / 2), Vector3(0.2, 0.1, (zz - za) / cos(sl) + 0.01), grey, 0.7, 6, 0, 0, rk)
+			mb.box(Vector3(sx * (wx - 0.005), ym - 0.03, (za + zz) / 2), Vector3(0.04, 0.06, (zz - za) / cos(sl) + 0.01), blk, 0.6, 0, 0, 0, rk)
+	for zz in [ws0, ws1]:
+		mb.box(Vector3(0, roof.call(zz) + 0.0, zz), Vector3(2 * wx + 0.04, 0.05, 0.07), blk, 0.6, 0, 0, 0, rk)
+	mb.box(Vector3(0, roof.call(ws0) - 0.06, ws0 + 0.08), Vector3(2 * wx - 0.1, 0.07, 0.07), 0x5a5e62, 0.6, 0, 0, 0, rk)   # roller blind box
+	for sx in [-1, 1]:
+		var wp := Vector3(sx * 0.12, roof.call(ws1 - 0.06) + 0.02, ws1 - 0.06)
+		mb.cyl(wp, wp + Vector3(sx * 0.85, 0.02, -0.05), 0.009, 0x111111, 0.5, 0.0, 5)
+	# nose and cab sides: straight walls up to the rake; a drop window each side and the cab door behind it
+	for sx in [-1, 1]:
+		wall(mb, "x", sx * W, zb, z_rake, fl, roof.call(zb), [[z_rake - 0.75, z_rake - 0.05, fl + 1.22, fl + 1.72], [zb + 0.25, zb + 0.9, fl + 1.25, fl + 1.75]], grey, 0.6, 6, 0.06, blk)
+		mb.box(Vector3(sx * (W - 0.035), fl + 0.5, (zb + z_rake) / 2), Vector3(0.03, 1.0, z_rake - zb), lowc, 0.7, 6)
+		mb.box(Vector3(sx * (W - 0.05), fl + 0.95, zb + 0.57), Vector3(0.02, 1.9, 0.72), 0xa8aaa6, 0.6, 6)   # door leaf
+		mb.cyl(Vector3(sx * (W - 0.08), fl + 1.05, zb + 0.85), Vector3(sx * (W - 0.14), fl + 1.05, zb + 0.85), 0.018, STEEL, 0.3, 0.8, 8)
+		var k := 0
+		var z := z_rake
+		while z < zn - 0.01:
+			var z1 := minf(z + 0.25, zn)
+			var yt: float = roof.call(z1) + (0.06 if z1 < ws0 else 0.1)
+			mb.box(Vector3(sx * W, (fl + yt) / 2, (z + z1) / 2), Vector3(0.06, yt - fl, z1 - z + 0.005), grey if k % 2 == 0 else grey - 0x030303, 0.6, 6)
+			z = z1
+			k += 1
+	wall(mb, "z", zn, -W, W, fl, roof.call(zn) + 0.1, [], lowc, 0.7, 6)
+	# the desk: full width, dark grey, its top sloping up to the foot of the windscreen
+	var dz0 := e.z + 0.5
+	var yd0 := fl + 0.92
+	var yd1: float = roof.call(ws1) - 0.04
+	mb.box(Vector3(0, fl + yd0 / 2 - fl / 2, dz0 + 0.03), Vector3(2 * W, yd0 - fl, 0.06), desk, 0.7, 6)
+	var dl := Vector2(ws1 - dz0, yd1 - yd0).length()
+	var da := atan2(yd1 - yd0, ws1 - dz0)
+	mb.box(Vector3(0, (yd0 + yd1) / 2, (dz0 + ws1) / 2), Vector3(2 * W, 0.06, dl), desk, 0.65, 6, 0, 0, Basis(Vector3(1, 0, 0), -da))
+	mb.box(Vector3(0, yd0 + 0.01, dz0 + 0.02), Vector3(2 * W, 0.05, 0.08), blk, 0.5)   # padded front edge
+	mb.box(Vector3(e.x, fl + 0.35, dz0 + 0.12), Vector3(0.62, 0.7, 0.1), 0x2a2c30, 0.8)   # knee well
+	# the binnacle in front of the driver, angled back toward the eye
+	var bn := Basis(Vector3(1, 0, 0), 0.75)
+	var bc := Vector3(e.x, yd0 + 0.2, dz0 + 0.42)
+	mb.box(bc, Vector3(0.78, 0.3, 0.1), blk, 0.55, 0, 0, 0, bn)
+	mb.box(bc + bn * Vector3(0, 0.17, 0.02), Vector3(0.82, 0.05, 0.16), blk, 0.55, 0, 0, 0, bn)   # hood over the dials
+	var fn := bn * Vector3(0, 0, -1)
+	mb.gauge(bc + bn * Vector3(0, 0.0, -0.055), fn, 0.105, A_WHITE, 0.4, 0x2a2a2a)                    # speedometer, 0-140 mph
+	mb.gauge(bc + bn * Vector3(e.x * 0.0 + 0.24 * signf(e.x), 0.0, -0.055), fn, 0.07, A_AIR, 0.9, 0x2a2a2a)   # brake pipe / main reservoir
+	mb.gauge(bc + bn * Vector3(-0.24 * signf(e.x), 0.0, -0.055), fn, 0.07, A_PRESS, -0.4, 0x2a2a2a)   # load ammeter
+	mb.quad(bc + bn * Vector3(0.16 * signf(e.x), 0.1, -0.056), bn * Vector3(-0.05, 0, 0), bn * Vector3(0, 0.05, 0), A_AWS, 0.2)
+	mb.quad(bc + bn * Vector3(-0.17 * signf(e.x), 0.11, -0.056), bn * Vector3(-0.1, 0, 0), bn * Vector3(0, 0.03, 0), A_BUTTONS, 0.8)
+	var sd := signf(e.x)
+	var on_desk := func(dx: float, along: float) -> Vector3:   # a point on the sloping desk top
+		return Vector3(e.x + dx, yd0 + 0.035 + along * sin(da), dz0 + along * cos(da))
+	# train brake controller under the left hand: a notched quadrant and a black handle
+	var bp: Vector3 = on_desk.call(sd * 0.42, 0.22)
+	mb.box(bp, Vector3(0.12, 0.05, 0.26), 0x2a2c2e, 0.5)
+	mb.box(bp + Vector3(0, 0.03, 0), Vector3(0.02, 0.012, 0.22), 0x8a8a84, 0.4, 0, 0, 0.6)
+	mb.lever(bp + Vector3(0, 0.03, -0.06), Vector3(0, 1, -0.45), 0.15, STEEL, BLACK, 0.012)
+	# master switch with its reverser key beside it
+	var ms: Vector3 = on_desk.call(sd * 0.55, 0.45)
+	mb.cyl(ms, ms + Vector3(0, 0.04, 0), 0.06, 0x2a2c2e, 0.5, 0.3, 12)
+	mb.box(ms + Vector3(0, 0.06, 0), Vector3(0.025, 0.04, 0.1), 0xc8a030, 0.3, 0, 0, 0.8)
+	# power controller under the right hand
+	var pp: Vector3 = on_desk.call(-sd * 0.42, 0.22)
+	mb.box(pp, Vector3(0.12, 0.05, 0.26), 0x2a2c2e, 0.5)
+	mb.box(pp + Vector3(0, 0.03, 0), Vector3(0.02, 0.012, 0.22), 0x8a8a84, 0.4, 0, 0, 0.6)
+	mb.lever(pp + Vector3(0, 0.03, 0.02), Vector3(0, 1, 0.25), 0.15, STEEL, 0x30343a, 0.012)
+	# AWS reset plunger, horn valve, wiper valve, cab-to-shore radio
+	var aw: Vector3 = on_desk.call(-sd * 0.6, 0.1)
+	mb.box(aw, Vector3(0.09, 0.05, 0.09), 0x2a2c2e, 0.5)
+	mb.box(aw + Vector3(0, 0.04, 0), Vector3(0.06, 0.03, 0.06), 0x101010, 0.6)
+	mb.lever(on_desk.call(-sd * 0.25, 0.5), Vector3(-sd * 0.4, 1, 0), 0.1, STEEL, BLACK, 0.009)
+	mb.lever(on_desk.call(sd * 0.2, 0.55), Vector3(sd * 0.4, 1, 0), 0.08, STEEL, 0x7a1a12, 0.008)
+	mb.box(on_desk.call(-sd * 1.0, 0.3) + Vector3(0, 0.05, 0), Vector3(0.3, 0.1, 0.22), 0x26282a, 0.5)
+	mb.quad(on_desk.call(-sd * 1.0, 0.3) + Vector3(0, 0.101, 0), Vector3(0.1, 0, 0), Vector3(0, 0, -0.06), A_BUTTONS, 0.6)
+	# the driver's safety device pedal
+	mb.box(Vector3(e.x - sd * 0.05, fl + 0.06, dz0 + 0.0), Vector3(0.28, 0.04, 0.24), 0x3a3a3a, 0.7, 0, 0, 0, Basis(Vector3(1, 0, 0), -0.3))
+	# the driver's seat: grey cloth on a pedestal, arm rests; the secondman's tip-up seat across the cab
+	var sp := Vector3(e.x, fl, e.z - 0.3)
+	mb.cyl(sp, sp + Vector3(0, 0.45, 0), 0.05, 0x2a2a2a, 0.5, 0.6, 10)
+	mb.box(sp + Vector3(0, 0.5, 0), Vector3(0.52, 0.12, 0.5), 0x3a414c, 0.9)
+	mb.box(sp + Vector3(0, 0.95, -0.26), Vector3(0.5, 0.8, 0.12), 0x3a414c, 0.9, 0, 0, 0, Basis(Vector3(1, 0, 0), 0.14))
+	for sx in [-1, 1]:
+		mb.box(sp + Vector3(sx * 0.3, 0.72, -0.02), Vector3(0.06, 0.05, 0.34), 0x2a2a2a, 0.6)
+	var s2 := Vector3(-e.x, fl, e.z - 0.15)
+	mb.cyl(s2, s2 + Vector3(0, 0.45, 0), 0.04, 0x2a2a2a, 0.5, 0.6, 8)
+	mb.box(s2 + Vector3(0, 0.5, 0), Vector3(0.44, 0.1, 0.42), 0x3a414c, 0.9)
+	mb.box(s2 + Vector3(0, 0.88, -0.22), Vector3(0.42, 0.6, 0.1), 0x3a414c, 0.9, 0, 0, 0, Basis(Vector3(1, 0, 0), 0.14))
+	# the bulkhead behind: engine-room door with a small window, the handbrake wheel, a fire extinguisher and coat hooks
+	wall(mb, "z", zb, -W, W, fl, roof.call(zb) + 0.05, [], grey, 0.6, 6)
+	mb.box(Vector3(0, fl + 0.95, zb + 0.04), Vector3(0.7, 1.9, 0.04), 0xa8aaa6, 0.6, 6)
+	mb.box(Vector3(0, fl + 1.5, zb + 0.065), Vector3(0.3, 0.25, 0.02), 0x15191c, 0.05, 0, 0.05)
+	mb.cyl(Vector3(0.25, fl + 1.0, zb + 0.06), Vector3(0.25, fl + 1.0, zb + 0.14), 0.022, STEEL, 0.3, 0.9)
+	mb.wheel(Vector3(-sd * 0.8, fl + 1.1, zb + 0.12), Vector3(0, 0, 1), 0.16, 0x2a2a2a, 3, 0.014)
+	mb.cyl(Vector3(sd * 0.85, fl + 0.02, zb + 0.15), Vector3(sd * 0.85, fl + 0.55, zb + 0.15), 0.07, 0xb01a12, 0.35, 0.1, 12)
+	mb.cyl(Vector3(-sd * 0.45, fl + 1.65, zb + 0.04), Vector3(-sd * 0.45, fl + 1.65, zb + 0.12), 0.012, STEEL, 0.3, 0.8, 6)
 
 ## EMD FT: a high cab behind the nose, two-pane windscreen, control stand on the left of the engineer
 static func _diesel(mb: MB, e: Vector3) -> void:

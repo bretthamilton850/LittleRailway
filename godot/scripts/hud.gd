@@ -304,7 +304,6 @@ func _build_pause() -> void:
 		Settings.save()
 		fps_l.visible = Settings.show_fps
 		fps_b.text = "Frame rate: " + ("shown" if Settings.show_fps else "hidden"))
-	mk.call("Test speed", Color("#e8edf3"), run_speed_test)
 	mk.call("Choose another train", Color("#e5392b"), func(): close_pause(); to_menu.emit())
 	pc.add_child(vb)
 	pause_m.add_child(pc)
@@ -698,53 +697,3 @@ func _process(dt: float) -> void:
 			fps_l.text = "%d fps · %s" % [Engine.get_frames_per_second(), Settings.NAMES[LR.quality]]
 
 
-## Measures the frame rate with each costly feature switched off in turn, so we can see what this device struggles with.
-var testing := false
-func run_speed_test() -> void:
-	if testing or not is_instance_valid(LR.world):
-		return
-	testing = true
-	var w: World = LR.world
-	var vp := get_viewport()
-	pause_m.visible = false
-	Engine.max_fps = 0
-	var base_scale := vp.scaling_3d_scale
-	var base_msaa := vp.msaa_3d
-	var base_sh := w.sun.shadow_enabled
-	var tests := [
-		["As set", func(on): pass],
-		["No sun shadows", func(on): w.sun.shadow_enabled = base_sh and not on],
-		["No grass", func(on): if w.grass_mi: w.grass_mi.visible = not on],
-		["No trees", func(on):
-			for n in w.far_trees:
-				n.visible = not on
-			for k in w.lod_nodes:
-				w.lod_nodes[k].visible = not on],
-		["No smoke", func(on): if LR.game: LR.game.smk_mmi.visible = not on],
-		["No cab", func(on):
-			if LR.game and LR.game.cam_mode == 1:
-				LR.game.no_cab_test = on
-				var cv = LR.game.cab_veh()
-				if cv.cabin:
-					cv.cabin.visible = not on],
-		["No surface detail", func(on): Mats.set_detail(0.0 if on else Settings.pick(45.0, 110.0, 260.0))],
-		["No edge smoothing", func(on): vp.msaa_3d = Viewport.MSAA_DISABLED if on else base_msaa],
-		["Half resolution", func(on): vp.scaling_3d_scale = 0.5 if on else base_scale],
-		["No 3D scenery", func(on):
-			for n in w.far_chunks:
-				n.visible = not on]]
-	var lines := ["Frame rate (fps)  ·  " + Settings.NAMES[LR.quality]]
-	for t in tests:
-		toast("Testing: " + t[0] + "…")
-		t[1].call(true)
-		await get_tree().create_timer(1.0).timeout
-		var acc := 0.0
-		for k in 4:
-			await get_tree().create_timer(0.5).timeout
-			acc += Engine.get_frames_per_second()
-		lines.append("%s: %d" % [t[0], int(round(acc / 4.0))])
-		t[1].call(false)
-	Settings.apply(vp)
-	testing = false
-	pause_info.text = "\n".join(lines)
-	pause_m.visible = true
