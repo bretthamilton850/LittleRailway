@@ -399,7 +399,7 @@ function shinkansenCar(cab,panto,idx=0){const len=25,v=newV(len,8.75),g=v.g,D=v.
   if(cab){const it=v.it,cz=zEnd+2.6;it.box(2.4,.3,1.2,{c:0x2e3238,r:.6,m:.2,rot:[.28,0,0],at:[0,1.95,cz+.45]});it.box(2.4,1.2,.1,{c:0x24272b,r:.7,at:[0,1.35,cz-.2]});
     for(const[x,c]of[[-.65,0x1c5a86],[0,0x1d6b4a],[.65,0x7a4a1c]]){it.box(.5,.32,.03,{c:0x0b0f14,r:.2,rot:[-.35,0,0],at:[x,2.18,cz+.62]});it.box(.46,.28,.02,{c,e:1.3,r:.15,rot:[-.35,0,0],at:[x,2.18,cz+.605]})}
     for(const sx of[-1,1])it.box(.08,1.6,2.2,{c:0xe3e4e2,r:.6,at:[sx*1.45,2.4,cz-.8]});it.box(2.8,.06,2.6,{c:0xe3e4e2,r:.7,at:[0,3.35,cz-.8]});it.box(2.8,.05,2.8,{c:0x50545a,r:.8,at:[0,1.25,cz-.6]});
-    it.box(2.8,2.2,.08,{c:0xd0d2d0,r:.6,at:[0,2.35,cz-2]});v.cab=[.42,2.55,cz-.6]}
+    it.box(2.8,2.2,.08,{c:0xd0d2d0,r:.6,at:[0,2.35,cz-2]});v.cab=[.42,2.9,cz-.1]}
   v.kind=cab?'shinkansen':'coach';return v}
 /* ---------- carriages that match each engine ---------- */
 function teakCoach(){const len=17.6,v=newV(len,len/2-2.4),g=v.g,D=v.dc;

@@ -106,6 +106,13 @@ class MB:
 		var tip := pivot + dir.normalized() * length
 		cyl(pivot, tip, r, col, 0.3, 0.8, 8)
 		cyl(tip - dir.normalized() * 0.03, tip + dir.normalized() * 0.05, r * 2.6, knob, 0.4, 0.0, 10)
+	## for outside parts seen from the cab (the Shinkansen's nose): lit like the rest of the scenery, not the cab
+	func mesh_outdoor() -> ArrayMesh:
+		var m := st.commit()
+		var mat := ShaderMaterial.new()
+		mat.shader = Mats.lit_shader("cull_disabled", false)
+		m.surface_set_material(0, mat)
+		return m
 	func mesh() -> ArrayMesh:
 		var m := st.commit()
 		# On Low and Medium the cab is drawn unshaded with its light baked in: it fills most of the screen, and full
@@ -146,6 +153,7 @@ const A_BUTTONS := Rect2(0, 0.6, 0.5, 0.15)    # row of lit buttons
 const A_PLATE := Rect2(0.5, 0.6, 0.5, 0.15)    # brass maker's plate
 const A_AWS := Rect2(0, 0.78, 0.125, 0.125)    # the AWS "sunflower": black, or yellow and black when warning
 const A_WHITE := Rect2(0.125, 0.78, 0.125, 0.125)   # BR white speedometer face
+const A_ATC := Rect2(0.25, 0.78, 0.125, 0.125)     # Shinkansen ATC speedometer: black, with the signal lamps round the rim
 
 static func atlas() -> ImageTexture:
 	if _atlas:
@@ -180,6 +188,14 @@ static func atlas() -> ImageTexture:
 					col = Color(0.98, 0.8, 0.05)
 			im.set_pixel(x, y, col)
 	_dial(im, Rect2i(64, 400, 64, 64), Color(0.95, 0.95, 0.93), Color(0.05, 0.05, 0.05), Color(0.85, 0.1, 0.08), 0.9)
+	_dial(im, Rect2i(128, 400, 64, 64), Color(0.04, 0.05, 0.06), Color(0.9, 0.92, 0.95), Color(0.95, 0.5, 0.1), 0.9)
+	for k in 14:   # the ATC signal lamps: green up to the permitted speed, one lit orange
+		var a := lerpf(PI * 0.75, PI * 2.25, k / 13.0)
+		var p := Vector2(160, 432) + Vector2(cos(a), sin(a)) * 27
+		var col := Color(0.1, 0.85, 0.3) if k < 12 else (Color(1.0, 0.55, 0.1) if k == 12 else Color(0.25, 0.25, 0.25))
+		for dy in range(-2, 3):
+			for dx in range(-2, 3):
+				im.set_pixel(clampi(int(p.x) + dx, 128, 191), clampi(int(p.y) + dy, 400, 463), col)
 	# brass plate
 	im.fill_rect(Rect2i(256, 307, 256, 77), Color(0.72, 0.56, 0.24))
 	im.fill_rect(Rect2i(262, 313, 244, 65), Color(0.2, 0.16, 0.1))
@@ -304,6 +320,7 @@ static func build(id: String, eye: Vector3) -> MeshInstance3D:
 		"bigboy": _bigboy(mb, eye)
 		"diesel": _diesel(mb, eye)
 		"hst": _hst(mb, eye)
+		"shinkansen": _shinkansen(mb, eye)
 		_: _electric(mb, eye)
 	var mi := MeshInstance3D.new()
 	mi.mesh = mb.mesh()
@@ -312,6 +329,13 @@ static func build(id: String, eye: Vector3) -> MeshInstance3D:
 	# train under it aren't drawn over again for every lamp. Low and Medium have no lamps at all (the cab's own fill
 	# light in the shader is enough); High adds a warm lamp and, on the footplate, the fire's glow.
 	mi.layers = CAB_LAYER
+	if id == "shinkansen":   # the long white nose ahead of the glass
+		var nb := MB.new()
+		_shinkansen_nose(nb)
+		var nm := MeshInstance3D.new()
+		nm.mesh = nb.mesh_outdoor()
+		nm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.add_child(nm)
 	if LR.quality >= 2:
 		var lamp := OmniLight3D.new()
 		lamp.position = eye + Vector3(-eye.x * 0.6, 0.35, -0.3)
@@ -710,6 +734,151 @@ static func _hst(mb: MB, e: Vector3) -> void:
 	mb.wheel(Vector3(-sd * 0.8, fl + 1.1, zb + 0.12), Vector3(0, 0, 1), 0.16, 0x2a2a2a, 3, 0.014)
 	mb.cyl(Vector3(sd * 0.85, fl + 0.02, zb + 0.15), Vector3(sd * 0.85, fl + 0.55, zb + 0.15), 0.07, 0xb01a12, 0.35, 0.1, 12)
 	mb.cyl(Vector3(-sd * 0.45, fl + 1.65, zb + 0.04), Vector3(-sd * 0.45, fl + 1.65, zb + 0.12), 0.012, STEEL, 0.3, 0.8, 6)
+
+## Shinkansen (N700-style): a narrow cab high in the long nose. The driver sits on the left at a grey desk under the
+## curved canopy windscreen, looking out over the white nose: the master controller at the left hand, the brake
+## handle at the right, the ATC speedometer flanked by two monitor screens, the timetable card on its holder,
+## the red emergency-brake button. The cab door to the train is behind.
+const SHK_END := 2.0       # where the Shinkansen's nose starts (the outside's zEnd)
+const SHK_NOSE := 10.48
+
+## the outside of the Shinkansen's nose at z: [top of the roof, half width], as www/js/engines.js lofts it
+static func _shk_outside(z: float) -> Vector2:
+	var t := clampf((z - SHK_END) / SHK_NOSE, 0.0, 1.0)
+	var tt := pow(t, 1.15)
+	return Vector2(3.95 - (3.95 - 1.45) * (1.0 - pow(1.0 - tt, 1.9)) * 0.97 - 0.2 * pow(t, 6), 3.38 / 2 * (1.0 - 0.55 * pow(t, 2.6)))
+
+## the nose from the bottom of the windscreen to the tip: white, with the blue stripe along its sides
+static func _shinkansen_nose(mb: MB) -> void:
+	var z0 := SHK_END + 0.42 * SHK_NOSE
+	var n := 12
+	for k in n:
+		var za := z0 + (12.45 - z0) * pow(float(k) / n, 1.2)
+		var zz := z0 + (12.45 - z0) * pow(float(k + 1) / n, 1.2)
+		var a := _shk_outside(za)
+		var b := _shk_outside(zz)
+		var w := (a.y + b.y) / 2
+		var rot := Basis(Vector3(1, 0, 0), -atan2(b.x - a.x, zz - za))
+		var ln := Vector2(zz - za, b.x - a.x).length() + 0.02
+		mb.box(Vector3(0, (a.x + b.x) / 2 - 0.04, (za + zz) / 2), Vector3(1.5 * w, 0.08, ln), 0xf4f5f3, 0.3, 0, 0, 0.1, rot)
+		for sx in [-1, 1]:   # the shoulders roll down to the sides, with the blue stripe
+			mb.box(Vector3(sx * w * 0.86, (a.x + b.x) / 2 - 0.22, (za + zz) / 2), Vector3(0.3 * w, 0.4, ln), 0xf0f1ef, 0.3, 0, 0, 0.1, rot * Basis(Vector3(0, 0, 1), sx * 0.7))
+			mb.box(Vector3(sx * w * 0.98, (a.x + b.x) / 2 - 0.5, (za + zz) / 2), Vector3(0.06, 0.18, ln), 0x1c3f94, 0.35, 0, 0, 0.1, rot)
+
+static func _shinkansen(mb: MB, e: Vector3) -> void:
+	var roof := func(z: float) -> float:   # inside of the roof, following the outside's long curve
+		return _shk_outside(z).x - 0.1
+	var half := func(z: float) -> float:
+		return _shk_outside(z).y - 0.1
+	var z_end := SHK_END
+	var NOSE := SHK_NOSE
+	var fl := e.y - 1.3
+	var zb := e.z - 1.5
+	var ws0 := z_end + 0.08 * NOSE     # the canopy glass, as on the outside
+	var ws1 := z_end + 0.42 * NOSE
+	var zf := ws1 - 0.05                 # front of the cab, under the bottom of the glass
+	var gw := func(z: float) -> float:   # half width of the glass
+		return 0.62 * (half.call(z) + 0.1)
+	var grey := 0x8a8e92
+	var desk := 0x4a5058
+	var blk := 0x1a1c1f
+	# floor and the ceiling up to the canopy, with a light panel
+	mb.box(Vector3(0, fl - 0.04, (zb + zf) / 2), Vector3(3.0, 0.08, zf - zb), 0x3a3e44, 0.9)
+	mb.box(Vector3(0, roof.call(zb) + 0.04, (zb + ws0) / 2), Vector3(2 * half.call(zb), 0.08, ws0 - zb), 0xa8acae, 0.7)
+	mb.box(Vector3(0, roof.call(zb) - 0.005, (zb + ws0) / 2), Vector3(0.6, 0.02, 0.25), 0xfffbec, 0.3, 0, 1.2)
+	# sides and canopy, in slices along the nose: wall up to the roof, roof strips either side of the glass,
+	# black rubber along the glass edges
+	var n := 14
+	for k in n:
+		var za := zb + (zf - zb) * k / n
+		var zz := zb + (zf - zb) * (k + 1) / n
+		var zm := (za + zz) / 2
+		var ya: float = roof.call(za)
+		var yb: float = roof.call(zz)
+		var hw: float = half.call(zm)
+		var tilt := Basis(Vector3(1, 0, 0), -atan2(yb - ya, zz - za))
+		var ln := Vector2(zz - za, yb - ya).length() + 0.01
+		for sx in [-1, 1]:
+			var x: float = sx * hw
+			if zz <= 2.4 or za >= 3.4:
+				mb.box(Vector3(x, (fl + (ya + yb) / 2) / 2 + 0.03, zm), Vector3(0.06, (ya + yb) / 2 - fl + 0.06, zz - za + 0.005), grey, 0.6, 6)
+			else:   # the little cab side window
+				mb.box(Vector3(x, (fl + 2.49) / 2, zm), Vector3(0.06, 2.49 - fl, zz - za + 0.005), grey, 0.6, 6)
+				mb.box(Vector3(x, (2.91 + (ya + yb) / 2) / 2 + 0.03, zm), Vector3(0.06, (ya + yb) / 2 - 2.91 + 0.06, zz - za + 0.005), grey, 0.6, 6)
+			if zz > ws0 + 0.01:
+				var g: float = gw.call(zm)
+				mb.box(Vector3(sx * (g + hw) / 2, (ya + yb) / 2 + 0.04, zm), Vector3(hw - g + 0.02, 0.07, ln), 0xa8acae, 0.7, 0, 0, 0, tilt)
+				mb.box(Vector3(sx * g, (ya + yb) / 2 + 0.01, zm), Vector3(0.05, 0.06, ln), blk, 0.6, 0, 0, 0, tilt)
+			mb.box(Vector3(x * 0.985, fl + 0.45, zm), Vector3(0.03, 0.9, zz - za + 0.005), 0x5e6266, 0.7, 6)
+	mb.box(Vector3(0, roof.call(ws0) + 0.01, ws0), Vector3(2 * gw.call(ws0) + 0.06, 0.06, 0.06), blk, 0.6)
+	for sx in [-1, 1]:   # the side windows' rubber frames
+		var fx: float = sx * (half.call(2.9) - 0.04)
+		for yy in [2.47, 2.93]:
+			mb.box(Vector3(fx, yy, 2.9), Vector3(0.03, 0.04, 1.08), blk, 0.6)
+		for zz in [2.38, 3.42]:
+			mb.box(Vector3(fx, 2.7, zz), Vector3(0.03, 0.5, 0.04), blk, 0.6)
+	# the front, low under the bottom of the glass (the long white nose outside stays in view)
+	var yf := fl + 0.7
+	wall(mb, "z", zf, -half.call(zf), half.call(zf), fl, yf, [], desk, 0.6, 6)
+	# the desk: low, sloping gently down toward the glass so the driver sees over the nose
+	var dz0 := e.z + 0.42
+	var yd0 := fl + 0.86
+	var da := atan2(yf - yd0, zf - dz0)
+	var dl := Vector2(zf - dz0, yf - yd0).length()
+	mb.box(Vector3(0, (yd0 + yf) / 2, (dz0 + zf) / 2), Vector3(2 * half.call(dz0), 0.06, dl), desk, 0.6, 6, 0, 0, Basis(Vector3(1, 0, 0), -da))
+	mb.box(Vector3(0, (fl + yd0) / 2, dz0), Vector3(2 * half.call(dz0), yd0 - fl, 0.06), 0x3a3f46, 0.7, 6)
+	mb.box(Vector3(0, yd0 + 0.01, dz0 + 0.02), Vector3(2 * half.call(dz0), 0.05, 0.08), blk, 0.5)
+	mb.box(Vector3(e.x, fl + 0.35, dz0 + 0.1), Vector3(0.6, 0.7, 0.1), 0x2a2e33, 0.8)   # knee well
+	var on_desk := func(dx: float, along: float) -> Vector3:
+		return Vector3(e.x + dx, yd0 + 0.035 + along * sin(da), dz0 + along * cos(da))
+	var sd := signf(e.x)
+	# the instrument panel in front of the driver: ATC speedometer in the middle, a monitor screen each side
+	var bn := Basis(Vector3(1, 0, 0), 0.85)
+	var bc := Vector3(e.x, yd0 + 0.0, dz0 + 0.36)
+	mb.box(bc, Vector3(1.0, 0.26, 0.08), blk, 0.5, 0, 0, 0, bn)
+	mb.box(bc + bn * Vector3(0, 0.15, 0.02), Vector3(1.04, 0.04, 0.14), blk, 0.5, 0, 0, 0, bn)
+	var fn := bn * Vector3(0, 0, -1)
+	mb.gauge(bc + bn * Vector3(0, 0, -0.045), fn, 0.1, A_ATC, 0.5, 0x2a2a2a)
+	mb.quad(bc + bn * Vector3(0.3 * sd, 0, -0.045), bn * Vector3(-0.17, 0, 0), bn * Vector3(0, 0.1, 0), A_SCREEN1, 0.9)
+	mb.quad(bc + bn * Vector3(-0.3 * sd, 0, -0.045), bn * Vector3(-0.17, 0, 0), bn * Vector3(0, 0.1, 0), A_SCREEN2, 0.9)
+	# master controller under the left hand: a T-handle on a notched quadrant
+	var mc: Vector3 = on_desk.call(sd * 0.48, 0.12)
+	mb.box(mc, Vector3(0.14, 0.06, 0.3), 0x2a2e33, 0.5)
+	mb.box(mc + Vector3(0, 0.035, 0), Vector3(0.02, 0.012, 0.26), 0x8a8a84, 0.4, 0, 0, 0.6)
+	mb.cyl(mc + Vector3(0, 0.03, -0.04), mc + Vector3(0, 0.17, -0.08), 0.013, STEEL, 0.3, 0.8, 8)
+	mb.cyl(mc + Vector3(-0.07, 0.17, -0.08), mc + Vector3(0.07, 0.17, -0.08), 0.022, blk, 0.5, 0.0, 10)
+	# brake handle under the right hand: a lever that swings round flat over a round base
+	var bp: Vector3 = on_desk.call(-sd * 0.48, 0.12)
+	mb.cyl(bp, bp + Vector3(0, 0.07, 0), 0.1, 0x2a2e33, 0.5, 0.3, 16)
+	mb.quad(bp + Vector3(0, 0.072, 0), Vector3(0.07, 0, 0), Vector3(0, 0, -0.07), A_AIR, 0.2)
+	mb.lever(bp + Vector3(0, 0.08, 0), Vector3(sd * 0.5, 0.15, -1), 0.24, STEEL, blk, 0.013)
+	# the emergency brake button, the horn and wiper switches, a row of indicator lamps
+	var eb: Vector3 = on_desk.call(-sd * 0.8, 0.25)
+	mb.box(eb, Vector3(0.14, 0.06, 0.14), 0xd8c020, 0.5)
+	mb.cyl(eb + Vector3(0, 0.03, 0), eb + Vector3(0, 0.07, 0), 0.04, 0xc81a12, 0.4, 0.0, 12, 0.3)
+	mb.quad(on_desk.call(0.0, 0.62) + Vector3(0, 0.005, 0), Vector3(0.3, 0, 0), Vector3(0, 0.02, -0.06), A_BUTTONS, 0.8)
+	mb.lever(on_desk.call(sd * 0.75, 0.3), Vector3(sd * 0.3, 1, 0), 0.08, STEEL, blk, 0.008)
+	# the timetable card in its holder at the driver's left, as every Shinkansen driver has
+	var tc: Vector3 = on_desk.call(sd * 0.8, 0.05) + Vector3(0, 0.12, 0)
+	mb.box(tc, Vector3(0.24, 0.3, 0.02), 0x2a2e33, 0.5, 0, 0, 0, Basis(Vector3(1, 0, 0), 0.5))
+	mb.box(tc + Basis(Vector3(1, 0, 0), 0.5) * Vector3(0, 0.0, -0.012), Vector3(0.2, 0.25, 0.005), 0xf0f0e8, 0.8, 0, 0, 0, Basis(Vector3(1, 0, 0), 0.5))
+	for k in 6:
+		mb.box(tc + Basis(Vector3(1, 0, 0), 0.5) * Vector3(0, 0.09 - k * 0.035, -0.016), Vector3(0.16, 0.006, 0.002), 0x404040, 0.8, 0, 0, 0, Basis(Vector3(1, 0, 0), 0.5))
+	# the driver's seat: blue-grey, high back with a headrest, on a pedestal; the horn pedal
+	var sp := Vector3(e.x, fl, e.z - 0.28)
+	mb.cyl(sp, sp + Vector3(0, 0.42, 0), 0.05, 0x2a2a2a, 0.5, 0.6, 10)
+	mb.box(sp + Vector3(0, 0.48, 0), Vector3(0.52, 0.12, 0.5), 0x3e4a5c, 0.9)
+	mb.box(sp + Vector3(0, 0.98, -0.26), Vector3(0.5, 0.86, 0.12), 0x3e4a5c, 0.9, 0, 0, 0, Basis(Vector3(1, 0, 0), 0.12))
+	mb.box(sp + Vector3(0, 1.5, -0.32), Vector3(0.3, 0.2, 0.1), 0x3e4a5c, 0.9, 0, 0, 0, Basis(Vector3(1, 0, 0), 0.12))
+	mb.box(Vector3(e.x - sd * 0.15, fl + 0.05, dz0 + 0.0), Vector3(0.14, 0.04, 0.2), 0x3a3a3a, 0.7, 0, 0, 0, Basis(Vector3(1, 0, 0), -0.3))
+	# behind: the cab door to the train with its window, a tip-up seat, a fire extinguisher
+	var hb: float = half.call(zb)
+	wall(mb, "z", zb, -hb, hb, fl, roof.call(zb) + 0.05, [], grey, 0.6, 6)
+	mb.box(Vector3(-sd * 0.3, fl + 0.95, zb + 0.04), Vector3(0.7, 1.9, 0.04), 0xb4b8ba, 0.6, 6)
+	mb.box(Vector3(-sd * 0.3, fl + 1.5, zb + 0.065), Vector3(0.35, 0.3, 0.02), 0x15191c, 0.05, 0, 0.05)
+	mb.cyl(Vector3(-sd * 0.02, fl + 1.0, zb + 0.06), Vector3(-sd * 0.02, fl + 1.0, zb + 0.14), 0.02, STEEL, 0.3, 0.9)
+	mb.box(Vector3(sd * 0.75, fl + 0.55, zb + 0.2), Vector3(0.4, 0.08, 0.32), 0x3e4a5c, 0.9)
+	mb.cyl(Vector3(-sd * 1.1, fl + 0.02, zb + 0.15), Vector3(-sd * 1.1, fl + 0.5, zb + 0.15), 0.065, 0xb01a12, 0.35, 0.1, 12)
 
 ## EMD FT: a high cab behind the nose, two-pane windscreen, control stand on the left of the engineer
 static func _diesel(mb: MB, e: Vector3) -> void:

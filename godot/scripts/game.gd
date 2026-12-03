@@ -255,7 +255,7 @@ func set_cam(m: int) -> void:
 			var inside: bool = m == 1 and v == cab_veh()
 			v.cabin.visible = inside
 			# a closed cab (diesel, electric) hides its own outside, which would otherwise poke into the cab;
-			# the steam engine keeps its boiler, seen through the spectacle glasses
+			# the steam engines keep their boilers, seen through the spectacle glasses
 			if not LR.is_steam():
 				for n in v.shell:
 					n.visible = not inside
