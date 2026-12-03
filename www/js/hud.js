@@ -8,7 +8,7 @@ function arcD(r,a0,a1){const[x0,y0]=gpt(a0,r),[x1,y1]=gpt(a1,r);return`M${x0.toF
 function ticks(max,step,minor,r1,r2,r3,col,w1,w2){let s='';for(let v=0;v<=max+.01;v+=minor){const a=GA(v,max),big=Math.abs(v/step-Math.round(v/step))<.01;const[x0,y0]=gpt(a,r1),[x1,y1]=gpt(a,big?r3:r2);s+=`<line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="${col}" stroke-width="${big?w1:w2}" stroke-linecap="round"/>`}return s}
 function nums(max,step,r,style){let s='';for(let v=0;v<=max+.01;v+=step){const[x,y]=gpt(GA(v,max),r);s+=`<text x="${x.toFixed(1)}" y="${(y+4.5).toFixed(1)}" text-anchor="middle" ${style}>${v}</text>`}return s}
 
-function buildGauge(){const max=ENG.dial,el=$('#gauge');
+function buildGauge(){const max=ENG.dial,el=$('#gauge'),st=max>180?40:20;
   if(HT==='electric'){el.innerHTML=`<div class="dig"><div class="top"><span>SPEED</span><span id="dgLim">LIMIT ${Math.round(ENG.vmax*3.6)}</span></div>
     <div class="read"><span class="dg"><span class="ghost">888</span><span class="num" id="dgNum">0</span></span><span class="unit">km/h</span></div><div class="bar" id="dgBar">${'<i></i>'.repeat(32)}</div>
     <div class="foot"><span>DIR <b id="dgDir">F</b></span><span>POWER <b id="dgPw">0</b></span><span>BRAKE <b id="dgBr" class="br">0</b></span></div></div>`;return}
@@ -19,7 +19,7 @@ function buildGauge(){const max=ENG.dial,el=$('#gauge');
       <circle cx="100" cy="100" r="98" fill="url(#gzb)"/><circle cx="100" cy="100" r="87" fill="#5e4212"/><circle cx="100" cy="100" r="84" fill="url(#gzf)"/>
       <circle cx="100" cy="100" r="84" fill="none" stroke="#7a5a2a" stroke-opacity=".25" stroke-width="10"/>
       <path d="${arcD(70,GA(ENG.vmax*3.6,max),135)}" stroke="#9a2318" stroke-width="5" fill="none"/>
-      ${ticks(max,20,5,74,68,62,'#2a1d0e',2.4,1.1)}${nums(max,20,52,'font-family="Georgia,Times New Roman,serif" font-style="italic" font-size="13" fill="#2a1d0e"')}
+      ${ticks(max,st,st/4,74,68,62,'#2a1d0e',2.4,1.1)}${nums(max,st,52,'font-family="Georgia,Times New Roman,serif" font-style="italic" font-size="13" fill="#2a1d0e"')}
       <text x="100" y="128" text-anchor="middle" font-family="Georgia,serif" font-size="8" letter-spacing="1.5" fill="#4a3518">KM PER HOUR</text>
       <text x="100" y="72" text-anchor="middle" font-family="Georgia,serif" font-size="7" letter-spacing="1" fill="#6a5030">L·N·E·R</text>
       <rect x="83" y="136" width="34" height="15" rx="2" fill="#1a120a" stroke="#c39434" stroke-width="2"/><text id="gDir" x="100" y="147.5" text-anchor="middle" font-family="Georgia,serif" font-size="10" fill="#f1d48a">FWD</text>
@@ -30,7 +30,7 @@ function buildGauge(){const max=ENG.dial,el=$('#gauge');
       <radialGradient id="gzk" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#22261f"/><stop offset="1" stop-color="#0b0c0a"/></radialGradient></defs>
       <circle cx="100" cy="100" r="98" fill="url(#gzc)"/><circle cx="100" cy="100" r="86" fill="#2a2d30"/><circle cx="100" cy="100" r="83" fill="url(#gzk)"/>
       <path d="${arcD(76,GA(0,max),GA(100,max))}" stroke="#3ccf6a" stroke-width="4" fill="none"/><path d="${arcD(76,GA(100,max),GA(ENG.vmax*3.6,max))}" stroke="#f2b51b" stroke-width="4" fill="none"/><path d="${arcD(76,GA(ENG.vmax*3.6,max),135)}" stroke="#e5392b" stroke-width="4" fill="none"/>
-      ${ticks(max,20,10,70,65,60,'#efe6cc',2.6,1.3)}${nums(max,20,49,'font-family="Trebuchet MS,Arial,sans-serif" font-weight="700" font-size="13" fill="#efe6cc"')}
+      ${ticks(max,st,st/2,70,65,60,'#efe6cc',2.6,1.3)}${nums(max,st,49,'font-family="Trebuchet MS,Arial,sans-serif" font-weight="700" font-size="13" fill="#efe6cc"')}
       <text x="100" y="74" text-anchor="middle" font-family="Trebuchet MS,Arial,sans-serif" font-weight="700" font-size="9" letter-spacing="3" fill="#c9a13b">SPEED</text>
       <text x="100" y="130" text-anchor="middle" font-family="Trebuchet MS,Arial,sans-serif" font-size="8" letter-spacing="1" fill="#9aa09a">KM/H</text>
       <circle id="gF" cx="86" cy="146" r="6" fill="#3a3220"/><circle id="gR" cx="114" cy="146" r="6" fill="#3a2020"/><text x="86" y="160" text-anchor="middle" font-size="7" fill="#9aa09a" font-family="Arial">FWD</text><text x="114" y="160" text-anchor="middle" font-size="7" fill="#9aa09a" font-family="Arial">REV</text>

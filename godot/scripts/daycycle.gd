@@ -6,6 +6,7 @@ extends Node
 
 static var mode := ""        # "afternoon" or "night"; "" = no day cycle on this line
 static var force := ""        # tests can pin it
+static var night_now := 0.0   # 0 by day .. 1 at night, for the headlights
 
 const ROUTES := ["shinkansen"]
 # progress along the line (0 at the first station, 1 at the last) -> hour of day (past 24 = next morning)
@@ -108,4 +109,6 @@ func apply(world: Node, s: float) -> void:
 			m.set_shader_parameter("sky_hor", Mats.v(hor))
 			m.set_shader_parameter("sun_dir", d)
 			m.set_shader_parameter("sun_col", Mats.v(sunc) * 3.1 * sun_k)
+	Mats.set_env(Mats.v(top), Mats.v(hor), d, Mats.v(sunc) * 3.1 * sun_k)
+	night_now = night
 	RenderingServer.global_shader_parameter_set("night_k", night)

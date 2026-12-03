@@ -131,6 +131,8 @@ func _environment() -> void:
 	psm.set_shader_parameter("sun_dir", LR.v3(s.sun).normalized())
 	psm.set_shader_parameter("sun_col", Mats.v(LRData.lin(s.sunC)) * 3.1)
 	psm.set_shader_parameter("cloud", float(s.get("cloud", 0.5)))
+	Mats.set_env(Mats.v(LRData.lin(s.top)), Mats.v(LRData.lin(s.hor)), LR.v3(s.sun), Mats.v(LRData.lin(s.sunC)) * 3.1)
+	RenderingServer.global_shader_parameter_set("env_k", 1.0)
 	sky.radiance_size = Sky.RADIANCE_SIZE_64
 	psm.set_shader_parameter("oct", Settings.pick(3, 4, 6))   # fewer layers of cloud noise per pixel on Low/Medium
 	sky.sky_material = psm
@@ -164,7 +166,8 @@ func _environment() -> void:
 	sun.light_color = LRData.col(int(s.sunC))
 	sun.light_energy = sun_energy * (1.0 if LR.quality >= 2 else 2.0)
 	_shadow_quality()
-	sun.shadow_blur = 1.0
+	sun.shadow_blur = 2.2
+	sun.shadow_normal_bias = 2.6   # round bodies (the 500 series) caught by a low sun: no saw-tooth self-shadow along the terminator
 	add_child(sun)
 	# skylight bouncing back from the far side: shaded sides keep their colour and shape instead of going flat and dark
 	fill = DirectionalLight3D.new()
@@ -252,6 +255,7 @@ func set_tunnel(k: float) -> void:
 	env.ambient_light_energy = amb_base * (1.0 + 0.55 * k)
 	env.ambient_light_color = amb_col.lerp(Color(0.86, 0.82, 0.76), k)
 	env.background_energy_multiplier = 1.0 - 0.92 * k
+	RenderingServer.global_shader_parameter_set("env_k", 1.0 - 0.85 * k)
 	env.fog_density = fog_base * (1.0 + k * 2.0)
 	env.fog_light_color = fog_col.lerp(Color(0.12, 0.12, 0.13), k)
 	if smoke_mat:

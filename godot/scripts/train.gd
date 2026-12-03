@@ -17,7 +17,8 @@ class Veh extends Node3D:
 	var is_eng := false
 	var cabin: Node3D       # driver's cab interior (cab view only)
 	var cab_back := false   # the Waratah's rear cab looks backwards
-	var shell: Array = []   # the outside of the vehicle, hidden from inside a closed cab
+	var shell: Array = []
+	var lamps: Array = []   # headlamps: [x, y, z, radius]   # the outside of the vehicle, hidden from inside a closed cab
 	var blob: MeshInstance3D
 	static var _blob_mat: ShaderMaterial
 	static func blob_mat() -> ShaderMaterial:
@@ -37,6 +38,7 @@ void fragment(){ vec2 q = abs(UV - .5) * 2.; ALBEDO = vec3(0.); ALPHA = .5 * (1.
 			cab = LR.v3(d.cab)
 		if d.smoke != null:
 			smoke = LR.v3(d.smoke)
+		lamps = d.get("lamps", [])
 		rod = d.rod if d.rod != null else {}
 		vkind = d.kind
 		for k in ["body", "dec", "glass"]:
@@ -158,6 +160,14 @@ func build(job: Dictionary) -> void:
 		r.cabin.transform = Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO)
 		r.cabin.visible = false
 		r.add_child(r.cabin)
+	if not e.lamps.is_empty():   # headlights at the leading end, and at the far end of a train with a cab at each end
+		var hl := Headlights.new()
+		hl.setup(e, e.lamps)
+		if id == "electric" or id == "shinkansen" or id == "hst":
+			var hr := Headlights.new()
+			hr.end_dir = -1
+			hr.setup(vehs[vehs.size() - 1], e.lamps)
+			hr.transform = Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO)
 	for v in vehs:
 		v.blob.visible = LR.quality < 2
 	length = 0.0

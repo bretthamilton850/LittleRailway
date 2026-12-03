@@ -20,6 +20,12 @@ uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic, repeat_d
 uniform float grime = 0.0;
 uniform float indoor = 0.0;
 uniform float flat_lit = 0.0;
+uniform float paint = 0.0;   // rolling stock: a glossy coat that mirrors the sky and catches the sun
+global uniform vec3 env_top;
+global uniform vec3 env_hor;
+global uniform vec3 env_sun;
+global uniform vec3 env_sunc;
+global uniform float env_k;
 global uniform float night_k;
 global uniform float wet;
 global uniform float snow_cover;   // >0: unshaded cab on Low/Medium, lit by a fixed light baked into the colour
@@ -122,6 +128,18 @@ void fragment(){
   NORMAL = normalize((VIEW_MATRIX*vec4(N,0.)).xyz);
   ALBEDO = alb; ROUGHNESS = ro; METALLIC = me; EMISSION = alb*em*1.0 + glow;
   if(flat_lit > 0.0){ float k = max(dot(N, normalize(vec3(.3,.85,.42))), 0.); ALBEDO = alb*(flat_lit*(1.65 + 1.05*k) + em) + vec3(.035,.038,.042)*(1.-ro)*(.4+.6*k); }
+  if(paint > 0.0 && em < .5){
+    // a lacquered finish: the sky and the ground mirrored at grazing angles (fresnel), a sharp glint of the sun,
+    // and a little sky light on the roof and ground bounce under the sides. Cheap enough for every quality level.
+    vec3 V = normalize(CAMERA_POSITION_WORLD - P); float ndv = clamp(dot(N, V), 0., 1.);
+    vec3 R = reflect(-V, N); float gl = 1. - ro;
+    vec3 env = mix(env_hor, env_top, sqrt(clamp(R.y, 0., 1.)));
+    env = mix(env, env_hor*.45 + vec3(.04,.035,.03), smoothstep(.2, -.5, R.y));   // a soft horizon: faceted bodies mustn't show it as a zig-zag
+    float fr = (.04 + .4*pow(1. - ndv, 4.)) * gl * gl;
+    float lit = smoothstep(-.05, .25, dot(N, env_sun));
+    float glint = pow(max(dot(R, env_sun), 0.), 12. + 600.*gl*gl) * gl * lit;
+    EMISSION += (env*fr*.85 + env_sunc*glint*.9 + env_top*alb*max(N.y,0.)*.12 + vec3(.05,.045,.04)*alb*max(-N.y,0.)) * paint * env_k;
+  }
   if(indoor > 0.0){ SPECULAR = .5 - .3*indoor*(1.-me); EMISSION += alb*1.3*indoor; }   // light bouncing round the cab   // inside a cab: much less of the blue sky mirrored in every surface
   {TAIL}
 }
@@ -277,12 +295,24 @@ void sky(){
 static var cache := {}
 static var detail := 260.0
 
+## the sky colours mirrored by glossy rolling stock (and dimmed underground through env_k)
+static func set_env(top: Vector3, hor: Vector3, sun_dir: Vector3, sun_col: Vector3) -> void:
+	RenderingServer.global_shader_parameter_set("env_top", top)
+	RenderingServer.global_shader_parameter_set("env_hor", hor)
+	RenderingServer.global_shader_parameter_set("env_sun", sun_dir.normalized())
+	RenderingServer.global_shader_parameter_set("env_sunc", sun_col)
+
 ## the shared noise texture every shader samples (registered once as a global shader parameter)
 static func register_noise() -> void:
 	var have: Array = Array(RenderingServer.global_shader_parameter_get_list()).map(func(x): return String(x))
 	for nm in ["wet", "snow_cover", "night_k"]:   # weather, time of day (see weather.gd); declared before any shader that reads them compiles
 		if not nm in have:
 			RenderingServer.global_shader_parameter_add(nm, RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 0.0)
+	if not "env_k" in have:   # the sky that glossy paint mirrors (set_env)
+		RenderingServer.global_shader_parameter_add("env_k", RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 1.0)
+	for nm in ["env_top", "env_hor", "env_sun", "env_sunc"]:
+		if not nm in have:
+			RenderingServer.global_shader_parameter_add(nm, RenderingServer.GLOBAL_VAR_TYPE_VEC3, Vector3(0.5, 0.6, 0.8))
 	if "noise_tex" in have:
 		return
 	var im := Image.create(256, 256, false, Image.FORMAT_L8)
@@ -344,6 +374,7 @@ static func for_record(pack: Dictionary, r: Dictionary, instanced := false) -> M
 	m.set_shader_parameter("proc_far", detail)
 	if pack.name == "vehicles":
 		m.set_shader_parameter("grime", 1.0)
+		m.set_shader_parameter("paint", 1.0)
 	if blend:
 		m.render_priority = 1
 	cache[key] = m

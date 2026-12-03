@@ -26,6 +26,8 @@ var toast_p: PanelContainer
 var toast_l: Label
 var act_b: Button
 var uc_b: Button
+var lamp_b: Button   # headlights switch
+var wipe_b: Button   # wipers switch
 var fade_r: ColorRect
 var fade_l: Label
 var pause_m: Control
@@ -83,6 +85,44 @@ func _place(c: Control, r: Array, h := "", v := "") -> void:
 
 func _rect(r: Array, base: Array) -> Rect2:
 	return Rect2(r[0] - base[0], r[1] - base[1], r[2], r[3])
+
+func _switch(r: Array, icon: Callable, toggle: Callable) -> Button:
+	var b := Button.new()
+	b.toggle_mode = true
+	b.focus_mode = Control.FOCUS_NONE
+	for st in ["normal", "hover", "focus", "disabled"]:
+		b.add_theme_stylebox_override(st, _panel(Color(0.11, 0.14, 0.2, 0.82), 14))
+	for st in ["pressed", "hover_pressed"]:
+		b.add_theme_stylebox_override(st, _panel(Color("#f2b632"), 14))
+	b.toggled.connect(func(_on): toggle.call())
+	b.draw.connect(func(): icon.call(b))
+	_place(b, r, "L", "B")
+	add_child(b)
+	return b
+
+## a headlamp: a lens with beams fanning forward
+func _draw_lamp(b: Button) -> void:
+	var c := b.size / 2
+	var k := b.size.x / 50.0
+	var col := Color(0.12, 0.12, 0.14) if b.button_pressed else Color(0.93, 0.95, 1.0)
+	b.draw_arc(c + Vector2(-7, 0) * k, 9 * k, PI * 0.5, PI * 1.5, 16, col, 3 * k)
+	b.draw_line(c + Vector2(-7, -9) * k, c + Vector2(-7, 9) * k, col, 3 * k)
+	for y in [-8, 0, 8]:
+		b.draw_line(c + Vector2(-1, y * 0.9) * k, c + Vector2(13, y * 1.25) * k, col, 2.5 * k)
+
+## a wiper: a windscreen with the arm and blade across it, and droplets
+func _draw_wiper(b: Button) -> void:
+	var k := b.size.x / 50.0
+	var c := b.size / 2
+	var col := Color(0.12, 0.12, 0.14) if b.button_pressed else Color(0.93, 0.95, 1.0)
+	var pts := PackedVector2Array([c + Vector2(-15, -11) * k, c + Vector2(15, -11) * k, c + Vector2(12, 12) * k, c + Vector2(-12, 12) * k, c + Vector2(-15, -11) * k])
+	b.draw_polyline(pts, col, 2.2 * k)
+	var piv := c + Vector2(0, 10) * k
+	var tip := piv + Vector2(-8, -17) * k
+	b.draw_line(piv, tip, col, 2.2 * k)
+	b.draw_line(tip + Vector2(3.5, 1.6) * k, tip - Vector2(3.5, 1.6) * k * 2.0, col, 3.2 * k)
+	for d in [Vector2(6, -5), Vector2(9, 3), Vector2(3, 4)]:
+		b.draw_circle(c + d * k, 1.4 * k, col)
 
 func _panel(col: Color, radius: int) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
@@ -236,8 +276,11 @@ func _build() -> void:
 	uc_b.text = "Uncouple"
 	uc_b.pressed.connect(func(): LR.jobs.uncouple())
 	uc_b.visible = false
-	_place(uc_b, [78, 354, 112, 50], "L", "B")
+	_place(uc_b, [190, 354, 112, 50], "L", "B")
 	add_child(uc_b)
+	# headlight and wiper switches, lit amber while on
+	lamp_b = _switch([78, 354, 50, 50], _draw_lamp, func(): Headlights.on = not Headlights.on)
+	wipe_b = _switch([134, 354, 50, 50], _draw_wiper, func(): WiperRig.on = not WiperRig.on)
 	# fade
 	fade_r = ColorRect.new()
 	fade_r.color = Color("#0b1320")
@@ -360,7 +403,10 @@ func _draw_gauge() -> void:
 	var L: Dictionary = lay[theme_id]
 	var base: Array = L.gauge
 	var sz := gauge.size
-	gauge.draw_texture_rect(tex["gauge_" + theme_id], Rect2(Vector2.ZERO, sz), false)
+	var face := "gauge_%s_%d" % [theme_id, int(mx)]   # the face numbered for this engine's dial, if there is one
+	if not tex.has(face):
+		tex[face] = LRData.ui_texture(face)
+	gauge.draw_texture_rect(tex[face] if tex[face] != null else tex["gauge_" + theme_id], Rect2(Vector2.ZERO, sz), false)
 	if theme_id == "electric":
 		var f := LR.mono
 		var nr := _rect(L.num, base)
@@ -368,6 +414,9 @@ func _draw_gauge() -> void:
 		var fs := 49
 		var w := f.get_string_size(num, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		gauge.draw_string(f, Vector2(nr.position.x + nr.size.x - w, nr.position.y + nr.size.y * 0.5 + fs * 0.36), num, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("#7dffb0"))
+		if L.has("lim"):   # this engine's own top speed
+			var lr := _rect(L.lim, base)
+			gauge.draw_string(f, Vector2(lr.position.x, lr.position.y + lr.size.y * 0.82), "LIMIT %d" % int(round(LR.eng.vmax * 3.6)), HORIZONTAL_ALIGNMENT_RIGHT, lr.size.x, int(lr.size.y * 0.78), Color("#8fa0ad"))
 		var on := int(round(clampf(kmh / mx, 0, 1) * 32))
 		var lim: float = LR.eng.vmax * 3.6 / mx * 32
 		var bars: Array = L.bars
@@ -428,7 +477,7 @@ func _touch_as_mouse(e: InputEvent) -> InputEvent:
 func is_over_control(p: Vector2) -> bool:
 	if pause_m.visible or fade_r.modulate.a > 0.05:
 		return true
-	var list: Array = cams + [dir_b, pause_b, mis_b, lever, brake_c, horn, uc_b]
+	var list: Array = cams + [dir_b, pause_b, mis_b, lever, brake_c, horn, uc_b, lamp_b, wipe_b]
 	if act_b.visible:
 		list.append(act_b)
 	for c in list:
@@ -609,6 +658,14 @@ func update_hud(force := false) -> void:
 		uc_b.text = "Uncoupled" if free else "Uncouple"
 	else:
 		uc_b.visible = false
+	# the switches follow the state (it can also change at the start of a run); steam engines have no wipers
+	if lamp_b.button_pressed != Headlights.on:
+		lamp_b.set_pressed_no_signal(Headlights.on)
+		lamp_b.queue_redraw()
+	if wipe_b.button_pressed != WiperRig.on:
+		wipe_b.set_pressed_no_signal(WiperRig.on)
+		wipe_b.queue_redraw()
+	wipe_b.visible = not LR.is_steam()
 	hud_t -= 1
 	if hud_t > 0 and not force:
 		return

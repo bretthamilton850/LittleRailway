@@ -6,9 +6,9 @@ function wheelMesh(r,col,spoked){const key=r+'|'+col+'|'+spoked;if(WCACHE[key]&&
     for(let k=0;k<8;k++)g.box(.07,r*1.84,.08,{c:col,r:.45,m:.2,rot:[k*Math.PI/8,0,0]});g.cx(r*.2,.22,{c:col,r:.45,m:.2},12);g.box(.09,r*.42,r*.62,{c:col,r:.45,m:.2,at:[0,-r*.56,0]});g.cx(.07,.34,{c:0x9aa0a6,r:.3,m:.9,at:[0,r*.46,0]},8)}
   else{g.cx(r,.13,{c:0x2e3033,r:.45,m:.7},20);g.cx(r*1.05,.03,{c:0x2e3033,r:.45,m:.7,at:[-.065,0,0]},20);g.cx(r*.32,.26,{c:0x707479,r:.4,m:.8},10);g.cx(r*.86,.135,{c:0x8f949a,r:.3,m:.9},20)}
   const m=g.mesh();WCACHE[key]={m,rl:RL};return m}
-function newV(len,bh){return{g:new GB(),gl:new GB(),it:new GB(),dc:new GB(),atlas:null,parts:[],len,bh,smoke:null,cab:null}}
+function newV(len,bh){return{g:new GB(),gl:new GB(),it:new GB(),dc:new GB(),atlas:null,parts:[],len,bh,smoke:null,cab:null,lamps:[]}}
 function wheels(v,zs,r,col,spoked){for(const z of zs)for(const sx of[-1,1])v.parts.push({m:wheelMesh(r,col,spoked),kind:'wheel',x:sx*.72,y:r,z,r})}
-function bogie(v,z,wb,r){const g=v.g;for(const sx of[-1,1]){g.box(.16,.42,wb+1.1,{c:0x2a2c2f,r:.7,m:.3,at:[sx*1.0,r+.05,z]});for(const dz of[-wb/2,wb/2])g.cx(.14,.24,{c:0x3a3d40,m:.5,r:.5,at:[sx*1.13,r,z+dz]},10);g.cyl(.12,.12,.34,8,{c:0x555a60,m:.6,r:.4,at:[sx*1.0,r+.42,z]})}
+function bogie(v,z,wb,r,fx=1){const g=v.g;for(const sx of[-1,1]){g.box(.16,.42,wb+1.1,{c:0x2a2c2f,r:.7,m:.3,at:[sx*fx,r+.05,z]});for(const dz of[-wb/2,wb/2])g.cx(.14,.24,{c:0x3a3d40,m:.5,r:.5,at:[sx*(fx+.13),r,z+dz]},10);g.cyl(.12,.12,.34,8,{c:0x555a60,m:.6,r:.4,at:[sx*fx,r+.42,z]})}
   g.box(2.1,.3,.5,{c:0x2a2c2f,r:.7,at:[0,r+.25,z]});wheels(v,[z-wb/2,z+wb/2],r,0,false)}
 function couplers(v,style){const g=v.g,h=v.len/2;for(const s of[1,-1]){if(style==='buffer'){g.box(2.5,.4,.14,{c:0x7a1f18,r:.6,at:[0,1.05,s*(h-.07)]});for(const x of[-.85,.85]){g.cz(.13,.4,{c:0x222222,m:.5,r:.5,at:[x,1.05,s*(h+.18)]},10);g.cz(.2,.05,{c:0x333333,m:.6,r:.4,at:[x,1.05,s*(h+.4)]},14)}}
   else{g.box(.32,.26,.55,{c:0x2b2b2b,m:.5,r:.5,at:[0,.95,s*(h+.2)]})}}}

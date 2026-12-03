@@ -14,12 +14,12 @@ const CATS={passenger:'Passenger',freight:'Freight',electric:'Electric',bullet:'
 const PLATFORM={passenger:272,electric:258,bullet:314};
 function platLen(jobId){return PLATFORM[JOBS.find(j=>j.id===jobId).cat]}
 const ENGINES=[
- {id:'steam',cat:'passenger',wagons:4,name:'LNER Class A3 4472 "Flying Scotsman"',type:'Steam engine',blurb:'LNER A3 No. 4472 in apple green.',vmax:35,acc:.5,brk:1.1,dial:160,sp:70,pw:70},
- {id:'diesel',cat:'freight',wagons:8,name:'General Motors EMD FT103',type:'Diesel engine',blurb:'EMD\'s 1939 bulldog-nose diesel in Pullman green and gold.',vmax:33,acc:.75,brk:1.3,dial:160,sp:65,pw:95},
- {id:'electric',cat:'electric',wagons:4,name:'Waratah',type:'Electric train',blurb:'Sydney\'s silver and yellow double-decker.',vmax:36,acc:1.7,brk:1.5,dial:160,sp:72,pw:85},
- {id:'bigboy',cat:'freight',wagons:10,name:'Big Boy',type:'Steam engine',blurb:'Union Pacific 4014: a 4-8-8-4 articulated giant, the biggest steam engine ever built.',vmax:30,acc:.5,brk:1.1,dial:160,sp:60,pw:100},
- {id:'hst',cat:'passenger',wagons:5,name:'InterCity 125 (Class 43 HST)',type:'Diesel high-speed train',blurb:'British Rail\'s 125 mph InterCity 125: Class 43 power cars at each end, Mark 3 coaches between, in InterCity Executive grey.',vmax:56,acc:.75,brk:1.2,dial:200,sp:90,pw:85},
- {id:'shinkansen',cat:'bullet',wagons:6,name:'Shinkansen',type:'Bullet train',blurb:'An N700-style bullet train: 300 km/h on its own high-speed line.',vmax:83.4,acc:1.0,brk:1.6,dial:320,sp:100,pw:100}];
+ {id:'steam',cat:'passenger',wagons:4,name:'LNER A3 – "Flying Scotsman"',type:'Steam engine',blurb:'LNER A3 No. 4472 in apple green. Top speed 145 km/h.',vmax:40.28,acc:.5,brk:1.1,dial:160,sp:48,pw:70},
+ {id:'diesel',cat:'freight',wagons:8,name:'EMD FT103',type:'Diesel engine',blurb:'EMD\'s 1939 bulldog-nose freight diesel in Pullman green and gold. Top speed 105 km/h.',vmax:29.17,acc:.75,brk:1.3,dial:120,sp:35,pw:95},
+ {id:'electric',cat:'electric',wagons:4,name:'Downer/CRRC Changchun A set – "Waratah"',type:'Electric train',blurb:'Sydney\'s silver and yellow double-decker. Top speed 115 km/h.',vmax:31.94,acc:1.7,brk:1.5,dial:140,sp:38,pw:85},
+ {id:'bigboy',cat:'freight',wagons:10,name:'ALCO 4000 class – "Big Boy"',type:'Steam engine',blurb:'Union Pacific 4014: a 4-8-8-4 articulated giant, the biggest steam engine ever built. Top speed 110 km/h.',vmax:30.56,acc:.5,brk:1.1,dial:120,sp:37,pw:100},
+ {id:'hst',cat:'passenger',wagons:5,name:'BREL Class 43 (HST) – "InterCity 125"',type:'Diesel high-speed train',blurb:'British Rail\'s InterCity 125: Class 43 power cars at each end, Mark 3 coaches between, in InterCity Executive grey. Top speed 200 km/h.',vmax:55.56,acc:.75,brk:1.2,dial:240,sp:67,pw:85},
+ {id:'shinkansen',cat:'bullet',wagons:6,name:'Hitachi/Kawasaki Shinkansen 500 Series',type:'Bullet train',blurb:'JR West\'s 500 series: a 15 m kingfisher-beak nose, a round body and a fighter-jet cockpit. Top speed 300 km/h.',vmax:83.33,acc:1.0,brk:1.6,dial:320,sp:100,pw:100}];
 const JOBS=[
  {id:'logging',cat:'freight',eng:'bigboy',name:'Logging train',kind:'freight',car:'logcar',cargo:'logs',
   blurb:'Load logs at the forest camp, steam out to the seaside dock and unload them onto a barge.'},

@@ -60,7 +60,7 @@ window.__EXP=function(kind,arg){
     out={job:A([job.id]),sc,tr,hf,statics,terrain:mesh(TERRAIN),water:mesh(WATER),trees:TREES.map(mesh),anims,sites,stn,people,
       boats:BOATS.map(b=>({m:mesh(b.m),x:b.x,z:b.z,yaw:b.yaw,ph:b.ph})),fogb:FOGB,wires:!!WIRES};
   }else{
-    const V=v=>{finishV(v);return{body:mesh(v.body),dec:mesh(v.dec),glass:mesh(v.glass),inter:mesh(v.inter),len:v.len,bh:v.bh,cab:v.cab,smoke:v.smoke,rod:v.rod||null,kind:v.kind||'',soot:v.soot||null,
+    const V=v=>{finishV(v);return{body:mesh(v.body),dec:mesh(v.dec),glass:mesh(v.glass),inter:mesh(v.inter),len:v.len,bh:v.bh,cab:v.cab,smoke:v.smoke,lamps:v.lamps||[],rod:v.rod||null,kind:v.kind||'',soot:v.soot||null,
       parts:v.parts.map(p=>({m:mesh(p.m),kind:p.kind,x:p.x,y:p.y,z:p.z,r:p.r||0,side:p.side||1,scale:p.scale||0,dz:p.dz||0,ph:p.ph||0}))}};
     const vs={};
     vs['steam']=V(buildEngineV('steam'));vs['tender']=V(buildTender());vs['diesel']=V(buildEngineV('diesel'));
@@ -267,7 +267,7 @@ async def export_ui(pg):
         await (await pg.query_selector('#__art')).screenshot(path=os.path.join(UI, f'job_{j}.png'))
     await pg.evaluate("document.getElementById('__art').remove()")
     # HUD pieces for each engine theme
-    for eng, job in [('steam', 'logging'), ('diesel', 'mining'), ('electric', 'sydney')]:
+    for eng, job in [('steam', 'country'), ('diesel', 'mining'), ('electric', 'sydney')]:
         await pg.evaluate(f"__LR.toMenu();__LR.SEL.eng=ENGINES.findIndex(e=>e.id==='{eng}');__LR.SEL.job='{job}';__LR.startGame()")
         for _ in range(90):
             await pg.wait_for_timeout(1000)
@@ -289,8 +289,16 @@ async def export_ui(pg):
             if eng == 'diesel': L['lampF'] = await rect('#gF'); L['lampR'] = await rect('#gR')
             await css('#gDir{visibility:hidden}' if eng == 'steam' else '#gF,#gR{visibility:hidden}')
             await cap('#gauge', f'gauge_{eng}', '#ndl{visibility:hidden}' + ('#gDir{visibility:hidden}' if eng == 'steam' else '#gF,#gR{visibility:hidden}'))
+            # a face for each dial range this look is used with (the Big Boy's 120, the InterCity 125's 240, ...)
+            theme_of = {'steam': 'steam', 'bigboy': 'steam', 'diesel': 'diesel', 'hst': 'diesel'}
+            dials = await pg.evaluate("ENGINES.map(e=>[e.id,e.dial])")
+            for eid, dial in dials:
+                if theme_of.get(eid) == eng:
+                    await pg.evaluate(f"ENG.dial={dial};buildGauge()")
+                    await cap('#gauge', f'gauge_{eng}_{int(dial)}', '#ndl{visibility:hidden}' + ('#gDir{visibility:hidden}' if eng == 'steam' else '#gF,#gR{visibility:hidden}'))
         else:
-            await pg.evaluate("$('#dgNum').textContent='';$('#dgDir').textContent='';$('#dgPw').textContent='';$('#dgBr').textContent='';$('#dgBar').querySelectorAll('i').forEach(b=>b.className='')")
+            L['lim'] = await rect('#dgLim')
+            await pg.evaluate("$('#dgNum').textContent='';$('#dgDir').textContent='';$('#dgPw').textContent='';$('#dgBr').textContent='';$('#dgLim').style.visibility='hidden';$('#dgBar').querySelectorAll('i').forEach(b=>b.className='')")
             L['num'] = await rect('#dgNum'); L['dir'] = await rect('#dgDir'); L['pw'] = await rect('#dgPw'); L['br'] = await rect('#dgBr')
             L['bars'] = await pg.evaluate("[...$('#dgBar').querySelectorAll('i')].map(b=>{const r=b.getBoundingClientRect();return[r.x,r.y,r.width,r.height]})")
             await cap('#gauge', f'gauge_{eng}')

@@ -344,3 +344,12 @@ func stop_at(i: int) -> Array:
 	var m: float = st.ps + st.PL / 2
 	g.free_cam = [tr.fr_s(m - st.PL * 0.55, 70, 55).origin, tr.fr_s(m, 0, 0).origin]
 	return [st.name, st.PL, g.train.length, j.alongside(st), g.s - g.dir * g.train.length >= st.ps - 0.5]
+
+## the HUD's headlight and wiper switches
+func set_lights(b: bool) -> bool:
+	Headlights.on = b
+	return true
+
+func set_wipers(b: bool) -> bool:
+	WiperRig.on = b
+	return true

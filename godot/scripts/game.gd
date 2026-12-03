@@ -58,6 +58,8 @@ func start(job: Dictionary) -> void:
 	add_child(world)
 	Weather.roll(String(job.get("route", job.id)))
 	preload("res://scripts/daycycle.gd").roll(job.id)
+	Headlights.on = preload("res://scripts/daycycle.gd").mode == "night"   # night departures start with the lights on
+	WiperRig.on = false
 	world.build(job.id)
 	train = Train.new()
 	add_child(train)
