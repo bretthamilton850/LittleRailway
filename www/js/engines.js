@@ -517,7 +517,14 @@ function buildEA(booster){const len=21.06,h=len/2,v=newV(len,6.55),g=v.g,D=v.dc;
   if(!booster){for(const sx of[-1,1]){g.tube([sx*.28,TOP-.02,4.3],[sx*.28,TOP+.18,4.3],.03,.03,{c:0x2a2c2f,m:.5},6);g.cyl(.04,.13,.55,12,{c:0x8a8e92,m:.85,r:.3,rot:[PI/2,0,0],at:[sx*.28,TOP+.2,4.55]})}
     /* windshield: two flat panes on the rake in grey frames, a centre post */
     const sIn=.12,sOut=.98,zA=zR+sIn*RAKE,zB=zR+sOut*RAKE,yA=rakeTop(sIn),yB=rakeTop(sOut);const Vv=nrm3([0,yA-yB,zA-zB]),Lv=Math.hypot(yA-yB,zA-zB);
-    for(const sx of[-1,1])decal(D,[sx*.56,(yA+yB)/2-.025,(zA+zB)/2],nrm3([1,-.07*sx,0]),Vv,.98,Lv,A.R.ws,{r:.05,m:.3});
+    /* (each pane is laid on the rounded roof as a fine grid, so the curve of the cab can't bulge through the glass) */
+    const surfY=(rg,x)=>{let pa=null;for(let k=0;k<=90;k++){const th=1.5708-k/90*1.5708;let r=rayR(SHAPES[rg.shape],th);if(rg.round)r=lerp(r,rayR(SHAPES.round,th),rg.round);
+      const q=[Math.cos(th)*r*rg.w/2,rg.bot+(.45+Math.sin(th)*r)*(rg.top-rg.bot)];if(pa&&(pa[0]-x)*(q[0]-x)<=0)return pa[1]+(q[1]-pa[1])*(x-pa[0])/((q[0]-pa[0])||1e-6);pa=q}return rg.top};
+    const R=A.R.ws,NU=6,NV=6;
+    for(const sx of[-1,1]){const p=[],u=[],i=[];for(let a=0;a<=NV;a++){const sv=sIn+(sOut-sIn)*a/NV,z=zR+sv*RAKE,rg=ringAt(z);
+        for(let b=0;b<=NU;b++){const x=sx*(.07+.98*b/NU);p.push(x,surfY(rg,Math.abs(x))+.012,z);u.push(sx>0?R[0]+(R[2]-R[0])*b/NU:R[2]-(R[2]-R[0])*b/NU,R[3]-(R[3]-R[1])*a/NV)}}
+      for(let a=0;a<NV;a++)for(let b=0;b<NU;b++){const k=a*(NU+1)+b;if(sx<0)i.push(k,k+1,k+NU+2,k,k+NU+2,k+NU+1);else i.push(k,k+NU+2,k+1,k,k+NU+1,k+NU+2)}
+      D.add({p,n:computeNormals(p,i),u,i},{c:[1,1,1],r:.05,m:.3})}
     /* the headlight high on the nose in the grey cap, a number board under it; the herald where the gold lines meet */
     const nP=u=>[0,noseTop(u),zN+u*NOSE],tan=u=>nrm3(sub3(nP(u-.02),nP(u+.02)));
     const uL=.17,yL=noseTop(uL)-.1,zL=zN+uL*NOSE;
