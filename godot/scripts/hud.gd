@@ -25,6 +25,7 @@ var m_dist: Label
 var toast_p: PanelContainer
 var toast_l: Label
 var act_b: Button
+var uc_b: Button
 var fade_r: ColorRect
 var fade_l: Label
 var pause_m: Control
@@ -217,6 +218,26 @@ func _build() -> void:
 	act_b.pressed.connect(func(): LR.jobs.press_action())
 	act_b.visible = false
 	add_child(act_b)
+	# uncouple the wagons (freight jobs): works standing or on the move
+	uc_b = Button.new()
+	uc_b.add_theme_font_override("font", LR.font)
+	uc_b.add_theme_font_size_override("font_size", 17)
+	for st in ["normal", "hover", "pressed", "focus", "disabled"]:
+		var b := _panel(Color("#c0392b") if st in ["normal", "hover", "focus"] else (Color("#962d22") if st == "pressed" else Color(0.35, 0.38, 0.44, 0.75)), 14)
+		b.shadow_color = Color(0, 0, 0, 0.25)
+		b.shadow_offset = Vector2(0, 3 if st != "pressed" else 1)
+		b.content_margin_left = 8
+		b.content_margin_right = 8
+		uc_b.add_theme_stylebox_override(st, b)
+	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		uc_b.add_theme_color_override(c, Color.WHITE)
+	uc_b.add_theme_color_override("font_disabled_color", Color(1, 1, 1, 0.8))
+	uc_b.focus_mode = Control.FOCUS_NONE
+	uc_b.text = "Uncouple"
+	uc_b.pressed.connect(func(): LR.jobs.uncouple())
+	uc_b.visible = false
+	_place(uc_b, [78, 354, 112, 50], "L", "B")
+	add_child(uc_b)
 	# fade
 	fade_r = ColorRect.new()
 	fade_r.color = Color("#0b1320")
@@ -408,7 +429,7 @@ func _touch_as_mouse(e: InputEvent) -> InputEvent:
 func is_over_control(p: Vector2) -> bool:
 	if pause_m.visible or fade_r.modulate.a > 0.05:
 		return true
-	var list: Array = cams + [dir_b, pause_b, mis_b, lever, brake_c, horn]
+	var list: Array = cams + [dir_b, pause_b, mis_b, lever, brake_c, horn, uc_b]
 	if act_b.visible:
 		list.append(act_b)
 	for c in list:
@@ -582,6 +603,13 @@ func update_hud(force := false) -> void:
 	lever.queue_redraw()
 	if act_b.visible:
 		act_b.scale = Vector2.ONE * (1.0 + 0.04 * sin(Time.get_ticks_msec() / 220.0))
+	if LR.jobs and LR.job.get("kind", "") == "freight":
+		var free: bool = LR.jobs.cut != null
+		uc_b.visible = free or LR.jobs.can_uncouple()
+		uc_b.disabled = free
+		uc_b.text = "Uncoupled" if free else "Uncouple"
+	else:
+		uc_b.visible = false
 	hud_t -= 1
 	if hud_t > 0 and not force:
 		return
@@ -653,6 +681,11 @@ func _draw_mini() -> void:
 	if LR.job.kind == "freight" and j.tgt != null:
 		mini.draw_arc(_mm(tr.at(j.tgt)), 11 * k, 0, TAU, 24, Color("#ffc93c"), 4 * k)
 	var g := LR.game
+	if j.cut != null:   # the uncoupled wagons
+		var cs: Vector2 = j._cut_span()
+		var cq := _mm(tr.at((cs.x + cs.y) / 2))
+		mini.draw_circle(cq, 9 * k, Color.WHITE)
+		mini.draw_circle(cq, 7 * k, Color("#8a5a2b"))
 	var q := _mm(tr.at(g.s - g.dir * g.train.length / 2))
 	mini.draw_circle(q, 12 * k, Color.WHITE)
 	mini.draw_circle(q, 10 * k, Color("#e5392b"))

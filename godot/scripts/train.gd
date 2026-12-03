@@ -205,8 +205,8 @@ func place_group(s: float, dir: int, n: int) -> void:
 		v.sc = c
 		off += v.len + 0.5
 
-func spin(dv: float) -> void:
-	for v in vehs:
+func spin(dv: float, n := -1) -> void:
+	for v in (vehs if n < 0 else vehs.slice(0, n)):
 		for p in v.parts:
 			if p.kind == "wheel":
 				p.a += dv / p.r

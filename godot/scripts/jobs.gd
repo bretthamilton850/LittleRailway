@@ -25,6 +25,7 @@ var act = null        # {label, fn}
 var turn = null       # {tt, t, n, gap, fading}
 var board = null      # {st, t, nb, na}
 var ra = null         # run-around after the turntable: the engine leaves its wagons, goes round the loop line and backs on at the other end
+var cut = null        # wagons the driver has uncoupled: {ws, off, cs, cv, o, ng, len_g, age} - they roll on by themselves
 var loops := {}       # turntable end -> loop line route {R, Q, a3, side}
 ## which side of the main line the run-around loop is on, at the home and far ends (+ = track right)
 const LOOP_SIDE := {"logging": [1, -1], "mining": [-1, -1]}
@@ -134,6 +135,7 @@ func start(j: Dictionary) -> void:
 	turn = null
 	board = null
 	ra = null
+	cut = null
 	loops = {}
 	hide_action()
 	g.reset_state()
@@ -198,35 +200,74 @@ func update(dt: float) -> void:
 func freight_update() -> void:
 	var P := phase
 	if P == "toLoad" or P == "readyLoad":
-		var ok := is_stopped() and g.dir == 1 and wagons_in(w.sites.load)
+		var ok := is_stopped() and g.dir == 1 and cut == null and not g.train.propel and wagons_in(w.sites.load)
 		if ok and P == "toLoad":
 			phase = "readyLoad"
 			show_action(txt.load, start_load)
 		elif not ok and P == "readyLoad":
 			phase = "toLoad"
 			hide_action()
+		elif not ok and is_stopped() and hint <= 0 and cut != null and absf(wagons_center() - w.sites.load.c) < 120:
+			LR.hud.toast("Couple up to the wagons first: back on gently")
+			hint = 5
 		elif not ok and is_stopped() and hint <= 0 and g.dir == 1 and absf(wagons_center() - w.sites.load.c) < 120 and tgt != null:
 			LR.hud.toast("Drive forward a little more" if wagons_center() < w.sites.load.c else "Back up a little")
 			hint = 4
 	elif P == "toUnload" or P == "readyUnload":
-		var ok := is_stopped() and wagons_in(w.sites.unload)
+		var ok := is_stopped() and cut == null and not g.train.propel and wagons_in(w.sites.unload)
 		if ok and P == "toUnload":
 			phase = "readyUnload"
 			show_action(txt.unload, start_unload)
 		elif not ok and P == "readyUnload":
 			phase = "toUnload"
 			hide_action()
+		elif not ok and is_stopped() and hint <= 0 and cut != null and absf(wagons_center() - w.sites.unload.c) < 120:
+			LR.hud.toast("Couple up to the wagons first: back on gently")
+			hint = 5
 		elif not ok and is_stopped() and hint <= 0 and absf(wagons_center() - w.sites.unload.c) < 120:
 			LR.hud.toast("Drive forward a little more" if (wagons_center() - w.sites.unload.c) * g.dir < 0 else "Too far! Back up a little")
 			hint = 4
 	elif P == "toTT" or P == "readyTT":
 		var t = on_tt()
-		if t and P == "toTT":
+		var why := _tt_block(t) if t else ""
+		if t and why == "" and P == "toTT":
 			phase = "readyTT"
 			show_action("Turn around", func(): start_turn(t))
-		elif not t and P == "readyTT":
+		elif (not t or why != "") and P == "readyTT":
 			phase = "toTT"
 			hide_action()
+		if t and why != "" and is_stopped() and hint <= 0:
+			LR.hud.toast(why)
+			LR.hud.show_mission(4)
+			hint = 5
+
+## why the engine can't be turned yet ("" when it can): the driver must have uncoupled and left the wagons where the move can work
+func _tt_block(t) -> String:
+	if cut == null:
+		return "Uncouple the wagons before you turn the engine"
+	if absf(cut.cv) > 0.05:
+		return "Wait for the wagons to stop rolling"
+	var out: int = g.dir
+	var d_f: float = absf(t.end - t.s)
+	var near := 1e9
+	var far := -1e9
+	for v in cut.ws:
+		var a: float = (t.s - v.sc) * out
+		near = minf(near, a - v.len / 2)
+		far = maxf(far, a + v.len / 2)
+	var beyond := far < 0.0   # all the wagons are past the turntable, on the siding beyond it
+	if LR.is_steam():
+		if t.end <= 0 and not beyond:
+			return "Push the wagons over the turntable onto the siding, then uncouple"
+		if beyond and t.end > 0:
+			return "Leave the wagons behind the engine, then drive onto the turntable"
+		return ""
+	if beyond or near < -0.5:
+		return "Leave the wagons behind the engine, then drive onto the turntable"
+	var shift := maxf(0.0, d_f + 0.8 - near)
+	if far + shift > loops[t.end].a2 - 1.0:
+		return "Uncouple nearer the turntable, so the loop line can get round the wagons"
+	return ""
 
 func _hold(cargo_yaw: float, d: float) -> void:
 	g.lock = true
@@ -296,7 +337,7 @@ func start_unload() -> void:
 		phase = "toTT"
 		LR.hud.toast(txt.done)
 		LR.sfx.play("chime")
-		set_obj("Drive on to the turntable at the end of the line", tr.L - 0.5 if g.dir > 0 else 0.5, null)
+		set_obj("Uncouple the wagons and drive the engine onto the turntable", tr.L - 0.5 if g.dir > 0 else 0.5, null)
 	if job.cargo == "logs":
 		var C: Props.Crane = w.anim("crane")
 		var B: Props.Barge = w.anim("barge")
@@ -333,6 +374,11 @@ func start_turn(t) -> void:
 	g.pitch = 0.45
 	g.cdist = maxf(g.cdist, 36)
 	LR.sfx.play("stop_thud")
+	var T: Train = g.train
+	var wl := wagons()
+	wl.sort_custom(func(a, b): return absf(a.sc - t.s) < absf(b.sc - t.s))
+	T.vehs = T.vehs.slice(0, T.vehs.size() - wl.size()) + wl
+	cut = null
 	if LR.is_steam():
 		_steam_turn(t)
 		return
@@ -361,7 +407,7 @@ func start_turn(t) -> void:
 	I.y = 0
 	D.y = 0
 	turn = {"tt": t, "t": 0.0, "n": ng, "gap": 0.0, "fading": false, "ang_t": PI + I.signed_angle_to(D, Vector3.UP)}
-	LR.hud.toast("Uncoupled! The turntable swings the engine round to the loop line")
+	LR.hud.toast("Round she goes! The turntable swings the engine to the loop line")
 
 func finish_turn() -> void:
 	turn = null
@@ -438,7 +484,7 @@ func _make_loop(t) -> Dictionary:
 		R.append(p)
 		Q.append(q)
 		a += 0.5
-	var Lp := {"R": R, "Q": Q, "a3": a3, "q_start": d_f + 0.3, "side": side}
+	var Lp := {"R": R, "Q": Q, "a2": a2, "a3": a3, "q_start": d_f + 0.3, "side": side}
 	Lp.q3 = route_q(Lp, a3)
 	_loop_mesh(Lp, t)
 	return Lp
@@ -636,11 +682,137 @@ func _couple() -> void:
 	LR.hud.update_hud(true)
 	if t.end > 0:
 		phase = "toTT"
-		set_obj("Head back to %s and drive onto the turntable" % txt.home, 0.5, txt.slow_home)
+		set_obj("Head back to %s, uncouple and drive onto the turntable" % txt.home, 0.5, txt.slow_home)
 	else:
 		phase = "toLoad"
 		set_obj("Drive forward and stop with the wagons beside the %s" % ("log loader" if job.cargo == "logs" else "loading bin"), zone_front(w.sites.load), null)
 
+
+# ---------- uncoupling: the driver can leave the wagons anywhere, even on the move ----------
+func can_uncouple() -> bool:
+	return job.get("kind", "") == "freight" and cut == null and ra == null and turn == null and g.auto == null \
+		and not phase in ["loading", "unloading", "turning"]
+
+func uncouple() -> void:
+	if not can_uncouple():
+		return
+	var T: Train = g.train
+	var ws := wagons()
+	var ng := T.vehs.size() - ws.size()
+	var len_g := 0.0
+	for k in ng:
+		len_g += T.vehs[k].len
+	len_g += (ng - 1) * 0.5
+	var off := []
+	for v in ws:
+		off.append(v.sc - ws[0].sc)
+	cut = {"ws": ws, "off": off, "cs": ws[0].sc, "cv": g.v * g.dir, "o": g.dir, "ng": ng, "len_g": len_g, "age": 0.0}
+	T.set_propel(false)
+	T.length = len_g
+	if phase == "readyLoad" or phase == "readyUnload":
+		phase = "toLoad" if phase == "readyLoad" else "toUnload"
+		hide_action()
+	LR.sfx.play("notch")
+	LR.sfx.play("bump", 0.4)
+	LR.hud.toast("Uncoupled!" if absf(g.v) < 0.3 else "Uncoupled! The wagons roll on by themselves")
+	LR.hud.update_hud(true)
+
+## the far ends of the cut along the track
+func _cut_span() -> Vector2:
+	var lo := 1e9
+	var hi := -1e9
+	for i in cut.ws.size():
+		var v: Train.Veh = cut.ws[i]
+		var c: float = cut.cs + cut.off[i]
+		lo = minf(lo, c - v.len / 2)
+		hi = maxf(hi, c + v.len / 2)
+	return Vector2(lo, hi)
+
+## the loose wagons roll on and slow down on their own; called from the physics step after the engine has moved
+func cut_step(dt: float) -> void:
+	var C: Dictionary = cut
+	C.age += dt
+	var cv: float = C.cv
+	if cv != 0.0:
+		var nv := cv - signf(cv) * (0.12 + 0.0004 * cv * cv) * dt
+		cv = 0.0 if signf(nv) != signf(cv) else nv
+	C.cs += cv * dt
+	# the buffer stops at the ends of the line
+	var sp := _cut_span()
+	var lo := 0.3 - tr.ext0
+	var hi := tr.L - 0.3
+	var fix := 0.0
+	if sp.x < lo:
+		fix = lo - sp.x
+	elif sp.y > hi:
+		fix = hi - sp.y
+	if fix != 0.0:
+		C.cs += fix
+		if absf(cv) > 1.0:
+			LR.sfx.bump(absf(cv))
+		cv = 0.0
+		sp = _cut_span()
+	C.cv = cv
+	# meeting the engine
+	var ev: float = g.v * g.dir
+	var e_lo := minf(g.s, g.s - g.dir * C.len_g)
+	var e_hi := maxf(g.s, g.s - g.dir * C.len_g)
+	var up := (sp.x + sp.y) > (e_lo + e_hi)   # the wagons are on the high-s side of the engine
+	var gap: float = sp.x - e_hi if up else e_lo - sp.y
+	if gap < 0.5:
+		var closing: float = (ev - cv) if up else (cv - ev)
+		C.cs += (0.5 - gap) * (1.0 if up else -1.0)   # never overlap
+		var me := 4.0 if LR.eng.id == "bigboy" else (2.5 if LR.is_steam() else 2.0)
+		var mw: float = C.ws.size() * 0.7
+		var vc := (me * ev + mw * cv) / (me + mw)
+		if closing > 1.5:   # too fast: the buffers bang and the wagons bounce away
+			var rel := ev - cv
+			ev = vc - 0.35 * mw / (me + mw) * rel
+			C.cv = vc + 0.35 * me / (me + mw) * rel
+			g.v = ev * g.dir
+			LR.sfx.bump(closing)
+			LR.hud.toast("Bump! Ease on gently (under 5 km/h) to couple up")
+		elif closing > -0.05 and C.age > 2.0:
+			g.v = vc * g.dir
+			_recouple()
+			return
+		elif closing > 0.0:
+			C.cv = vc
+			g.v = vc * g.dir
+	var ds: float = C.cv * dt * C.o
+	for v in C.ws:
+		for p in v.parts:
+			if p.kind == "wheel":
+				p.a += ds / p.r
+		v.update_parts()
+
+func cut_place() -> void:
+	for i in cut.ws.size():
+		var v: Train.Veh = cut.ws[i]
+		var c: float = cut.cs + cut.off[i]
+		v.transform = tr.veh_xform(c + cut.o * v.bh, c - cut.o * v.bh)
+		v.sc = c
+
+## the engine has buffered up gently: the couplings snap shut
+func _recouple() -> void:
+	var C: Dictionary = cut
+	var T: Train = g.train
+	var ws: Array = C.ws.duplicate()
+	var e_mid: float = g.s - g.dir * C.len_g / 2
+	ws.sort_custom(func(a, b): return absf(a.sc - e_mid) < absf(b.sc - e_mid))
+	var ahead: bool = (ws[0].sc - g.s) * g.dir > 0   # the wagons are at the engine's front: it pushes them
+	T.vehs = T.vehs.slice(0, C.ng) + ws
+	T.length = 0.0
+	for v in T.vehs:
+		T.length += v.len
+	T.length += (T.vehs.size() - 1) * 0.5
+	cut = null
+	T.set_propel(ahead)
+	g.place()
+	LR.sfx.play("stop_thud")
+	LR.sfx.play("chime")
+	LR.hud.toast("Coupled up!")
+	LR.hud.update_hud(true)
 
 # ---------- the Flying Scotsman's turn ----------
 ## dock/port: turn, then couple the smokebox end to the wagons and push them home.
@@ -657,16 +829,17 @@ func _steam_turn(t) -> void:
 	var wsc := []
 	for v in ws:
 		wsc.append(v.sc)
+	var pushed: bool = (ws[0].sc - t.s) * out > 0   # the wagons were pushed over the deck onto the siding beyond it
 	var shift := 0.0
-	if not g.train.propel:   # wagons behind on the main line: roll them clear of the deck first
+	if not pushed:   # wagons behind on the main line: roll them clear of the deck first
 		var first: Train.Veh = ws[0]
 		var a_wout: float = (t.s - (first.sc + out * first.len / 2)) * out
 		shift = maxf(0.0, absf(t.end - t.s) + 0.8 - a_wout)
 	ra = {"kind": "steam", "tt": t, "out": out, "grp": grp, "ng": ng, "len_g": len_g, "stage": "turn", "auto": true,
-		"shift": shift, "wsc": wsc, "ws": ws, "pushed": g.train.propel, "deck_back": false, "q": 0.0}
+		"shift": shift, "wsc": wsc, "ws": ws, "pushed": pushed, "deck_back": false, "q": 0.0}
 	g.train.set_propel(false)
 	turn = {"tt": t, "t": 0.0, "n": ng, "gap": 0.0, "fading": false, "ang_t": PI}
-	LR.hud.toast("Uncoupled! Round goes the Flying Scotsman")
+	LR.hud.toast("Round she goes!")
 
 func _steam_turned() -> void:
 	var R: Dictionary = ra
@@ -727,7 +900,7 @@ func _steam_couple() -> void:
 	else:
 		LR.hud.toast("Coupled up! Push the wagons home")
 		phase = "toTT"
-		set_obj("Push the wagons back to %s, over the turntable onto the siding beyond it" % txt.home, 0.6, txt.slow_home)
+		set_obj("Push the wagons back to %s, over the turntable onto the siding, then uncouple" % txt.home, 0.6, txt.slow_home)
 
 func _steam_update(dt: float) -> void:
 	var R: Dictionary = ra

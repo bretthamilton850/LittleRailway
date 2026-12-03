@@ -98,6 +98,10 @@ func place() -> void:
 	if LR.jobs and LR.jobs.ra != null:
 		LR.jobs.ra_place()
 		return
+	if LR.jobs and LR.jobs.cut != null:   # the engine on its own, the uncoupled wagons wherever they have rolled to
+		train.place_group(s, dir, LR.jobs.cut.ng)
+		LR.jobs.cut_place()
+		return
 	train.place(s, dir, LR.jobs.turn if LR.jobs else null)
 
 # ---------- physics ----------
@@ -124,7 +128,8 @@ func auto_drive(dt: float) -> void:
 
 func physics(dt: float) -> void:
 	var E: Dictionary = LR.eng
-	var n := train.vehs.size() - 1
+	var cutd = LR.jobs.cut if LR.jobs else null
+	var n: int = (cutd.ng if cutd != null else train.vehs.size()) - 1
 	brk = minf(1, brk + dt * 3) if brk_hold else maxf(0, brk - dt * 4)
 	if auto != null:
 		auto_drive(dt)
@@ -179,8 +184,10 @@ func physics(dt: float) -> void:
 				LR.sfx.bump(absf(v))
 				LR.hud.toast("Bump! That's the end of the line")
 			v = 0
+	if cutd != null:
+		LR.jobs.cut_step(dt)
 	place()
-	train.spin(v * dt)
+	train.spin(v * dt, LR.jobs.cut.ng if LR.jobs.cut != null else -1)
 
 # ---------- smoke and particles ----------
 func spawn_p(p: Vector3, vel: Vector3, o := {}) -> void:
