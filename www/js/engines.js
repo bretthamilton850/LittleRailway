@@ -459,23 +459,24 @@ function buildHudson(){const v=newV(19.4,4.6),g=v.g,G=v.gl,D=v.dc;const{GY,DG,AL
   /* frames under the shroud */
   for(const sx of[-1,1])g.box(.08,1.0,14.6,{...K,at:[sx*.6,1.35,-.8]});g.box(1.1,.35,14.6,{...K,at:[0,1.0,-.8]});
   /* the shroud over the boiler, straight sides and a rounded top, from the cab to the dome; a ledge along its foot */
-  const hood=z=>({z,w:dx*2,bot:rb,top,shape:'carbody',round:.28});
-  g.add(profLoftP([hood(-6.35),hood(0),hood(5.6)],56,()=>[lin(GY),.5,.12,0],false,false));
+  const hood=z=>({z,w:dx*2,bot:rb,top,shape:'carbody',round:.1});const zn=6.2,dr0=1.1;
+  g.add(profLoftP([hood(-6.35),hood(0),hood(zn)],56,()=>[lin(GY),.5,.12,0],false,true));
   for(const sx of[-1,1]){g.box(.22,.07,10.6,{...Dk,at:[sx*1.48,rb+.02,-.9]});g.box(.03,.05,10.6,{...S,at:[sx*1.6,rb+.06,-.9]})}
   /* the half-dome over the smokebox front, the headlight at its centre in a polished cone */
-  g.add(sphP(1,40,24),{...P,s:[dx,(top-rb)/2,1.95],at:[0,yb,5.6]});
-  g.lathe([[.34,0],[.3,.12],[.26,.3],[.2,.4]],{...S,rot:[PI/2,0,0],at:[0,yb-.05,7.42]},24);g.cz(.19,.04,{c:0xfff3cc,e:.5,r:.1,at:[0,yb-.05,7.83]},20);v.lamps.push([0,yb-.05,7.88,.18]);
+  /* the dome: a true half-sphere on the flat front plate, a lip round its edge */
+  g.add(sphP(1,40,24),{...P,s:[dr0,dr0,dr0],at:[0,yb,zn]});g.add(torP(dr0+.02,.05,40,8),{...P,rot:[PI/2,0,0],at:[0,yb,zn+.02]});
+  g.lathe([[.32,0],[.28,.12],[.24,.28],[.19,.38]],{...S,rot:[PI/2,0,0],at:[0,yb,zn+dr0-.08]},24);g.cz(.18,.04,{c:0xfff3cc,e:.5,r:.1,at:[0,yb,zn+dr0+.31]},20);v.lamps.push([0,yb,zn+dr0+.35,.17]);
   /* the fin: along the top of the shroud, over the dome and down its face to the headlight */
-  const fin=[];for(let z=-6.2;z<5.6;z+=1.2)fin.push([0,top+.05,z]);for(let k=0;k<=12;k++){const a=PI/2-k/12*(PI/2-.2);fin.push([0,yb+((top-rb)/2+.06)*Math.sin(a),5.6+2.01*Math.cos(a)])}
+  const fin=[];for(let z=-6.2;z<zn;z+=1.2)fin.push([0,top+.05,z]);fin.push([0,top+.05,zn]);for(let k=0;k<=12;k++){const a=PI/2-k/12*(PI/2-.22);fin.push([0,yb+(dr0+.06)*Math.sin(a),zn+(dr0+.06)*Math.cos(a)])}
   railP(g,fin,.075,P);railP(g,fin.map(q=>[q[0],q[1]+.05,q[2]]),.03,S);
   /* the grille on top behind the dome */
   g.box(1.05,.24,1.0,{...P,at:[0,top-.02,4.75]});decal(D,[0,top+.105,4.75],[1,0,0],[0,0,-1],.95,.9,A.R.grille);
   /* handrails along the shroud sides, sweeping forward over the dome shoulders */
-  for(const sx of[-1,1])railP(g,[[sx*1.54,3.55,-5.9],[sx*1.54,3.55,5.0],[sx*1.38,3.95,6.2],[sx*.9,4.15,6.8]],.025,S);
+  for(const sx of[-1,1])railP(g,[[sx*1.54,3.55,-5.9],[sx*1.54,3.55,5.8],[sx*1.4,3.55,zn+.08],[sx*1.15,3.55,zn+.08]],.025,S);
   /* the lower front: swept down from under the dome to the rail, the NYC System oval on each side, slots in the nose */
-  const ap=[[6.5,3.05,1.42,2.7],[7.3,2.95,1.12,2.76],[8.0,2.55,.96,2.72],[8.7,1.72,.62,2.56],[9.35,.95,.3,2.24],[9.62,.55,.24,1.7]].map(([z,t,b,w])=>({z,w,bot:b,top:t,shape:'carbody',round:.7}));
+  const ap=[[6.15,2.75,1.42,2.8],[7.0,2.62,1.15,2.78],[7.6,2.32,.98,2.72],[8.3,1.66,.7,2.58],[9.1,.95,.35,2.3],[9.5,.55,.25,1.8]].map(([z,t,b,w])=>({z,w,bot:b,top:t,shape:'carbody',round:.7}));
   g.add(profLoftP(ap,48,()=>[lin(GY),.5,.12,0],true,true));
-  for(const sx of[-1,1]){decal(D,[sx*1.373,1.55,8.05],[0,0,-sx],[0,1,0],.78,.52,A.R.herald);decal(D,[sx*.42,1.12,9.2],[1,0,0],[0,.764,-.645],.4,.15,A.R.slot)}
+  for(const sx of[-1,1]){decal(D,[sx*1.373,1.5,7.55],[0,0,-sx],[0,1,0],.78,.52,A.R.herald);decal(D,[sx*.42,1.06,8.85],[1,0,0],[0,.659,-.752],.4,.15,A.R.slot)}
   /* cylinders with polished heads and valve chests above them, the slide bars */
   for(const sx of[-1,1]){g.cz(.45,1.2,{...Dk,at:[sx*1.32,1.25,5.9]},28);g.cz(.3,1.1,{...Dk,at:[sx*1.3,1.92,5.85]},20);
     for(const[y,r,z]of[[1.25,.45,6.5],[1.92,.3,6.4],[1.25,.45,5.3]])g.lathe([[r+.02,0],[r,.05],[r*.6,.1],[0,.12]],{...S,rot:[z>6?PI/2:-PI/2,0,0],at:[sx*1.32,y,z]},24);
