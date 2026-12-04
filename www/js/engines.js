@@ -438,21 +438,21 @@ function buildQJTender(){const v=newV(12.6,4.2),g=v.g,D=v.dc;const{BK,RD}=QJ;con
    streamlined shroud. A half-dome over the smokebox front with a fin running over it down to the headlight, the shroud
    carried straight back to the cab with a grille on top behind the dome, the lower front swept down to the rail;
    three pairs of 79-inch (2.0 m) disc drivers left bare with the rods, polished cylinder heads, a four-wheel leading
-   truck and a booster-fitted trailing truck under the cab. Light grey all over, aluminium trim, the NYC System oval on
+   truck and a booster-fitted trailing truck under the cab. Blue-grey all over, aluminium trim, the NYC System oval on
    the front; the long tender carries the blue band edged in white with NEW YORK CENTRAL on it. Driver on the right. ---------- */
-const NYC={GY:0xaeb3b6,DG:0x666c71,LG:0xbfc3c5,AL:0xc8cdd1,BK:0x1b1c1e,BL:0x22409a};
-function nycHerald(x,w,h){x.fillStyle='#aeb3b6';x.fillRect(0,0,w,h);x.fillStyle='#22409a';x.beginPath();x.ellipse(w/2,h/2,w*.47,h*.45,0,0,7);x.fill();
+const NYC={GY:0x75828e,DG:0x46505a,LG:0x8f9aa4,AL:0xc8cdd1,BK:0x1b1c1e,BL:0x22409a};
+function nycHerald(x,w,h){x.fillStyle='#75828e';x.fillRect(0,0,w,h);x.fillStyle='#22409a';x.beginPath();x.ellipse(w/2,h/2,w*.47,h*.45,0,0,7);x.fill();
   x.strokeStyle='#eeeeea';x.lineWidth=h*.05;x.beginPath();x.ellipse(w/2,h/2,w*.43,h*.39,0,0,7);x.stroke();x.fillStyle='#eeeeea';x.textAlign='center';x.textBaseline='middle';
   x.font=`700 ${h*.15|0}px Arial, sans-serif`;x.fillText('NEW YORK',w/2,h*.27);x.fillText('SYSTEM',w/2,h*.74);x.font=`700 italic ${h*.27|0}px Arial, sans-serif`;x.fillText('CENTRAL',w/2,h*.5)}
 function nycBand(x,w,h,txt,bg){x.fillStyle=bg;x.fillRect(0,0,w,h);const b0=h*.3,b1=h*.7;x.fillStyle='#22409a';x.fillRect(0,b0,w,b1-b0);x.fillStyle='#eeeeea';
   for(let k=0;k<3;k++){x.fillRect(0,b0-h*(.07+k*.075),w,h*.035);x.fillRect(0,b1+h*(.035+k*.075),w,h*.035)}
   if(txt){x.save();x.scale(.85,1);x.fillStyle='#ffffff';x.font=`700 ${h*.3|0}px Arial, sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(txt,w*.42/.85,h*.51);x.restore()}}
 const NYC_ATLAS=()=>atlas({
-  num:[256,96,(x,w,h)=>{x.fillStyle='#aeb3b6';x.fillRect(0,0,w,h);x.fillStyle='#1b1c1e';x.font='700 64px Arial, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('5450',w/2,h/2+3)}],
+  num:[256,96,(x,w,h)=>{x.fillStyle='#75828e';x.fillRect(0,0,w,h);x.fillStyle='#1b1c1e';x.font='700 64px Arial, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('5450',w/2,h/2+3)}],
   herald:[192,128,nycHerald],
   grille:[128,128,(x,w,h)=>{x.fillStyle='#2a2d30';x.fillRect(0,0,w,h);for(let k=0;k<9;k++){x.fillStyle='#8a9094';x.fillRect(4+k*13.6,4,6,h-8);x.fillStyle='#0e0f10';x.fillRect(10+k*13.6,4,3,h-8)}}],
-  tband:[1024,96,(x,w,h)=>nycBand(x,w,h,'NEW  YORK  CENTRAL','#aeb3b6')],
-  slot:[64,32,(x,w,h)=>{x.fillStyle='#aeb3b6';x.fillRect(0,0,w,h);x.fillStyle='#101112';rrect(x,6,8,w-12,h-16,7);x.fill()}]});
+  tband:[1024,96,(x,w,h)=>nycBand(x,w,h,'NEW  YORK  CENTRAL','#75828e')],
+  slot:[64,32,(x,w,h)=>{x.fillStyle='#75828e';x.fillRect(0,0,w,h);x.fillStyle='#101112';rrect(x,6,8,w-12,h-16,7);x.fill()}]});
 function hudsonWheel(r){const g=new GB(),R=[0,0,Math.PI/2];g.cx(r,.14,{c:0x3a3c3e,r:.4,m:.75},28);g.cx(r*1.05,.03,{c:0x3a3c3e,r:.4,m:.75,at:[-.07,0,0]},28);
   g.cx(r*.9,.17,{c:0xd8dad8,r:.45,m:.25},28);for(let k=0;k<5;k++){const a=k/5*6.283+.3;g.cx(r*.17,.175,{c:0x2a2c2e,r:.6,at:[0,Math.sin(a)*r*.55,Math.cos(a)*r*.55]},14)}
   g.cx(r*.26,.24,{c:0xb8bcc0,r:.3,m:.8},14);g.cx(r*.12,.3,{c:0x707479,r:.3,m:.8},10);return g.mesh()}
@@ -525,10 +525,10 @@ function buildHudsonTender(){const v=newV(14.2,4.4),g=v.g,D=v.dc;const{GY,DG,AL,
 /* the 20th Century Limited cars (Dreyfuss, 1938): light grey with a dark grey band through the windows edged in white,
    the blue line below, a dark roof; six-wheel trucks */
 const NYCC_ATLAS=()=>atlas({
-  wband:[1024,64,(x,w,h)=>{x.fillStyle='#4f555a';x.fillRect(0,0,w,h);x.fillStyle='#eeeeea';x.fillRect(0,0,w,h*.06);x.fillRect(0,h*.94,w,h*.06);
+  wband:[1024,64,(x,w,h)=>{x.fillStyle='#46505a';x.fillRect(0,0,w,h);x.fillStyle='#eeeeea';x.fillRect(0,0,w,h*.06);x.fillRect(0,h*.94,w,h*.06);
     const n=11;for(let k=0;k<n;k++){const cx=w*(.06+.88*k/(n-1));x.fillStyle='#8a9094';rrect(x,cx-30,h*.16,60,h*.68,6);x.fill();x.fillStyle='#141b21';rrect(x,cx-27,h*.2,54,h*.6,5);x.fill();x.fillStyle='rgba(255,255,255,.12)';x.fillRect(cx-22,h*.23,6,h*.54)}}],
-  blue:[1024,32,(x,w,h)=>{x.fillStyle='#bfc3c5';x.fillRect(0,0,w,h);x.fillStyle='#22409a';x.fillRect(0,h*.25,w,h*.5);x.fillStyle='#eeeeea';x.fillRect(0,h*.12,w,h*.08);x.fillRect(0,h*.8,w,h*.08)}],
-  name:[512,64,(x,w,h)=>{x.fillStyle='#bfc3c5';x.fillRect(0,0,w,h);x.fillStyle='#22409a';x.font='700 40px Arial, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('NEW YORK CENTRAL',w/2,h/2+2)}]});
+  blue:[1024,32,(x,w,h)=>{x.fillStyle='#8f9aa4';x.fillRect(0,0,w,h);x.fillStyle='#22409a';x.fillRect(0,h*.25,w,h*.5);x.fillStyle='#eeeeea';x.fillRect(0,h*.12,w,h*.08);x.fillRect(0,h*.8,w,h*.08)}],
+  name:[512,64,(x,w,h)=>{x.fillStyle='#8f9aa4';x.fillRect(0,0,w,h);x.fillStyle='#22409a';x.font='700 40px Arial, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('NEW YORK CENTRAL',w/2,h/2+2)}]});
 function nycCoach(idx){const len=21.5,h=len/2,v=newV(len,7.6),g=v.g,D=v.dc;const A=NYCC_ATLAS();v.atlas=A.tex;
   const BOT=1.0,TOP=4.08,Wd=3.06,lg=lin(NYC.LG),dg=lin(NYC.DG),dk=lin(0x232528);
   const rings=[];for(const z of[-h+.05,-h+.5,0,h-.5,h-.05])rings.push({z,w:Wd,bot:BOT,top:TOP,shape:'coach'});

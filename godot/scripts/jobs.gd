@@ -843,9 +843,9 @@ func _loop_pts_active() -> bool:
 func t_of(R: Dictionary) -> float:
 	return float(R.tt.s)
 
-## the coal line: the driver works the run-round loop's points too
+## on the freight lines the driver works the run-round loop's points too
 func manual_loop() -> bool:
-	return job.get("yard", false)
+	return job.get("kind", "") == "freight"
 
 ## is the points button wanted now (the train is near the yard)?
 func points_near() -> bool:
