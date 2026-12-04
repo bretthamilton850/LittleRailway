@@ -9,6 +9,7 @@ var loops := {}
 var pool: Array = []
 var on := true
 var horn_p: AudioStreamPlayer
+var duck := 1.0   # the steam sounds' level under a whistle
 var horn_held := false
 var horn_fade := 0.0
 var tap_left := 0.0
@@ -112,7 +113,7 @@ func horn_on() -> void:
 	# the Big Boy's deep chime whistle and the bullet train's horn are the others' sounds, pitched
 	var hid: String = {"bigboy": "steam", "shinkansen": "electric", "hst": "diesel", "dda40x": "dda", "ea": "ea", "qj": "qj", "zero": "zero", "hudson": "hudson", "re460": "re460"}.get(LR.eng.id, LR.eng.id)
 	horn_p.stream = clip("horn_" + hid)
-	horn_p.volume_db = vol("horn_" + hid, 1.25 if hid == "hudson" else 0.85)
+	horn_p.volume_db = vol("horn_" + hid, {"hudson": 1.6, "qj": 1.6}.get(hid, 0.85))
 	horn_p.pitch_scale = {"bigboy": 0.76, "shinkansen": 1.18, "hst": 1.12}.get(LR.eng.id, 1.0)
 	horn_fade = 0.0
 	horn_p.play()
@@ -190,6 +191,8 @@ func update(dt: float) -> void:
 			horn_p.stop()
 			horn_p.pitch_scale = 1.0
 	var av := absf(g.v)
+	# while a steam whistle blows, the exhaust and the hiss duck under it so it's heard over the engine
+	duck = lerpf(duck, 0.45 if (horn_p.playing and LR.is_steam()) else 1.0, minf(dt * 10.0, 1.0))
 	var e: String = LR.eng.id
 	var bb := e == "bigboy"
 	var qj := e == "qj"   # the QJ: two big cylinders, 1.5 m drivers, a deep hard bark
@@ -222,10 +225,10 @@ func update(dt: float) -> void:
 			if g.chuff >= 1:
 				g.chuff = fmod(g.chuff, 1.0)
 				chuff_k = (chuff_k + 1) % 4
-				var vol_c: float = (0.3 + 0.7 * thr) * (1.0 - 0.45 * ss.call(14.0, 30.0, av)) * 1.3 * CHUFF_ACCENT[chuff_k]
+				var vol_c: float = (0.3 + 0.7 * thr) * (1.0 - 0.45 * ss.call(14.0, 30.0, av)) * 1.3 * CHUFF_ACCENT[chuff_k] * duck
 				play("chuff%d" % chuff_k, vol_c * (1.15 if bb else (1.25 if qj else (0.82 if hd else 1.0))), (0.8 if bb else (0.84 if qj else (1.06 if hd else 0.98))) + randf() * 0.04, g.chuff / maxf(rate, 0.01))
-		_mix("steam_work", thr * ss.call(9.0, 24.0, av) * 0.35, 0.9 + av / 80.0)
-		_mix("steam_hiss", (0.25 if thr > 0 and av < 3 else 0.0) + 0.03)
+		_mix("steam_work", thr * ss.call(9.0, 24.0, av) * 0.35 * duck, 0.9 + av / 80.0)
+		_mix("steam_hiss", ((0.25 if thr > 0 and av < 3 else 0.0) + 0.03) * duck)
 		_mix("airpump_hudson", (0.3 if av < 2.0 else 0.08 * (1.0 - ss.call(2.0, 12.0, av))) if hd else 0.0)
 	else:
 		_mix("steam_work", 0)

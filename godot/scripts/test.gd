@@ -374,3 +374,31 @@ func coal_at_tt() -> bool:
 	j.phase = "toTT"
 	j.start_turn(t)
 	return true
+
+## where the ground stands above the rails beside the track (lat ±2.5), between s0 and s1
+func clip_scan(s0: float, s1: float) -> Array:
+	var out := []
+	var s := s0
+	while s < s1:
+		for lat in [-2.5, 0.0, 2.5]:
+			var F: Transform3D = tr.fr_s(s, lat, 0)
+			var h: float = tr.height_at(F.origin.x, F.origin.z)
+			if h > F.origin.y - 0.15:
+				out.append([int(s), lat, snappedf(h - F.origin.y, 0.01)])
+		s += 4.0
+	return out
+
+## ground heights beside the track at s, at each lateral offset
+func prof(s: float, lats: Array) -> Array:
+	var out := []
+	for l in lats:
+		var F: Transform3D = tr.fr_s(s, l, 0)
+		out.append(snappedf(tr.height_at(F.origin.x, F.origin.z), 0.1))
+	return out
+
+## sound the horn or whistle (true) or let it go (false); returns how far the engine sound is ducked under it
+func horn(b: bool) -> Array:
+	LR.hud.horn_held = b
+	if b:
+		LR.sfx.horn_on()
+	return [LR.sfx.duck, LR.sfx.on, LR.sfx.horn_held, LR.sfx.horn_p.playing, LR.sfx.horn_p.stream != null]

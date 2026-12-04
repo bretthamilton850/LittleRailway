@@ -15,10 +15,10 @@ Route names live in `JOBS` (world.js) and the menu's `SHORT`/`WHERE` (menu.gd); 
 - logging: Pacific Northwest Logging Line (Cascade forest, volcano, wet).
 - mining: Pilbara Iron Ore Mine (red desert, dry).
 - country: English Countryside Loop (hedgerows, villages, churches, rain).
-- mountain: Rocky Mountaineer, Vancouver → Banff (snow).
+- mountain: Rocky Mountaineer, Vancouver → Banff (snow). Banff (`buildBanff`, `BANFF_LATS`): the CPR station, Banff Avenue's shops, back-street houses and church on the station side, and the Fairmont Banff Springs across the line. Vancouver's train shed is a roof zone (`SITES.roofs`): no rain or snow falls or lies under it, and no trees grow there.
 - coal: Hunter Valley Coal Line: steam-era Newcastle yard above the harbour (wharf, coal cranes, collier, barque, Nobbys lighthouse; the town and Christ Church Cathedral on the hill, `buildNewcastle`), then up the valley past vineyards and homesteads (`buildHunter`) to the colliery. Summer storms. Gums are drawn in full (not a `FILLER_ROUTES` forest). The yard's extra storage roads, parked trains and engine shed (`buildYardStock`, `YARD_ROADS`, `SHED`) are scenery only, left of the engine siding.
-- sydney: T1 North Shore Line.
-- shinkansen: Tōkaidō Shinkansen, `sceneTokaido`: Tokyo, Nagoya, Kyoto, Shin-Osaka, by day, with Fuji (`TK_FUJI`, a `far` mesh that is never range-culled).
+- sydney: T1 North Shore Line. The real skyline (`buildSydneySkyline`): Sydney Tower, Crown, One Sydney Harbour, the International Towers, Salesforce, Quay Quarter, Governor Phillip, 1 Bligh, Deutsche Bank Place, Chifley, MLC, Australia Square, Citigroup, World Tower, Greenland Centre, and Victoria Cross, 100 Mount St and Northpoint in North Sydney. Each stands at its real street position and at .55 of its real height, matching the half-size Harbour Bridge. The random blocks round them (`buildDistrict` `avoid`) are kept lower.
+- shinkansen: Tōkaidō Shinkansen, `sceneTokaido`: Tokyo, Kyoto (the one stop halfway, `TK_KYOTO`), Shin-Osaka, by day, with Fuji (`TK_FUJI`, a `far` mesh that is never range-culled; `buildVolcano`, shared with the logging line, has gullies and a ragged snowline).
 
 ## Names and top speeds
 Use the full name in `name` and the real top speed in `vmax` (m/s), with a speedometer `dial` a little above it:
@@ -74,6 +74,7 @@ The Godot HUD needs a dial face for each dial range; the `ui` export makes them 
 
 ## Sounds
 - Engine and horn clips are synthesised by `tools/make_sounds.py`; add new clips at the end of the script so the existing ones stay the same. Map the engine in `godot/scripts/sfx.gd` (horn `hid`, engine mix, brake kind).
+- While a steam whistle blows, the chuffs, working steam and hiss duck to .45 (sfx.gd `duck`) so the whistle carries; the QJ and J-3a whistles also play louder (`horn_on`).
 - Phone speakers lose everything under about 300 Hz: a deep whistle needs strong overtones (`steam_whistle(..., harm=...)`) to be heard. Keep exhaust beats modest; overlapping loud beats drive the master limiter and bury the whistle.
 
 ## Menu pictures
@@ -89,6 +90,12 @@ The Godot HUD needs a dial face for each dial range; the `ui` export makes them 
 - `buildRe460`, `ewCoach(idx, cab)` (the Bt when cab), cab `_re460` (driver in the middle). The body is red all over with `lowerSkin`/`topSkin` laid on for the black band, roof and windscreen frames (clean edges), and a `topSkin` patch for each windscreen.
 - Push-pull trains (`PUSH_PULL` in train.gd) put the far-end cab the same distance in from its own end, so the far car may be longer than the engine.
 - Sounds: `re460_hum` (16.7 Hz transformer), `re460_conv` (GTO converters, stepped), `re460_motor`, `re460_fan`, `horn_re460`.
+
+## Menu
+- Three levels (menu.gd): job type (`CAT_ORDER`, each shown by one engine's picture, `CAT_PIC`, with a caption and `CAT_BLURB`), then the track (`jobs_in(cat)`, pictures only, no little engines), then the engine. A new category needs `CATS`, `CAT_ORDER`, `CAT_PIC` and `CAT_BLURB` entries.
+
+## Station ground
+- Station flats (`flat:[[lat,r],...]`) are laid .75 m under the lowest rail within ±16 m, so the ground never clips the track and the platform never reads as a bridge (`check_platforms.py`).
 
 ## HUD
 - A red/green signal beside the map (`Jobs.signal_red`): red once the train is in the right place to stop (a load or unload zone, or the next station) and while it loads, unloads or boards; green when it is clear to go.

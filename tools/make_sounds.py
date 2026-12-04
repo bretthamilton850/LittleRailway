@@ -234,7 +234,8 @@ clips['horn_ea'] = save('horn_ea', horn([196.0, 207.7], 4.0, 0.06, 0.12, [1, 0.9
                                          0.05, [(700, 1.4, 6), (1500, 2, 4), (2600, 2.5, 2)], vib=(4.0, 0.0015), rough=0.2), rms=0.3)
 
 # ---------- QJ: the deep, mournful single-note steam whistle of China's freight engines ----------
-clips['horn_qj'] = save('horn_qj', steam_whistle([207.7, 211.0]), rms=0.28)
+# (deep, so it needs strong overtones to carry on a phone's speaker; the harmonics change no random draws)
+clips['horn_qj'] = save('horn_qj', steam_whistle([207.7, 211.0], harm=(1, 0.8, 0.62, 0.45, 0.3, 0.18), breath_k=0.6), rms=0.3)
 
 # ---------- Shinkansen 0 series: DC traction motors (MT200, 185 kW) on every axle, through gears ----------
 # A brushed DC motor sings at its gear-mesh frequency with a coarse commutator buzz over it; heard from the cab of a

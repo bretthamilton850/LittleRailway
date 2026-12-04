@@ -1292,8 +1292,11 @@ static func _shinkansen(mb: MB, e: Vector3) -> void:
 	var ct := Vector3(0, roof.call(zf - 1.5), zf - 1.5)
 	var cv := (ct - cb).normalized()
 	var cn := Vector3(1, 0, 0).cross(cv)
-	_wiper(cb + cv * 0.05 + cn * 0.06, Vector3(1, 0, 0), cv, (ct - cb).length() * 0.85, -1.3, 1.3)
-	_pane((cb + ct) / 2 - cn * 0.04, 2.0 * gw.call(zf - 0.75), (ct - cb).length())
+	# (the arm reaches the pane's far corners and sweeps flat to flat, so it clears all of the glass the rain lands on)
+	var pw: float = 2.0 * gw.call(zf - 0.75)
+	var pl := (ct - cb).length()
+	_wiper(cb + cv * 0.05 + cn * 0.06, Vector3(1, 0, 0), cv, sqrt(pw * pw / 4.0 + pl * pl) * 1.03, -PI / 2, PI / 2)
+	_pane((cb + ct) / 2 - cn * 0.04, pw, pl)
 	# the desk: low, sloping gently down toward the glass so the driver sees over the nose
 	var dz0 := e.z + 0.42
 	var yd0 := fl + 0.86

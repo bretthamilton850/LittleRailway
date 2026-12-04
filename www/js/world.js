@@ -40,7 +40,7 @@ const JOBS=[
  {id:'sydney',cat:'electric',eng:'electric',name:'T1 North Shore Line',kind:'metro',car:'coach',
   blurb:'Sydney Town Hall to Hornsby over the Harbour Bridge, stopping at 11 stations.'},
  {id:'shinkansen',cat:'bullet',eng:'shinkansen',name:'Tōkaidō Shinkansen',kind:'metro',car:'coach',
-  blurb:'Tokyo to Shin-Osaka by day: past Mount Fuji, stopping at Nagoya and Kyoto, along the Yodo river into Osaka.'}];
+  blurb:'Tokyo to Shin-Osaka by day: past Mount Fuji and over the Sekigahara pass to Kyoto, then along the Yodo river into Osaka.'}];
 
 /* the engines that can work a route, and the wagons a run with one of them hauls */
 function enginesFor(job){return ENGINES.filter(e=>e.cat===job.cat)}
@@ -374,6 +374,7 @@ function buildDistrict(cx,cz,o={}){const g=new GB(),rd=new GB();const R=rng(Math
       g.box(BX-6,.12,BZ-6,{c:0x4e7a34,r:.95,R:RR,at:[bxw,y0+.06,bzw]});for(let t=0;t<5;t++){const[x,z]=W(u+(R()-.5)*(BX-14),v+(R()-.5)*(BZ-14));(SC.extraTrees=SC.extraTrees||[]).push([x,z,R()<.5?'round':o.tree||'gum'])}continue}
     const nu=2,nv=o.dense?3:R()<.5?2:3;
     for(let a=0;a<nu;a++)for(let b=0;b<nv;b++){const lw=BX/nu,ld=BZ/nv;const lu=u-BX/2+lw*(a+.5),lv=v-BZ/2+ld*(b+.5);const[x,z]=W(lu,lv);
+      if(o.avoid&&o.avoid.some(([ax,az,ar])=>(ax-x)**2+(az-z)**2<(ar+Math.max(lw,ld)*.55)**2))continue;
       const T=pickT(f),S=STY[T],col=S.cols[R()*S.cols.length|0];const sb=3.2;const w=lw-sb,d=ld-sb;
       let hh=T==='glass'?(45+Math.pow(R(),1.3)*(HM-45))*(1-.55*f):T==='office'?(22+R()*55)*(1-.4*f):T==='sand'?11+R()*16:9+R()*12;hh=Math.max(hh,8);
       g.box(w,hh,d,{c:col,r:S.r,m:S.m,mode:9,R:RR,at:[x,y0+hh/2,z]});
@@ -427,7 +428,8 @@ function buildTrees(spec,R){const TG=treeGeos();const TEX={};const TILE=300;cons
     const pr=(spec.dens?spec.dens(x,z,h,d):1)*(d<450?1:d<1000?.6:.3);if(R()>pr)continue;let r=R(),type=spec.t[0][0];for(const[t,p]of spec.t){if(r<p){type=t;break}r-=p}if(spec.pick)type=spec.pick(x,z,h,type,R);
     const small=type==='bush'||type==='spin';if(d<(small?6.5:10))continue;if(!okPlace(x,z,small?1.5:2.5))continue;
     const s=(small?.6:.7)+R()*(small?.7:.9),yaw=R()*6.28;const key=type+'|'+Math.floor((x-GX0)/TILE)+'|'+Math.floor((z-GZ0)/TILE);(lists[key]=lists[key]||[]).push([x,h-.15,z,s,yaw]);placed++}
-  for(const[x,z,type,yy]of SC.extraTrees||[]){const h=yy!==undefined?yy:heightAt(x,z);const key=type+'|'+Math.floor((x-GX0)/TILE)+'|'+Math.floor((z-GZ0)/TILE);(lists[key]=lists[key]||[]).push([x,h-.1,z,.55+R()*.35,R()*6.28])}
+  const roofed=(x,z)=>(SITES.roofs||[]).some(([cx,cz,ux,uz,hl,hw])=>{const dx=x-cx,dz=z-cz;return Math.abs(dx*ux+dz*uz)<hl&&Math.abs(-dx*uz+dz*ux)<hw});
+  for(const[x,z,type,yy]of SC.extraTrees||[]){if(roofed(x,z))continue;const h=yy!==undefined?yy:heightAt(x,z);const key=type+'|'+Math.floor((x-GX0)/TILE)+'|'+Math.floor((z-GZ0)/TILE);(lists[key]=lists[key]||[]).push([x,h-.1,z,.55+R()*.35,R()*6.28])}
   for(const key in lists){const[type]=key.split('|');const arr=lists[key];const tg=TG[type];const mats=new Float32Array(arr.length*16),cols=new Float32Array(arr.length*3);
     arr.forEach(([x,y,z,s,yaw],k)=>{const c=Math.cos(yaw)*s,sn=Math.sin(yaw)*s,sy=s*(.9+hash2(k,3,9)*.25);mats.set([c,0,-sn,0,0,sy,0,0,sn,0,c,0,x,y,z,1],k*16);const v=.8+hash2(k,1,1)*.35;cols.set([v*(.92+hash2(k,2,2)*.14),v,v*(.85+hash2(k,4,4)*.2)],k*3)});
     if(!TEX[tg.tex])TEX[tg.tex]=leafTex(tg.tex);if(tg.t)TREES.push(mkMesh(tg.t,{inst:{mats,cols,n:arr.length},wind:1}));
@@ -458,7 +460,7 @@ function swapPassengers(st,hasPax){let nb=0,na=0;const R=rng(Math.floor(TIME*100
 function buildWorld(job){freeRL(RL);RL={b:[],v:[],t:[]};STATIC.length=0;TREES=[];STN=[];ANIMS=[];BOATS=[];SNOW=null;WATER=null;TERRAIN=null;PEOPLE=null;SITES={};occupied.length=0;
   SC=SCENES[job.id]();LOC=SC;TR=buildTrack(SC.pts,!!SC.closed);if(SC.flags)SC.flags();const R=rng(job.id.length*977+13);
   FOGB=Math.min(...TR.P.map(p=>p[1]))-8;GRASSM=SC.grass?grassMesh():null;
-  for(const st of SC.stations||[]){if(st.s===undefined)st.s=st.at?nearestS(st.at[0],st.at[1]):st.f*TR.L;if(SC.flatStations)for(let q=-st.len/2;q<=st.len/2;q+=25)for(const[lat,r]of st.flat||[[-14,20],[16,20]]){const F=frS(st.s+q,lat,0);flatSpot(F,r,trackAt(st.s+q)[1]-.5)}}
+  for(const st of SC.stations||[]){if(st.s===undefined)st.s=st.at?nearestS(st.at[0],st.at[1]):st.f*TR.L;if(SC.flatStations)for(let q=-st.len/2;q<=st.len/2;q+=25)for(const[lat,r]of st.flat||[[-14,20],[16,20]]){const F=frS(st.s+q,lat,0);let y=1e9;for(let d=-16;d<=16;d+=4)y=Math.min(y,trackAt(st.s+q+d)[1]);flatSpot(F,r,y-.75)}}   // (the lowest rail nearby: a spot never stands above the track on a hump)
   buildTerrain();
   if(SC.water>-50){const g=new GB();const cx=GX0+GNX*TST/2,cz=GZ0+GNZ*TST/2;const WE=Math.max(9000,GNX*TST/2+2000,GNZ*TST/2+2000);g.add({p:[-1,0,-1,1,0,-1,1,0,1,-1,0,1].map((v,i)=>i%3===1?0:v*WE),n:[0,1,0,0,1,0,0,1,0,0,1,0],i:[0,2,1,0,3,2]},{at:[cx,SC.water,cz]});WATER=g.mesh({water:true,cast:false,col:lin(SC.water3||0x14404a),sh:lin(SC.wshallow||0x4a8a7a)})}
   for(const st of SC.stations||[])buildStation(st)

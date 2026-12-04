@@ -11,13 +11,21 @@ const ACC := Color("#f0b429")
 const LINE := Color(1, 1, 1, 0.09)
 
 ## the order jobs are listed in (any job not named here goes on the end)
-const CATS := {"passenger": "Passenger", "freight": "Freight", "electric": "Electric", "bullet": "Bullet"}
+const CATS := {"passenger": "Passenger", "freight": "Freight", "electric": "Electric", "bullet": "Bullet Train"}
+## the first menu: the kinds of job, in this order, each shown by the picture of one of its engines
+const CAT_ORDER := ["freight", "passenger", "electric", "bullet"]
+const CAT_PIC := {"freight": "bigboy", "passenger": "steam", "electric": "re460", "bullet": "shinkansen"}
+const CAT_BLURB := {"freight": "Haul logs, iron ore and coal. Load up, turn the engine on the turntable, run round the wagons and bring the load home.",
+	"passenger": "Express trains through the countryside and over the mountains. Stop at each platform, let the passengers on and keep to time.",
+	"electric": "Electric trains under the wires: city stations, tunnels and the Harbour Bridge.",
+	"bullet": "Japan's Shinkansen at up to 300 km/h, stopping at the big city stations."}
 const ORDER := ["logging", "mining", "coal", "country", "mountain", "sydney", "shinkansen"]
 const SHORT := {"logging": "Pacific Northwest Logging", "mining": "Pilbara Iron Ore", "coal": "Hunter Valley Coal", "country": "English Countryside", "mountain": "Rocky Mountaineer", "sydney": "T1 North Shore Line", "shinkansen": "Tōkaidō Shinkansen"}
 const WHERE := {"logging": "Cascade foothills → Puget Sound dock", "mining": "Pilbara mine → Port Hedland", "coal": "Newcastle yard → Hunter Valley colliery", "country": "Villages, hedgerows and churches",
-	"mountain": "Vancouver → Banff", "sydney": "Town Hall → Hornsby · 11 stations", "shinkansen": "Tokyo → Nagoya → Kyoto → Shin-Osaka"}
+	"mountain": "Vancouver → Banff", "sydney": "Town Hall → Hornsby · 11 stations", "shinkansen": "Tokyo → Kyoto → Shin-Osaka"}
 
 var step := 0
+var cat_id := "freight"
 var job_id := "logging"
 var eng_id := "steam"
 var tex := {}
@@ -177,7 +185,7 @@ func _ready() -> void:
 	cv.add_child(btns)
 	back_b = _button("Back", false)
 	back_b.pressed.connect(func():
-		step = 0
+		step = maxi(step - 1, 0)
 		render())
 	btns.add_child(back_b)
 	go_b = _button("", true)
@@ -252,12 +260,20 @@ func _job(id: String) -> Dictionary:
 func _eng(id: String) -> Dictionary:
 	return LR.engines.filter(func(e): return e.id == id)[0]
 
+func jobs_in(cat: String) -> Array:
+	return _order().filter(func(id): return _job(id).cat == cat)
+
 func _next() -> void:
 	if step == 0:
+		if _job(job_id).cat != cat_id:
+			job_id = jobs_in(cat_id)[0]
+		step = 1
+		render()
+	elif step == 1:
 		var ok: Array = engines_for(job_id)
 		if not ok.has(eng_id):
 			eng_id = ok[0]
-		step = 1
+		step = 2
 		render()
 	else:
 		if not engines_for(job_id).has(eng_id):   # never start a job with an engine that doesn't work it
@@ -277,7 +293,7 @@ func _icon(name: String, sz: float, alpha := 1.0) -> TextureRect:
 	return t
 
 ## a tile with a big picture of the job or engine and, for jobs, little pictures of the engines that can work it
-func _row(id: String, name: String, small: Array, cb: Callable) -> Control:
+func _row(id: String, name: String, small: Array, cb: Callable, pic := "", cap := "") -> Control:
 	var b := Button.new()
 	b.custom_minimum_size = Vector2(104, 96)
 	b.focus_mode = Control.FOCUS_NONE
@@ -290,7 +306,7 @@ func _row(id: String, name: String, small: Array, cb: Callable) -> Control:
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	b.add_child(v)
-	var big := _icon(id, 62)
+	var big := _icon(pic if pic != "" else id, 62)
 	big.name = "Big"
 	big.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(big)
@@ -301,7 +317,12 @@ func _row(id: String, name: String, small: Array, cb: Callable) -> Control:
 	h.custom_minimum_size = Vector2(0, 20)
 	for e in small:
 		h.add_child(_icon(e, 20, 0.7))
-	v.add_child(h)
+	if cap != "":
+		var l := _label(cap, f_semi, 11, TXT)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		h.add_child(l)
+	if small.size() > 0 or cap != "":
+		v.add_child(h)
 	b.pressed.connect(cb)
 	return b
 
@@ -363,6 +384,10 @@ func _set_hero(t: Texture2D) -> void:
 	tw.tween_property(hero, "modulate:a", 1.0, 0.35)
 
 
+func _select_cat(id: String) -> void:
+	cat_id = id
+	_details()
+
 func _select_job(id: String) -> void:
 	job_id = id
 	_details()
@@ -374,17 +399,27 @@ func _select_eng(id: String) -> void:
 func render() -> void:
 	for c in crumbs.get_children():
 		c.queue_free()
-	crumbs.add_child(_crumb(1, "Job", step == 0, step > 0))
+	crumbs.add_child(_crumb(1, "Type", step == 0, step > 0))
 	crumbs.add_child(_label("—", f_reg, 12, Color(MUT, 0.5)))
-	crumbs.add_child(_crumb(2, "Engine", step == 1, false))
+	crumbs.add_child(_crumb(2, "Track", step == 1, step > 1))
+	crumbs.add_child(_label("—", f_reg, 12, Color(MUT, 0.5)))
+	crumbs.add_child(_crumb(3, "Engine", step == 2, false))
 	for c in list.get_children():
 		list.remove_child(c)
 		c.queue_free()
 	if step == 0:
 		title.text = "Choose a job"
-		sub.text = "Where are we running today?"
-		for id in _order():
-			list.add_child(_row(id, SHORT.get(id, _job(id).name), engines_for(id), _select_job.bind(id)))
+		sub.text = "What kind of train today?"
+		for id in CAT_ORDER:
+			if jobs_in(id).size() > 0:
+				list.add_child(_row(id, CATS[id], [], _select_cat.bind(id), CAT_PIC[id], CATS[id]))
+	elif step == 1:
+		title.text = "Choose a track"
+		sub.text = "%s lines" % String(CATS.get(cat_id, ""))
+		if _job(job_id).cat != cat_id:
+			job_id = jobs_in(cat_id)[0]
+		for id in jobs_in(cat_id):
+			list.add_child(_row(id, SHORT.get(id, _job(id).name), [], _select_job.bind(id)))
 	else:
 		title.text = "Choose an engine"
 		var ok: Array = engines_for(job_id)
@@ -403,12 +438,21 @@ func _details() -> void:
 		c.queue_free()
 	var J := _job(job_id)
 	if step == 0:
+		_style_rows(cat_id)
+		_set_hero(tex[CAT_PIC[cat_id]])
+		var n: int = jobs_in(cat_id).size()
+		d_meta.text = ("%d %s  ·  %d %s" % [n, "track" if n == 1 else "tracks", LR.engines.filter(func(e): return e.cat == cat_id).size(), "engines"]).to_upper()
+		d_name.text = String(CATS[cat_id])
+		d_blurb.text = String(CAT_BLURB.get(cat_id, ""))
+		back_b.visible = false
+		go_b.text = "Choose track  →"
+	elif step == 1:
 		_style_rows(job_id)
 		_set_hero(tex[job_id])
 		d_meta.text = ("%s  ·  %s" % [CATS.get(J.cat, ""), WHERE.get(job_id, "")]).to_upper()
 		d_name.text = J.name
 		d_blurb.text = J.blurb
-		back_b.visible = false
+		back_b.visible = true
 		go_b.text = "Choose engine  →"
 	else:
 		_style_rows(eng_id)

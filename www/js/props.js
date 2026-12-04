@@ -446,7 +446,10 @@ function buildTerminal(st){const g=new GB(),gl2=new GB();const i0=sI(st.s-st.len
     for(let a=0;a<4;a++){const Ra=mulR(RR,eul([0,a*Math.PI/2,0])),dn=[Math.sin(a*Math.PI/2),Math.cos(a*Math.PI/2)];g.add(quadP(1.6,4),{...GLASS,R:Ra,at:T([dn[0]*4.05,21,dn[1]*4.05])})}}
   // flags along the roof ridge
   for(const z of[-24,-8,8,24]){g.cyl(.08,.08,5,6,{c:0xd8d8d8,m:.5,r:.4,at:Q([0,H+8.5,z])});g.box(.05,1.2,2,{c:[0xc0302a,0xf4f0e8,0x2a5fb0,0x2f7a4a][(z+24)/16|0],r:.6,R:RR,at:Q([0,H+10.3,z+1])})}
-  addStatic(g.mesh({ds:true}));addStatic(gl2.mesh({alpha:.55,cast:false,ds:true}));occupied.push([Fe.at[0],Fe.at[2],44],[placeIn(Fe,[0,0,-L/2-6])[0],placeIn(Fe,[0,0,-L/2-6])[2],10])}
+  addStatic(g.mesh({ds:true}));addStatic(gl2.mesh({alpha:.55,cast:false,ds:true}));occupied.push([Fe.at[0],Fe.at[2],44],[placeIn(Fe,[0,0,-L/2-6])[0],placeIn(Fe,[0,0,-L/2-6])[2],10])
+  // nothing grows under the shed, and the weather keeps out of it
+  for(let q=st.s-st.len/2-12;q<=st.s+st.len/2+12;q+=10){const F=frS(q,2,0);occupied.push([F.at[0],F.at[2],19])}
+  {const F=frS(st.s,2,0),T=TR.T[sI(st.s)],u=Math.hypot(T[0],T[2]);(SITES.roofs=SITES.roofs||[]).push([F.at[0],F.at[2],T[0]/u,T[2]/u,st.len/2+14,17.5,trackAt(st.s)[1]+18.5])}}
 /* The Alpine Chalet: a grand mountain hotel above the station, with a stone base, timber balconies,
    snow-laden roofs, dormers, a clock tower, warm lit windows and a timber station house on the platform. */
 /* just the two sloping faces of roofP(): a snow layer that doesn't paint the gable ends white */
@@ -524,6 +527,88 @@ function buildChalet(st){const g=new GB(),sg=new GB();
   {g.box(2,2.6,6,{...REND,R:RR,at:Q([0,19.6,0])});g.cyl(2.2,0,3.4,4,{...SLATE,rot:[0,Math.atan2(RR[6],RR[8])+Math.PI/4,0],at:Q([0,22.6,0])});for(const sx of[-1,1])g.box(.14,1.6,4,{...LIT,R:RR,at:Q([sx*1.02,19.8,0])})}
   addStatic(g.mesh({ds:true}));addStatic(sg.mesh({tex,cast:true}));occupied.push([F.at[0],F.at[2],14],[H.at[0],H.at[2],50])}
 
+/* ---------- Banff: the town across the line from the station, and the Fairmont Banff Springs ----------
+   Banff Avenue runs parallel to the line on a levelled townsite: snow-roofed mountain shops and lodges (stone ground
+   floors, timber or log upper storeys, lit shopfronts and signs), houses on the back streets, a stone church with a
+   steeple, street lamps. Beyond them, on its own stone podium, the Fairmont Banff Springs: a "Scottish baronial" castle
+   of grey-brown Rundle stone with a tall central block under a steep copper roof, wings angled back on either side
+   ending in pavilions, turrets with candle-snuffer caps, rows of dormers and lit windows. */
+const BANFF_LATS={ave:80,front:58,back:102,houses:128,fairmont:-250};   // the town on the station's side, the hotel across the lake
+function buildBanff(st,R){const g=new GB(),rd=new GB(),sg=new GB();
+  const STONE={c:0x8c8174,r:.92,mode:7},TRIM={c:0xb8ad98,r:.85,mode:7},COPPER={c:0x4a6258,r:.6,m:.2,mode:8},SNOW={c:0xeef2f6,r:.85},
+    LIT={c:0xffd27a,r:.3,e:.7},DARK={c:0x4a2e1a,r:.8,mode:2},SLATE={c:0x4a4440,r:.7,mode:8};
+  const frame=(s,lat,yaw=0)=>{const F=frS(s,lat,0);return{at:F.at,R:yaw?mulR(F.R,eul([0,yaw,0])):F.R}};
+  // windows on the four faces of a block (frame B, sizes dx across, dz along, from y0 to y1)
+  const wins=(B,dx,dz,y0,y1,sp=3.1,rowH=3.3,skipFront=0)=>{for(let y=y0+1.6;y<y1-1.4;y+=rowH){
+      for(let z=-dz/2+sp*.8;z<=dz/2-sp*.8;z+=sp)for(const sx of[-1,1]){if(skipFront&&sx===skipFront&&y<y0+4)continue;g.box(.12,1.7,1.1,{...LIT,R:B.R,at:placeIn(B,[sx*(dx/2+.03),y,z])})}
+      for(let x=-dx/2+sp*.8;x<=dx/2-sp*.8;x+=sp)for(const sz of[-1,1])g.box(1.1,1.7,.12,{...LIT,R:B.R,at:placeIn(B,[x,y,sz*(dz/2+.03)])})}};
+  const turret=(B,lp,r,h,y)=>{const a=placeIn(B,[lp[0],y,lp[2]]);g.cyl(r,r,h,12,{...STONE,at:[a[0],a[1]+h/2,a[2]]});g.cyl(r*1.25,0,h*.75,12,{...COPPER,at:[a[0],a[1]+h+h*.37,a[2]]});
+    g.cyl(r*1.27,0,h*.6,12,{...SNOW,at:[a[0],a[1]+h+h*.3,a[2]]});for(let k=0;k<4;k++){const t=k/4*6.283;g.box(.7,1.4,.12,{...LIT,R:eul([0,t,0]),at:[a[0]+Math.sin(t)*(r+.03),a[1]+h*.6,a[2]+Math.cos(t)*(r+.03)]})}};
+  const dormers=(B,dx,dz,yr,n)=>{for(let k=0;k<n;k++){const z=-dz/2+dz*(k+.5)/n;for(const sx of[-1,1]){const at=placeIn(B,[sx*dx*.26,yr,z]);g.box(1.8,2.2,1.8,{...STONE,R:B.R,at});
+      g.add(snowCapP(),{...SNOW,s:[2.4,1.3,2.2],R:mulR(B.R,eul([0,PI/2,0])),at:placeIn(B,[sx*dx*.26,yr+1.1,z])});g.box(.12,1.2,.9,{...LIT,R:B.R,at:placeIn(B,[sx*(dx*.26+.92),yr,z])})}}};
+  /* ---- the Fairmont Banff Springs ---- */
+  {const s0=st.s+30,B0=frame(s0,BANFF_LATS.fairmont);
+    // stand it on a stone podium on the slope: find the ground under the whole footprint
+    let lo=1e9,hi=-1e9;for(const[a,b]of[[-30,-50],[30,-50],[-30,50],[30,50],[0,0],[25,0],[-25,0]]){const q=placeIn(B0,[a,0,b]);const h=heightAt(q[0],q[2]);lo=Math.min(lo,h);hi=Math.max(hi,h)}
+    const base=hi+1.5;B0.at=[B0.at[0],base,B0.at[2]];const P=lp=>placeIn(B0,lp);
+    g.box(40,base-lo+4,30,{...STONE,c:0x7e7468,R:B0.R,at:P([2,-(base-lo+4)/2+.5,0])});g.box(41,.6,31,{...TRIM,R:B0.R,at:P([2,.6,0])});
+    // the central block: eleven storeys under a steep copper roof, a turret at each corner
+    const CH=40;g.box(20,CH,26,{...STONE,R:B0.R,at:P([0,CH/2,0])});for(const y of[4,CH-.5])g.box(20.6,.6,26.6,{...TRIM,R:B0.R,at:P([0,y,0])});
+    wins(B0,20,26,0,CH);g.add(roofP(),{...COPPER,s:[21,14,27],R:B0.R,at:P([0,CH,0])});g.add(snowCapP(),{...SNOW,s:[21.4,14.2,27.4],R:B0.R,at:P([0,CH+.1,0])});
+    for(const[x,z]of[[-10,-13],[10,-13],[-10,13],[10,13]])turret(B0,[x,0,z],2.2,9,CH-1);dormers(B0,21,27,CH+4,5);
+    g.box(3,8,3,{...COPPER,R:B0.R,at:P([0,CH+14,0])});g.cyl(2.4,0,6,4,{...COPPER,at:P([0,CH+21,0])});g.cyl(.08,.08,5,6,{c:0x9a9a9a,m:.6,r:.4,at:P([0,CH+26,0])});g.box(.05,1,1.8,{c:0xd02b2b,r:.6,R:B0.R,at:P([0,CH+28,.9])});
+    // the entrance on the line side: a stone porte-cochère
+    g.box(8,7,12,{...STONE,R:B0.R,at:P([-13,3.5,0])});g.box(8.6,.6,12.6,{...TRIM,R:B0.R,at:P([-13,7.2,0])});g.box(.14,3,4,{c:0x5a3422,r:.6,R:B0.R,at:P([-17.05,1.6,0])});
+    for(const z of[-5,5])g.box(.9,6,.9,{...TRIM,R:B0.R,at:P([-16.6,3,z])});
+    // two wings angled back from the ends of the central block, each ending in a pavilion with a pyramid roof
+    for(const sz of[-1,1]){const a=sz*.5,WL=46,WH=28;const Bw={at:P([Math.sin(Math.abs(a))*WL/2+2,0,sz*(13+Math.cos(a)*WL/2)]),R:mulR(B0.R,eul([0,-a,0]))};const Q=lp=>placeIn(Bw,lp);
+      g.box(15,WH,WL,{...STONE,R:Bw.R,at:Q([0,WH/2,0])});for(const y of[4,WH-.5])g.box(15.6,.6,WL+.4,{...TRIM,R:Bw.R,at:Q([0,y,0])});wins(Bw,15,WL,0,WH);
+      g.add(roofP(),{...COPPER,s:[16,10,WL+1],R:Bw.R,at:Q([0,WH,0])});g.add(snowCapP(),{...SNOW,s:[16.4,10.2,WL+1.4],R:Bw.R,at:Q([0,WH+.1,0])});dormers(Bw,16,WL,WH+3,8);
+      const Bp={at:Q([0,0,sz*(WL/2+7)]),R:Bw.R},PH=34;const Pp=lp=>placeIn(Bp,lp);g.box(17,PH,15,{...STONE,R:Bp.R,at:Pp([0,PH/2,0])});g.box(17.6,.6,15.6,{...TRIM,R:Bp.R,at:Pp([0,PH-.5,0])});wins(Bp,17,15,0,PH);
+      g.cyl(13,0,12,4,{...COPPER,rot:[0,Math.atan2(Bp.R[6],Bp.R[8])+PI/4,0],at:Pp([0,PH+6,0])});g.cyl(13.3,0,12.2,4,{...SNOW,rot:[0,Math.atan2(Bp.R[6],Bp.R[8])+PI/4,0],at:Pp([0,PH+6.1,0])});
+      for(const[x,z]of[[-8.5,sz*7.5],[8.5,sz*7.5]])turret(Bp,[x,0,z],1.8,7,PH-1);
+      for(let k=0;k<3;k++)g.box(1.4,6,1.4,{...STONE,R:Bp.R,at:Pp([-4+k*4,PH+8,-sz*3])})}
+    occupied.push([B0.at[0],B0.at[2],70])}
+  /* ---- the station house: the CPR's stone and timber station on the platform, BANFF on its gable ---- */
+  {const F=onGround(frS(st.s,13,0),-.3),P=lp=>placeIn(F,lp);
+    g.box(7,4.4,18,{...STONE,R:F.R,at:P([0,1.2,0])});g.box(7.2,2.4,18.2,{c:0x6b4226,r:.8,mode:2,R:F.R,at:P([0,4.6,0])});
+    g.add(roofP(),{...SLATE,c:0x3a2e26,s:[11,4.4,21],R:F.R,at:P([0,5.8,0])});g.add(snowCapP(),{...SNOW,s:[11.3,4.55,21.3],R:F.R,at:P([0,5.95,0])});
+    for(const z of[-6,-2.2,2.2,6]){g.box(.12,1.6,1.3,{...LIT,R:F.R,at:P([-3.56,2.2,z])});g.box(.14,1.8,.18,{c:0xf4efe6,r:.6,R:F.R,at:P([-3.58,2.2,z])})}
+    g.box(4,.2,18,{c:0x6b4226,r:.8,mode:2,R:F.R,at:P([-5.3,3.9,0])});for(let z=-8.5;z<=8.5;z+=2.8)g.box(.22,3.6,.22,{...DARK,R:F.R,at:P([-7,2,z])});
+    sg.box(.12,.9,4.6,{c:0xffffff,r:.5,R:F.R,at:P([-3.7,7.2,0])});occupied.push([F.at[0],F.at[2],14])}
+  /* ---- Banff Avenue: the road, lamps, and the shops and lodges along both sides ---- */
+  const L0=st.s-st.len/2-40,L1=st.s+st.len/2+40;
+  for(let s=L0;s<L1;s+=8){const F=frS(s+4,BANFF_LATS.ave,0);const y=heightAt(F.at[0],F.at[2]);rd.box(12,1.2,8.3,{c:0x6c6e72,r:.85,mode:5,R:F.R,at:[F.at[0],y-.45,F.at[2]]});
+    for(const sx of[-1,1]){const Fw=frS(s+4,BANFF_LATS.ave+sx*7.6,0);rd.box(3,1.25,8.3,{c:0xa8a49a,r:.9,mode:3,R:Fw.R,at:[Fw.at[0],heightAt(Fw.at[0],Fw.at[2])-.35,Fw.at[2]]})}
+    occupied.push([F.at[0],F.at[2],8])}
+  for(let s=L0+10;s<L1;s+=32)for(const sx of[-1,1]){const F=frS(s,BANFF_LATS.ave+sx*6.4,0);const y=heightAt(F.at[0],F.at[2]);g.cyl(.08,.1,4.4,8,{c:0x22262a,m:.5,r:.5,at:[F.at[0],y+2.2,F.at[2]]});g.box(.5,.6,.5,{...LIT,at:[F.at[0],y+4.5,F.at[2]]})}
+  const SHOPC=[0xe8dcc0,0x8a9a7a,0x8a3a2a,0x6b4226,0xc8b48a,0x5a6a7a,0xd8d0bc,0x7a5236],SIGNC=[0x2a4a3a,0x7a1f18,0x1f3a5a,0x3a2a1a,0xb08a2a];
+  const shop=(s,lat,face,w,d,n,col)=>{const B={...frame(s,lat)};let lo=1e9;for(const[a,b]of[[-d/2,-w/2],[d/2,-w/2],[-d/2,w/2],[d/2,w/2]]){const q=placeIn(B,[a,0,b]);lo=Math.min(lo,heightAt(q[0],q[2]))}
+    if(!okPlace(B.at[0],B.at[2],Math.max(w,d)*.55))return;B.at=[B.at[0],lo,B.at[2]];const P=lp=>placeIn(B,lp);const logs=col===0x6b4226||col===0x7a5236;
+    g.box(d,4.2,w,{...STONE,R:B.R,at:P([0,2.1,0])});const up=n*3.1;g.box(d,up,w,{c:col,r:.82,mode:logs?2:3,R:B.R,at:P([0,4.2+up/2,0])});
+    const gable=w<d+1?PI/2:0,Rr=mulR(B.R,eul([0,gable,0])),rs=gable?[d+1.6,5,w+1.2]:[w+1.6,5,d+1.2];
+    g.add(roofP(),{...SLATE,c:0x3c3a3a,s:[gable?w+1.4:d+1.4,4.6,gable?d+1.4:w+1.4],R:gable?B.R:Rr,at:P([0,4.2+up,0])});
+    g.add(snowCapP(),{...SNOW,s:[gable?w+1.7:d+1.7,4.75,gable?d+1.7:w+1.7],R:gable?B.R:Rr,at:P([0,4.35+up,0])});
+    g.box(.14,2.6,w-2,{...LIT,R:B.R,at:P([face*(d/2+.04),1.8,0])});g.box(.3,.8,w-1,{c:SIGNC[R()*SIGNC.length|0],r:.6,R:B.R,at:P([face*(d/2+.15),3.7,0])});
+    for(let k=0;k<n;k++)for(let z=-w/2+2;z<=w/2-2;z+=2.6)g.box(.12,1.5,1.1,{...LIT,R:B.R,at:P([face*(d/2+.03),5.6+k*3.1,z])});
+    g.box(d+.4,.25,w+.4,{c:0x3a2a1a,r:.8,mode:2,R:B.R,at:P([0,4.2,0])});occupied.push([B.at[0],B.at[2],Math.max(w,d)*.55])};
+  // (in a track frame local +x points away from the side the line's right is on: the front row faces the avenue at -x)
+  for(const[lat,face]of[[BANFF_LATS.front,-1],[BANFF_LATS.back,1]]){let s=L0+6;while(s<L1-6){if(Math.abs(s-st.s)<9){s+=18;continue}   // a cross street up from the station
+      const w=10+R()*7;shop(s+w/2,lat,face,w,12,1+(R()*2|0),SHOPC[R()*SHOPC.length|0]);s+=w+1.5+R()*2}}
+  /* ---- the back streets: houses ---- */
+  for(let t=0,made=0;t<260&&made<34;t++){const s=L0-60+R()*(L1-L0+120),lat=BANFF_LATS.houses+(R()-.5)*24;const B=frame(s,lat,(R()-.5)*.3);const hgt=heightAt(B.at[0],B.at[2]);
+    if(!okPlace(B.at[0],B.at[2],9)||Math.abs(hgt-heightAt(...[placeIn(B,[6,0,6])[0],placeIn(B,[6,0,6])[2]]))>4)continue;made++;B.at=[B.at[0],hgt-.3,B.at[2]];const P=lp=>placeIn(B,lp);
+    const col=SHOPC[R()*SHOPC.length|0];g.box(8,5.4,9,{c:col,r:.82,mode:2,R:B.R,at:P([0,2.7,0])});g.add(roofP(),{...SLATE,c:0x3c3a3a,s:[9.6,4.2,10.4],R:B.R,at:P([0,5.4,0])});
+    g.add(snowCapP(),{...SNOW,s:[9.9,4.35,10.7],R:B.R,at:P([0,5.55,0])});for(const sx of[-1,1])for(const z of[-2.2,2.2])g.box(.12,1.3,1.1,{...LIT,R:B.R,at:P([sx*4.03,3.4,z])});
+    g.box(1,3,1,{...STONE,R:B.R,at:P([2,7,2.5])});occupied.push([B.at[0],B.at[2],8])}
+  /* ---- the stone church at the end of the avenue, its steeple ---- */
+  {const B=frame(L1+18,BANFF_LATS.ave,PI/2);const y=heightAt(B.at[0],B.at[2]);B.at=[B.at[0],y-.3,B.at[2]];const P=lp=>placeIn(B,lp);
+    g.box(11,8,22,{...STONE,R:B.R,at:P([0,4,0])});g.add(roofP(),{...SLATE,s:[12.4,7,23.4],R:B.R,at:P([0,8,0])});g.add(snowCapP(),{...SNOW,s:[12.7,7.15,23.7],R:B.R,at:P([0,8.15,0])});
+    g.box(5.5,16,5.5,{...STONE,R:B.R,at:P([0,8,-13])});g.cyl(4,0,12,4,{...SLATE,rot:[0,Math.atan2(B.R[6],B.R[8])+PI/4,0],at:P([0,22,-13])});g.cyl(.06,.06,2.4,6,{c:0x9a9a9a,m:.6,at:P([0,29,-13])});
+    for(let z=-8;z<=8;z+=4)for(const sx of[-1,1])g.box(.12,3,1,{c:0x7a6a9a,r:.2,e:.25,R:B.R,at:P([sx*5.53,4.4,z])});occupied.push([B.at[0],B.at[2],16])}
+  const tex=textTex(512,96,(x,w,h)=>{x.fillStyle='#3a2a1e';x.fillRect(0,0,w,h);x.strokeStyle='#d9b45a';x.lineWidth=6;x.strokeRect(6,6,w-12,h-12);x.fillStyle='#f2e6c8';
+    x.font='700 60px Georgia, serif';x.textAlign='center';x.textBaseline='middle';x.fillText('BANFF',w/2,h/2+3)});
+  addStatic(g.mesh({ds:true}));addStatic(rd.mesh({cast:false}));addStatic(sg.mesh({tex,cast:true}))}
 /* The chalet's lake: a clear turquoise water surface laid over the hollow, a boathouse and jetty with rowing boats,
    a lakeside gazebo, benches and lamps along a shore path, and a path down to it from the station. */
 function buildMountainLake(R,st){const L=MLAKE;const w=new GB();const seg=40,p=[L.x,L.y,L.z],n=[0,1,0],i=[];
@@ -587,13 +672,13 @@ function sceneMountain(){const raw=[[0,22,2500],[-500,24,2420],[-900,34,2050],[-
     return h},
   flags(){},flatStations:true,post:(x,z,h)=>applyFlatSpots(x,z,h),
   paveF(x,z){return .45*Math.max(1-sstep(200,320,Math.hypot(x,z-1800)),1-sstep(280,440,Math.hypot(x,z-2100)))},grassK(x,z){return (1-this.paveF(x,z)/.92)*sstep(1,1.12,MLAKE.q(x,z))},
-  stations:[{name:'Vancouver',at:[0,1800],len:platLen('mountain'),style:'terminal'},{name:'Banff',at:[0,-1627],len:platLen('mountain'),style:'chalet',flat:[[-14,20],[16,20],[46,30],[60,26]]}],
+  stations:[{name:'Vancouver',at:[0,1800],len:platLen('mountain'),style:'terminal'},{name:'Banff',at:[0,-1627],len:platLen('mountain'),style:'chalet',flat:[[-14,20],[16,20],[50,30],[85,32],[118,28]]}],
   rocks:{n:1200,cols:[0x8d8c88,0x7a7a78,0x9c9a94,0x6c6b68],size:[.5,3],dens:(x,z,h)=>h<1||MLAKE.q(x,z)<1.08?0:.25+.75*sstep(120,460,h)},
   /* a thick pine forest from the edge of the city up to the snow line (about halfway up), thinning out above it;
      beside the line only the front row is close-set (those are the detailed trees in the Godot game) */
   trees:{n:24000,t:[['pine',.82],['round',.1],['bush',.08]],pick:(x,z,h,t)=>h>245?'snowpine':h<70&&t==='pine'&&z>1300?'round':t,
     dens:(x,z,h,d)=>{if(h<1||h>520||MLAKE.q(x,z)<1.15)return 0;const city=1-sstep(1250,1500,z);const up=h<240?1:h<300?lerp(1,.18,(h-240)/60):h<420?.14:.06;return (d<22?.38:1)*up*(.25+.75*city)*(.75+.25*sstep(-.2,.2,fbm(x/260,z/260,3,85)))}},
-  decorate(R){const city=STN[0],ch=STN[1];buildTerminal(city);buildChalet(ch);buildMountainLake(R,ch);const F=frS(city.s,-10,0),T0=TR.T[sI(city.s)];buildCityLandmarks(R,city);buildDistrict(F.at[0],F.at[2]+300,{radius:440,hmax:150,yaw:Math.atan2(T0[0],T0[2]),tree:'round',park:.05,dense:true});{const cp=F.at;buildTrackside(0,TR.L,{w:s=>{const p=trackAt(s);return 1-sstep(350,700,Math.hypot(p[0]-cp[0],p[2]-cp[2]-200))},gap:26,towers:.6})}
+  decorate(R){const city=STN[0],ch=STN[1];buildTerminal(city);buildBanff(ch,R);buildMountainLake(R,ch);const F=frS(city.s,-10,0),T0=TR.T[sI(city.s)];buildCityLandmarks(R,city);buildDistrict(F.at[0],F.at[2]+300,{radius:440,hmax:150,yaw:Math.atan2(T0[0],T0[2]),tree:'round',park:.05,dense:true});{const cp=F.at;buildTrackside(0,TR.L,{w:s=>{const p=trackAt(s);return 1-sstep(350,700,Math.hypot(p[0]-cp[0],p[2]-cp[2]-200))},gap:26,towers:.6})}
     for(const st of[city])buildTown(st.s,30,{spread:900,lat0:120,lat1:300});addBoats(5,R,[-400,-600,400,1000],0xf2f0e8)}}}
 
 /* ---------- Sydney: T1 North Shore Line ---------- */
@@ -707,6 +792,73 @@ function buildCentral(st){const F=onGround(frS(st.s+20,34,0),-.5),P=lp=>placeIn(
 let URB=[];
 // the line runs from Town Hall: Central is passed through, and every other station after Wynyard is closed,
 // keeping North Sydney, Chatswood and Hornsby: 11 stops
+/* Sydney's real skyline: the towers that make the city recognisable from the harbour and the line, each at its real
+   street position (sydXY) and at .55 of its real height, so they stand in the same proportion to the Harbour Bridge
+   (built at about half size). The random city blocks round them are kept lower (hmax ~100) so these read as the
+   skyline. Returns the circles they take up, for buildDistrict to leave empty. */
+function buildSydneySkyline(){const g=new GB();const HS=.55,YAW=-.12;const out=[];
+  const GL=(c,r=.14,m=.4)=>({c,r,m,mode:9}),PL=c=>({c,r:.6,m:.2}),WH={c:0xeceae4,r:.5,m:.1};
+  const freeAt=(x,z,r)=>{if(!okPlace(x,z,r)||heightAt(x,z)<SC.water+1.5||harbourDepth(x,z)>-r)return false;for(let a=0;a<8;a++){const px=x+Math.cos(a*.785)*r,pz=z+Math.sin(a*.785)*r;
+    const[d,k]=nearestTrack(px,pz);if(d<14&&!(k>=0&&(TR.flag[k]&F_TUN)&&heightAt(px,pz)>TR.P[k][1]+12))return false}return true};
+  const site=(name,lat,lon,r,fn,yaw=YAW)=>{let[x,z]=sydXY(lat,lon);let ok=freeAt(x,z,r);
+    for(let t=1;!ok&&t<=6;t++)for(const[a,b]of[[1,0],[0,1],[-1,0],[0,-1]]){if(freeAt(x+a*t*8,z+b*t*8,r)){x+=a*t*8;z+=b*t*8;ok=true;break}}
+    if(!ok){(SITES.skySkip=SITES.skySkip||[]).push(name);return}
+    let y=1e9;for(let a=0;a<8;a++)y=Math.min(y,heightAt(x+Math.cos(a*.785)*r*.7,z+Math.sin(a*.785)*r*.7));y-=.3;const RR=eul([0,yaw,0]);
+    const P=lp=>[x+RR[0]*lp[0]+RR[6]*lp[2],y+lp[1],z+RR[2]*lp[0]+RR[8]*lp[2]];
+    // a granite plinth and the street-level lobby glazing, then the tower
+    g.box(r*1.5,2,r*1.5,{c:0xb6b0a6,r:.85,mode:3,R:RR,at:P([0,-.6,0])});fn(P,RR,yaw);occupied.push([x,z,r]);out.push([x,z,r])};
+  const box=(P,RR,w,h,d,y0,o,dx=0,dz=0)=>g.box(w,h,d,{...o,R:RR,at:P([dx,y0+h/2,dz])});
+  const plant=(P,RR,w,d,y)=>{box(P,RR,w,3,d,y,{c:0x9aa0a6,r:.6,mode:6})};
+  // Sydney Tower (Centrepoint, 309 m): a slender shaft inside a hyperboloid of steel cables, the gold turret near the top, the spire
+  site('Sydney Tower',-33.8704,151.2089,22,(P,RR)=>{box(P,RR,40,15,38,0,GL(0x8c9aa4,.3,.3));box(P,RR,41,1,39,15,PL(0xcfcac0));
+    const S0=16,T0=150;g.cyl(2.8,2.5,T0-S0,16,{c:0xd4d0c6,r:.5,m:.2,at:P([0,(S0+T0)/2,0])});
+    for(let j=0;j<28;j++){const a=j/28*Math.PI*2;g.seg(P([Math.cos(a)*8,S0,Math.sin(a)*8]),P([Math.cos(a+2.2)*4,T0-3,Math.sin(a+2.2)*4]),.26,{c:0xb8bcc0,r:.4,m:.7})}
+    const GOLD={c:0xd0a64a,r:.28,m:.85},DK={c:0x2a3640,r:.06,m:.6},TR_=10.5;g.cyl(2.8,TR_,5,32,{...GOLD,at:P([0,T0+2.5,0])});g.cyl(TR_,TR_,5,32,{...GOLD,at:P([0,T0+7.5,0])});
+    g.cyl(TR_+.3,TR_+.3,4,32,{...DK,at:P([0,T0+12,0])});g.cyl(TR_,TR_,3.6,32,{...GOLD,at:P([0,T0+15.8,0])});g.cyl(TR_+.3,TR_+.3,3.2,32,{...DK,at:P([0,T0+19.2,0])});
+    g.cyl(TR_,3.5,3.6,32,{...GOLD,at:P([0,T0+22.6,0])});g.cyl(1.1,.4,30,10,{c:0xe8e4dc,r:.4,m:.3,at:P([0,T0+39.4,0])});g.add(sphP(.7,8,6),{c:0xff3020,e:1.2,at:P([0,T0+54.6,0])})});
+  // Crown Sydney (271 m), Barangaroo: a white glass sculpture of three twisting petals, swelling then tapering
+  site('Crown Sydney',-33.8613,151.2017,20,(P,RR,yaw)=>{const N=36,H=271*HS;for(let i=0;i<N;i++){const u=(i+.5)/N,sw=1+.22*Math.sin(u*Math.PI)-.35*u*u;
+      for(const k of[0,1,2]){const a=yaw+k*2.094+u*.9;const R2=eul([0,a,0]);g.box(16*sw,H/N+.25,10*sw,{...GL(0xe6ecef,.12,.35),R:R2,at:P([Math.sin(a)*4.6*sw,u*H,Math.cos(a)*4.6*sw])})}}
+    g.box(36,10,34,{...GL(0x9fb0b8),R:RR,at:P([0,5,0])})});
+  // One Sydney Harbour (R1, 247 m): slim white residential tower north of Crown
+  site('One Sydney Harbour',-33.8598,151.2021,13,(P,RR)=>{const H=247*HS;g.cyl(11,10,H,24,{...GL(0xd8e2e6,.14,.35),s:[1,1,.7],at:P([0,H/2,0])});for(let y=6;y<H;y+=3.4)g.cyl(11.4,11.4,.35,24,{...WH,s:[1,1,.72],at:P([0,y,0])})});
+  // the three International Towers (217, 178, 168 m), Barangaroo South: blue-grey glass with vertical sunshade fins
+  for(const[n,lat,lon,h]of[['ITB 1',-33.8642,151.2022,217],['ITB 2',-33.8656,151.2025,178],['ITB 3',-33.8670,151.2027,168]])
+    site(n,lat,lon,15,(P,RR)=>{const H=h*HS;box(P,RR,20,H,24,0,GL(0x6f8a9c));for(let t=-9;t<=9;t+=3)box(P,RR,.3,H-4,.9,2,{c:0xb89a6e,r:.7},t,12.4);for(let t=-9;t<=9;t+=3)box(P,RR,.3,H-4,.9,2,{c:0xb89a6e,r:.7},t,-12.4);plant(P,RR,10,10,H)});
+  // Salesforce Tower (263 m), 180 George St: tall, slim, pale glass with white fins
+  site('Salesforce Tower',-33.8619,151.2079,14,(P,RR)=>{const H=263*HS;box(P,RR,18,H,28,0,GL(0xb4c6d0,.12,.4));for(let t=-13;t<=13;t+=2.6)for(const s of[-1,1])box(P,RR,.8,H,.35,0,WH,s*9.2,t);box(P,RR,19,6,29,H,WH)});
+  // Quay Quarter Tower (206 m): five glass boxes stacked and shifted, each turned to the harbour
+  site('Quay Quarter',-33.8616,151.2104,15,(P,RR)=>{const H=206*HS,n=5;for(let i=0;i<n;i++)box(P,RR,22,H/n+.1,24,i*H/n,GL(0x8fb1bf,.1,.45),[0,3,-2,4,-1][i],[0,-3,2,-1,3][i]);plant(P,RR,12,12,H)});
+  // Governor Phillip Tower (227 m): dark glass and grey stone, crowned by steel blades
+  site('Governor Phillip Tower',-33.8637,151.2117,14,(P,RR)=>{const H=227*HS;box(P,RR,22,H-8,22,0,GL(0x37434c,.1,.5));box(P,RR,22.6,H-8,6,0,PL(0x8a8a86),0,0);
+    for(const t of[-8,0,8])box(P,RR,1.2,20,18,H-8,{c:0xb8bcbe,r:.35,m:.7},t,0)});
+  // 1 Bligh (139 m): an oval glass tower with its rooftop sunshade frame
+  site('1 Bligh',-33.8646,151.2108,12,(P,RR,yaw)=>{const H=139*HS;g.cyl(12,12,H,32,{...GL(0xa8cccf,.08,.5),s:[1,1,.62],rot:[0,yaw,0],at:P([0,H/2,0])});
+    for(let j=0;j<16;j++){const a=j/16*Math.PI*2;g.seg(P([Math.cos(a)*12,H,Math.sin(a)*7.4]),P([Math.cos(a)*10,H+9,Math.sin(a)*6]),.4,WH)}g.cyl(10.4,10.4,.6,32,{...WH,s:[1,1,.6],rot:[0,yaw,0],at:P([0,H+9,0])})});
+  // Deutsche Bank Place (240 m): glass tower with the white steel frame standing up past the roof
+  site('Deutsche Bank Place',-33.8657,151.2101,13,(P,RR)=>{const H=240*HS;box(P,RR,22,H-18,22,0,GL(0x6a8aa0));
+    for(const[a,b]of[[-1,-1],[1,-1],[-1,1],[1,1]])box(P,RR,1.2,H,1.2,0,WH,a*11.4,b*11.4);for(let k=0;k<3;k++){const y=H-18+k*6;
+      for(const[a,b,c,d]of[[-1,-1,1,-1],[-1,1,1,1],[-1,-1,-1,1],[1,-1,1,1]]){g.seg(P([a*11.4,y,b*11.4]),P([c*11.4,y+6,d*11.4]),.5,WH);g.seg(P([c*11.4,y,d*11.4]),P([a*11.4,y+6,b*11.4]),.5,WH)}}});
+  // Chifley Tower (244 m): pink granite and blue glass, stepping in at the top, with its mast
+  site('Chifley Tower',-33.8667,151.2120,15,(P,RR)=>{const H=244*HS;box(P,RR,26,H*.8,26,0,GL(0x5a7896,.16,.35));for(const[a,b]of[[-1,-1],[1,-1],[-1,1],[1,1]])box(P,RR,3,H*.8,3,0,PL(0xb59088),a*12,b*12);
+    box(P,RR,20,H*.12,20,H*.8,GL(0x5a7896,.16,.35));box(P,RR,14,H*.08,14,H*.92,PL(0xb59088));g.cyl(.8,.3,16,8,{c:0xd8d8d4,r:.4,m:.5,at:P([0,H+8,0])})});
+  // MLC Centre (228 m): white octagonal tower of vertical quartz-faced columns
+  site('MLC Centre',-33.8686,151.2097,15,(P,RR,yaw)=>{const H=228*HS;g.cyl(13.5,13.5,H,8,{...GL(0x3e4a52,.1,.5),rot:[0,yaw+.39,0],at:P([0,H/2,0])});
+    for(let j=0;j<16;j++){const a=yaw+j/16*Math.PI*2+.2;g.box(1.6,H,1.2,{...WH,rot:[0,a,0],at:P([Math.cos(a)*13.6,H/2,-Math.sin(a)*13.6])})}g.cyl(14,13,3,8,{...WH,rot:[0,yaw+.39,0],at:P([0,H+1.5,0])})});
+  // Australia Square (170 m): the round tower, white ribs, the revolving restaurant on top
+  site('Australia Square',-33.8654,151.2077,14,(P,RR)=>{const H=170*HS;g.cyl(12.5,12.5,H,40,{...GL(0x4a5862,.12,.4),at:P([0,H/2,0])});
+    for(let j=0;j<20;j++){const a=j/20*Math.PI*2;g.box(.9,H,1.4,{...WH,rot:[0,-a,0],at:P([Math.cos(a)*12.6,H/2,Math.sin(a)*12.6])})}g.cyl(13.6,13.6,3,40,{c:0x2a3640,r:.06,m:.6,at:P([0,H+1.5,0])});g.cyl(14,12,1.2,40,{...WH,at:P([0,H+3.6,0])})});
+  // Citigroup Centre (243 m), Park St: grey-green glass with a glass pyramid lantern
+  site('Citigroup Centre',-33.8736,151.2076,15,(P,RR,yaw)=>{const H=243*HS;box(P,RR,24,H-16,24,0,GL(0x5f7c7a));for(const[a,b]of[[-1,0],[1,0],[0,-1],[0,1]])box(P,RR,a?1:25,H-16,b?1:25,0,PL(0x9aa29e),a*12,b*12);
+    g.cyl(17,1,16,4,{...GL(0x8fb0b0,.08,.6),rot:[0,yaw+Math.PI/4,0],at:P([0,H-8,0])})});
+  // World Tower (230 m) and Greenland Centre (235 m), at the south end of the city
+  site('World Tower',-33.8762,151.2072,14,(P,RR)=>{const H=230*HS;box(P,RR,22,H-12,26,0,GL(0x4f6b80));box(P,RR,16,8,18,H-12,GL(0x4f6b80));box(P,RR,10,4,10,H-4,PL(0xa8acb0));g.cyl(.6,.2,14,8,{c:0xd8d8d4,r:.4,m:.5,at:P([0,H+7,0])})});
+  site('Greenland Centre',-33.8742,151.2074,14,(P,RR)=>{const H=235*HS;box(P,RR,24,H,22,0,GL(0x8ea4b4,.1,.45));for(let y=12;y<H;y+=9)box(P,RR,24.6,.8,22.6,y,WH);box(P,RR,25,4,23,H,WH)});
+  // North Sydney: Victoria Cross (168 m), 100 Mount St (150 m), Northpoint (150 m)
+  site('Victoria Cross',-33.8393,151.2077,14,(P,RR)=>{const H=168*HS;box(P,RR,24,H,24,0,GL(0x45606e));for(let y=14;y<H;y+=14)box(P,RR,24.5,1,24.5,y,WH);plant(P,RR,12,12,H)},.2);
+  site('100 Mount St',-33.8402,151.2085,14,(P,RR)=>{const H=150*HS;box(P,RR,22,H,30,0,GL(0x7d97a8,.1,.45));box(P,RR,22.6,H,4,0,PL(0xd8d4ca),0,-13);plant(P,RR,10,12,H)},.2);
+  site('Northpoint',-33.8380,151.2081,14,(P,RR)=>{const H=150*HS;box(P,RR,26,H,20,0,{c:0x9a8a74,r:.6,m:.1,mode:9});box(P,RR,26.6,4,20.6,H,PL(0x7a6e60))},.2);
+  if(!g.empty)addStatic(g.mesh());return out}
 const SYD_SKIP=new Set(['Central','Milsons Point','Waverton','St Leonards','Roseville','Killara','Pymble','Warrawee','Waitara']);
 const SYD_BUSY={'Town Hall':34,Wynyard:34,'North Sydney':30,Chatswood:30,Hornsby:26};
 function sceneSydney(){URB=[['Central',650],['Town Hall',550],['Wynyard',550],['North Sydney',380],['St Leonards',260],['Chatswood',360],['Hornsby',240]].map(([n,r])=>{const q=SYD.find(e=>e[0]===n);const[x,z]=sydXY(q[1],q[2]);return[x,z,r]});const pts=SYD.map(([n,lat,lon,y])=>{const[x,z]=sydXY(lat,lon);return[x,y,z]});
@@ -725,10 +877,10 @@ function sceneSydney(){URB=[['Central',650],['Town Hall',550],['Wynyard',550],['
   rocks:{n:350,cols:[0xc8a070,0xb88f5e,0xd4b07e],size:[.5,2],dens:(x,z,h,d)=>{const[lat]=sydLL(x,z);return lat<-33.8?0:.6}},
   trees:{n:8000,t:[['gum',.5],['round',.35],['bush',.15]],dens:(x,z,h,d)=>{if(h<1.5)return 0;const[lat]=sydLL(x,z);if(lat<-33.86)return .05;return .55}},
   decorate(R){buildHarbourBridge();buildOperaHouse();{const q=SYD[0],[x,z]=sydXY(q[1],q[2]);buildCentral({s:Math.max(nearestS(x,z),100)})}
-    const at=n=>{const q=SYD.find(r=>r[0]===n);return sydXY(q[1],q[2])};const cbd=at('Town Hall'),wy=at('Wynyard');buildDistrict((cbd[0]+wy[0])/2+90,(cbd[1]+wy[1])/2,{radius:600,hmax:190,yaw:-.12,tree:'round',park:.03,dense:true});
-    const cen=at('Central');buildDistrict(cen[0]+40,cen[1]-60,{radius:320,hmax:95,yaw:-.12,towers:.6,park:.04,dense:true});
+    const sky=buildSydneySkyline();const at=n=>{const q=SYD.find(r=>r[0]===n);return sydXY(q[1],q[2])};const cbd=at('Town Hall'),wy=at('Wynyard');buildDistrict((cbd[0]+wy[0])/2+90,(cbd[1]+wy[1])/2,{radius:600,hmax:105,avoid:sky,yaw:-.12,tree:'round',park:.03,dense:true});
+    const cen=at('Central');buildDistrict(cen[0]+40,cen[1]-60,{radius:320,hmax:80,avoid:sky,yaw:-.12,towers:.6,park:.04,dense:true});
     {const urb=s=>{const p=trackAt(s);let u=0;for(const[cx,cz,r]of URB)u=Math.max(u,1-sstep(r*.6,r*1.15,Math.hypot(p[0]-cx,p[2]-cz)));return u};buildTrackside(0,TR.L,{w:urb,gap:22})}
-    for(const[n,r,h,tw]of[['North Sydney',340,140,1],['Chatswood',290,120,.95],['St Leonards',230,105,.85],['Hornsby',200,50,.35]]){const p=at(n);buildDistrict(p[0]+50,p[1],{radius:r,hmax:h,towers:tw,yaw:.2,park:.04,dense:true})}
+    for(const[n,r,h,tw]of[['North Sydney',340,80,1],['Chatswood',290,120,.95],['St Leonards',230,105,.85],['Hornsby',200,50,.35]]){const p=at(n);buildDistrict(p[0]+50,p[1],{radius:r,hmax:h,towers:tw,yaw:.2,park:.04,dense:true,avoid:sky})}
     // suburbs of streets and bungalows round every old station site north of the harbour, and between them
     for(let k=0;k<SYD.length;k++){const r=SYD[k];if(!r[0]||['Central','Town Hall','Wynyard','Milsons Point'].includes(r[0]))continue;const[x,z]=sydXY(r[1],r[2]);
       const kk=nearestTrack(x,z)[1];const T=kk>=0?TR.T[kk]:[0,0,1];buildSuburb(x,z,{radius:r[0]==='North Sydney'?380:300,yaw:Math.atan2(T[0],T[2])+.08*((k%3)-1)})}
@@ -1070,16 +1222,17 @@ function buildHunter(R){const g=new GB();const V={c:0x4a6a2a,r:.9},PO={c:0x8a7a6
   addStatic(g.mesh())}
 
 /* ---------- scene: the Tōkaidō Shinkansen, Tokyo to Shin-Osaka ----------
-   Squeezed to about 14 km so each leg takes a minute or two: Tokyo (towers) -> tea fields and rice paddies under
-   Mount Fuji -> Nagoya -> the Sekigahara hills (pine-covered, the line climbing through a pass) -> Kyoto (low roofs and
-   the five-storey pagoda of Tō-ji) -> along the Yodo river -> Shin-Osaka. Run by day. */
-const TK_PTS=[[-7700,12,0],[-6200,12,20],[-4800,13,-40],[-3300,15,30],[-2275,16,0],[-1300,26,-40],[0,46,30],[1300,28,-30],[2275,18,0],[3300,15,40],[4800,13,-30],[6100,12,10],[7700,12,0]];
-const TK_ST=[['Tokyo',-6750],['Nagoya',-2275],['Kyoto',2275],['Shin-Osaka',6750]];
+   About 15 km with one stop halfway: Tokyo (towers) -> tea fields and rice paddies under Mount Fuji -> the Sekigahara
+   hills (pine-covered, the line climbing through a pass) -> Kyoto (low roofs and the five-storey pagoda of Tō-ji) ->
+   along the Yodo river -> Shin-Osaka. Run by day. */
+const TK_PTS=[[-7700,12,0],[-6200,12,20],[-4800,13,-40],[-3600,16,30],[-2700,30,-20],[-1900,44,25],[-1100,30,-30],[-450,19,10],[0,18,0],[1300,16,30],[3300,14,-20],[4800,13,-30],[6100,12,10],[7700,12,0]];
+const TK_KYOTO=0;
+const TK_ST=[['Tokyo',-6750],['Kyoto',TK_KYOTO],['Shin-Osaka',6750]];
 function tkAt(x){const P=TK_PTS;if(x<=P[0][0])return[P[0][1],P[0][2]];for(let k=0;k<P.length-1;k++){const a=P[k],b=P[k+1];if(x<=b[0]){const t=(x-a[0])/(b[0]-a[0]),u=t*t*(3-2*t);return[lerp(a[1],b[1],u),lerp(a[2],b[2],u)]}}const L=P[P.length-1];return[L[1],L[2]]}
-const TK_HILLS=x=>sstep(-1900,-1200,x)*(1-sstep(1200,1900,x));                   // the Sekigahara pass
-const TK_RIVER_ON=x=>sstep(3000,3500,x)*(1-sstep(6000,6300,x));                   // the Yodo river, on the south side
+const TK_HILLS=x=>sstep(-3300,-2600,x)*(1-sstep(-1300,-700,x));                   // the Sekigahara pass
+const TK_RIVER_ON=x=>sstep(1500,2000,x)*(1-sstep(6000,6300,x));                   // the Yodo river, on the south side
 const tkRiverZ=x=>tkAt(x)[1]-200+22*Math.sin(x/480);
-const TK_FUJI=[-4300,2950,760,1600];                                              // x, z, height, base radius
+const TK_FUJI=[-4500,3700,900,2900];                                              // x, z, height, base radius (broad, as the real one is)
 const tkCity=x=>{let w=0;for(const[,sx]of TK_ST)w=Math.max(w,1-sstep(600,950,Math.abs(x-sx)));return w};
 function sceneTokaido(){
   return{id:'shinkansen',closed:false,cell:28,margin:2300,flatW:30,water:0,water3:0x1a4c5e,wshallow:0x3c8f8a,grass:true,ballast:0x8a867e,sleeper:0x6d6a66,bridgeCol:0x8a9096,
@@ -1101,34 +1254,45 @@ function sceneTokaido(){
     dens:(x,z,h,d)=>{const[ty,tz]=tkAt(x);if(TK_RIVER_ON(x)>0&&Math.abs(z-tkRiverZ(x))<95)return 0;if(tkCity(x)>.3&&Math.abs(z-tz)<1000)return 0;
       if(Math.hypot(x-TK_FUJI[0],z-TK_FUJI[1])<TK_FUJI[3]*.7)return 0;const front=d<22?.38:1;const v=TK_HILLS(x);if(v>.3)return front*v*.8;return front*.06}},
   decorate(R){
-    const big={Tokyo:[900,260,1.2],Nagoya:[520,170,.9],Kyoto:[560,32,.15],'Shin-Osaka':[700,210,1.05]};
+    const big={Tokyo:[900,260,1.2],Kyoto:[560,32,.15],'Shin-Osaka':[700,210,1.05]};
     STN.forEach((st,k)=>{const[r,hm,tw]=big[st.name];const p=trackAt(st.s);for(const side of[-1,1])buildDistrict(p[0],p[2]+side*(r*.55+60),{radius:r*.6,hmax:hm,yaw:-.02,tree:'round',park:.05,dense:true,towers:tw});buildShinStation(st)});
-    buildTrackside(0,TR.L,{w:s=>{const x=trackAt(s)[0];return Math.abs(x-2275)<950?0:tkCity(x)},gap:28,towers:.8});   // (Kyoto keeps to low roofs)
+    buildTrackside(0,TR.L,{w:s=>{const x=trackAt(s)[0];return Math.abs(x-TK_KYOTO)<950?0:tkCity(x)},gap:28,towers:.8});   // (Kyoto keeps to low roofs)
     buildFuji();buildTokaidoFarms(R);buildToji();buildTkNoiseWalls()}}}
-/* Mount Fuji: a broad cone with steepening flanks, the snowcap streaked down its gullies, a flattened crater top */
+/* Mount Fuji: the long concave slopes steepening to a flattened, cratered top; gullies fluting the upper flanks, the
+   snowcap reaching down them in fingers; blue-grey volcanic slopes above a dark forest skirt */
 function buildFuji(){buildVolcano(...TK_FUJI)}
-function buildVolcano(fx,fz,fh,fr){const g=new GB();const N=64,M=18,p=[],c=[],m=[],i=[];
-  for(let a=0;a<=M;a++){const u=a/M;for(let k=0;k<=N;k++){const th=k/N*2*PI,r=fr*(1-u)*(.98+.03*Math.sin(th*7))+60*u;
-      const y=fh*Math.pow(u,1.7)+(a===M?-8:0)-20;const snow=u>.6+.07*Math.sin(th*11+1)+.04*Math.sin(th*23);const col=snow?lin(0xf2f4f6):u>.5?lin(0x5f5a62):lin(0x51604a);
-      p.push(fx+Math.cos(th)*r,y,fz+Math.sin(th)*r);c.push(...col);m.push(snow?.5:.85,0,0)}}
-  for(let a=0;a<M;a++)for(let k=0;k<N;k++){const q=a*(N+1)+k;i.push(q,q+N+1,q+1,q+1,q+N+1,q+N+2)}
+function buildVolcano(fx,fz,fh,fr){const g=new GB();const N=160,M=44,p=[],c=[],m=[],i=[];
+  const gul=th=>Math.pow(.5+.5*Math.sin(th*17+1.3),6)*.7+Math.pow(.5+.5*Math.sin(th*41+.4),8)*.3;   // gullies: deep, narrow, irregular
+  const crown=.016;   // the crater rim's radius as a fraction of the base
+  for(let a=0;a<=M+2;a++){const top=a>M;const u=Math.min(a,M)/M;
+    for(let k=0;k<=N;k++){const th=k/N*2*PI,gv=gul(th);
+      let r,y;
+      if(!top){const prof=Math.pow(u,2.05);   // height rises slowly over the long foot, steeply near the top
+        r=fr*((1-u)*(1-crown)+crown)*(.985+.012*Math.sin(th*3+.7)+.008*Math.sin(th*7));
+        y=fh*prof-20-gv*fh*.035*u*u*(1-u)*4;   // gullies cut deepest on the upper middle flanks
+      }else{r=fr*crown*(a===M+1?.75:.2);y=fh-(a===M+1?14:40)}   // the crater: a lip, then down into it
+      const sl=.72+.05*Math.sin(th*5+2)+.025*Math.sin(th*13);   // the snowline, lower where gullies hold the snow
+      const snow=top||u>sl-gv*.16;
+      const col=snow?lin(u>sl+.08||top?0xf4f6f8:0xdfe4ea):u<.1?lin(0x2c4a2c):u<.2?lin(0x46573e):lin(u>.5?0x4e4a58:u>.3?0x485264:0x4c5a5c);
+      p.push(fx+Math.cos(th)*r,y,fz+Math.sin(th)*r);c.push(...col);m.push(snow?.45:.9,0,0)}}
+  for(let a=0;a<M+2;a++)for(let k=0;k<N;k++){const q=a*(N+1)+k;i.push(q,q+N+1,q+1,q+1,q+N+1,q+N+2)}
   g.add({p,n:computeNormals(p,i),c,m,i},{});const vm=g.mesh({cast:false});vm.far=true;addStatic(vm);occupied.push([fx,fz,fr*.8])}   // (far: drawn at any distance)
 /* green tea rows on the slopes below Fuji, rice paddies and farm compounds on the plain */
 function buildTokaidoFarms(R){const g=new GB(),fg=new GB();const PAD=[0x3f7a2a,0x4f8a30,0x5c9636,0x36702a,0x7a9a3a,0xa89a42,0x2f5a26,0x58702e];
-  for(const[x0,x1]of[[-5900,-2900],[2900,5900]])for(let x=x0;x<x1;x+=TST*5)for(const side of[-1,1])for(let off=40;off<900;off+=TST*4){if(R()<.2)continue;const[ty,tz]=tkAt(x);const nx=4,nz=3;
+  for(const[x0,x1]of[[-5900,-3500],[1700,5900]])for(let x=x0;x<x1;x+=TST*5)for(const side of[-1,1])for(let off=40;off<900;off+=TST*4){if(R()<.2)continue;const[ty,tz]=tkAt(x);const nx=4,nz=3;
     const gx=Math.round((x-GX0)/TST)*TST+GX0,gz=Math.round((tz+side*(off+nz*TST/2)-nz*TST/2-GZ0)/TST)*TST+GZ0;if(!fieldOk(gx,gz,nx-1,nz-1)||!okPlace(gx+TST*1.5,gz+TST,30))continue;
     if(cropField(fg,gx,gz,nx-1,nz-1,PAD[R()*PAD.length|0]))for(let r=0;r<nz;r++)for(let c=0;c<nx;c++)occupied.push([gx+c*TST,gz+r*TST,TST*.55])}
-  for(let n=0,t=0;t<1500&&n<40;t++){const x=(R()<.5?-5800+R()*2800:3000+R()*2800);const[ty,tz]=tkAt(x);const z=tz+(R()<.5?-1:1)*(60+R()*700);if(heightAt(x,z)<SC.water+1.5||nearestTrack(x,z)[0]<45||!okPlace(x,z,24))continue;
+  for(let n=0,t=0;t<1500&&n<40;t++){const x=(R()<.5?-5800+R()*2300:1800+R()*4000);const[ty,tz]=tkAt(x);const z=tz+(R()<.5?-1:1)*(60+R()*700);if(heightAt(x,z)<SC.water+1.5||nearestTrack(x,z)[0]<45||!okPlace(x,z,24))continue;
     const y=heightAt(x,z),RR=eul([0,R()*.3,0]),P=lp=>[x+RR[0]*lp[0]+RR[6]*lp[2],y+lp[1],z+RR[2]*lp[0]+RR[8]*lp[2]];
     g.box(11,4,8,{c:0xe8e0cc,r:.85,mode:2,R:RR,at:P([0,1.6,0])});g.add(roofP(),{c:0x3d4148,r:.7,mode:8,s:[13,3.2,10],R:RR,at:P([0,3.6,0])});
     g.box(5,5,5,{c:0xf2f0ea,r:.8,R:RR,at:P([-11,2.5,2])});g.add(roofP(),{c:0x3d4148,r:.7,mode:8,s:[6.4,2.4,6.4],R:RR,at:P([-11,5,2])});occupied.push([x,z,20]);n++}
   // the tea gardens: rounded hedge rows on the lower slopes toward Fuji
-  for(let k=0;k<6;k++){const x=-5200+k*320,z=TK_FUJI[1]-TK_FUJI[3]+160+R()*120;if(!okPlace(x,z,60))continue;for(let r=0;r<10;r++){const y=heightAt(x,z+r*6);g.add(cylP(.9,.9,90,8,false),{c:0x2f6a2a,r:.8,s:[1,1,.7],rot:[0,0,PI/2],at:[x,y+.6,z+r*6]})}occupied.push([x,z+30,60])}
+  for(let k=0;k<6;k++){const x=-5200+k*320,z=Math.min(TK_FUJI[1]-TK_FUJI[3]*.75,1500)+R()*120;if(!okPlace(x,z,60))continue;for(let r=0;r<10;r++){const y=heightAt(x,z+r*6);g.add(cylP(.9,.9,90,8,false),{c:0x2f6a2a,r:.8,s:[1,1,.7],rot:[0,0,PI/2],at:[x,y+.6,z+r*6]})}occupied.push([x,z+30,60])}
   // utility poles beside the farm road
-  for(let x=-5900;x<-2900;x+=55){const[ty,tz]=tkAt(x);const z=tz+48,y=heightAt(x,z);g.cyl(.14,.12,9,6,{c:0x9a958c,r:.8,at:[x,y+4.5,z]});g.box(.1,.1,1.6,{c:0x9a958c,r:.8,at:[x,y+8.6,z]})}
+  for(let x=-5900;x<-3500;x+=55){const[ty,tz]=tkAt(x);const z=tz+48,y=heightAt(x,z);g.cyl(.14,.12,9,6,{c:0x9a958c,r:.8,at:[x,y+4.5,z]});g.box(.1,.1,1.6,{c:0x9a958c,r:.8,at:[x,y+8.6,z]})}
   addStatic(fg.mesh({cast:false}));addStatic(g.mesh())}
 /* Tō-ji's five-storey pagoda by the line in Kyoto: five dark roofs with upturned eaves, white walls, the bronze spire */
-function buildToji(){const x=2275+420,z=tkAt(2275)[1]-260,y=heightAt(x,z);const g=new GB();
+function buildToji(){const x=TK_KYOTO+420,z=tkAt(TK_KYOTO)[1]-260,y=heightAt(x,z);const g=new GB();
   g.box(14,1.6,14,{c:0xb9b2a4,r:.9,mode:3,at:[x,y+.8,z]});
   for(let k=0;k<5;k++){const w=10-k*1.1,yy=y+1.6+k*8.4;g.box(w,6,w,{c:0xe8e0cc,r:.85,at:[x,yy+3,z]});for(const sx of[-1,1])for(const sz of[-1,1])g.box(.5,6,.5,{c:0x7a2a1a,r:.8,at:[x+sx*w/2,yy+3,z+sz*w/2]});
     g.add(roofP(),{c:0x2e3236,r:.7,mode:8,s:[w+6,2.4,w+6],at:[x,yy+6.2,z]});g.add(roofP(),{c:0x2e3236,r:.7,mode:8,s:[w+6,2.4,w+6],rot:[0,PI/2,0],at:[x,yy+6.2,z]})}

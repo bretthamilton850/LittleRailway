@@ -83,6 +83,10 @@ uniform vec3 col = vec3(0.75, 0.8, 0.86);
 uniform float alpha = 0.35;
 uniform float near_fade = 0.8;
 uniform float hide = 0.0;
+// covered places (a station's glass roof): a rectangle (centre, along-axis; half length, half width, roof height)
+uniform int nroof = 0;
+uniform vec4 roofA[8];
+uniform vec4 roofB[8];
 varying vec2 uvq;
 varying float fade;
 void vertex(){
@@ -95,6 +99,12 @@ void vertex(){
 	vec3 c = (VIEW_MATRIX * vec4(p, 1.0)).xyz;
 	float dist = length(p - cam);
 	fade = smoothstep(box.x * 0.5, box.x * 0.3, dist) * smoothstep(near_fade, near_fade + 1.5, dist) * (1.0 - hide);
+	for (int i = 0; i < nroof; i++) {
+		vec2 d = p.xz - roofA[i].xy;
+		float al = dot(d, roofA[i].zw);
+		float ac = dot(d, vec2(-roofA[i].w, roofA[i].z));
+		if (abs(al) < roofB[i].x && abs(ac) < roofB[i].y && p.y < roofB[i].z) fade = 0.0;
+	}
 	if (snow > 0.5) {
 		c.xy += VERTEX.xy * 0.09;
 	} else {
@@ -117,6 +127,10 @@ void fragment(){
 
 func setup(world: Node) -> void:
 	_globals()
+	# the first roofed place (a station's glass roof) keeps the snow and the wet off what's under it
+	var rf: Array = world.sites.get("roofs", []) if "sites" in world else []
+	RenderingServer.global_shader_parameter_set("roof_a", Vector4(rf[0][0], rf[0][1], rf[0][2], rf[0][3]) if rf.size() > 0 else Vector4.ZERO)
+	RenderingServer.global_shader_parameter_set("roof_b", Vector4(rf[0][4], rf[0][5], rf[0][6], 0) if rf.size() > 0 else Vector4.ZERO)
 	if not is_bad():
 		return
 	var snow := kind == "snow"
@@ -151,6 +165,21 @@ func setup(world: Node) -> void:
 		mat.set_shader_parameter("fall", 13.0 if storm else 10.0)
 		mat.set_shader_parameter("wind", Vector2(3.0, 1.0) if storm else Vector2(1.2, 0.4))
 		mat.set_shader_parameter("alpha", 0.42 if storm else 0.32)
+	# no rain or snow under station roofs
+	var roofs: Array = world.sites.get("roofs", []) if "sites" in world else []
+	var ra: Array[Vector4] = []
+	var rb: Array[Vector4] = []
+	for k in 8:
+		if k < roofs.size():
+			var r: Array = roofs[k]
+			ra.append(Vector4(r[0], r[1], r[2], r[3]))
+			rb.append(Vector4(r[4], r[5], r[6], 0))
+		else:
+			ra.append(Vector4.ZERO)
+			rb.append(Vector4.ZERO)
+	mat.set_shader_parameter("nroof", mini(roofs.size(), 8))
+	mat.set_shader_parameter("roofA", ra)
+	mat.set_shader_parameter("roofB", rb)
 	mmi = MultiMeshInstance3D.new()
 	mmi.multimesh = mm
 	mmi.material_override = mat

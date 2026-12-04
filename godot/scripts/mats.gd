@@ -29,6 +29,9 @@ global uniform float env_k;
 global uniform float night_k;
 global uniform float wet;
 global uniform float snow_cover;   // >0: unshaded cab on Low/Medium, lit by a fixed light baked into the colour
+global uniform vec4 roof_a;   // a covered place (a station's glass roof): centre xz, along-axis; half length, half width, roof height
+global uniform vec4 roof_b;
+float covered(vec3 p){ vec2 d = p.xz - roof_a.xy; return (roof_b.x > 0. && abs(dot(d, roof_a.zw)) < roof_b.x && abs(dot(d, vec2(-roof_a.w, roof_a.z))) < roof_b.y && p.y < roof_b.z) ? 1. : 0.; }
 uniform bool use_tex = false;
 uniform bool flipv = false;
 uniform bool instanced = false;
@@ -122,9 +125,9 @@ void fragment(){
     ro = mix(ro, .82, g*.7); me = me * (1. - g*.5);
   }
   // weather: snow lying on everything that faces up, or rain darkening every surface and glossing the tops
-  { float upf = smoothstep(.45, .9, N.y) * (1. - indoor);
+  { float cv = covered(P); float upf = smoothstep(.45, .9, N.y) * (1. - indoor) * (1. - cv);
     if (snow_cover > 0.) { float sn = snow_cover*upf*(.75+.25*vn(P.xz*.7)); alb = mix(alb, vec3(.82,.85,.9), sn); ro = mix(ro, .75, sn); me *= 1.-sn; }
-    if (wet > 0.) { alb *= 1. - .28*wet*(1.-indoor); ro = mix(ro, ro*.35, wet*upf); } }
+    if (wet > 0.) { alb *= 1. - .28*wet*(1.-indoor)*(1.-cv); ro = mix(ro, ro*.35, wet*upf); } }
   NORMAL = normalize((VIEW_MATRIX*vec4(N,0.)).xyz);
   ALBEDO = alb; ROUGHNESS = ro; METALLIC = me; EMISSION = alb*em*1.0 + glow;
   if(flat_lit > 0.0){ float k = max(dot(N, normalize(vec3(.3,.85,.42))), 0.); ALBEDO = alb*(flat_lit*(1.65 + 1.05*k) + em) + vec3(.035,.038,.042)*(1.-ro)*(.4+.6*k); }
@@ -151,6 +154,9 @@ render_mode cull_back;
 uniform vec3 grassA; uniform vec3 grassB; uniform vec3 dry; uniform vec3 rockC; uniform vec3 snowC; uniform vec3 sandC; uniform vec3 gravC;
 global uniform float wet;
 global uniform float snow_cover;
+global uniform vec4 roof_a;   // a covered place (a station's glass roof): centre xz, along-axis; half length, half width, roof height
+global uniform vec4 roof_b;
+float covered(vec3 p){ vec2 d = p.xz - roof_a.xy; return (roof_b.x > 0. && abs(dot(d, roof_a.zw)) < roof_b.x && abs(dot(d, vec2(-roof_a.w, roof_a.z))) < roof_b.y && p.y < roof_b.z) ? 1. : 0.; }
 uniform vec4 portal_p[12]; uniform vec4 portal_d[12]; uniform int n_portal = 0; uniform float proc_far = 260.0;
 varying vec3 wpos; varying vec3 w0v; varying vec3 w1v;
 {NOISE}
@@ -176,8 +182,9 @@ void fragment(){
   vec3 alb=gc*w0.x+rc*w0.y+sc*w0.z+sd*w1.x+gv*w1.y;
   float mac=vn(P.xz*.0023)*.6+vn(P.xz*.0091+5.)*.4; alb*=.8+.4*mac; alb=mix(alb,alb*vec3(1.06,.97,.9),smoothstep(.55,.8,vn(P.xz*.004+9.))*w0.x*.6); float h=hg*w0.x+hr*w0.y*2.+hs*w0.z+hd*w1.x+hv*w1.y;
   float tro = .95*w0.x+.82*w0.y+.5*w0.z+.92*w1.x+.9*w1.y;
-  if (snow_cover > 0.) { float sn = snow_cover*smoothstep(.55,.85,N.y)*(.8+.2*f1); alb = mix(alb, snowC*(.92+.08*f1), sn); tro = mix(tro, .6, sn); }
-  if (wet > 0.) { alb *= 1. - .3*wet; tro = mix(tro, tro*.4, wet*smoothstep(.6,.95,N.y)); }
+  float cv = covered(P);
+  if (snow_cover > 0.) { float sn = snow_cover*smoothstep(.55,.85,N.y)*(.8+.2*f1)*(1.-cv); alb = mix(alb, snowC*(.92+.08*f1), sn); tro = mix(tro, .6, sn); }
+  if (wet > 0.) { alb *= 1. - .3*wet*(1.-cv); tro = mix(tro, tro*.4, wet*smoothstep(.6,.95,N.y)*(1.-cv)); }
   ALBEDO = alb; ROUGHNESS = tro;
   if(near) N = bumpN(N,P,h*.05*clamp(1.-d/90.,0.,1.));
   NORMAL = normalize((VIEW_MATRIX*vec4(N,0.)).xyz);
@@ -308,6 +315,9 @@ static func register_noise() -> void:
 	for nm in ["wet", "snow_cover", "night_k"]:   # weather, time of day (see weather.gd); declared before any shader that reads them compiles
 		if not nm in have:
 			RenderingServer.global_shader_parameter_add(nm, RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 0.0)
+	for nm in ["roof_a", "roof_b"]:   # one covered place where no rain or snow lies (weather.gd)
+		if not nm in have:
+			RenderingServer.global_shader_parameter_add(nm, RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO)
 	if not "env_k" in have:   # the sky that glossy paint mirrors (set_env)
 		RenderingServer.global_shader_parameter_add("env_k", RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 1.0)
 	for nm in ["env_top", "env_hor", "env_sun", "env_sunc"]:
