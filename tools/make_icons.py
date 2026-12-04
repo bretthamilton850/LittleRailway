@@ -185,7 +185,18 @@ d.polygon([tuple(P(x,y)) for x,y in [(14,60),(26,53),(36,56),(48,50),(60,55),(72
 wheels(d,[26,70],77)
 save(im,'coal')
 
-o=Image.new('RGBA',(96*17+100,110),(13,17,22,255))
-for i,n in enumerate(['logging','mining','country','mountain','sydney','steam','diesel','electric','shinkansen','bigboy','hst','dda40x','ea','qj','zero','hudson','coal']):
+# re460: the Lok 2000's raked nose, the roof sloping in above the waist, a raised pantograph, the striped logo
+im,d=new(); rails(d)
+d.polygon([tuple(P(x,y)) for x,y in [(4,66),(4,50),(14,34),(26,30),(84,30),(90,36),(92,66)]],fill=C)
+d.polygon([tuple(P(x,y)) for x,y in [(7,48),(15,36),(25,34),(23,48)]],fill=T)
+line(d,[(30,30),(84,30)],2.2,col=A)
+for k,(a,b) in enumerate([(52,60),(49,63),(48,64),(48,64),(49,63),(52,60)]): line(d,[(a,40+k*3.2),(b+14,40+k*3.2)],1.6,col=A)
+line(d,[(60,30),(52,18),(64,10)],2.2); line(d,[(56,10),(72,10)],2.2)
+circ(d,8,58,2.4,col=A)
+wheels(d,[20,32],77,4.6); wheels(d,[68,80],77,4.6)
+save(im,'re460')
+
+o=Image.new('RGBA',(96*18+100,110),(13,17,22,255))
+for i,n in enumerate(['logging','mining','country','mountain','sydney','steam','diesel','electric','shinkansen','bigboy','hst','dda40x','ea','qj','zero','hudson','coal','re460']):
     o.alpha_composite(Image.open(f'/home/claude/littlerailway/godot/data/ui/icon_{n}.pngd'),(i*106,7))
 o.resize((o.width*2,o.height*2)).save('/tmp/icons.png')

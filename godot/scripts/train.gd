@@ -123,6 +123,9 @@ func set_propel(on: bool) -> void:
 		for v in wagons():
 			ahead += v.len + 0.5
 
+## trains with a driving cab at the far end too: a power car, a second end car or the Re 460's Bt driving trailer
+const PUSH_PULL := ["shinkansen", "hst", "zero", "re460"]
+
 func build(job: Dictionary) -> void:
 	var pk := LR.veh_pack
 	var V: Dictionary = pk.meta.vehicles
@@ -147,7 +150,7 @@ func build(job: Dictionary) -> void:
 			keys.append(c)
 	if id == "electric":
 		keys.append("rearcab")
-	elif id == "shinkansen" or id == "hst" or id == "zero":
+	elif id in PUSH_PULL:
 		keys.append("rearcab_" + id)
 	for k in keys:
 		var v := Veh.new(pk, V[k])
@@ -159,22 +162,25 @@ func build(job: Dictionary) -> void:
 		e.cabin = Cabs.build(id, e.cab)
 		e.cabin.visible = false
 		e.add_child(e.cabin)
-	if id == "electric" or id == "shinkansen" or id == "hst" or id == "zero":   # the cab at the other end, used after changing direction at Hornsby
+	if id == "electric" or id in PUSH_PULL:   # the cab at the other end, used after changing direction at Hornsby
 		var r: Veh = vehs[vehs.size() - 1]
-		r.cab = Vector3(-e.cab.x, e.cab.y, -e.cab.z)
+		# the same distance in from its end as the engine's cab: the far car may be longer (the Re 460's Bt)
+		var dl: float = (r.len - e.len) / 2
+		r.cab = Vector3(-e.cab.x, e.cab.y, -e.cab.z - dl)
 		r.cab_back = true
 		r.cabin = Cabs.build(id, e.cab)
-		r.cabin.transform = Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO)
+		r.cabin.transform = Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0, -dl))
 		r.cabin.visible = false
 		r.add_child(r.cabin)
 	if not e.lamps.is_empty():   # headlights at the leading end, and at the far end of a train with a cab at each end
 		var hl := Headlights.new()
 		hl.setup(e, e.lamps)
-		if id == "electric" or id == "shinkansen" or id == "hst" or id == "zero":
+		if id == "electric" or id in PUSH_PULL:
 			var hr := Headlights.new()
 			hr.end_dir = -1
-			hr.setup(vehs[vehs.size() - 1], e.lamps)
-			hr.transform = Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO)
+			var rv: Veh = vehs[vehs.size() - 1]
+			hr.setup(rv, e.lamps)
+			hr.transform = Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0, -(rv.len - e.len) / 2))
 	for v in vehs:
 		v.blob.visible = LR.quality < 2
 	length = 0.0

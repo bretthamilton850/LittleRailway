@@ -264,6 +264,29 @@ for k in range(8):   # a stroke every half second: the steam side's thump and pu
     ap[i0:i0 + n] += thump + puff + knock
 clips['airpump_hudson'] = save('airpump_hudson', ap, 0.7)
 
+# ---------- SBB Re 460: a 16.7 Hz transformer, GTO converters, three-phase motors and big blowers; the two-tone horn ----------
+# (loops are 2 s: every tone a whole number of cycles in that time so the loop has no seam)
+d0 = t_(2.0)
+# the transformer hums at twice the Swiss 16.7 Hz supply, the upper harmonics carrying it on a phone's small speaker
+hum = sum(a * np.sin(2 * np.pi * 33.5 * k * d0 + k) for k, a in [(1, .45), (2, .7), (3, 1.0), (4, .85), (5, .6), (6, .5), (8, .32), (10, .22), (12, .14)])
+hum *= 1 + 0.06 * np.sin(2 * np.pi * 0.5 * d0)
+clips['re460_hum'] = save('re460_hum', hum, 0.6)
+# the GTO converters: a hard, slightly buzzy tone with ripple sidebands; the game steps its pitch up as the train pulls away
+conv = signal.square(2 * np.pi * 330 * d0, duty=0.3) * 0.35 + sum(a * np.sin(2 * np.pi * f * d0) for f, a in [(330, .8), (660, .5), (990, .35), (1320, .2)])
+conv = lp(conv, 4500) * (1 + 0.45 * np.sin(2 * np.pi * 33.5 * d0))
+clips['re460_conv'] = save('re460_conv', conv, 0.55)
+# the three-phase traction motors and their gears: a whine the game pitches with speed
+mot = sum(a * np.sin(2 * np.pi * f * d0 + i) for i, (f, a) in enumerate([(150, 1), (300, .6), (450, .3), (750, .35), (900, .2), (1500, .1)]))
+mot = mot + 0.25 * fshape(rng.standard_normal(len(d0)), lambda f: band(f, 200, 1600) * reson(f, 600, 3, 2.5)) * np.std(mot)
+clips['re460_motor'] = save('re460_motor', mot, 0.65)
+# the motor and oil-cooler blowers: a broad roar with a blade tone in it
+fan = fshape(rng.standard_normal(len(d0)), lambda f: band(f, 120, 4000) * reson(f, 900, 1.4, 1.6))
+fan = fan / np.std(fan) + 0.18 * np.sin(2 * np.pi * 185 * d0)
+clips['re460_fan'] = save('re460_fan', fan, 0.6)
+# the horn: two bright brassy tones sounded together
+clips['horn_re460'] = save('horn_re460', horn([370, 440], 4.0, 0.03, 0.03, [1, 0.75, 0.55, 0.4, 0.28, 0.18, 0.1, 0.05], 0.02,
+                                               [(1100, 1.6, 7), (2500, 2, 5)], vib=(5, 0.0006), rough=0.04), rms=0.28)
+
 meta_p = os.path.join(OUT, 'sounds.json')
 meta = json.load(open(meta_p))
 for k in clips:

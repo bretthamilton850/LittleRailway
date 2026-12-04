@@ -7,7 +7,7 @@ Every engine and every route (job) has a category, set in `www/js/world.js` (`EN
 |-----------|--------------------|---------------------------------------------------------------------|
 | passenger | country, mountain  | LNER A3 "Flying Scotsman" (steam), BREL Class 43 (HST) "InterCity 125" (hst), EMC EA/EB B&O 51 (ea), ALCO J-3a "Dreyfuss Hudson" (hudson) |
 | freight   | logging, mining, coal | EMD FT103 (diesel), ALCO 4000 class "Big Boy" (bigboy), EMD DDA40X "Centennial" (dda40x), Datong QJ "Qianjin" (qj) |
-| electric  | sydney             | Downer/CRRC A set "Waratah" (electric)                    |
+| electric  | sydney             | Downer/CRRC A set "Waratah" (electric), SBB/SLM/ABB Re 460 (re460) |
 | bullet    | shinkansen         | Hitachi/Kawasaki Shinkansen 500 Series (shinkansen), Hitachi/Kawasaki et al. 0 Series "Dango-bana" (zero) |
 
 ## Routes and their settings
@@ -22,12 +22,12 @@ Route names live in `JOBS` (world.js) and the menu's `SHORT`/`WHERE` (menu.gd); 
 
 ## Names and top speeds
 Use the full name in `name` and the real top speed in `vmax` (m/s), with a speedometer `dial` a little above it:
-EMD FT103 105 km/h, Class 43 HST 200 km/h, A3 145 km/h, Big Boy 110 km/h, 500 Series 300 km/h, Waratah 115 km/h, DDA40X 110 km/h, EMC EA 145 km/h, QJ 80 km/h, 0 Series 220 km/h, J-3a Hudson 150 km/h.
+EMD FT103 105 km/h, Class 43 HST 200 km/h, A3 145 km/h, Big Boy 110 km/h, 500 Series 300 km/h, Waratah 115 km/h, DDA40X 110 km/h, EMC EA 145 km/h, QJ 80 km/h, 0 Series 220 km/h, J-3a Hudson 150 km/h, Re 460 200 km/h.
 The Godot HUD needs a dial face for each dial range; the `ui` export makes them (`gauge_<look>_<dial>`).
 
 ## Wagons
 - An engine's `wagons` is how many coaches or wagons it hauls. Power cars, tenders, boosters and rear driving cars aren't counted.
-- Extra units that always run with an engine (tender, `tender_bigboy`, `tender_qj`, `tender_hudson`, `booster_ea`, `rearcab_<id>`) are added in `buildTrain` (game.js), `build` (train.gd) and `train_len` (check_platforms.py).
+- Extra units that always run with an engine (tender, `tender_bigboy`, `tender_qj`, `tender_hudson`, `booster_ea`, `rearcab_<id>`, e.g. the Re 460's Bt driving trailer `rearcab_re460`) are added in `buildTrain` (game.js), `build` (train.gd) and `train_len` (check_platforms.py).
 - A route's `car` is the kind of wagon it uses: `coach`, `logcar` or `ore`.
 - Counts scale with the engine's power and role:
 
@@ -38,6 +38,7 @@ The Godot HUD needs a dial face for each dial range; the `ui` export makes them 
   | EMD FT103 | 8 | heavy freight diesel |
   | Datong QJ "Qianjin" | 7 | 2-10-2 freight steam |
   | Shinkansen 500 Series | 6 | high-capacity bullet train |
+  | SBB Re 460 | 6 | 6,100 kW InterCity locomotive, EW IV coaches |
   | Shinkansen 0 Series | 5 | the first, older bullet train |
   | Class 43 HST "InterCity 125" | 5 | fast express |
   | ALCO J-3a "Dreyfuss Hudson" | 5 | streamlined express steam, 20th Century Limited cars |
@@ -65,7 +66,7 @@ The Godot HUD needs a dial face for each dial range; the `ui` export makes them 
   python3 tools/check_platforms.py
   ```
 
-- If a new train is longer, raise `PLATFORM` for its category and re-export the routes.
+- If a new train is longer, raise `PLATFORM` for its category and re-export the routes. (Electric is 322 m for the Re 460 with 10 EW IV coaches and its Bt.)
 - Freight turntables have a 31 m deck (`TT_R`, `TT_DECK` in `props.js`; `DECK` in `check_platforms.py`). A freight engine must fit on it, or both need raising.
 
 ## Building props
@@ -83,6 +84,11 @@ The Godot HUD needs a dial face for each dial range; the `ui` export makes them 
 - Every freight engine, steam or diesel, changes direction the same way: uncouple, turn on the turntable, run round the wagons on the loop line, back on (jobs.gd `_make_loop`).
 - The QJ's cab has the driver on the left (Chinese practice); `v.cab` x sets the side (negative x is the right).
 - The J-3a Hudson (`buildHudson`, `nycCoach`, cab `_hudson`): the casing is the dome's width (`hoodr` shape) back to just ahead of the cab, where only its lower sides step out to the cab's width (`hstep`), and its back end is closed so the cab windows can't see into it; handrails run its full length and round the dome; the cab stands a little above it so the engineer sees over it; stoker fired, power reverse, Valve Pilot. Its own whistle (`horn_hudson`) and standing air pump (`airpump_hudson`).
+
+## Re 460
+- `buildRe460`, `ewCoach(idx, cab)` (the Bt when cab), cab `_re460` (driver in the middle). The body is red all over with `lowerSkin`/`topSkin` laid on for the black band, roof and windscreen frames (clean edges), and a `topSkin` patch for each windscreen.
+- Push-pull trains (`PUSH_PULL` in train.gd) put the far-end cab the same distance in from its own end, so the far car may be longer than the engine.
+- Sounds: `re460_hum` (16.7 Hz transformer), `re460_conv` (GTO converters, stepped), `re460_motor`, `re460_fan`, `horn_re460`.
 
 ## HUD
 - A red/green signal beside the map (`Jobs.signal_red`): red once the train is in the right place to stop (a load or unload zone, or the next station) and while it loads, unloads or boards; green when it is clear to go.

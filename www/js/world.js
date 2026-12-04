@@ -9,9 +9,9 @@
 const MAX_WAGONS=10;
 const CATS={passenger:'Passenger',freight:'Freight',electric:'Electric',bullet:'Bullet'};
 /* platform length (m) for each category: MAX_WAGONS of the longest engine in it, plus a few metres to stop in.
-   passenger: InterCity 125, 2 power cars + 10 Mk3 coaches = 264 m;  electric: Waratah, 2 driving cars + 10 = 249 m;
+   passenger: InterCity 125, 2 power cars + 10 Mk3 coaches = 264 m;  electric: Re 460 + 10 EW IV coaches + Bt = 314 m;
    bullet: Shinkansen, 2 end cars + 10 = 306 m.  tools/check_platforms.py checks these against the exported trains. */
-const PLATFORM={passenger:272,electric:258,bullet:314};
+const PLATFORM={passenger:272,electric:322,bullet:314};
 function platLen(jobId){return PLATFORM[JOBS.find(j=>j.id===jobId).cat]}
 const ENGINES=[
  {id:'steam',cat:'passenger',wagons:4,name:'LNER A3 – "Flying Scotsman"',type:'Steam engine',blurb:'LNER A3 No. 4472 in apple green. Top speed 145 km/h.',vmax:40.28,acc:.5,brk:1.1,dial:160,sp:48,pw:70},
@@ -24,6 +24,7 @@ const ENGINES=[
  {id:'qj',cat:'freight',wagons:7,name:'Datong QJ – "Qianjin"',type:'Steam engine',blurb:'China Railways\' 2-10-2 heavy freight engine, "Forward": 4,700 built at Datong and elsewhere, 1956-88, the last steam class in mass production anywhere. Top speed 80 km/h.',vmax:22.22,acc:.45,brk:1.0,dial:100,sp:28,pw:80},
  {id:'dda40x',cat:'freight',wagons:10,name:'EMD DDA40X – "Centennial"',type:'Diesel engine',blurb:'Union Pacific\'s 6,600 hp giant: two 16-cylinder engines on one 30 m frame, the most powerful single-unit diesel ever built. Top speed 110 km/h.',vmax:30.56,acc:.85,brk:1.3,dial:120,sp:37,pw:100},
  {id:'zero',cat:'bullet',wagons:5,name:'Hitachi/Kawasaki et al. 0 Series – "Dango-bana"',type:'Bullet train',blurb:'The first bullet train, 1964: ivory and blue, a round "dumpling" nose with a glowing cap, every axle motored. Top speed 220 km/h.',vmax:61.11,acc:.8,brk:1.4,dial:240,sp:73,pw:95},
+ {id:'re460',cat:'electric',wagons:6,name:'SBB/SLM/ABB Re 460',type:'Electric locomotive',blurb:'Swiss Federal Railways\' Lok 2000, 1991: a 6,100 kW Bo\'Bo\' styled by Pininfarina, in SBB red, hauling EW IV InterCity coaches with a driving trailer at the far end. Top speed 200 km/h.',vmax:55.56,acc:.85,brk:1.3,dial:240,sp:67,pw:90},
  {id:'shinkansen',cat:'bullet',wagons:6,name:'Hitachi/Kawasaki Shinkansen 500 Series',type:'Bullet train',blurb:'JR West\'s 500 series: a 15 m kingfisher-beak nose, a round body and a fighter-jet cockpit. Top speed 300 km/h.',vmax:83.33,acc:1.0,brk:1.6,dial:320,sp:100,pw:100}];
 const JOBS=[
  {id:'logging',cat:'freight',eng:'bigboy',name:'Pacific Northwest Logging Line',kind:'freight',car:'logcar',cargo:'logs',

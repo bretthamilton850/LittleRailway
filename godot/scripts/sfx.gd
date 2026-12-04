@@ -34,7 +34,7 @@ func _ready() -> void:
 	rate = int(meta.rate)
 	for k in meta.clips:
 		gains[k] = float(meta.clips[k].gain)
-	for k in ["wind", "hiss", "brake_rub", "squeal", "steam_work", "steam_hiss", "diesel_idle", "diesel_mid", "diesel_full", "dda_idle", "dda_mid", "dda_full", "ea_idle", "ea_mid", "ea_full", "zero_motor", "zero_blower", "airpump_hudson", "elec_motor", "elec_inverter", "rumble", "rain"]:
+	for k in ["wind", "hiss", "brake_rub", "squeal", "steam_work", "steam_hiss", "diesel_idle", "diesel_mid", "diesel_full", "dda_idle", "dda_mid", "dda_full", "ea_idle", "ea_mid", "ea_full", "zero_motor", "zero_blower", "airpump_hudson", "re460_hum", "re460_conv", "re460_motor", "re460_fan", "elec_motor", "elec_inverter", "rumble", "rain"]:
 		var p := AudioStreamPlayer.new()
 		p.stream = clip(k, true)
 		p.volume_db = -80
@@ -110,7 +110,7 @@ func horn_on() -> void:
 		return
 	horn_held = true
 	# the Big Boy's deep chime whistle and the bullet train's horn are the others' sounds, pitched
-	var hid: String = {"bigboy": "steam", "shinkansen": "electric", "hst": "diesel", "dda40x": "dda", "ea": "ea", "qj": "qj", "zero": "zero", "hudson": "hudson"}.get(LR.eng.id, LR.eng.id)
+	var hid: String = {"bigboy": "steam", "shinkansen": "electric", "hst": "diesel", "dda40x": "dda", "ea": "ea", "qj": "qj", "zero": "zero", "hudson": "hudson", "re460": "re460"}.get(LR.eng.id, LR.eng.id)
 	horn_p.stream = clip("horn_" + hid)
 	horn_p.volume_db = vol("horn_" + hid, 1.25 if hid == "hudson" else 0.85)
 	horn_p.pitch_scale = {"bigboy": 0.76, "shinkansen": 1.18, "hst": 1.12}.get(LR.eng.id, 1.0)
@@ -140,7 +140,7 @@ func notch() -> void:
 
 ## the brake valve sounds come in three kinds: steam, diesel and electric
 func _brake_kind() -> String:
-	return {"bigboy": "steam", "qj": "steam", "hudson": "steam", "hst": "diesel", "dda40x": "diesel", "ea": "diesel", "shinkansen": "electric", "zero": "electric"}.get(LR.eng.id, LR.eng.id)
+	return {"bigboy": "steam", "qj": "steam", "hudson": "steam", "hst": "diesel", "dda40x": "diesel", "ea": "diesel", "shinkansen": "electric", "zero": "electric", "re460": "electric"}.get(LR.eng.id, LR.eng.id)
 
 func brake_apply() -> void:
 	play("brake_on_" + _brake_kind())
@@ -275,6 +275,17 @@ func update(dt: float) -> void:
 	if not zr:
 		_mix("zero_motor", 0)
 		_mix("zero_blower", 0)
+	# the Re 460: the transformer hums whenever it's under the wire, the blowers roar with the load, the GTO converters
+	# sing up in steps as it pulls away and fade into the motors' whine as the speed comes up
+	if LR.eng.id == "re460":
+		_mix("re460_hum", 0.14 + 0.12 * thr, 1.0)
+		_mix("re460_fan", 0.07 + 0.2 * thr, 0.9 + 0.15 * thr)
+		_mix("re460_motor", ss.call(0.3, 4.0, av) * (0.15 + 0.3 * thr), 0.3 + av / 55.0 * 2.2)
+		var st := minf(floor(av / 2.8), 9.0)
+		_mix("re460_conv", ((1.0 - ss.call(16.0, 32.0, av)) * 0.2 + 0.04) * thr, 0.7 + st * 0.09)
+	else:
+		for k in ["re460_hum", "re460_fan", "re460_motor", "re460_conv"]:
+			_mix(k, 0)
 	_mix("hiss", 0.008 * g.brk)
 	_mix("brake_rub", g.brk * minf(1, av / 12) * 0.2)
 	var sq := exp(-pow((av - 2.2) / 2.0, 2)) * g.brk * (0.6 + 0.4 * sin(t * 2.3 + sin(t * 5.1))) if av > 0.2 else 0.0
