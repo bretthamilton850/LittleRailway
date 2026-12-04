@@ -63,7 +63,7 @@ The Godot HUD needs a dial face for each dial range; the `ui` export makes them 
 - The QJ's cab has the driver on the left (Chinese practice); `v.cab` x sets the side.
 
 ## HUD
-- A stop sign shows while the train is rolling through a spot where it should stop (`Jobs.at_stop_spot`): a load or unload zone, or the next station.
+- A red/green signal beside the map (`Jobs.signal_red`): red once the train is in the right place to stop (a load or unload zone, or the next station) and while it loads, unloads or boards; green when it is clear to go.
 
 ## Headlights and wipers
 - Headlamps are listed in the model as `v.lamps.push([x, y, z, radius])` beside a dim lens (`e` about .5). The game lights them from the HUD switch.

@@ -32,7 +32,8 @@ var wipe_b: Button   # wipers switch
 var fade_r: ColorRect
 var fade_l: Label
 var pause_m: Control
-var stop_s: Control   # the stop sign: the train is at the right spot, bring it to a stand
+var sig: Control      # the signal: red when the train is at the right spot to stop, green when it's clear to go
+var sig_red := false
 var fps_b: Button
 var fps_l: Label
 var fps_t := 0.0
@@ -203,26 +204,35 @@ func _build() -> void:
 	horn.draw.connect(_draw_horn)
 	horn.gui_input.connect(_horn_input)
 	add_child(horn)
-	# the stop sign: a red octagon with STOP on it, shown when the train has reached its spot but is still moving
-	stop_s = Control.new()
-	stop_s.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stop_s.visible = false
-	stop_s.draw.connect(func():
-		var c := stop_s.size / 2
-		var oct := PackedVector2Array()
-		var oct2 := PackedVector2Array()
-		for k in 8:
-			var a := PI / 8 + k * PI / 4
-			oct.append(c + Vector2(cos(a), sin(a)) * c.x)
-			oct2.append(c + Vector2(cos(a), sin(a)) * (c.x - 5))
-		stop_s.draw_colored_polygon(oct, Color("#f4f4f2"))
-		stop_s.draw_colored_polygon(oct2, Color("#c8102e"))
-		var f := ThemeDB.fallback_font
-		var fs := int(stop_s.size.x * 0.3)
-		var tw := f.get_string_size("STOP", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		stop_s.draw_string(f, Vector2(c.x - tw / 2, c.y + fs * 0.36), "STOP", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color.WHITE))
-	_place(stop_s, [716, 104, 80, 80], "R", "T")   # beside the map, clear of the mission panel and toasts
-	add_child(stop_s)
+	# the signal: a black signal head with a red lamp over a green one, on a short post
+	sig = Control.new()
+	sig.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sig.draw.connect(func():
+		var W := sig.size.x
+		var H := sig.size.y
+		sig.draw_rect(Rect2(W / 2 - 3, H * 0.8, 6, H * 0.2), Color("#3a3d42"))   # the post
+		var head := StyleBoxFlat.new()
+		head.bg_color = Color("#15171a")
+		head.set_corner_radius_all(int(W * 0.32))
+		head.border_color = Color("#3a3d42")
+		head.set_border_width_all(2)
+		sig.draw_style_box(head, Rect2(0, 0, W, H * 0.82))
+		var r := W * 0.3
+		for k in 2:
+			var c := Vector2(W / 2, H * (0.23 + 0.37 * k))
+			var red := k == 0
+			var lit := sig_red == red
+			var col := Color("#ff2a1f") if red else Color("#22e07a")
+			if lit:
+				sig.draw_circle(c, r * 1.5, Color(col, 0.22))   # glow
+				sig.draw_circle(c, r, col)
+				sig.draw_circle(c - Vector2(r * 0.3, r * 0.3), r * 0.35, Color(1, 1, 1, 0.45))
+			else:
+				sig.draw_circle(c, r, col.darkened(0.82))
+			sig.draw_arc(c, r + 2, PI * 1.05, PI * 1.95, 12, Color("#2a2d31"), 3))   # the hood over each lamp
+	_place(sig, [752, 96, 44, 112], "R", "T")   # beside the map, clear of the mission panel and toasts
+	sig.visible = false
+	add_child(sig)
 	# mission panel
 	mbox = PanelContainer.new()
 	var ms := _panel(Color(1, 1, 1, 0.95), 18)
@@ -713,14 +723,12 @@ func update_hud(force := false) -> void:
 		wipe_b.set_pressed_no_signal(WiperRig.on)
 		wipe_b.queue_redraw()
 	wipe_b.visible = not LR.is_steam()
-	var stop_now: bool = LR.jobs != null and LR.jobs.at_stop_spot()
-	if stop_now != stop_s.visible:
-		stop_s.visible = stop_now
-		if stop_now:
-			LR.sfx.play("click")
-	if stop_now:
-		stop_s.scale = Vector2.ONE * (1.0 + 0.05 * sin(Time.get_ticks_msec() / 160.0))
-		stop_s.pivot_offset = stop_s.size / 2
+	sig.visible = LR.jobs != null and LR.job.has("kind")
+	var red: bool = LR.jobs != null and LR.jobs.signal_red()
+	if red != sig_red:
+		sig_red = red
+		sig.queue_redraw()
+		LR.sfx.play("click")
 	hud_t -= 1
 	if hud_t > 0 and not force:
 		return

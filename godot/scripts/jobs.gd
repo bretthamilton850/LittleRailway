@@ -70,15 +70,17 @@ func wagons_in(z: Dictionary) -> bool:
 			return false
 	return true
 
-## the train has reached a spot where it should stop to load, unload or take on passengers, but is still rolling:
-## the HUD shows a stop sign
-func at_stop_spot() -> bool:
-	if g == null or g.auto != null or ra != null or turn != null or board != null:
+## the HUD's signal: red once the train is in the right place to stop (a load or unload spot, or the next station)
+## and while it works there; green again when it is clear to go
+func signal_red() -> bool:
+	if g == null:
 		return false
-	if absf(g.v) < 0.15:
-		return false
+	if board != null:
+		return true
 	if job.kind == "freight":
-		if cut != null or g.train.propel:
+		if phase in ["loading", "unloading", "readyLoad", "readyUnload"]:
+			return true
+		if cut != null or g.train.propel or ra != null or turn != null:
 			return false
 		if phase == "toLoad":
 			return g.dir == 1 and wagons_in(w.sites.load)
