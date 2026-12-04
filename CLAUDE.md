@@ -52,6 +52,8 @@ The Godot HUD needs a dial face for each dial range; the `ui` export makes them 
 - The coal route (`coal` in `JOBS`, `sceneCoal` in props.js) loads at the far end (`loadFar`) and starts in a yard (`yard`): `SITES.yard` = `COAL` gives the points (`sp`, turnout length `tl`) and the sidings (`off` to the side, buffer `end`). It is Godot-only (`godotOnly` hides it from the web menu).
 - Godot: `Track.route` is how the points are set, `Train.route` and each cut's `route` the road they are on; `Track.at_r`/`veh_xform` place vehicles on their road. jobs.gd `_yard_start`, `switch_points`, `yard_step` run the yard and its prompts; the HUD shows a Points button near the yard.
 - Loading and unloading stops work in either direction (`front = c + dir * offset`).
+- The driver works every set of points on the coal line, including the run-round loop's (`manual_loop()`; `ra.lp.pts`: 0 main, 1 loop). After the turn they lie for the main line: the engine stops `LOOP_STOP` m short until they're set for the loop, and out on the main line it can't reverse back past them until they're set for the main line again.
+- Points are shown without words: a dashed green strip lies on the road they're set for (`_glow_strip`), a lamp board by them lights that road's lamp (`_lamp_board`), and the HUD Points button draws a little track plan with that road in green (`points_diagram`, hud `_draw_pts`).
 
 ## Stations take up to 10 wagons
 - Stations, platforms and freight yards must fit `MAX_WAGONS` (10) behind the longest engine of their category.
@@ -80,7 +82,7 @@ The Godot HUD needs a dial face for each dial range; the `ui` export makes them 
 - Steam engines are listed in `LR.is_steam()` (lr.gd), which picks the steam HUD, the fire glow and lamp in `Cabs.build`, the chuff sounds in sfx.gd (beats per wheel turn and pitch per engine), and turns the engine with its tender (`n_turn`).
 - Every freight engine, steam or diesel, changes direction the same way: uncouple, turn on the turntable, run round the wagons on the loop line, back on (jobs.gd `_make_loop`).
 - The QJ's cab has the driver on the left (Chinese practice); `v.cab` x sets the side (negative x is the right).
-- The J-3a Hudson (`buildHudson`, `nycCoach`, cab `_hudson`): the casing is the dome's width (`hoodr` shape) back to just ahead of the cab, where it steps out to the cab's flat sides; handrails run its full length and round the dome; the cab stands a little above it so the engineer sees over it; stoker fired, power reverse, Valve Pilot. Its own whistle (`horn_hudson`) and standing air pump (`airpump_hudson`).
+- The J-3a Hudson (`buildHudson`, `nycCoach`, cab `_hudson`): the casing is the dome's width (`hoodr` shape) back to just ahead of the cab, where only its lower sides step out to the cab's width (`hstep`), and its back end is closed so the cab windows can't see into it; handrails run its full length and round the dome; the cab stands a little above it so the engineer sees over it; stoker fired, power reverse, Valve Pilot. Its own whistle (`horn_hudson`) and standing air pump (`airpump_hudson`).
 
 ## HUD
 - A red/green signal beside the map (`Jobs.signal_red`): red once the train is in the right place to stop (a load or unload zone, or the next station) and while it loads, unloads or boards; green when it is clear to go.

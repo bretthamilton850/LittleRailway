@@ -41,6 +41,7 @@ const SHAPES={
   round:(x,y)=>Math.abs(x)**2.6+Math.abs((y-.5)/.5)**2.6<=1,
   circ:(x,y)=>x*x+((y-.5)/.5)**2<=1,
   hoodr:(x,y)=>y>=0&&y<=1&&(y<=.45?Math.abs(x)<=1:x*x+((y-.45)/.55)**2<=1),
+  hstep:(x,y)=>y>=0&&y<=1&&(y<=.45?Math.abs(x)<=1:(x/.8)**2+((y-.45)/.55)**2<=1),
   dd:(x,y)=>{if(y<0||y>1)return false;const hw=y<.86?1-.07*Math.max(0,y-.12)/.74:.93*Math.sqrt(Math.max(0,1-((y-.86)/.14)**2));return Math.abs(x)<=hw},
   coach:(x,y)=>{if(y<0||y>1)return false;const hw=y<.8?1-.04*Math.max(0,y-.45):.986*Math.sqrt(Math.max(0,1-((y-.8)/.2)**2));return Math.abs(x)<=hw},
   clere:(x,y)=>y>=0&&((y<=.9&&((y<=.76&&Math.abs(x)<=1)||x*x+((y-.76)/.16)**2<=1))||(y>.88&&y<=1&&Math.abs(x)<=.44))};
@@ -461,11 +462,11 @@ function buildHudson(){const v=newV(19.4,4.6),g=v.g,G=v.gl,D=v.dc;const{GY,DG,AL
   /* frames under the shroud */
   for(const sx of[-1,1])g.box(.08,1.0,14.6,{...K,at:[sx*.6,1.35,-.8]});g.box(1.1,.35,14.6,{...K,at:[0,1.0,-.8]});
   /* the shroud over the boiler, straight sides and a rounded top, from the cab to the dome; a ledge along its foot */
-  const zn=6.2,dr0=1.2;
+  const zn=6.2,dr0=1.2;   // dr0/dx = .8: the hstep shape's round top is the dome's width
   /* the casing: a round top over short straight sides, the dome's own width, the dome capping it; it steps out to the
      cab's full flat-sided width only just ahead of the cab */
-  const wide=z=>({z,w:dx*2,bot:rb,top,shape:'carbody',round:.1}),narrow=z=>({z,w:dr0*2,bot:rb,top,shape:'hoodr'});
-  g.add(profLoftP([wide(-6.35),wide(-5.75),narrow(-4.7),narrow(0),narrow(zn)],56,()=>[lin(GY),.5,.12,0],false,true));
+  const wide=z=>({z,w:dx*2,bot:rb,top,shape:'hstep'}),narrow=z=>({z,w:dr0*2,bot:rb,top,shape:'hoodr'});   // (the wide part: flat firebox sides under the same round top)
+  g.add(profLoftP([wide(-6.35),wide(-5.75),narrow(-4.7),narrow(0),narrow(zn)],56,()=>[lin(GY),.5,.12,0],true,true));
   for(const sx of[-1,1]){g.box(.22,.07,10.6,{...Dk,at:[sx*1.48,rb+.02,-.9]});g.box(.03,.05,10.6,{...S,at:[sx*1.6,rb+.06,-.9]})}
   /* the half-dome over the smokebox front, the headlight at its centre in a polished cone */
   /* the dome: a half-sphere capping the rounded front of the shroud */

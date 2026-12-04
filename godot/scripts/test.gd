@@ -353,3 +353,24 @@ func set_lights(b: bool) -> bool:
 func set_wipers(b: bool) -> bool:
 	WiperRig.on = b
 	return true
+
+## the coal train arrived at the colliery turntable: couple everything up there, uncouple and start the turn
+func coal_at_tt() -> bool:
+	var t = w.turntables()[1]
+	tr.route = 0
+	g.train.route = 0
+	j.cut = null
+	var T: Train = g.train
+	T.length = 0.0
+	for v in T.vehs:
+		T.length += v.len
+	T.length += (T.vehs.size() - 1) * 0.5
+	g.dir = 1
+	g.s = t.end - 0.6
+	g.v = 0
+	g.place()
+	j.uncouple()
+	j.cut.cv = 0.0
+	j.phase = "toTT"
+	j.start_turn(t)
+	return true

@@ -27,6 +27,7 @@ var toast_l: Label
 var act_b: Button
 var uc_b: Button
 var pts_b: Button   # the coal yard's points: tap for the next road
+var pts_icon: Control
 var lamp_b: Button   # headlights switch
 var wipe_b: Button   # wipers switch
 var fade_r: ColorRect
@@ -326,8 +327,16 @@ func _build() -> void:
 	pts_b.focus_mode = Control.FOCUS_NONE
 	pts_b.pressed.connect(func(): LR.jobs.switch_points())
 	pts_b.visible = false
-	_place(pts_b, [308, 354, 190, 50], "L", "B")
+	pts_b.alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_place(pts_b, [308, 354, 210, 50], "L", "B")
 	add_child(pts_b)
+	# a little track plan on the button: the road the points are set for drawn bright green
+	pts_icon = Control.new()
+	pts_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pts_icon.position = Vector2(8, 7)
+	pts_icon.size = Vector2(68, 36)
+	pts_icon.draw.connect(_draw_pts)
+	pts_b.add_child(pts_icon)
 	# headlight and wiper switches, lit amber while on
 	lamp_b = _switch([78, 354, 50, 50], _draw_lamp, func(): Headlights.on = not Headlights.on)
 	wipe_b = _switch([134, 354, 50, 50], _draw_wiper, func(): WiperRig.on = not WiperRig.on)
@@ -707,7 +716,8 @@ func update_hud(force := false) -> void:
 		pts_b.visible = LR.jobs.points_near()
 		if pts_b.visible:
 			pts_b.text = LR.jobs.points_label()
-			var urge: bool = LR.jobs.phase == "yardSwitch" or (LR.jobs.phase == "toUnload" and LR.track.route != 0)
+			pts_icon.queue_redraw()
+			var urge: bool = LR.jobs.points_urge()
 			pts_b.scale = Vector2.ONE * ((1.0 + 0.05 * sin(Time.get_ticks_msec() / 200.0)) if urge else 1.0)
 			pts_b.pivot_offset = pts_b.size / 2
 		uc_b.disabled = free
@@ -816,4 +826,20 @@ func _process(dt: float) -> void:
 			fps_t = 0.5
 			fps_l.text = "%d fps · %s" % [Engine.get_frames_per_second(), Settings.NAMES[LR.quality]]
 
-
+## the points button's track plan: grey roads, the selected one thick and green, a dot at the points
+func _draw_pts() -> void:
+	if LR.jobs == null:
+		return
+	var D: Dictionary = LR.jobs.points_diagram()
+	var S := pts_icon.size
+	var sel: int = D.sel
+	for pass_k in 2:
+		for k in D.roads.size():
+			var on: bool = k == sel
+			if (pass_k == 1) != on:
+				continue
+			var pts := PackedVector2Array()
+			for p in D.roads[k]:
+				pts.append(Vector2(p.x * S.x, p.y * S.y))
+			pts_icon.draw_polyline(pts, Color("#5dff8a") if on else Color(1, 1, 1, 0.35), 5.0 if on else 2.5, true)
+	pts_icon.draw_circle(Vector2(S.x * 0.75, S.y * D.roads[0][0].y), 3.0, Color.WHITE)

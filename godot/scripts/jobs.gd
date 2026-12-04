@@ -438,6 +438,9 @@ func finish_turn() -> void:
 	LR.hud.update_hud(true)
 	if ra.auto:
 		set_obj("The engine runs round its wagons on the loop line…", null)
+	elif manual_loop():
+		set_obj("Set the points for the loop line, then drive round past the wagons", null)
+		LR.hud.toast("Tap Points to set them for the loop line")
 	else:
 		set_obj("Drive forward along the loop line, past the wagons, onto the main line", null)
 		LR.hud.toast("Drive forward round the loop line")
@@ -500,9 +503,16 @@ func _make_loop(t) -> Dictionary:
 		R.append(p)
 		Q.append(q)
 		a += 0.5
-	var Lp := {"R": R, "Q": Q, "a2": a2, "a3": a3, "q_start": d_f + 0.3, "side": side}
+	var Lp := {"R": R, "Q": Q, "a2": a2, "a3": a3, "q_start": d_f + 0.3, "side": side, "pts": 0}
 	Lp.q3 = route_q(Lp, a3)
 	_loop_mesh(Lp, t)
+	if manual_loop():   # the driver works these points: green strips and a lamp board show which way they lie
+		var on_main := func(a: float) -> Vector3: return _main_pt(t.s - out * a, 0)
+		Lp.glow = [[_glow_strip(on_main, a3 - GLOW_LEN, a3 + 10.0)],
+			[_glow_strip(func(q): return route_at(Lp, q), Lp.q3 - GLOW_LEN, Lp.q3), _glow_strip(on_main, a3, a3 + 10.0)]]
+		var Fb := tr.fr_s(t.s - out * (a3 + 7.0), -side * 3.4, 0)
+		Lp.lamps = _lamp_board(Fb, [0.0, side * LOOP_OFF], out)
+		_loop_pts_show(Lp)
 	return Lp
 
 ## distance along the route at a given distance from the turntable along the main line (points are every 0.5 m of main line)
@@ -604,6 +614,15 @@ func ra_move(dv: float) -> void:
 	if R.q < lo or R.q > hi:
 		R.q = clampf(R.q, lo, hi)
 		g.v = 0
+	if manual_loop() and int(R.lp.pts) != 1 and R.q > R.lp.q3 - LOOP_STOP:   # the points are set against the loop line
+		R.q = R.lp.q3 - LOOP_STOP
+		if absf(g.v) > 1.5:
+			LR.sfx.bump(2.0)
+		g.v = 0
+		if R.told <= 0:
+			LR.hud.toast("Stop! Set the points for the loop line")
+			LR.sfx.play("bell")
+			R.told = 5.0
 	# the whole engine is past the points: it is back on the main line, on the far side of its wagons
 	if R.q - R.len_g > R.lp.q3 + 1.0:
 		var t = R.tt
@@ -612,7 +631,10 @@ func ra_move(dv: float) -> void:
 		g.s = t.s - R.out * a
 		g.dir = -R.out
 		g.train.length = R.len_g
-		if not R.auto:
+		if manual_loop():
+			set_obj("Stop, set the points for the main line, then reverse onto the wagons", null)
+			LR.hud.toast("Clear of the points! Stop and set them for the main line")
+		elif not R.auto:
 			set_obj("Now stop, change to reverse and back gently onto the wagons", null)
 			LR.hud.toast("Points changed! Stop, then reverse back onto the wagons")
 			LR.sfx.play("notch")
@@ -620,6 +642,20 @@ func ra_move(dv: float) -> void:
 func ra_update(dt: float) -> void:
 	var R: Dictionary = ra
 	var t = R.tt
+	if R.stage == "loop":
+		R.told -= dt
+	if manual_loop() and R.stage == "main" and int(R.lp.pts) != 0:
+		var rear: float = (t.s - g.s) * R.out - R.len_g   # the engine's back end, nearest the points and the wagons
+		if rear < R.lp.a3 + 1.5:
+			g.s = t.s - R.out * (R.lp.a3 + 1.5 + R.len_g)
+			if absf(g.v) > 1.5:
+				LR.sfx.bump(2.0)
+			g.v = 0
+			R.told -= dt
+			if R.told <= 0:
+				LR.hud.toast("Stop! Set the points for the main line")
+				LR.sfx.play("bell")
+				R.told = 5.0
 	# once the engine is off the turntable the deck swings back to line up with the main line
 	if not R.deck_back and R.stage != "turn" and R.q - R.len_g > R.lp.q_start + 1.0:
 		R.deck_back = true
@@ -649,7 +685,7 @@ func ra_update(dt: float) -> void:
 				_couple()
 		else:
 			R.told -= dt
-			if not R.auto and absf(g.v) < 0.1 and g.gear > 0 and R.told <= 0 and a_front - R.len_g > R.lp.a3 + 2:
+			if not R.auto and absf(g.v) < 0.1 and g.gear > 0 and R.told <= 0 and a_front - R.len_g > R.lp.a3 + 2 and not (manual_loop() and int(R.lp.pts) != 0):
 				LR.hud.toast("Change to reverse (the R button) and back onto the wagons")
 				R.told = 6.0
 
@@ -723,6 +759,7 @@ func _yard_start() -> void:
 	# the engine on the engine siding, facing the points
 	tr.route = 2
 	T.route = 2
+	_points_show()
 	g.dir = 1
 	g.s = sp - tl - 4.0
 	phase = "yardOut"
@@ -747,6 +784,24 @@ func points_fouled() -> bool:
 
 ## the points button: next road
 func switch_points() -> void:
+	if _loop_pts_active():
+		var R: Dictionary = ra
+		var fouled: bool = (R.stage == "loop" and R.q > R.lp.q3 - LOOP_STOP + 1.0) or \
+			(R.stage == "main" and (t_of(R) - g.s) * R.out - R.len_g < R.lp.a3 + 1.0)
+		if fouled:
+			LR.hud.toast("Wait until the engine is clear of the points")
+			return
+		R.lp.pts = 1 - int(R.lp.pts)
+		LR.sfx.play("notch")
+		LR.sfx.play("click")
+		LR.hud.toast("Points set for the " + ("loop line" if R.lp.pts == 1 else "main line"))
+		_loop_pts_show(R.lp)
+		if R.stage == "main" and R.lp.pts == 0:
+			set_obj("Change to reverse and back gently onto the wagons", null)
+		elif R.stage == "loop" and R.lp.pts == 1:
+			set_obj("Drive forward along the loop line, past the wagons, onto the main line", null)
+		LR.hud.update_hud(true)
+		return
 	if tr.yard.is_empty():
 		return
 	if points_fouled():
@@ -760,10 +815,42 @@ func switch_points() -> void:
 	LR.hud.update_hud(true)
 
 func points_label() -> String:
-	return "Points: " + ROAD_NAMES[tr.route]
+	if _loop_pts_active():
+		return "Loop line" if int(ra.lp.pts) == 1 else "Main line"
+	return ROAD_NAMES[tr.route]
+
+## should the points button pulse (the points are set against where the train must go next)?
+func points_urge() -> bool:
+	if _loop_pts_active():
+		return (ra.stage == "loop" and int(ra.lp.pts) != 1) or (ra.stage == "main" and int(ra.lp.pts) != 0)
+	return phase == "yardSwitch" or (phase == "toUnload" and tr.route != 0)
+
+## a little track plan for the points button, for drivers who don't read: each road a line (x 0..1 toward the
+## points on the right, y 0..1 top to bottom), the one the points are set for drawn bright
+func points_diagram() -> Dictionary:
+	if _loop_pts_active():
+		var main := [Vector2(0, 0.78), Vector2(1, 0.78)]
+		var loop := [Vector2(0, 0.22), Vector2(0.55, 0.22), Vector2(0.8, 0.78), Vector2(1, 0.78)]
+		return {"roads": [main, loop], "sel": int(ra.lp.pts)}
+	var r0 := [Vector2(0, 0.18), Vector2(1, 0.18)]
+	var r1 := [Vector2(0, 0.52), Vector2(0.45, 0.52), Vector2(0.75, 0.18), Vector2(1, 0.18)]
+	var r2 := [Vector2(0, 0.86), Vector2(0.3, 0.86), Vector2(0.75, 0.18), Vector2(1, 0.18)]
+	return {"roads": [r0, r1, r2], "sel": tr.route}
+
+func _loop_pts_active() -> bool:
+	return manual_loop() and ra != null and ra.get("kind", "") == "loop" and ra.stage in ["loop", "main"] and ra.lp.has("glow")
+
+func t_of(R: Dictionary) -> float:
+	return float(R.tt.s)
+
+## the coal line: the driver works the run-round loop's points too
+func manual_loop() -> bool:
+	return job.get("yard", false)
 
 ## is the points button wanted now (the train is near the yard)?
 func points_near() -> bool:
+	if _loop_pts_active():
+		return true
 	if tr.yard.is_empty() or ra != null or turn != null or g.auto != null:
 		return false
 	return absf(g.s - float(tr.yard.sp)) < 600.0 or phase.begins_with("yard")
@@ -847,12 +934,94 @@ func _yard_mesh() -> void:
 	lm.mesh = mb3.mesh()
 	_lever.add_child(lm)
 	w.add_child(_lever)
+	# green strips on the road the points are set for, and a lamp board with a lamp for each road
+	_yglow = []
+	for r in Y.sid.size() + 1:
+		_yglow.append([_glow_strip(func(q): return tr.at_r(q, r), float(Y.sp) - GLOW_LEN, float(Y.sp) - 1.0)])
+	var lats := [0.0]
+	for sd in Y.sid:
+		lats.append(float(sd.off))
+	_ylamps = _lamp_board(tr.fr_s(float(Y.sp) + 6.0, 3.6, 0), lats, 1)
 	_points_show()
 
 func _points_show() -> void:
 	if _lever != null and is_instance_valid(_lever):
 		var lm: Node3D = _lever.get_child(0)
 		lm.rotation = Vector3(-0.6 + 0.6 * tr.route, 0, 0)
+	_show_sel(_yglow, _ylamps, tr.route)
+
+func _loop_pts_show(Lp: Dictionary) -> void:
+	_show_sel(Lp.glow, Lp.lamps, int(Lp.pts))
+
+func _show_sel(glows: Array, lamps: Array, sel: int) -> void:
+	for k in glows.size():
+		for n in glows[k]:
+			n.visible = k == sel
+	for k in lamps.size():
+		lamps[k][0].visible = k == sel
+		lamps[k][1].visible = k != sel
+
+# ---------- showing which way the points lie, without words ----------
+const GLOW_LEN := 45.0
+const LOOP_STOP := 14.0   # how far short of the loop's points (along the loop) the engine must stop when they're against it
+var _yglow := []
+var _ylamps := []
+
+## a dashed green strip between the rails along a road (at_q gives the road's centre at q)
+func _glow_strip(at_q: Callable, q0: float, q1: float) -> MeshInstance3D:
+	var mb := Cabs.MB.new()
+	var q := q0
+	while q < q1:
+		var p0: Vector3 = at_q.call(q)
+		var p1: Vector3 = at_q.call(minf(q + 1.6, q1))
+		var z := p1 - p0
+		var L := z.length()
+		if L < 0.01:
+			break
+		z /= L
+		var x := Vector3.UP.cross(z).normalized()
+		var B := Basis(x, z.cross(x), z)
+		mb.box((p0 + p1) / 2 + Vector3(0, -0.01, 0), Vector3(0.95, 0.04, L * 0.62), 0x35e86a, 0.6, 0, 2.4, 0.0, B)
+		q += 1.6
+	var n := MeshInstance3D.new()
+	n.mesh = mb.mesh()
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	w.add_child(n)
+	return n
+
+## a route indicator: a black board high on a white post, one lamp for each road laid out as the roads lie side by side
+## (lats: each road's place to the right of the main line); the lamp of the road the points are set for shines green
+func _lamp_board(F: Transform3D, lats: Array, face: int) -> Array:
+	var b := F.origin
+	b.y = tr.height_at(b.x, b.z)
+	var X := F.basis.x
+	var mb := Cabs.MB.new()
+	var lo := 0.0
+	var hi := 0.0
+	for l in lats:
+		lo = minf(lo, l)
+		hi = maxf(hi, l)
+	var k := 0.14
+	var c := b + Vector3(0, 4.2, 0) + X * ((lo + hi) / 2 * k)
+	mb.box(b + Vector3(0, 2.1, 0), Vector3(0.16, 4.2, 0.16), 0xeeeeea, 0.6, 0, 0, 0, F.basis)
+	mb.box(c, Vector3((hi - lo) * k + 0.8, 0.7, 0.14), 0x141516, 0.6, 0, 0, 0, F.basis)
+	_mesh_out(mb)
+	var out := []
+	for l in lats:
+		var p: Vector3 = b + Vector3(0, 4.2, 0) + X * (l * k)
+		var lit := Cabs.MB.new()
+		lit.box(p, Vector3(0.42, 0.42, 0.26), 0x46ff7a, 0.4, 0, 4.0, 0.0, F.basis)
+		var dark := Cabs.MB.new()
+		dark.box(p, Vector3(0.42, 0.42, 0.26), 0x2a2d2f, 0.5, 0, 0, 0.3, F.basis)
+		var pair := []
+		for m in [lit, dark]:
+			var n := MeshInstance3D.new()
+			n.mesh = m.mesh()
+			n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			w.add_child(n)
+			pair.append(n)
+		out.append(pair)
+	return out
 
 # ---------- uncoupling: the driver can leave the wagons anywhere, even on the move ----------
 func can_uncouple() -> bool:
