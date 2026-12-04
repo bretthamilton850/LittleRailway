@@ -5,7 +5,7 @@ Every engine and every route (job) has a category, set in `www/js/world.js` (`EN
 
 | Category  | Routes             | Engines (id)                                                        |
 |-----------|--------------------|---------------------------------------------------------------------|
-| passenger | country, mountain  | LNER A3 "Flying Scotsman" (steam), BREL Class 43 (HST) "InterCity 125" (hst), EMC EA/EB B&O 51 (ea) |
+| passenger | country, mountain  | LNER A3 "Flying Scotsman" (steam), BREL Class 43 (HST) "InterCity 125" (hst), EMC EA/EB B&O 51 (ea), ALCO J-3a "Dreyfuss Hudson" (hudson) |
 | freight   | logging, mining, coal | EMD FT103 (diesel), ALCO 4000 class "Big Boy" (bigboy), EMD DDA40X "Centennial" (dda40x), Datong QJ "Qianjin" (qj) |
 | electric  | sydney             | Downer/CRRC A set "Waratah" (electric)                    |
 | bullet    | shinkansen         | Hitachi/Kawasaki Shinkansen 500 Series (shinkansen), Hitachi/Kawasaki et al. 0 Series "Dango-bana" (zero) |
@@ -22,12 +22,12 @@ Route names live in `JOBS` (world.js) and the menu's `SHORT`/`WHERE` (menu.gd); 
 
 ## Names and top speeds
 Use the full name in `name` and the real top speed in `vmax` (m/s), with a speedometer `dial` a little above it:
-EMD FT103 105 km/h, Class 43 HST 200 km/h, A3 145 km/h, Big Boy 110 km/h, 500 Series 300 km/h, Waratah 115 km/h, DDA40X 110 km/h, EMC EA 145 km/h, QJ 80 km/h, 0 Series 220 km/h.
+EMD FT103 105 km/h, Class 43 HST 200 km/h, A3 145 km/h, Big Boy 110 km/h, 500 Series 300 km/h, Waratah 115 km/h, DDA40X 110 km/h, EMC EA 145 km/h, QJ 80 km/h, 0 Series 220 km/h, J-3a Hudson 150 km/h.
 The Godot HUD needs a dial face for each dial range; the `ui` export makes them (`gauge_<look>_<dial>`).
 
 ## Wagons
 - An engine's `wagons` is how many coaches or wagons it hauls. Power cars, tenders, boosters and rear driving cars aren't counted.
-- Extra units that always run with an engine (tender, `tender_bigboy`, `tender_qj`, `booster_ea`, `rearcab_<id>`) are added in `buildTrain` (game.js), `build` (train.gd) and `train_len` (check_platforms.py).
+- Extra units that always run with an engine (tender, `tender_bigboy`, `tender_qj`, `tender_hudson`, `booster_ea`, `rearcab_<id>`) are added in `buildTrain` (game.js), `build` (train.gd) and `train_len` (check_platforms.py).
 - A route's `car` is the kind of wagon it uses: `coach`, `logcar` or `ore`.
 - Counts scale with the engine's power and role:
 
@@ -40,6 +40,7 @@ The Godot HUD needs a dial face for each dial range; the `ui` export makes them 
   | Shinkansen 500 Series | 6 | high-capacity bullet train |
   | Shinkansen 0 Series | 5 | the first, older bullet train |
   | Class 43 HST "InterCity 125" | 5 | fast express |
+  | ALCO J-3a "Dreyfuss Hudson" | 5 | streamlined express steam, 20th Century Limited cars |
   | LNER A3 "Flying Scotsman" | 4 | express steam |
   | EMC EA "B&O 51" (+ EB booster) | 4 | 1937 streamlined express diesel |
   | A set "Waratah" | 4 | suburban electric |
@@ -74,7 +75,8 @@ The Godot HUD needs a dial face for each dial range; the `ui` export makes them 
 ## Steam engines
 - Steam engines are listed in `LR.is_steam()` (lr.gd), which picks the steam HUD, the fire glow and lamp in `Cabs.build`, the chuff sounds in sfx.gd (beats per wheel turn and pitch per engine), and turns the engine with its tender (`n_turn`).
 - Every freight engine, steam or diesel, changes direction the same way: uncouple, turn on the turntable, run round the wagons on the loop line, back on (jobs.gd `_make_loop`).
-- The QJ's cab has the driver on the left (Chinese practice); `v.cab` x sets the side.
+- The QJ's cab has the driver on the left (Chinese practice); `v.cab` x sets the side (negative x is the right).
+- The J-3a Hudson (`buildHudson`, `nycCoach`, cab `_hudson`): its cab stands a little above the shroud so the engineer sees over it; stoker fired, power reverse, Valve Pilot. Its own whistle (`horn_hudson`) and standing air pump (`airpump_hudson`).
 
 ## HUD
 - A red/green signal beside the map (`Jobs.signal_red`): red once the train is in the right place to stop (a load or unload zone, or the next station) and while it loads, unloads or boards; green when it is clear to go.

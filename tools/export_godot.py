@@ -66,9 +66,9 @@ window.__EXP=function(kind,arg){
     vs['steam']=V(buildEngineV('steam'));vs['tender']=V(buildTender());vs['diesel']=V(buildEngineV('diesel'));
     vs['electric']=V(waratahCar(true,false));vs['rearcab']=V(flipV(waratahCar(true,false)));
     vs['hst']=V(hstPowerCar());vs['rearcab_hst']=V(flipV(hstPowerCar()));
-    vs['bigboy']=V(buildBigBoy());vs['dda40x']=V(buildDDA40X());vs['ea']=V(buildEA(false));vs['booster_ea']=V(buildEA(true));vs['qj']=V(buildQJ());vs['tender_qj']=V(buildQJTender());vs['tender_bigboy']=V(buildBigBoyTender());
+    vs['bigboy']=V(buildBigBoy());vs['dda40x']=V(buildDDA40X());vs['ea']=V(buildEA(false));vs['booster_ea']=V(buildEA(true));vs['qj']=V(buildQJ());vs['tender_qj']=V(buildQJTender());vs['hudson']=V(buildHudson());vs['tender_hudson']=V(buildHudsonTender());vs['tender_bigboy']=V(buildBigBoyTender());
     vs['shinkansen']=V(Object.assign(shinkansenCar(true,false)));vs['rearcab_shinkansen']=V(flipV(shinkansenCar(true,false)));vs['zero']=V(zeroCar(true,false));vs['rearcab_zero']=V(flipV(zeroCar(true,false)));
-    for(const e of['steam','diesel','electric','shinkansen','hst','ea','zero'])for(const i of[0,1])vs['coach|'+e+'|'+i]=V(buildCar('coach',e,i));
+    for(const e of['steam','diesel','electric','shinkansen','hst','ea','zero','hudson'])for(const i of[0,1])vs['coach|'+e+'|'+i]=V(buildCar('coach',e,i));
     vs['logcar']=V(buildCar('logcar','steam',0));vs['ore']=V(buildCar('ore','diesel',0));vs['coal']=V(buildCar('coal','diesel',0));
     out={vehicles:vs,engines:ENGINES,jobs:JOBS};
   }
@@ -290,7 +290,7 @@ async def export_ui(pg):
             await css('#gDir{visibility:hidden}' if eng == 'steam' else '#gF,#gR{visibility:hidden}')
             await cap('#gauge', f'gauge_{eng}', '#ndl{visibility:hidden}' + ('#gDir{visibility:hidden}' if eng == 'steam' else '#gF,#gR{visibility:hidden}'))
             # a face for each dial range this look is used with (the Big Boy's 120, the InterCity 125's 240, ...)
-            theme_of = {'steam': 'steam', 'bigboy': 'steam', 'diesel': 'diesel', 'hst': 'diesel', 'dda40x': 'diesel', 'ea': 'diesel', 'qj': 'steam'}
+            theme_of = {'steam': 'steam', 'bigboy': 'steam', 'diesel': 'diesel', 'hst': 'diesel', 'dda40x': 'diesel', 'ea': 'diesel', 'qj': 'steam', 'hudson': 'steam'}
             dials = await pg.evaluate("ENGINES.map(e=>[e.id,e.dial])")
             for eid, dial in dials:
                 if theme_of.get(eid) == eng:

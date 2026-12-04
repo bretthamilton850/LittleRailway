@@ -34,7 +34,7 @@ func _ready() -> void:
 	rate = int(meta.rate)
 	for k in meta.clips:
 		gains[k] = float(meta.clips[k].gain)
-	for k in ["wind", "hiss", "brake_rub", "squeal", "steam_work", "steam_hiss", "diesel_idle", "diesel_mid", "diesel_full", "dda_idle", "dda_mid", "dda_full", "ea_idle", "ea_mid", "ea_full", "zero_motor", "zero_blower", "elec_motor", "elec_inverter", "rumble", "rain"]:
+	for k in ["wind", "hiss", "brake_rub", "squeal", "steam_work", "steam_hiss", "diesel_idle", "diesel_mid", "diesel_full", "dda_idle", "dda_mid", "dda_full", "ea_idle", "ea_mid", "ea_full", "zero_motor", "zero_blower", "airpump_hudson", "elec_motor", "elec_inverter", "rumble", "rain"]:
 		var p := AudioStreamPlayer.new()
 		p.stream = clip(k, true)
 		p.volume_db = -80
@@ -110,7 +110,7 @@ func horn_on() -> void:
 		return
 	horn_held = true
 	# the Big Boy's deep chime whistle and the bullet train's horn are the others' sounds, pitched
-	var hid: String = {"bigboy": "steam", "shinkansen": "electric", "hst": "diesel", "dda40x": "dda", "ea": "ea", "qj": "qj", "zero": "zero"}.get(LR.eng.id, LR.eng.id)
+	var hid: String = {"bigboy": "steam", "shinkansen": "electric", "hst": "diesel", "dda40x": "dda", "ea": "ea", "qj": "qj", "zero": "zero", "hudson": "hudson"}.get(LR.eng.id, LR.eng.id)
 	horn_p.stream = clip("horn_" + hid)
 	horn_p.volume_db = vol("horn_" + hid, 0.85)
 	horn_p.pitch_scale = {"bigboy": 0.76, "shinkansen": 1.18, "hst": 1.12}.get(LR.eng.id, 1.0)
@@ -140,7 +140,7 @@ func notch() -> void:
 
 ## the brake valve sounds come in three kinds: steam, diesel and electric
 func _brake_kind() -> String:
-	return {"bigboy": "steam", "qj": "steam", "hst": "diesel", "dda40x": "diesel", "ea": "diesel", "shinkansen": "electric", "zero": "electric"}.get(LR.eng.id, LR.eng.id)
+	return {"bigboy": "steam", "qj": "steam", "hudson": "steam", "hst": "diesel", "dda40x": "diesel", "ea": "diesel", "shinkansen": "electric", "zero": "electric"}.get(LR.eng.id, LR.eng.id)
 
 func brake_apply() -> void:
 	play("brake_on_" + _brake_kind())
@@ -193,7 +193,8 @@ func update(dt: float) -> void:
 	var e: String = LR.eng.id
 	var bb := e == "bigboy"
 	var qj := e == "qj"   # the QJ: two big cylinders, 1.5 m drivers, a deep hard bark
-	if bb or qj:
+	var hd := e == "hudson"   # the J-3a: two cylinders, 79-inch drivers, a crisp quick bark at speed
+	if bb or qj or hd:
 		e = "steam"
 	var hst := e == "hst"   # the HST's Paxman Valenta: the diesel sounds, revved up into its famous scream
 	if hst:
@@ -216,18 +217,20 @@ func update(dt: float) -> void:
 	if e == "steam":
 		if thr > 0 or av > 0.4:
 			# beats per second: four per turn of the driving wheels (the Big Boy: two engines, smaller wheels, eight a turn)
-			var rate := maxf(av, thr * 1.2) / (5.03 if bb else (4.71 if qj else 6.38)) * (8.0 if bb else 4.0)
+			var rate := maxf(av, thr * 1.2) / (5.03 if bb else (4.71 if qj else (6.31 if hd else 6.38))) * (8.0 if bb else 4.0)
 			g.chuff += dt * rate
 			if g.chuff >= 1:
 				g.chuff = fmod(g.chuff, 1.0)
 				chuff_k = (chuff_k + 1) % 4
 				var vol_c: float = (0.3 + 0.7 * thr) * (1.0 - 0.45 * ss.call(14.0, 30.0, av)) * 1.3 * CHUFF_ACCENT[chuff_k]
-				play("chuff%d" % chuff_k, vol_c * (1.15 if bb else (1.25 if qj else 1.0)), (0.8 if bb else (0.84 if qj else 0.98)) + randf() * 0.04, g.chuff / maxf(rate, 0.01))
+				play("chuff%d" % chuff_k, vol_c * (1.15 if bb else (1.25 if qj else (1.1 if hd else 1.0))), (0.8 if bb else (0.84 if qj else (1.06 if hd else 0.98))) + randf() * 0.04, g.chuff / maxf(rate, 0.01))
 		_mix("steam_work", thr * ss.call(9.0, 24.0, av) * 0.35, 0.9 + av / 80.0)
 		_mix("steam_hiss", (0.25 if thr > 0 and av < 3 else 0.0) + 0.03)
+		_mix("airpump_hudson", (0.3 if av < 2.0 else 0.08 * (1.0 - ss.call(2.0, 12.0, av))) if hd else 0.0)
 	else:
 		_mix("steam_work", 0)
 		_mix("steam_hiss", 0)
+		_mix("airpump_hudson", 0)
 	# diesel: the engine revs up and down with the power notch
 	if e == "diesel":
 		var top := 750.0 if wn else 800.0

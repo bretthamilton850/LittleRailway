@@ -251,6 +251,18 @@ clips['zero_blower'] = save('zero_blower', zb, 0.6)
 clips['horn_zero'] = save('horn_zero', horn([523.3, 659.3], 4.0, 0.025, 0.02, [1, 0.75, 0.55, 0.4, 0.28, 0.18, 0.11, 0.06], 0.02,
                                          [(1100, 1.8, 7), (2300, 2.2, 5), (3600, 2.5, 2)], vib=(6.0, 0.0008), rough=0.05), rms=0.27)
 
+# ---------- NYC J-3a Hudson: a Hancock three-chime whistle, deep and mellow, and the cross-compound air pump ----------
+clips['horn_hudson'] = save('horn_hudson', steam_whistle([233.1, 277.2, 349.2]), rms=0.27)
+d0 = t_(4.0)
+ap = np.zeros(len(d0))
+for k in range(8):   # a stroke every half second: the steam side's thump and puff, the air piston's knock
+    i0 = int(k * 0.5 * SR); n = int(0.42 * SR); sg = d0[:n]
+    thump = np.sin(2 * np.pi * (72 if k % 2 else 88) * sg) * np.exp(-sg / 0.07)
+    puff = bp(rng.standard_normal(n), 600, 3500) * np.exp(-sg / 0.12) * 0.5
+    knock = bp(rng.standard_normal(n), 1500, 5000) * np.exp(-sg / 0.012) * 0.6
+    ap[i0:i0 + n] += thump + puff + knock
+clips['airpump_hudson'] = save('airpump_hudson', ap, 0.7)
+
 meta_p = os.path.join(OUT, 'sounds.json')
 meta = json.load(open(meta_p))
 for k in clips:

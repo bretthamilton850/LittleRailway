@@ -431,6 +431,107 @@ function buildQJTender(){const v=newV(12.6,4.2),g=v.g,D=v.dc;const{BK,RD}=QJ;con
   g.box(2.6,.35,12.2,{...K,at:[0,1.3,0]});for(const zc of[3.9,-3.9]){for(const sx of[-1,1])g.box(.12,.5,3.4,{...K,at:[sx*1.0,.75,zc]});wheels(v,[zc-1.4,zc,zc+1.4],.5,RD,false)}
   g.box(2.8,.5,.16,{...K,at:[0,1.25,-6.35]});g.box(.32,.26,.5,{c:0x2b2b2b,m:.5,r:.5,at:[0,1.0,-6.55]});v.kind='tender';return v}
 
+/* ---------- New York Central J-3a "Dreyfuss Hudson" (ALCO 1938, Nos. 5450-5454): a 4-6-4 under Henry Dreyfuss's
+   streamlined shroud. A half-dome over the smokebox front with a fin running over it down to the headlight, the shroud
+   carried straight back to the cab with a grille on top behind the dome, the lower front swept down to the rail;
+   three pairs of 79-inch (2.0 m) disc drivers left bare with the rods, polished cylinder heads, a four-wheel leading
+   truck and a booster-fitted trailing truck under the cab. Light grey all over, aluminium trim, the NYC System oval on
+   the front; the long tender carries the blue band edged in white with NEW YORK CENTRAL on it. Driver on the right. ---------- */
+const NYC={GY:0xaeb3b6,DG:0x666c71,LG:0xbfc3c5,AL:0xc8cdd1,BK:0x1b1c1e,BL:0x22409a};
+function nycHerald(x,w,h){x.fillStyle='#aeb3b6';x.fillRect(0,0,w,h);x.fillStyle='#22409a';x.beginPath();x.ellipse(w/2,h/2,w*.47,h*.45,0,0,7);x.fill();
+  x.strokeStyle='#eeeeea';x.lineWidth=h*.05;x.beginPath();x.ellipse(w/2,h/2,w*.43,h*.39,0,0,7);x.stroke();x.fillStyle='#eeeeea';x.textAlign='center';x.textBaseline='middle';
+  x.font=`700 ${h*.15|0}px Arial, sans-serif`;x.fillText('NEW YORK',w/2,h*.27);x.fillText('SYSTEM',w/2,h*.74);x.font=`700 italic ${h*.27|0}px Arial, sans-serif`;x.fillText('CENTRAL',w/2,h*.5)}
+function nycBand(x,w,h,txt,bg){x.fillStyle=bg;x.fillRect(0,0,w,h);const b0=h*.3,b1=h*.7;x.fillStyle='#22409a';x.fillRect(0,b0,w,b1-b0);x.fillStyle='#eeeeea';
+  for(let k=0;k<3;k++){x.fillRect(0,b0-h*(.07+k*.075),w,h*.035);x.fillRect(0,b1+h*(.035+k*.075),w,h*.035)}
+  if(txt){x.save();x.scale(.85,1);x.fillStyle='#ffffff';x.font=`700 ${h*.3|0}px Arial, sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(txt,w*.42/.85,h*.51);x.restore()}}
+const NYC_ATLAS=()=>atlas({
+  num:[256,96,(x,w,h)=>{x.fillStyle='#aeb3b6';x.fillRect(0,0,w,h);x.fillStyle='#1b1c1e';x.font='700 64px Arial, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('5450',w/2,h/2+3)}],
+  herald:[192,128,nycHerald],
+  grille:[128,128,(x,w,h)=>{x.fillStyle='#2a2d30';x.fillRect(0,0,w,h);for(let k=0;k<9;k++){x.fillStyle='#8a9094';x.fillRect(4+k*13.6,4,6,h-8);x.fillStyle='#0e0f10';x.fillRect(10+k*13.6,4,3,h-8)}}],
+  tband:[1024,96,(x,w,h)=>nycBand(x,w,h,'NEW  YORK  CENTRAL','#aeb3b6')],
+  slot:[64,32,(x,w,h)=>{x.fillStyle='#aeb3b6';x.fillRect(0,0,w,h);x.fillStyle='#101112';rrect(x,6,8,w-12,h-16,7);x.fill()}]});
+function hudsonWheel(r){const g=new GB(),R=[0,0,Math.PI/2];g.cx(r,.14,{c:0x3a3c3e,r:.4,m:.75},28);g.cx(r*1.05,.03,{c:0x3a3c3e,r:.4,m:.75,at:[-.07,0,0]},28);
+  g.cx(r*.9,.17,{c:0xd8dad8,r:.45,m:.25},28);for(let k=0;k<5;k++){const a=k/5*6.283+.3;g.cx(r*.17,.175,{c:0x2a2c2e,r:.6,at:[0,Math.sin(a)*r*.55,Math.cos(a)*r*.55]},14)}
+  g.cx(r*.26,.24,{c:0xb8bcc0,r:.3,m:.8},14);g.cx(r*.12,.3,{c:0x707479,r:.3,m:.8},10);return g.mesh()}
+function buildHudson(){const v=newV(19.4,4.6),g=v.g,G=v.gl,D=v.dc;const{GY,DG,AL,BK}=NYC;
+  const P={c:GY,r:.5,m:.12},Dk={c:DG,r:.5,m:.15},S={c:AL,r:.2,m:.92},K={c:BK,r:.5,m:.3};const A=NYC_ATLAS();v.atlas=A.tex;
+  const yb=3.3,top=4.4,rb=2.2,dx=1.5;
+  /* frames under the shroud */
+  for(const sx of[-1,1])g.box(.08,1.0,14.6,{...K,at:[sx*.6,1.35,-.8]});g.box(1.1,.35,14.6,{...K,at:[0,1.0,-.8]});
+  /* the shroud over the boiler, straight sides and a rounded top, from the cab to the dome; a ledge along its foot */
+  const hood=z=>({z,w:dx*2,bot:rb,top,shape:'carbody',round:.28});
+  g.add(profLoftP([hood(-6.35),hood(0),hood(5.6)],56,()=>[lin(GY),.5,.12,0],false,false));
+  for(const sx of[-1,1]){g.box(.22,.07,10.6,{...Dk,at:[sx*1.48,rb+.02,-.9]});g.box(.03,.05,10.6,{...S,at:[sx*1.6,rb+.06,-.9]})}
+  /* the half-dome over the smokebox front, the headlight at its centre in a polished cone */
+  g.add(sphP(1,40,24),{...P,s:[dx,(top-rb)/2,1.95],at:[0,yb,5.6]});
+  g.lathe([[.34,0],[.3,.12],[.26,.3],[.2,.4]],{...S,rot:[PI/2,0,0],at:[0,yb-.05,7.42]},24);g.cz(.19,.04,{c:0xfff3cc,e:.5,r:.1,at:[0,yb-.05,7.83]},20);v.lamps.push([0,yb-.05,7.88,.18]);
+  /* the fin: along the top of the shroud, over the dome and down its face to the headlight */
+  const fin=[];for(let z=-6.2;z<5.6;z+=1.2)fin.push([0,top+.05,z]);for(let k=0;k<=12;k++){const a=PI/2-k/12*(PI/2-.2);fin.push([0,yb+((top-rb)/2+.06)*Math.sin(a),5.6+2.01*Math.cos(a)])}
+  railP(g,fin,.075,P);railP(g,fin.map(q=>[q[0],q[1]+.05,q[2]]),.03,S);
+  /* the grille on top behind the dome */
+  g.box(1.05,.24,1.0,{...P,at:[0,top-.02,4.75]});decal(D,[0,top+.105,4.75],[1,0,0],[0,0,-1],.95,.9,A.R.grille);
+  /* handrails along the shroud sides, sweeping forward over the dome shoulders */
+  for(const sx of[-1,1])railP(g,[[sx*1.54,3.55,-5.9],[sx*1.54,3.55,5.0],[sx*1.38,3.95,6.2],[sx*.9,4.15,6.8]],.025,S);
+  /* the lower front: swept down from under the dome to the rail, the NYC System oval on each side, slots in the nose */
+  const ap=[[6.5,3.05,1.42,2.7],[7.3,2.95,1.12,2.76],[8.0,2.55,.96,2.72],[8.7,1.72,.62,2.56],[9.35,.95,.3,2.24],[9.62,.55,.24,1.7]].map(([z,t,b,w])=>({z,w,bot:b,top:t,shape:'carbody',round:.7}));
+  g.add(profLoftP(ap,48,()=>[lin(GY),.5,.12,0],true,true));
+  for(const sx of[-1,1]){decal(D,[sx*1.373,1.55,8.05],[0,0,-sx],[0,1,0],.78,.52,A.R.herald);decal(D,[sx*.42,1.12,9.2],[1,0,0],[0,.764,-.645],.4,.15,A.R.slot)}
+  /* cylinders with polished heads and valve chests above them, the slide bars */
+  for(const sx of[-1,1]){g.cz(.45,1.2,{...Dk,at:[sx*1.32,1.25,5.9]},28);g.cz(.3,1.1,{...Dk,at:[sx*1.3,1.92,5.85]},20);
+    for(const[y,r,z]of[[1.25,.45,6.5],[1.92,.3,6.4],[1.25,.45,5.3]])g.lathe([[r+.02,0],[r,.05],[r*.6,.1],[0,.12]],{...S,rot:[z>6?PI/2:-PI/2,0,0],at:[sx*1.32,y,z]},24);
+    g.box(.06,.06,1.1,{...S,at:[sx*1.32,1.42,4.75]});g.box(.06,.06,1.1,{...S,at:[sx*1.32,1.08,4.75]})}
+  /* running gear: three 79-inch disc drivers, a disc-wheeled leading truck, the booster truck under the cab */
+  const dr=1.0,drv=[3.3,1.15,-1.0],wm=hudsonWheel(dr),wl=hudsonWheel(.46),wt=hudsonWheel(.55),wb=hudsonWheel(.65);
+  const W=(zs,m,r)=>{for(const z of zs)for(const sx of[-1,1])v.parts.push({m,kind:'wheel',x:sx*.72,y:r,z,r})};W(drv,wm,dr);W([7.85,6.0],wl,.46);W([-4.6],wt,.55);W([-6.15],wb,.65);
+  for(const sx of[-1,1]){g.box(.14,.4,3.0,{...K,at:[sx*1.0,.55,6.9]});g.box(.16,.45,2.3,{...K,at:[sx*1.02,.75,-5.4]})}
+  g.box(1.4,.6,1.0,{...K,at:[0,.75,-6.15]});   // the booster engine on the trailing axle
+  const mk=(w,hh,l,o)=>{const q=new GB();q.box(w,hh,l,o);return q.mesh()};
+  const crod=mk(.08,.17,drv[0]-drv[2]+.3,S),conrod=mk(.09,.19,1,S),ecc=mk(.05,.08,1,S);const pg=new GB();pg.box(.06,.06,1.0,{c:0xd0d4d8,r:.2,m:1,at:[0,0,.45]});pg.box(.18,.34,.34,{c:0x9aa0a6,r:.3,m:.85});const pist=pg.mesh();
+  for(const sx of[-1,1])v.parts.push({m:crod,kind:'crod',side:sx,dz:0,ph:0},{m:conrod,kind:'conrod',side:sx,dz:0,ph:0},{m:pist,kind:'piston',side:sx,dz:0,ph:0},{m:ecc,kind:'ecc',side:sx,dz:0,ph:0});
+  v.rod={px:.96,cx:1.32,cx2:1.14,ex:1.22,wy:dr,rc:.355,erc:.22,wz:drv[1],wmid:(drv[0]+drv[2])/2,cy:1.25,lr:3.35,link:[3.75,2.02]};
+  /* the cab: the shroud's line carried back, two side windows, front windows over the shroud shoulders, 5450 on its side */
+  const c0=-6.35,c1=-9.65,cc=(c0+c1)/2,cl=c0-c1,ro=4.5;g.box(3.1,.06,cl,{c:0x3e3328,r:.9,mode:2,at:[0,2.2,cc]});
+  for(const sx of[-1,1]){g.box(.06,1.5,cl,{...P,at:[sx*1.52,2.45,cc]});g.box(.07,.06,cl,{...S,at:[sx*1.53,3.2,cc]});
+    for(const[z,w]of[[c0-.12,.24],[cc+.2,.3],[c1+.12,.24]])g.box(.06,1.08,w,{...P,at:[sx*1.52,3.8,z]});g.box(.06,.2,cl,{...P,at:[sx*1.52,4.42,cc]});
+    for(const z of[c0-.75,cc-.55])G.box(.02,.96,.75,{c:0x203038,r:.05,m:.2,at:[sx*1.52,3.8,z]});decal(D,[sx*1.555,2.62,cc-.1],[0,0,-sx],[0,1,0],1.05,.4,A.R.num)}
+  g.box(3.1,.16,.06,{...P,at:[0,4.44,c0]});g.box(1.48,.9,.06,{...P,at:[0,3.95,c0]});g.box(3.1,.5,.06,{...P,at:[0,3.37,c0]});for(const sx of[-1,1]){g.box(.17,.9,.06,{...P,at:[sx*1.465,3.95,c0]});G.box(.64,.74,.02,{c:0x203038,r:.05,m:.2,at:[sx*1.06,3.99,c0+.04]})}
+  g.add(profLoftP([{z:c0,w:3.06,bot:4.3,top:4.68,shape:'carbody',round:.28},{z:c1-.1,w:3.06,bot:4.3,top:4.6,shape:'carbody',round:.28}],44,()=>[lin(GY),.5,.12,0],false,true));
+  g.box(3.06,1.2,.06,{...P,at:[0,3.9,c1]});for(const sx of[-1,1])for(let k=0;k<4;k++)g.box(.4,.04,.22,{...K,at:[sx*1.42,.95+k*.3,c1+.35]});
+  /* the backhead seen through the windows (the full cab is built in the game) */
+  const it=v.it;const bz=c0-.06;it.cz(.75,.06,{c:0x2a2826,r:.55,m:.6,at:[0,3.6,bz]},28);it.box(.6,.42,.05,{c:0x231d19,r:.5,m:.5,at:[0,2.75,bz-.06]});it.box(.5,.3,.04,{c:0xff7a20,e:6,r:.6,at:[0,2.75,bz-.09]});
+  g.box(2.7,.5,.2,{...K,at:[0,1.2,-9.75]});g.box(.32,.26,.5,{c:0x2b2b2b,m:.5,r:.5,at:[0,1.0,-9.95]});
+  v.cab=[-1.0,4.02,-7.6];v.smoke=[0,top+.15,4.75];v.kind='hudson';return v}
+function buildHudsonTender(){const v=newV(14.2,4.4),g=v.g,D=v.dc;const{GY,DG,AL,BK}=NYC;const P={c:GY,r:.5,m:.12},K={c:BK,r:.5,m:.3},S={c:AL,r:.2,m:.92};
+  const A=NYC_ATLAS();v.atlas=A.tex;const h=7.1;
+  const rings=[[-h,4.3,3.0],[-h+.2,4.45,3.1],[h-1.0,4.45,3.1],[h-.3,4.15,3.1],[h,3.75,3.0]].map(([z,t,w])=>({z,w,bot:1.35,top:t,shape:'carbody',round:.3}));
+  g.add(profLoftP(rings,52,q=>q[1]<1.5?[lin(DG),.5,.3,0]:[lin(GY),.5,.12,0],true,true));
+  for(const sx of[-1,1])curvedDecal(D,rings[2],sx,2.15,3.15,-.4,12.6,A.R.tband,2);
+  for(const sx of[-1,1])g.box(.03,.05,13.8,{...S,at:[sx*1.56,1.42,0]});
+  g.box(2.6,.35,13.8,{...K,at:[0,1.2,0]});
+  /* two six-wheel trucks, the water scoop, steps */
+  for(const zc of[4.3,-4.3]){for(const sx of[-1,1]){g.box(.14,.42,3.6,{...K,at:[sx*1.02,.72,zc]});for(const dz of[-1.4,0,1.4])g.cx(.13,.24,{c:0x3a3d40,m:.5,r:.5,at:[sx*1.12,.46,zc+dz]},10)}
+    wheels(v,[zc-1.4,zc,zc+1.4],.46,0,false)}
+  for(const sx of[-1,1])for(let k=0;k<3;k++)g.box(.4,.04,.22,{...K,at:[sx*1.42,.95+k*.3,h-.4]});
+  g.box(2.8,.5,.16,{...K,at:[0,1.25,-h-.05]});g.box(.32,.26,.5,{c:0x2b2b2b,m:.5,r:.5,at:[0,1.0,-h-.25]});v.kind='tender';return v}
+/* the 20th Century Limited cars (Dreyfuss, 1938): light grey with a dark grey band through the windows edged in white,
+   the blue line below, a dark roof; six-wheel trucks */
+const NYCC_ATLAS=()=>atlas({
+  wband:[1024,64,(x,w,h)=>{x.fillStyle='#4f555a';x.fillRect(0,0,w,h);x.fillStyle='#eeeeea';x.fillRect(0,0,w,h*.06);x.fillRect(0,h*.94,w,h*.06);
+    const n=11;for(let k=0;k<n;k++){const cx=w*(.06+.88*k/(n-1));x.fillStyle='#8a9094';rrect(x,cx-30,h*.16,60,h*.68,6);x.fill();x.fillStyle='#141b21';rrect(x,cx-27,h*.2,54,h*.6,5);x.fill();x.fillStyle='rgba(255,255,255,.12)';x.fillRect(cx-22,h*.23,6,h*.54)}}],
+  blue:[1024,32,(x,w,h)=>{x.fillStyle='#bfc3c5';x.fillRect(0,0,w,h);x.fillStyle='#22409a';x.fillRect(0,h*.25,w,h*.5);x.fillStyle='#eeeeea';x.fillRect(0,h*.12,w,h*.08);x.fillRect(0,h*.8,w,h*.08)}],
+  name:[512,64,(x,w,h)=>{x.fillStyle='#bfc3c5';x.fillRect(0,0,w,h);x.fillStyle='#22409a';x.font='700 40px Arial, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('NEW YORK CENTRAL',w/2,h/2+2)}]});
+function nycCoach(idx){const len=21.5,h=len/2,v=newV(len,7.6),g=v.g,D=v.dc;const A=NYCC_ATLAS();v.atlas=A.tex;
+  const BOT=1.0,TOP=4.08,Wd=3.06,lg=lin(NYC.LG),dg=lin(NYC.DG),dk=lin(0x232528);
+  const rings=[];for(const z of[-h+.05,-h+.5,0,h-.5,h-.05])rings.push({z,w:Wd,bot:BOT,top:TOP,shape:'coach'});
+  g.add(profLoftP(rings,56,q=>q[1]<BOT+.1?[dk,.6,.2,0]:q[1]>3.72?[dg,.5,.15,0]:[lg,.48,.1,0],true,true));
+  const b0=-h+1.6,b1=h-1.6;
+  for(const sx of[-1,1]){curvedDecal(D,rings[2],sx,2.35,3.3,0,b1-b0,A.R.wband,3);curvedDecal(D,rings[2],sx,1.95,2.1,0,b1-b0,A.R.blue,1);curvedDecal(D,rings[2],sx,3.42,3.62,0,5.2,A.R.name,1);
+    for(const zc of[-h+.85,h-.85]){g.box(.02,1.9,.72,{c:0x9aa0a4,r:.4,m:.4,at:[sx*(Wd/2+.008),2.15,zc]});g.box(.02,.38,.3,{c:0x141b21,r:.05,m:.3,at:[sx*(Wd/2+.012),2.7,zc]});
+      for(let k=0;k<3;k++)g.box(.5,.05,.4,{c:0x2a2c2f,r:.6,at:[sx*1.35,.45+k*.25,zc]})}}
+  for(const s of[1,-1])g.box(1.3,2.3,.25,{c:0x1b1b1b,r:.9,at:[0,2.35,s*(h+.05)]});
+  g.box(2.4,.4,len-7,{c:0x26282b,r:.7,at:[0,.85,0]});for(const sx of[-1,1])g.cz(.2,3.0,{c:0x2a2c2f,r:.6,at:[sx*.7,.75,-1.5]},12);
+  a1aTruck(v,7.6,3.35,.46);a1aTruck(v,-7.6,3.35,.46);couplers(v,'none');v.kind='coach';return v}
+
 /* ---------- EMD DDA40X "Centennial" (Union Pacific 6936, 1969-71): the longest and most powerful single-unit diesel,
    98 ft 5 in over the couplers, two turbocharged 16-645E3A engines (6,600 hp) on one frame, riding on two four-axle
    Flexicoil trucks. A long hood with walkways and the radiators flared out in the middle, a wide cab and FP45-style

@@ -164,7 +164,19 @@ circ(d,8,60,3.2,col=A)
 wheels(d,[20,30],77,3.4); wheels(d,[72,82],77,3.4)
 save(im,'zero')
 
-o=Image.new('RGBA',(96*15+100,110),(13,17,22,255))
-for i,n in enumerate(['logging','mining','country','mountain','sydney','steam','diesel','electric','shinkansen','bigboy','hst','dda40x','ea','qj','zero']):
+# hudson: the Dreyfuss shroud: a half-dome nose with its fin, the long shroud, three big drivers, the striped tender
+im,d=new(); rails(d)
+d.pieslice(P(4,28,30,62),90,270,fill=C); rr(d,(16,28,62,52),6)
+d.polygon([tuple(P(x,y)) for x,y in [(4,46),(16,46),(16,64),(2,70)]],fill=C)
+rr(d,(58,30,70,62),2); rr(d,(70,36,94,66),3)
+line(d,[(17,27.5),(58,27.5)],2.2,col=A); d.arc(P(4,28,30,62),180,268,fill=A,width=int(2.2*S))
+circ(d,6,45,2.6,col=A)
+rr(d,(62,36,68,44),1.2,col=T)
+line(d,[(72,52),(93,52)],2.6,col=A)
+wheels(d,[28,42,56],75,6.2); wheels(d,[10],79,2.6); wheels(d,[66],78,3.2); wheels(d,[78,88],80,2.6)
+save(im,'hudson')
+
+o=Image.new('RGBA',(96*16+100,110),(13,17,22,255))
+for i,n in enumerate(['logging','mining','country','mountain','sydney','steam','diesel','electric','shinkansen','bigboy','hst','dda40x','ea','qj','zero','hudson']):
     o.alpha_composite(Image.open(f'/home/claude/littlerailway/godot/data/ui/icon_{n}.pngd'),(i*106,7))
 o.resize((o.width*2,o.height*2)).save('/tmp/icons.png')
