@@ -10,7 +10,7 @@ const TXT := {
 		"slow_home": "Slow down for the camp turntable!", "loaded": "All loaded! Take the logs to the dock.", "done": "Logs delivered to the barge!"},
 	"ore": {"load": "Load the ore", "unload": "Unload the ore", "home": "the mine", "away": "the port", "slow": "Slow down! The port is coming up.",
 		"slow_home": "Slow down for the mine turntable!", "loaded": "Hoppers full! Take the ore to the port.", "done": "Ore is on its way to the ship!"},
-	"coal": {"load": "Load the coal", "unload": "Unload the coal", "home": "the coal yard", "away": "the colliery", "slow": "Slow down! The colliery is coming up.",
+	"coal": {"load": "Load the coal", "unload": "Unload the coal", "home": "the Newcastle yard", "away": "the colliery", "slow": "Slow down! The colliery is coming up.",
 		"slow_home": "Slow down! The yard and its points are coming up.", "loaded": "Hoppers full of coal!", "done": "Coal tipped into the yard hopper!"}}
 
 var job: Dictionary
@@ -977,7 +977,7 @@ func _recouple() -> void:
 	var e_mid: float = g.s - g.dir * C.len_g / 2
 	if job.get("yard", false) and phase == "yardBack":   # the empties are on: off up to the colliery
 		phase = "toLoad"
-		set_obj("Drive forward out of the siding and up to the colliery", zone_front(w.sites.load), txt.slow)
+		set_obj("Drive forward out of the siding and up the valley to the colliery", zone_front(w.sites.load), txt.slow)
 	ws.sort_custom(func(a, b): return absf(a.sc - e_mid) < absf(b.sc - e_mid))
 	var ahead: bool = (ws[0].sc - g.s) * g.dir > 0   # the wagons are at the engine's front: it pushes them
 	T.vehs = T.vehs.slice(0, C.ng) + ws

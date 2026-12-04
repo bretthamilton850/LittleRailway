@@ -10,7 +10,7 @@ const CHANCE := {
 	"mountain": [["snow", 0.35], ["rain", 0.15], ["storm", 0.05]],   # the Canadian Rockies
 	"country": [["rain", 0.40], ["snow", 0.05]],   # England
 	"mining": [["storm", 0.05]],   # the Pilbara: dry, now and then a summer thunderstorm
-	"coal": [["rain", 0.30], ["storm", 0.05]],
+	"coal": [["rain", 0.20], ["storm", 0.12]],   # the Hunter: hot, with summer storms
 	"sydney": [["rain", 0.20], ["storm", 0.05]],
 	"shinkansen": [["rain", 0.25], ["storm", 0.10], ["snow", 0.05]],   # the Tōkaidō: snow at Sekigahara some winters
 }

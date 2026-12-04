@@ -16,6 +16,7 @@ Route names live in `JOBS` (world.js) and the menu's `SHORT`/`WHERE` (menu.gd); 
 - mining: Pilbara Iron Ore Mine (red desert, dry).
 - country: English Countryside Loop (hedgerows, villages, churches, rain).
 - mountain: Rocky Mountaineer, Vancouver → Banff (snow).
+- coal: Hunter Valley Coal Line: steam-era Newcastle yard above the harbour (wharf, coal cranes, collier, barque, Nobbys lighthouse; the town and Christ Church Cathedral on the hill, `buildNewcastle`), then up the valley past vineyards and homesteads (`buildHunter`) to the colliery. Summer storms. Gums are drawn in full (not a `FILLER_ROUTES` forest).
 - sydney: T1 North Shore Line.
 - shinkansen: Tōkaidō Shinkansen, `sceneTokaido`: Tokyo, Nagoya, Kyoto, Shin-Osaka, by day, with Fuji (`TK_FUJI`, a `far` mesh that is never range-culled).
 

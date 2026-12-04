@@ -829,23 +829,35 @@ function buildRiverside(R){const g=new GB();for(let x=3600;x<10200;x+=380){const
    and a turntable at the top. Godot lays the sidings' rails and works the points (track.gd, jobs.gd). */
 const COAL_PTS=[[-2400,20,0],[-2200,20,0],[-2000,20,0],[-1800,21,4],[-1550,25,40],[-1250,34,-20],[-950,46,50],[-620,60,-10],[-300,74,-90],[40,88,-40],[380,100,60],[720,110,30],[1040,117,-40],[1320,120,-60],[1600,120,-60],[1880,120,-60]];
 const COAL={sp:330,tl:36,sid:[{off:-4.6,end:110,name:'Wagon siding'},{off:-9.2,end:226,name:'Engine siding'}]};
-function sceneCoal(){return{id:'coal',closed:false,cell:20,margin:800,flatW:34,water:0,water3:0x1c3f4c,wshallow:0x3f7a72,grass:true,ballast:0x4f4c49,sleeper:0x5a564f,
-  sky:{top:0x4a7fc0,hor:0xc9d6df,sun:[.4,.6,.45],sunC:0xfff0dc,gnd:0x55603a,cloud:.8,exp:.8,fog:1/1800},
-  g:{snowL:-999,sandL:-99},tp:{grassA:0x3c5a2a,grassB:0x5c7432,dry:0x7a7450,rock:0x6a6660,snow:0xffffff,sand:0xb8a880,grav:0x4f4c49},
+/* Steam-era Newcastle and the Hunter Valley: the yard sits on a terrace above the harbour (wharf, coal cranes, a collier
+   and a barque, Nobbys lighthouse at the mouth), the town climbs the hill on the left (terraces, pubs, Christ Church
+   Cathedral); the line then runs up the valley past vineyards and homesteads among the gums to the colliery. */
+const HV_WHARF=[-2800,-1900];
+const hvShore=x=>250+(1-sstep(HV_WHARF[0]-150,HV_WHARF[0],x)*(1-sstep(HV_WHARF[1],HV_WHARF[1]+150,x)))*30*Math.sin(x/260)+sstep(-1800,-1150,x)*1100;
+const HV_NOBBYS=[-3020,640];
+const hvTown=(x,z)=>(1-sstep(-1950,-1750,x))*sstep(-40,-60,z)*(1-sstep(-460,-520,z));
+function sceneCoal(){return{id:'coal',closed:false,cell:20,margin:800,flatW:34,water:0,water3:0x1d4a5a,wshallow:0x4a8a80,grass:true,ballast:0x4f4c49,sleeper:0x5a564f,
+  sky:{top:0x3f86d8,hor:0xd6dfe2,sun:[.42,.68,.4],sunC:0xfff0d6,gnd:0x6a6a3c,cloud:.55,exp:.84,fog:1/2000},
+  g:{snowL:-999,sandL:1.4},tp:{grassA:0x4a6a2a,grassB:0x6e7c36,dry:0x8e8650,rock:0x7a6c5c,snow:0xffffff,sand:0xcdb98a,grav:0x5a5650},
   pts:COAL_PTS,
-  /* the line climbs a valley: the floor follows the line's own rise, the hills either side get higher toward the pit */
+  /* the line climbs a valley: the floor follows the line's own rise, the hills either side get higher toward the pit;
+     at the Newcastle end the right-hand side falls away to the harbour and Nobbys stands at its mouth */
   nat(x,z){const P=COAL_PTS;let k=0;while(k<P.length-2&&x>P[k+1][0])k++;const f=clamp((x-P[k][0])/(P[k+1][0]-P[k][0]),0,1);
     const y0=lerp(P[k][1],P[k+1][1],f),zc=lerp(P[k][2],P[k+1][2],f),rise=sstep(-2100,1300,x),off=Math.abs(z-zc);
-    let h=y0-2.5+fbm(x/90,z/90,3,82)*2.5+sstep(50,320,off)*(25+70*rise)*(.65+.35*fbm(x/400,z/400,3,81))+fbm(x/250,z/250,3,84)*6*sstep(40,120,off);
+    const harb=(z>zc?1:0)*(1-sstep(-1500,-1100,x));
+    let h=y0-2.5+fbm(x/90,z/90,3,82)*2.5+sstep(50,320,off)*(25+70*rise)*(.65+.35*fbm(x/400,z/400,3,81))*(1-harb)+fbm(x/250,z/250,3,84)*6*sstep(40,120,off);
+    const d=z-hvShore(x);if(d>-180){h=lerp(h,2.2,sstep(-180,-12,d));h=lerp(h,-7,sstep(-12,26,d))}
+    const dn=Math.hypot(x-HV_NOBBYS[0],z-HV_NOBBYS[1]);if(dn<120)h=Math.max(h,lerp(28,-7,sstep(35,120,dn))+fbm(x/30,z/30,2,85)*2);
     return h},
   post(x,z,h){return applyFlatSpots(x,z,h)},
-  paveF(x,z){if(!TR)return 0;const[d,k]=nearestTrack(x,z);if(k<0)return 0;const s=k*TR.ds;if(s<COAL.sp+60)return .7*(1-sstep(16,26,d));if(s>TR.L-330)return .7*(1-sstep(20,34,d));return 0},
+  paveF(x,z){let p=.5*hvTown(x,z);if(TR){const[d,k]=nearestTrack(x,z);if(k>=0){const s=k*TR.ds;if(s<COAL.sp+60)p=Math.max(p,.7*(1-sstep(16,26,d)));if(s>TR.L-330)p=Math.max(p,.7*(1-sstep(20,34,d)))}}return p},
   flags(){ttFlags();SITES.unload={c:128,half:30};SITES.load={c:TR.L-142,half:30};SITES.yard=COAL;
     for(let q=10;q<=COAL.sp+80;q+=20){const F=frS(q,-6,0);flatSpot(F,22,trackAt(q)[1]-.45)}
     for(let q=TR.L-320;q<=TR.L-10;q+=20){const F=frS(q,-20,0);flatSpot(F,34,trackAt(q)[1]-.45)}},
-  rocks:{n:900,cols:[0x6a6660,0x58554f,0x7a756c],size:[.4,2.4],dens:(x,z,h)=>.5},
-  trees:{n:16000,t:[['pine',.45],['round',.4],['bush',.15]],dens:(x,z,h,d)=>(d<22?.3:1)*(.35+.65*sstep(-.05,.35,fbm(x/300,z/300,2,83)))},
-  decorate(R){SITES.tt=[buildTurntable(false),buildTurntable(true)];buildCoalYard(R);buildColliery(R)}}}
+  rocks:{n:700,cols:[0x8a7a62,0x6e6252,0x9a8a70],size:[.4,2.4],dens:(x,z,h)=>x<-1700?.15:.5},
+  trees:{n:7000,t:[['gum',.62],['round',.24],['bush',.14]],
+    dens:(x,z,h,d)=>{if(h<3)return 0;if(hvTown(x,z)>.2||(x<-1500&&z>60))return 0;return(d<22?.3:1)*(.12+.88*sstep(.05,.45,fbm(x/300,z/300,2,83)))}},
+  decorate(R){SITES.tt=[buildTurntable(false),buildTurntable(true)];buildCoalYard(R);buildColliery(R);buildNewcastle(R);buildHunter(R)}}}
 /* the yard: the unloading hopper over the main line with a conveyor out to the stockpile, the yard office, a coaling
    stage and water tank by the engine road, lamps; everything kept clear of the sidings (left) and the loop (right) */
 function buildCoalYard(R){const g=new GB();const S={c:0x5a5e62,r:.5,m:.5,mode:6},CL={c:0x7d8a8e,r:.5,m:.3,mode:6},RF={c:0x3d4a52,r:.55,m:.35,mode:6},CO={c:0x17171a,r:.95};
@@ -903,6 +915,98 @@ function buildColliery(R){const g=new GB();const S={c:0x5a5e62,r:.5,m:.5,mode:6}
   addStatic(g.mesh());
   occupied.push([F.at[0],F.at[2],12],[Fw.at[0],Fw.at[2],20],[pile.at[0],pile.at[2],26],[Fh.at[0],Fh.at[2],10],[Fe.at[0],Fe.at[2],14],[Fc.at[0],Fc.at[2],6],[Fb.at[0],Fb.at[2],18],[Fs.at[0],Fs.at[2],60]);
   for(let s=TR.L-340;s<TR.L;s+=10)for(const lat of[4,9]){const Fo=frS(s,lat,0);occupied.push([Fo.at[0],Fo.at[2],9])}}   // the run-round loop
+
+/* ---------- Newcastle, steam era ---------- */
+const wF=(x,z,yaw=0,dy=0)=>({at:[x,heightAt(x,z)+dy,z],R:eul([0,yaw,0])});
+function hvTerrace(g,F,w,col,R){const P=lp=>placeIn(F,lp);const BR={c:col,r:.88,mode:8,R:F.R};
+  g.box(w,7.2,10,{...BR,at:P([0,2.6,0])});g.add(roofP(),{c:0x6a6e72,r:.55,m:.35,s:[w+.3,2.2,10.4],R:F.R,at:P([0,6.2,0])});
+  g.box(.5,1.6,.9,{...BR,at:P([w/2-.6,8.6,-1])});                                                     // chimney
+  g.box(w,.15,2.4,{c:0x5c6064,r:.5,m:.4,R:F.R,at:P([0,3.3,-6.1])});g.box(w,.12,2.4,{c:0x5c6064,r:.5,m:.4,R:F.R,at:P([0,6.0,-6.1])});
+  for(const x of[-w/2+.2,w/2-.2])g.box(.14,5.8,.14,{c:0xe8e2d0,R:F.R,at:P([x,3.1,-7.2])});
+  g.box(w-.4,.9,.06,{c:0x2a2c2e,m:.5,R:F.R,at:P([0,3.9,-7.2])});                                      // iron lace balcony rail
+  for(const y of[1.6,4.6]){g.box(1.1,1.5,.08,{c:0x26323c,r:.1,m:.4,R:F.R,at:P([-w/4,y,-5.03])});g.box(1,2,.08,{c:0x3a2418,R:F.R,at:P([w/4,y-.2,-5.03])})}}
+function hvPub(g,F){const P=lp=>placeIn(F,lp);const C={c:0xd8c8a0,r:.85,mode:7,R:F.R};
+  g.box(14,9,14,{...C,at:P([0,4.5,0])});g.box(14.4,.8,14.4,{c:0x8a3a2a,R:F.R,at:P([0,9.2,0])});
+  for(const[a,b,w,d]of[[0,-8.2,16,2.6],[-8.2,0,2.6,16]]){g.box(w,.15,d,{c:0x5c6064,m:.4,R:F.R,at:P([a,3.4,b])});g.box(w,.12,d,{c:0x5c6064,m:.4,R:F.R,at:P([a,7,b])});
+    g.box(w===16?w:.06,.9,w===16?.06:d,{c:0x2a2c2e,m:.5,R:F.R,at:P([a+(w===16?0:-1.2),4,b+(w===16?-1.2:0)])})}
+  for(const[x,z]of[[-9.4,-9.4],[-9.4,-1],[-1,-9.4],[6,-9.4],[-9.4,6]])g.box(.18,6.8,.18,{c:0xe8e2d0,R:F.R,at:P([x,3.4,z])});
+  for(let k=-2;k<=2;k++)for(const y of[2,6])g.box(1.3,1.8,.08,{c:0x26323c,r:.1,m:.4,R:F.R,at:P([k*2.6,y,-7.05])})}
+function buildNewcastle(R){const g=new GB(),rd=new GB();
+  // the wharf: a stone quay and timber deck along the shore, four hydraulic coal cranes over the water
+  const zq=hvShore(-2300),[x0,x1]=HV_WHARF;
+  g.box(x1-x0,9.6,4,{c:0x8a8272,r:.95,mode:7,at:[(x0+x1)/2,-2.6,zq+2]});
+  g.box(x1-x0,.5,14,{c:0x5a4a3a,r:.9,mode:2,at:[(x0+x1)/2,2.3,zq+9]});
+  for(let x=x0+6;x<x1;x+=12)for(const dz of[3,9,15])g.box(.5,10,.5,{c:0x3a2e24,r:.9,at:[x,-2.8,zq+dz]});
+  for(let x=x0+40;x<x1;x+=40)g.cyl(.35,.4,.9,10,{c:0x2a2c2e,m:.5,at:[x,2.9,zq+15]});                   // bollards
+  for(const cx of[-2560,-2440,-2320,-2200]){const b=[cx,2.55,zq+8];lattice(g,b,16,2.2,{c:0x5a4a3a,r:.8});
+    g.box(3.6,3,4,{c:0x6a3a2a,r:.8,mode:8,at:[cx,19,zq+8]});g.add(roofP(),{c:0x4a4e52,r:.6,m:.3,s:[4,1.4,4.4],at:[cx,20.5,zq+8]});
+    g.seg([cx,18,zq+9],[cx,23,zq+26],.35,{c:0x3a3e42,m:.5});g.seg([cx,21,zq+8],[cx,23,zq+26],.12,{c:0x1a1a1a,m:.6});
+    g.seg([cx,23,zq+26],[cx,13,zq+26],.05,{c:0x1a1a1a,m:.6});g.box(2.4,2,2.4,{c:0x2a2c2e,m:.4,at:[cx,12,zq+26]});g.box(2.2,.6,2.2,{c:0x17171a,r:.95,at:[cx,13.2,zq+26]})}
+  // a coal rail siding along the wharf: rails and a few loaded wagons waiting for the cranes
+  for(const dz of[6.5,8.1])g.box(x1-x0-40,.18,.12,{c:0x5a5a5a,m:.7,at:[(x0+x1)/2,2.65,zq+dz]});
+  for(let k=0;k<7;k++){const x=-2600+k*8.6;g.box(7.4,2.2,2.6,{c:0x4a3a2c,r:.9,mode:2,at:[x,4.1,zq+7.3]});g.box(7,.6,2.3,{c:0x17171a,r:.95,at:[x,5.3,zq+7.3]});
+    for(const dx of[-2.6,2.6])g.cx(.45,2.4,{c:0x1c1c1c,at:[x+dx,3.2,zq+7.3]},10)}
+  // the collier alongside: black hull, red boot-topping, white bridge, a tall funnel, two masts with derricks
+  {const cx=-2380,cz=zq+34,L=88,B=13;g.box(L,7,B,{c:0x1a1a1c,r:.6,at:[cx,1.5,cz]});g.box(L+.2,1.2,B+.2,{c:0x8a2a1e,r:.6,at:[cx,-1.6,cz]});
+    g.add(sphP(1,16,8),{c:0x1a1a1c,r:.6,s:[10,3.5,B/2],at:[cx+L/2,3.2,cz]});g.box(L,.4,B-.4,{c:0x6a5a48,r:.9,at:[cx,5.2,cz]});
+    g.box(12,6,B-2,{c:0xeeeae0,r:.6,at:[cx-4,8.2,cz]});g.box(8,2.6,B-1,{c:0xeeeae0,r:.6,at:[cx-4,12.4,cz]});for(let k=-3;k<=3;k++)g.box(.06,.9,1,{c:0x26323c,m:.4,at:[cx+.05,12.6,cz+k*1.6]});
+    g.cyl(1.6,1.7,10,16,{c:0x1a1a1c,r:.5,at:[cx-14,13,cz]});g.cyl(1.66,1.66,1.6,16,{c:0xb8302a,r:.5,at:[cx-14,15.5,cz]});
+    for(const mx of[cx+26,cx-34]){g.cyl(.3,.4,20,8,{c:0x8a6a4a,at:[mx,15,cz]});g.seg([mx,9,cz],[mx+(mx>cx?-10:10),6,cz],.18,{c:0x8a6a4a})}
+    g.box(16,2.4,B-1,{c:0xeeeae0,r:.6,at:[cx-L/2+9,6.4,cz]})}
+  // a barque at the far end of the wharf: hull, three masts with their yards
+  {const cx=-2730,cz=zq+30,L=56,B=10;g.box(L,5.5,B,{c:0x2a2e36,r:.6,at:[cx,1,cz]});g.box(L+.1,.6,B+.1,{c:0xe8e2d0,at:[cx,3.1,cz]});
+    g.add(sphP(1,16,8),{c:0x2a2e36,r:.6,s:[7,2.8,B/2],at:[cx+L/2,1.8,cz]});g.seg([cx+L/2+5,3.5,cz],[cx+L/2+16,8,cz],.25,{c:0x8a6a4a});
+    for(const[mx,mh]of[[cx+16,30],[cx,32],[cx-16,27]]){g.cyl(.3,.45,mh,8,{c:0x8a6a4a,at:[mx,3.7+mh/2,cz]});
+      for(let k=0;k<4;k++){const y=10+k*(mh-9)/4,w=B*1.5*(1-k*.17);g.seg([mx,y,cz-w/2],[mx,y,cz+w/2],.14,{c:0x6a5038})}}
+    for(const[a,b]of[[[cx+16,33,cz],[cx+L/2+15,8,cz]],[[cx+16,33,cz],[cx,35,cz]],[[cx,35,cz],[cx-16,30,cz]],[[cx-16,30,cz],[cx-L/2,4,cz]]])g.seg(a,b,.04,{c:0x1a1a1a})}
+  // a stone breakwater out to Nobbys and its lighthouse on the headland
+  {const[nx,nz]=HV_NOBBYS,a=[nx+60,hvShore(nx+60)-20];const n=30;for(let k=0;k<=n;k++){const x=lerp(a[0],nx+10,k/n),z=lerp(a[1],nz-60,k/n);g.box(9,4,9,{c:0x8a8478,r:.95,mode:7,R:eul([0,k*.7,0]),at:[x,.6,z]})}
+    const y=heightAt(nx,nz);g.cyl(2.6,3,10,16,{c:0xf2f0ea,r:.6,at:[nx,y+5,nz]});g.cyl(1.9,1.9,2.4,12,{c:0xfff2c0,e:.6,r:.2,at:[nx,y+11.2,nz]});g.cyl(0,2.2,1.6,12,{c:0x2a2c2e,m:.5,at:[nx,y+13.2,nz]});
+    g.box(8,3.4,6,{c:0xf2f0ea,r:.7,at:[nx+9,y+1.7,nz+3]});g.add(roofP(),{c:0xb04a32,r:.7,s:[8.6,1.6,6.6],at:[nx+9,y+3.4,nz+3]})}
+  // the Customs House by the yard: brick with sandstone dressings and a clock tower
+  {const F=onGround(frS(28,46,0));const P=lp=>placeIn(F,lp);const BR={c:0xa8583a,r:.85,mode:8,R:F.R},SS={c:0xd8c49a,r:.9,mode:7,R:F.R};
+    g.box(26,9,14,{...BR,at:P([0,4.5,0])});g.box(26.4,.8,14.4,{...SS,at:P([0,9,0])});g.add(roofP(),{c:0x5a5e62,r:.6,m:.3,s:[26.4,3.4,14.4],R:F.R,at:P([0,9.4,0])});
+    for(let k=-5;k<=5;k++)for(const y of[2.6,6.4])g.box(1.1,1.8,.08,{c:0x26323c,r:.1,m:.4,R:F.R,at:P([k*2.2,y,7.05])});
+    g.box(5.4,24,5.4,{...BR,at:P([-10,12,0])});g.box(5.8,.6,5.8,{...SS,at:P([-10,9.2,0])});g.box(5.8,4,5.8,{...SS,at:P([-10,22,0])});
+    g.cyl(0,4.2,5,4,{c:0x3a5a52,r:.5,m:.3,R:mulR(F.R,eul([0,PI/4,0])),at:P([-10,26.5,0])});
+    for(const[lp,ry]of[[[-10,22,2.95],0],[[-10,22,-2.95],0],[[-7.05,22,0],PI/2],[[-12.95,22,0],PI/2]])g.cx(1.5,.1,{c:0xf4f0e2,R:mulR(F.R,eul([0,ry+PI/2,0])),at:P(lp)},20);
+    occupied.push([F.at[0],F.at[2],18])}
+  // the signal box at the yard throat: brick base, timber cabin with windows all round, a gabled iron roof
+  {const F=onGround(frS(COAL.sp-10,-30,0));const P=lp=>placeIn(F,lp);g.box(6,3.4,4,{c:0x9a4e34,r:.85,mode:8,R:F.R,at:P([0,1.7,0])});
+    g.box(6.4,3,4.4,{c:0xd8cfb4,r:.85,mode:2,R:F.R,at:P([0,4.9,0])});g.box(6.5,1.4,4.5,{c:0x26323c,r:.1,m:.4,R:F.R,at:P([0,5.1,0])});
+    g.add(roofP(),{c:0x8a3a2a,r:.6,s:[7.2,1.6,5.2],R:F.R,at:P([0,6.4,0])});g.box(.8,.1,5,{c:0x7a6a5a,R:F.R,at:P([3.6,3.5,0])});occupied.push([F.at[0],F.at[2],7])}
+  // the town on the hill: rows of terraces facing the line, corner pubs, Christ Church Cathedral on the top
+  const cols=[0xa25a3e,0x9a4e36,0xb06848,0x8e4a34,0xc0a080,0xa86a4a];
+  for(let zr=-70;zr>=-420;zr-=34){let x=-2420+((zr/34)&1)*8;while(x<-1980){const w=6.4+R()*.8,n=3+(R()*5|0);
+      for(let k=0;k<n&&x<-1980;k++,x+=w){if(!okPlace(x,zr,5)||nearestTrack(x,zr)[0]<26)continue;const F=wF(x,zr,PI);hvTerrace(g,F,w,cols[R()*cols.length|0],R);occupied.push([x,zr,6])}
+      if(R()<.4&&okPlace(x+8,zr,9)){const F=wF(x+8,zr,PI);hvPub(g,F);occupied.push([x+8,zr,10]);x+=18}else x+=10}
+    for(let t=-2440;t<-1960;t+=10){if(nearestTrack(t+5,zr+14)[0]<20)continue;rd.box(10.3,1.2,7,{c:0x4a4a48,r:.85,mode:5,at:[t+5,heightAt(t+5,zr+14)-.42,zr+14]})}}
+  {const x=-2160,z=-470,F=wF(x,z,PI/2,-1);const P=lp=>placeIn(F,lp);const SS={c:0xd2b98a,r:.9,mode:7,R:F.R};
+    g.box(16,15,42,{...SS,at:P([0,7.5,0])});g.add(roofP(),{c:0x4a5056,r:.6,s:[16.6,7,42.6],R:F.R,at:P([0,15,0])});g.box(26,13,10,{...SS,at:P([0,6.5,6])});
+    g.box(10,34,10,{...SS,at:P([0,17,-24])});for(const[a,b]of[[-4.4,-28.4],[4.4,-28.4],[-4.4,-19.6],[4.4,-19.6]])g.cyl(.6,.9,4,6,{...SS,at:P([a,36,b])});
+    for(const y of[8,24])for(const sd of[-1,1])g.box(.1,5,2,{c:0x26323c,r:.1,m:.4,R:F.R,at:P([sd*5.05,y,-24])});
+    for(let k=-3;k<=3;k++)for(const sd of[-1,1])g.box(.1,6,1.8,{c:0x2a3a5a,r:.1,m:.3,R:F.R,at:P([sd*8.05,7.5,k*5.4])});occupied.push([x,z,30])}
+  addStatic(g.mesh());addStatic(rd.mesh())}
+/* ---------- the Hunter Valley: vineyards, homesteads with windmills and tanks ---------- */
+function buildHunter(R){const g=new GB();const V={c:0x4a6a2a,r:.9},PO={c:0x8a7a62,r:.9};
+  for(let t=0,made=0;t<300&&made<22;t++){const s=700+R()*(TR.L-1500),lat=(R()<.5?-1:1)*(70+R()*190);const F=onGround(frS(s,lat,0));const yaw=R()*.4-.2,RR=mulR(F.R,eul([0,yaw,0]));
+    const W=40+R()*30,D=30+R()*20;let ok=okPlace(F.at[0],F.at[2],Math.max(W,D)*.6),hs=[];
+    for(const[a,b]of[[-1,-1],[1,-1],[1,1],[-1,1],[0,0]]){const q=placeIn({at:F.at,R:RR},[a*W/2,0,b*D/2]);hs.push(heightAt(q[0],q[2]));if(nearestTrack(q[0],q[2])[0]<30)ok=false}
+    if(!ok||Math.max(...hs)-Math.min(...hs)>5)continue;made++;
+    for(let x=-W/2;x<=W/2;x+=3){const a=placeIn({at:F.at,R:RR},[x,0,0]);const y=heightAt(a[0],a[2]);g.box(.9,1.1,D,{...V,R:RR,at:[a[0],y+.75,a[2]]});
+      for(const z of[-D/2,D/2]){const q=placeIn({at:F.at,R:RR},[x,0,z]);g.box(.12,1.6,.12,{...PO,at:[q[0],heightAt(q[0],q[2])+.8,q[2]]})}}
+    occupied.push([F.at[0],F.at[2],Math.max(W,D)*.6])}
+  for(let t=0,made=0;t<200&&made<6;t++){const s=500+R()*(TR.L-1000),lat=(R()<.5?-1:1)*(60+R()*160);const F=onGround(frS(s,lat,0));if(!okPlace(F.at[0],F.at[2],24))continue;made++;
+    const RR=mulR(F.R,eul([0,R()*6.28,0])),Q={at:F.at,R:RR},P=lp=>placeIn(Q,lp);
+    g.box(12,4,10,{c:0xece4cc,r:.85,mode:2,R:RR,at:P([0,2,0])});g.add(roofP(),{c:0x8a9094,r:.5,m:.4,s:[16,3.2,14],R:RR,at:P([0,4,0])});
+    for(const[a,b]of[[-7.6,-6.6],[7.6,-6.6],[-7.6,6.6],[7.6,6.6],[0,-6.6],[0,6.6]])g.box(.16,3.6,.16,{c:0xe8e2d0,R:RR,at:P([a,1.8,b])});
+    g.box(.6,3,.6,{c:0x9a4e34,mode:8,R:RR,at:P([3,6.4,0])});
+    g.cyl(1.8,1.8,2.6,14,{c:0xb8bcc0,r:.5,m:.5,at:P([9,2.8,4])});g.box(3.8,1.4,3.8,{c:0x6a5a48,at:P([9,.7,4])});      // rainwater tank on its stand
+    const wm=P([-14,0,8]);lattice(g,wm,10,1.4,{c:0x8a8a88,m:.5});const hub=[wm[0],wm[1]+10.5,wm[2]];
+    for(let k=0;k<12;k++){const a=k*PI/6;g.seg(hub,[hub[0]+Math.cos(a)*2.2,hub[1]+Math.sin(a)*2.2,hub[2]+.4],.07,{c:0xb8bcc0,m:.5})}
+    g.box(.1,1.2,2.4,{c:0xb8bcc0,m:.5,at:[hub[0],hub[1],hub[2]-1.6]});
+    occupied.push([F.at[0],F.at[2],22])}
+  addStatic(g.mesh())}
 
 /* ---------- scene: the Tōkaidō Shinkansen, Tokyo to Shin-Osaka ----------
    Squeezed to about 14 km so each leg takes a minute or two: Tokyo (towers) -> tea fields and rice paddies under
