@@ -97,7 +97,7 @@ def horn(notes, dur, attack, glide, harm, breath, formants, vib=(5.5, 0.003), ro
 # The Flying Scotsman's chime whistle: three pipes sounding a soft minor chord. Each pipe is a resonant air column
 # (a feedback comb filter) driven by turbulent steam, so the tone is breathy and alive rather than a pure sine:
 # it wheezes as the valve cracks open, slides up to pitch, then flutters slightly while held.
-def steam_whistle(notes, dur=4.0):
+def steam_whistle(notes, dur=4.0, harm=(1, 0.32, 0.12, 0.05), breath_k=1.0):
     d = t_(dur); x = np.zeros(len(d))
     valve = np.clip(d / 0.3, 0, 1) ** 1.5
     def nb(f, w):   # noise in a narrow band around f, normalised
@@ -107,10 +107,10 @@ def steam_whistle(notes, dur=4.0):
         # pitch slides up as the valve opens, then flutters gently with the steam pressure
         fr = f * (1 - 0.06 * np.exp(-d / 0.16)) * (1 + 0.004 * lp(rng.standard_normal(len(d)), 5) * 18)
         ph = 2 * np.pi * np.cumsum(fr) / SR
-        tone = sum(a * np.sin(h * ph + i) for h, a in enumerate([1, 0.32, 0.12, 0.05], start=1))
+        tone = sum(a * np.sin(h * ph + i) for h, a in enumerate(harm, start=1))
         tone /= np.std(tone)
         am = 1 + 0.1 * lp(rng.standard_normal(len(d)), 25) * 6
-        breath = 0.75 * nb(f, 0.035) + 0.3 * nb(2 * f, 0.03) + 0.12 * nb(3 * f, 0.03)
+        breath = (0.75 * nb(f, 0.035) + 0.3 * nb(2 * f, 0.03) + 0.12 * nb(3 * f, 0.03)) * breath_k
         x += (tone * am + breath) * [1.0, 0.9, 0.8][i % 3]
     x /= len(notes)
     # steam rushing through the valve: strong as it cracks open, a soft hiss under the note
@@ -252,7 +252,8 @@ clips['horn_zero'] = save('horn_zero', horn([523.3, 659.3], 4.0, 0.025, 0.02, [1
                                          [(1100, 1.8, 7), (2300, 2.2, 5), (3600, 2.5, 2)], vib=(6.0, 0.0008), rough=0.05), rms=0.27)
 
 # ---------- NYC J-3a Hudson: a Hancock three-chime whistle, deep and mellow, and the cross-compound air pump ----------
-clips['horn_hudson'] = save('horn_hudson', steam_whistle([233.1, 277.2, 349.2]), rms=0.27)
+# (the long-bell chime is rich in overtones: they carry the deep chord on a phone's small speaker)
+clips['horn_hudson'] = save('horn_hudson', steam_whistle([233.1, 277.2, 349.2], harm=(1, 0.75, 0.55, 0.38, 0.24, 0.14), breath_k=0.6), rms=0.3)
 d0 = t_(4.0)
 ap = np.zeros(len(d0))
 for k in range(8):   # a stroke every half second: the steam side's thump and puff, the air piston's knock

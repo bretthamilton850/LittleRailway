@@ -112,7 +112,7 @@ func horn_on() -> void:
 	# the Big Boy's deep chime whistle and the bullet train's horn are the others' sounds, pitched
 	var hid: String = {"bigboy": "steam", "shinkansen": "electric", "hst": "diesel", "dda40x": "dda", "ea": "ea", "qj": "qj", "zero": "zero", "hudson": "hudson"}.get(LR.eng.id, LR.eng.id)
 	horn_p.stream = clip("horn_" + hid)
-	horn_p.volume_db = vol("horn_" + hid, 0.85)
+	horn_p.volume_db = vol("horn_" + hid, 1.25 if hid == "hudson" else 0.85)
 	horn_p.pitch_scale = {"bigboy": 0.76, "shinkansen": 1.18, "hst": 1.12}.get(LR.eng.id, 1.0)
 	horn_fade = 0.0
 	horn_p.play()
@@ -223,7 +223,7 @@ func update(dt: float) -> void:
 				g.chuff = fmod(g.chuff, 1.0)
 				chuff_k = (chuff_k + 1) % 4
 				var vol_c: float = (0.3 + 0.7 * thr) * (1.0 - 0.45 * ss.call(14.0, 30.0, av)) * 1.3 * CHUFF_ACCENT[chuff_k]
-				play("chuff%d" % chuff_k, vol_c * (1.15 if bb else (1.25 if qj else (1.1 if hd else 1.0))), (0.8 if bb else (0.84 if qj else (1.06 if hd else 0.98))) + randf() * 0.04, g.chuff / maxf(rate, 0.01))
+				play("chuff%d" % chuff_k, vol_c * (1.15 if bb else (1.25 if qj else (0.82 if hd else 1.0))), (0.8 if bb else (0.84 if qj else (1.06 if hd else 0.98))) + randf() * 0.04, g.chuff / maxf(rate, 0.01))
 		_mix("steam_work", thr * ss.call(9.0, 24.0, av) * 0.35, 0.9 + av / 80.0)
 		_mix("steam_hiss", (0.25 if thr > 0 and av < 3 else 0.0) + 0.03)
 		_mix("airpump_hudson", (0.3 if av < 2.0 else 0.08 * (1.0 - ss.call(2.0, 12.0, av))) if hd else 0.0)

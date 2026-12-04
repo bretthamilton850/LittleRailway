@@ -176,7 +176,16 @@ line(d,[(72,52),(93,52)],2.6,col=A)
 wheels(d,[28,42,56],75,6.2); wheels(d,[10],79,2.6); wheels(d,[66],78,3.2); wheels(d,[78,88],80,2.6)
 save(im,'hudson')
 
-o=Image.new('RGBA',(96*16+100,110),(13,17,22,255))
-for i,n in enumerate(['logging','mining','country','mountain','sydney','steam','diesel','electric','shinkansen','bigboy','hst','dda40x','ea','qj','zero','hudson']):
+# coal: a colliery's winding tower and sheave wheel over a wagon heaped with coal
+im,d=new(); rails(d)
+line(d,[(20,62),(40,12)],3); line(d,[(60,62),(40,12)],3); line(d,[(26,47),(54,47)],2.4); line(d,[(31,33),(49,33)],2.4)
+circ(d,40,12,9); circ(d,40,12,5.6,col=T); circ(d,40,12,2.2)
+d.polygon([tuple(P(x,y)) for x,y in [(10,60),(86,60),(80,72),(16,72)]],fill=C)
+d.polygon([tuple(P(x,y)) for x,y in [(14,60),(26,53),(36,56),(48,50),(60,55),(72,52),(82,60)]],fill=A)
+wheels(d,[26,70],77)
+save(im,'coal')
+
+o=Image.new('RGBA',(96*17+100,110),(13,17,22,255))
+for i,n in enumerate(['logging','mining','country','mountain','sydney','steam','diesel','electric','shinkansen','bigboy','hst','dda40x','ea','qj','zero','hudson','coal']):
     o.alpha_composite(Image.open(f'/home/claude/littlerailway/godot/data/ui/icon_{n}.pngd'),(i*106,7))
 o.resize((o.width*2,o.height*2)).save('/tmp/icons.png')

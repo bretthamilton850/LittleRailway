@@ -71,6 +71,10 @@ The Godot HUD needs a dial face for each dial range; the `ui` export makes them 
 
 ## Sounds
 - Engine and horn clips are synthesised by `tools/make_sounds.py`; add new clips at the end of the script so the existing ones stay the same. Map the engine in `godot/scripts/sfx.gd` (horn `hid`, engine mix, brake kind).
+- Phone speakers lose everything under about 300 Hz: a deep whistle needs strong overtones (`steam_whistle(..., harm=...)`) to be heard. Keep exhaust beats modest; overlapping loud beats drive the master limiter and bury the whistle.
+
+## Menu pictures
+- Every engine and route needs `godot/data/ui/hero_<id>.pngd` (a 1280x576 game screenshot, HUD hidden, afternoon light) and `icon_<id>.pngd` (tools/make_icons.py).
 
 ## Steam engines
 - Steam engines are listed in `LR.is_steam()` (lr.gd), which picks the steam HUD, the fire glow and lamp in `Cabs.build`, the chuff sounds in sfx.gd (beats per wheel turn and pitch per engine), and turns the engine with its tender (`n_turn`).
