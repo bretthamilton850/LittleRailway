@@ -39,6 +39,7 @@ function panelLines(D,x,y,z,w,h,R,o){sideDecals(D,x,y+h/2,z,w,.025,R,o);sideDeca
 const SHAPES={
   carbody:(x,y)=>y>=0&&y<=1&&(y<=.62?Math.abs(x)<=1:x*x+((y-.62)/.38)**2<=1),
   round:(x,y)=>Math.abs(x)**2.6+Math.abs((y-.5)/.5)**2.6<=1,
+  circ:(x,y)=>x*x+((y-.5)/.5)**2<=1,
   dd:(x,y)=>{if(y<0||y>1)return false;const hw=y<.86?1-.07*Math.max(0,y-.12)/.74:.93*Math.sqrt(Math.max(0,1-((y-.86)/.14)**2));return Math.abs(x)<=hw},
   coach:(x,y)=>{if(y<0||y>1)return false;const hw=y<.8?1-.04*Math.max(0,y-.45):.986*Math.sqrt(Math.max(0,1-((y-.8)/.2)**2));return Math.abs(x)<=hw},
   clere:(x,y)=>y>=0&&((y<=.9&&((y<=.76&&Math.abs(x)<=1)||x*x+((y-.76)/.16)**2<=1))||(y>.88&&y<=1&&Math.abs(x)<=.44))};
@@ -460,11 +461,13 @@ function buildHudson(){const v=newV(19.4,4.6),g=v.g,G=v.gl,D=v.dc;const{GY,DG,AL
   for(const sx of[-1,1])g.box(.08,1.0,14.6,{...K,at:[sx*.6,1.35,-.8]});g.box(1.1,.35,14.6,{...K,at:[0,1.0,-.8]});
   /* the shroud over the boiler, straight sides and a rounded top, from the cab to the dome; a ledge along its foot */
   const hood=z=>({z,w:dx*2,bot:rb,top,shape:'carbody',round:.1});const zn=6.2,dr0=1.1;
-  g.add(profLoftP([hood(-6.35),hood(0),hood(zn)],56,()=>[lin(GY),.5,.12,0],false,true));
+  /* toward the front the shroud rounds itself off into the dome's own circle, so the two run together without a step */
+  const hz=[[3.2,0],[4.3,.25],[5.2,.6],[5.8,.88],[zn,1]].map(([z,t])=>({z,w:lerp(dx*2,dr0*2,t),bot:rb,top,shape:t<1?'carbody':'circ',round:lerp(.1,1,t)}));
+  g.add(profLoftP([hood(-6.35),hood(0),...hz],56,()=>[lin(GY),.5,.12,0],false,true));
   for(const sx of[-1,1]){g.box(.22,.07,10.6,{...Dk,at:[sx*1.48,rb+.02,-.9]});g.box(.03,.05,10.6,{...S,at:[sx*1.6,rb+.06,-.9]})}
   /* the half-dome over the smokebox front, the headlight at its centre in a polished cone */
-  /* the dome: a true half-sphere on the flat front plate, a lip round its edge */
-  g.add(sphP(1,40,24),{...P,s:[dr0,dr0,dr0],at:[0,yb,zn]});g.add(torP(dr0+.02,.05,40,8),{...P,rot:[PI/2,0,0],at:[0,yb,zn+.02]});
+  /* the dome: a half-sphere capping the rounded front of the shroud */
+  g.add(sphP(1,40,24),{...P,s:[dr0,dr0,dr0],at:[0,yb,zn]});
   g.lathe([[.32,0],[.28,.12],[.24,.28],[.19,.38]],{...S,rot:[PI/2,0,0],at:[0,yb,zn+dr0-.08]},24);g.cz(.18,.04,{c:0xfff3cc,e:.5,r:.1,at:[0,yb,zn+dr0+.31]},20);v.lamps.push([0,yb,zn+dr0+.35,.17]);
   /* the fin: along the top of the shroud, over the dome and down its face to the headlight */
   const fin=[];for(let z=-6.2;z<zn;z+=1.2)fin.push([0,top+.05,z]);fin.push([0,top+.05,zn]);for(let k=0;k<=12;k++){const a=PI/2-k/12*(PI/2-.22);fin.push([0,yb+(dr0+.06)*Math.sin(a),zn+(dr0+.06)*Math.cos(a)])}
@@ -472,7 +475,7 @@ function buildHudson(){const v=newV(19.4,4.6),g=v.g,G=v.gl,D=v.dc;const{GY,DG,AL
   /* the grille on top behind the dome */
   g.box(1.05,.24,1.0,{...P,at:[0,top-.02,4.75]});decal(D,[0,top+.105,4.75],[1,0,0],[0,0,-1],.95,.9,A.R.grille);
   /* handrails along the shroud sides, sweeping forward over the dome shoulders */
-  for(const sx of[-1,1])railP(g,[[sx*1.54,3.55,-5.9],[sx*1.54,3.55,5.8],[sx*1.4,3.55,zn+.08],[sx*1.15,3.55,zn+.08]],.025,S);
+  for(const sx of[-1,1])railP(g,[[sx*1.54,3.55,-5.9],[sx*1.54,3.55,3.2]],.025,S);
   /* the lower front: swept down from under the dome to the rail, the NYC System oval on each side, slots in the nose */
   const ap=[[6.15,2.75,1.42,2.8],[7.0,2.62,1.15,2.78],[7.6,2.32,.98,2.72],[8.3,1.66,.7,2.58],[9.1,.95,.35,2.3],[9.5,.55,.25,1.8]].map(([z,t,b,w])=>({z,w,bot:b,top:t,shape:'carbody',round:.7}));
   g.add(profLoftP(ap,48,()=>[lin(GY),.5,.12,0],true,true));
