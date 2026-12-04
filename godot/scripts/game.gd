@@ -61,6 +61,11 @@ func start(job: Dictionary) -> void:
 	Headlights.on = preload("res://scripts/daycycle.gd").mode == "night"   # night departures start with the lights on
 	WiperRig.on = false
 	world.build(job.id)
+	LR.traffic = null
+	if world.sites.has("traffic"):
+		var tf := Traffic.new()
+		add_child(tf)
+		tf.setup(world.sites.traffic)
 	train = Train.new()
 	add_child(train)
 	train.build(job)
@@ -385,6 +390,8 @@ func update_cam(dt: float) -> void:
 	cam.near = near
 	if eye.distance_to(tgt) > 0.01:
 		cam.look_at_from_position(eye, tgt, up)
+	if LR.traffic:
+		LR.traffic.shake_cam(cam)
 
 func _ts_eye(ss: float, side: int, upx: float) -> Vector3:
 	var tr := LR.track
@@ -410,6 +417,8 @@ func sim_step(dt: float) -> void:
 	if LR.jobs.turn:
 		place()
 	smoke_update(dt)
+	if LR.traffic:
+		LR.traffic.tick(dt)
 	world.tick(dt, cam.global_position if cam else Vector3.ZERO, time)
 	var k := 1.0 if (not LR.jobs.turn and in_tunnel()) else 0.0
 	tun = lerpf(tun, k, 1 - exp(-dt * 3))

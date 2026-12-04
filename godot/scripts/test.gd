@@ -402,3 +402,36 @@ func horn(b: bool) -> Array:
 	if b:
 		LR.sfx.horn_on()
 	return [LR.sfx.duck, LR.sfx.on, LR.sfx.horn_held, LR.sfx.horn_p.playing, LR.sfx.horn_p.stream != null]
+
+## the City Circle's traffic: [cars, crashed?, the light ahead [k, distance] and its state]
+func traffic_state() -> Array:
+	var T = LR.traffic
+	if T == null:
+		return []
+	var a: Array = T.light_ahead(200.0)
+	return [T.cars.size(), T.crash != null, a, T.light(a[0], "m") if not a.is_empty() else -1, T.t]
+
+## run on, full power, until the tram crashes (or max_t seconds of game time)
+func run_till_crash(max_t: float) -> Array:
+	var T = LR.traffic
+	var e := 0.0
+	g.thr = 1.0
+	while e < max_t and T.crash == null:
+		g.sim_step(0.05)
+		e += 0.05
+	return [e, T.crash != null, g.s, T.crash.name if T.crash else ""]
+
+## where the crashed car is, and how fast it's moving
+func crash_pos() -> Array:
+	var c = LR.traffic.crash
+	if c == null or not is_instance_valid(c.body):
+		return []
+	return [c.body.global_position, c.body.linear_velocity, g.train.vehs[0].global_position]
+
+func LR_crash() -> Array:
+	var c = LR.traffic.crash
+	return [] if c == null else [c.t, c.shown, c.name, LR.jobs.obj, LR.jobs.act != null]
+
+func LR_press() -> bool:
+	LR.jobs.press_action()
+	return true

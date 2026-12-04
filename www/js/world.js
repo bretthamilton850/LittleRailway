@@ -11,7 +11,7 @@ const CATS={passenger:'Passenger',freight:'Freight',electric:'Electric',bullet:'
 /* platform length (m) for each category: MAX_WAGONS of the longest engine in it, plus a few metres to stop in.
    passenger: InterCity 125, 2 power cars + 10 Mk3 coaches = 264 m;  electric: Re 460 + 10 EW IV coaches + Bt = 314 m;
    bullet: Shinkansen, 2 end cars + 10 = 306 m.  tools/check_platforms.py checks these against the exported trains. */
-const PLATFORM={passenger:272,electric:322,bullet:314};
+const PLATFORM={passenger:272,electric:322,bullet:314,tram:36};   // a tram stop: the G class (about 25 m) and room to stop
 function platLen(jobId){return PLATFORM[JOBS.find(j=>j.id===jobId).cat]}
 const ENGINES=[
  {id:'steam',cat:'passenger',wagons:4,name:'LNER A3 – "Flying Scotsman"',type:'Steam engine',blurb:'LNER A3 No. 4472 in apple green. Top speed 145 km/h.',vmax:40.28,acc:.5,brk:1.1,dial:160,sp:48,pw:70},
@@ -25,6 +25,9 @@ const ENGINES=[
  {id:'dda40x',cat:'freight',wagons:10,name:'EMD DDA40X – "Centennial"',type:'Diesel engine',blurb:'Union Pacific\'s 6,600 hp giant: two 16-cylinder engines on one 30 m frame, the most powerful single-unit diesel ever built. Top speed 110 km/h.',vmax:30.56,acc:.85,brk:1.3,dial:120,sp:37,pw:100},
  {id:'zero',cat:'bullet',wagons:5,name:'Hitachi/Kawasaki et al. 0 Series – "Dango-bana"',type:'Bullet train',blurb:'The first bullet train, 1964: ivory and blue, a round "dumpling" nose with a glowing cap, every axle motored. Top speed 220 km/h.',vmax:61.11,acc:.8,brk:1.4,dial:240,sp:73,pw:95},
  {id:'re460',cat:'electric',wagons:6,name:'SBB/SLM/ABB Re 460',type:'Electric locomotive',blurb:'Swiss Federal Railways\' Lok 2000, 1991: a 6,100 kW Bo\'Bo\' styled by Pininfarina, in SBB red, hauling EW IV InterCity coaches with a driving trailer at the far end. Top speed 200 km/h.',vmax:55.56,acc:.85,brk:1.3,dial:240,sp:67,pw:90},
+ {id:'wclass',cat:'tram',wagons:0,name:'MMTB W class (W8)',type:'Tram',blurb:'Melbourne\'s icon, 1923-56: a drop-centre bogie tram in green and gold with cream, its varnished saloons and sliding doors. Restored as W8s for the City Circle. Top speed 40 km/h on the City Circle.',vmax:11.11,acc:.9,brk:1.4,dial:60,sp:14,pw:35},
+ {id:'zclass',cat:'tram',wagons:0,name:'Comeng Z class (Z3)',type:'Tram',blurb:'Comeng\'s 1979 Z3 from Dandenong: a 16.6 m single-unit bogie tram with AEG chopper control, three doors a side, in Yarra Trams white and green. Top speed 70 km/h.',vmax:19.44,acc:1.4,brk:1.6,dial:80,sp:24,pw:55},
+ {id:'gclass',cat:'tram',wagons:0,name:'Alstom Flexity 2 – "G class"',type:'Tram',blurb:'Melbourne\'s next generation tram, built by Alstom in Dandenong from 2024: three low-floor sections, about 25 m long, four doors a side, 420 kW. Top speed 80 km/h.',vmax:22.22,acc:1.3,brk:1.6,dial:80,sp:27,pw:60},
  {id:'shinkansen',cat:'bullet',wagons:6,name:'Hitachi/Kawasaki Shinkansen 500 Series',type:'Bullet train',blurb:'JR West\'s 500 series: a 15 m kingfisher-beak nose, a round body and a fighter-jet cockpit. Top speed 300 km/h.',vmax:83.33,acc:1.0,brk:1.6,dial:320,sp:100,pw:100}];
 const JOBS=[
  {id:'logging',cat:'freight',eng:'bigboy',name:'Pacific Northwest Logging Line',kind:'freight',car:'logcar',cargo:'logs',
@@ -39,6 +42,8 @@ const JOBS=[
   blurb:'From Vancouver up through the forests and snowy peaks of the Canadian Rockies to Banff, then back down a different way.'},
  {id:'sydney',cat:'electric',eng:'electric',name:'T1 North Shore Line',kind:'metro',car:'coach',
   blurb:'Sydney Town Hall to Hornsby over the Harbour Bridge, stopping at 11 stations.'},
+ {id:'melbourne',cat:'tram',eng:'wclass',name:'Melbourne City Circle',kind:'loop',car:'coach',godotOnly:true,
+  blurb:'Round Melbourne\'s CBD on the free City Circle: Flinders Street Station, Docklands, Melbourne Central, the State Library and Parliament House. Stop at the red lights, and watch for the traffic crossing your path.'},
  {id:'shinkansen',cat:'bullet',eng:'shinkansen',name:'Tōkaidō Shinkansen',kind:'metro',car:'coach',
   blurb:'Tokyo to Shin-Osaka by day: past Mount Fuji and over the Sekigahara pass to Kyoto, then along the Yodo river into Osaka.'}];
 
@@ -116,7 +121,10 @@ function clearGrassDisc(x,z,r){const W=GNX+1;const c0=Math.max(0,Math.floor((x-r
   for(let rr=r0;rr<=r1;rr++)for(let cc=c0;cc<=c1;cc++){const vx=GX0+cc*TST,vz=GZ0+rr*TST;if((vx-x)**2+(vz-z)**2<r*r)GRASSW[rr*W+cc]=0}}
 
 /* ---------- track bed, buffer stops, bridges, tunnels ---------- */
-function buildTrackBed(){const CH=100,ballast=[[-2.4,-.68],[-1.55,-.17],[1.55,-.17],[2.4,-.68]];const rail=o=>[[o-.04,-.17],[o-.04,.12],[o+.04,.12],[o+.04,-.17]];
+function buildTrackBed(){if(SC.street){   // tram track in the street: grooved rail set flush in the road, no ballast or sleepers
+    for(let c0=0;c0<TR.N;c0+=100){const c1=Math.min(c0+100,TR.N);const g=new GB();for(const o of[-.7175,.7175]){ribSharp(g,[[o-.036,.155],[o+.036,.155]],c0,c1-c0+1,{c:0xc2c6cc,r:.22,m:.95});
+      ribSharp(g,[[o+(o>0?-.08:.04),.153],[o+(o>0?-.04:.08),.153]],c0,c1-c0+1,{c:0x18191a,r:.9})}addStatic(g.mesh({cast:false}))}return}
+  const CH=100,ballast=[[-2.4,-.68],[-1.55,-.17],[1.55,-.17],[2.4,-.68]];const rail=o=>[[o-.04,-.17],[o-.04,.12],[o+.04,.12],[o+.04,-.17]];
   const runs=[];let a=-1;for(let k=0;k<TR.N;k++){const ok=!(TR.flag[k]&F_TT);if(ok&&a<0)a=k;if((!ok||k===TR.N-1)&&a>=0){runs.push([a,ok?k:k-1]);a=-1}}
   for(const[r0,r1]of runs)for(let c0=r0;c0<r1;c0+=CH){const c1=Math.min(c0+CH,r1)+(TR.closed&&r1===TR.N-1?1:0);const cnt=c1-c0+1;if(cnt<2)continue;const g=new GB();
     ribSharp(g,ballast,c0,cnt,{c:SC.ballast||0x7a746b,r:.95,mode:1});
@@ -154,6 +162,7 @@ function buildWires(){const g=new GB();const step=25;let prev=null;const last=TR
 /* ---------- stations ---------- */
 /* station: {name,s,len,style,under,people}; platform is on the right of the track (+lat) */
 function buildStation(st){const n=Math.round(st.len/TR.ds),i0=sI(st.s-st.len/2),ic=sI(st.s);const g=new GB(),sg=new GB();const sty=st.style;
+  if(sty==='tram'){st.i0=i0;st.n=n;st.ps=i0*TR.ds;st.PL=n*TR.ds;st.ic=ic;buildTramStop(st,i0,n);STN.push(st);return}
   if(sty==='country'){ // old brick platform wall, sandstone coping, gravel-and-tar top, a white safety line
     ribSharp(g,[[1.72,-.7],[1.72,.82]],i0,n+1,{c:0x9a5a40,r:.88,mode:4});ribSharp(g,[[1.66,.82],[1.66,1.02],[2.3,1.02]],i0,n+1,{c:0xcfc4aa,r:.8,mode:7});
     ribSharp(g,[[2.3,1.0],[5.8,1.0],[5.8,-.9]],i0,n+1,{c:0x8a847a,r:.9,mode:1});ribSharp(g,[[2.32,1.026],[2.5,1.026]],i0,n+1,{c:0xeeeae0,r:.6})}
@@ -437,8 +446,9 @@ function buildTrees(spec,R){const TG=treeGeos();const TEX={};const TILE=300;cons
 
 /* ---------- people on platforms: wait, board, and step off ---------- */
 function buildPeople(R){const list=[];const CL=[0xe5392b,0x2f7fd8,0xffc93c,0x2c9c4a,0x9b59b6,0xff8a1e,0xf3f3f3,0x1abc9c,0xe84393,0x34495e];
-  for(const st of STN){const np=st.people0??8;st.people=[];for(let k=0;k<np;k++){const kk=idx(st.i0+6+(R()*Math.max(1,st.n-12)|0));const lat=3+R()*2.2;const F=fr(kk,lat,1.0);const E=fr(kk,1.95,1.0);
-    const p={x:F.at[0],y:F.at[1],z:F.at[2],hx:F.at[0],hz:F.at[2],ex:E.at[0],ez:E.at[2],yaw:Math.atan2(-TR.Rt[kk][0],-TR.Rt[kk][2])+(R()-.5)*1.5,s:(R()<.25?.72:1),s0:0,col:lin(CL[R()*CL.length|0]),state:'idle',ph:R()*6,wait:0};p.s0=p.s;list.push(p);st.people.push(p)}}
+  for(const st of STN){const np=st.people0??8;st.people=[];const sd=st.side||1,pl=st.pl||[3,5.2,1.95],ph=st.ph??1.0,m=Math.min(6,Math.floor(st.n/3));for(let k=0;k<np;k++){const kk=idx(st.i0+m+(R()*Math.max(1,st.n-2*m)|0));const lat=sd*(pl[0]+R()*(pl[1]-pl[0]));const F=fr(kk,lat,ph);const E=fr(kk,sd*pl[2],ph);
+    const p={x:F.at[0],y:F.at[1],z:F.at[2],hx:F.at[0],hz:F.at[2],ex:E.at[0],ez:E.at[2],yaw:Math.atan2(-TR.Rt[kk][0]*sd,-TR.Rt[kk][2]*sd)+(R()-.5)*1.5,s:(R()<.25?.72:1),s0:0,col:lin(CL[R()*CL.length|0]),state:'idle',ph:R()*6,wait:0};p.s0=p.s;list.push(p);st.people.push(p)}}
+  for(const w of SC.walkers||[]){const p={x:w[0],y:w[1],z:w[2],hx:w[0],hz:w[2],ex:w[0],ez:w[2],yaw:w[3],s:(R()<.15?.75:1),s0:0,col:lin(CL[R()*CL.length|0]),state:'idle',ph:R()*6,wait:0};p.s0=p.s;list.push(p)}
   if(!list.length){PEOPLE=null;return}
   const[ga,gb]=personGeos();const n=list.length;const mats=new Float32Array(n*16),cols=new Float32Array(n*3),cols2=new Float32Array(n*3);list.forEach((p,k)=>{cols.set(p.col,k*3);const v=.75+hash2(k,5,5)*.5;cols2.set([v,v*.95,v*.9],k*3)});
   PEOPLE={list,mats,a:mkMesh(ga,{inst:{mats,cols,n,dyn:true},c:[0,0,0],r:1e6}),b:mkMesh(gb,{inst:{mats,cols:cols2,n,dyn:true},c:[0,0,0],r:1e6})};updatePeople(0)}

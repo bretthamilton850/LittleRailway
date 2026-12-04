@@ -13,6 +13,7 @@ const CHANCE := {
 	"coal": [["rain", 0.20], ["storm", 0.12]],   # the Hunter: hot, with summer storms
 	"sydney": [["rain", 0.20], ["storm", 0.05]],
 	"shinkansen": [["rain", 0.25], ["storm", 0.10], ["snow", 0.05]],   # the Tōkaidō: snow at Sekigahara some winters
+	"melbourne": [["rain", 0.30], ["storm", 0.05]],   # Melbourne: four seasons in one day
 }
 const NAMES := {"fine": "Fine", "rain": "Rain", "snow": "Snow", "storm": "Thunderstorm"}
 

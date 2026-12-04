@@ -141,6 +141,9 @@ func build(job: Dictionary) -> void:
 		keys.append("tender_hudson")
 	elif id == "ea":
 		keys.append("booster_ea")
+	elif id == "gclass":   # the G class: its middle section and the cab section at the far end
+		keys.append("gmid_gclass")
+		keys.append("rearcab_gclass")
 	var ci := 0
 	for c in job.cars:
 		if c == "coach":

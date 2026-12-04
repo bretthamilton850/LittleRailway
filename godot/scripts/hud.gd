@@ -595,6 +595,15 @@ func _draw_horn() -> void:
 	var cord: Texture2D = tex["cord_" + theme_id]
 	horn.draw_texture_rect(cord, Rect2(ox, 0, W[2], hy + 4), false)
 	horn.draw_texture_rect(tex["hornh_" + theme_id], Rect2(ox + Hh[0] - W[0], hy, Hh[2], Hh[3]), false)
+	if LR.eng.get("cat", "") == "tram":   # a tram has a bell, not a horn: the same pull, relabelled
+		var r := Rect2(ox + Hh[0] - W[0] + 3, hy + 3, Hh[2] - 6, Hh[3] - 6)
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color("#f0b429")
+		sb.set_corner_radius_all(8)
+		horn.draw_style_box(sb, r)
+		var fs := 15
+		var tw := LR.font.get_string_size("BELL", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		horn.draw_string(LR.font, Vector2(r.position.x + (r.size.x - tw) / 2, r.position.y + r.size.y / 2 + fs * 0.36), "BELL", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("#2a1e05"))
 
 func _horn_input(e: InputEvent) -> void:
 	var idx := 0

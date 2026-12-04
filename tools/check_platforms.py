@@ -29,6 +29,8 @@ def train_len(V, eng, car, n):
         keys.append('tender_hudson')
     elif eng == 'ea':
         keys.append('booster_ea')
+    elif eng == 'gclass':
+        keys.append('gmid_gclass')
     keys += [('coach|%s|%d' % (eng, k % 2)) if car == 'coach' else car for k in range(n)]
     if eng == 'electric':
         keys.append('rearcab')
@@ -96,7 +98,7 @@ def main():
         need = 0
         for e in engs:
             usual = train_len(V, e['id'], j['car'], e['wagons'])
-            full = train_len(V, e['id'], j['car'], MAX_WAGONS)
+            full = train_len(V, e['id'], j['car'], 0 if j['cat'] == 'tram' else MAX_WAGONS)   # trams run as they are, no wagons
             need = max(need, full)
             print('%-11s %-11s %-12s %7.0fm %8.0fm' % (j['id'], j['cat'], e['id'], usual, full))
         route = json.load(open(os.path.join(DATA, j['id'] + '.json')))

@@ -144,6 +144,8 @@ func _environment() -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = amb.linear_to_srgb()
 	amb_col = env.ambient_light_color
+	if sc.has("amb"):   # a city's streets lie in the shade of its buildings: more light from the sky
+		amb_base *= float(sc.amb)
 	env.ambient_light_energy = amb_base
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES

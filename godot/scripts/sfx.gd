@@ -35,7 +35,7 @@ func _ready() -> void:
 	rate = int(meta.rate)
 	for k in meta.clips:
 		gains[k] = float(meta.clips[k].gain)
-	for k in ["wind", "hiss", "brake_rub", "squeal", "steam_work", "steam_hiss", "diesel_idle", "diesel_mid", "diesel_full", "dda_idle", "dda_mid", "dda_full", "ea_idle", "ea_mid", "ea_full", "zero_motor", "zero_blower", "airpump_hudson", "re460_hum", "re460_conv", "re460_motor", "re460_fan", "elec_motor", "elec_inverter", "rumble", "rain"]:
+	for k in ["w_motor", "w_comp", "z_chop", "z_motor", "g_inv", "g_motor", "g_hvac", "tram_squeal", "wind", "hiss", "brake_rub", "squeal", "steam_work", "steam_hiss", "diesel_idle", "diesel_mid", "diesel_full", "dda_idle", "dda_mid", "dda_full", "ea_idle", "ea_mid", "ea_full", "zero_motor", "zero_blower", "airpump_hudson", "re460_hum", "re460_conv", "re460_motor", "re460_fan", "elec_motor", "elec_inverter", "rumble", "rain"]:
 		var p := AudioStreamPlayer.new()
 		p.stream = clip(k, true)
 		p.volume_db = -80
@@ -111,7 +111,7 @@ func horn_on() -> void:
 		return
 	horn_held = true
 	# the Big Boy's deep chime whistle and the bullet train's horn are the others' sounds, pitched
-	var hid: String = {"bigboy": "steam", "shinkansen": "electric", "hst": "diesel", "dda40x": "dda", "ea": "ea", "qj": "qj", "zero": "zero", "hudson": "hudson", "re460": "re460"}.get(LR.eng.id, LR.eng.id)
+	var hid: String = {"bigboy": "steam", "shinkansen": "electric", "hst": "diesel", "dda40x": "dda", "ea": "ea", "qj": "qj", "zero": "zero", "hudson": "hudson", "re460": "re460", "wclass": "wclass", "zclass": "zclass", "gclass": "gclass"}.get(LR.eng.id, LR.eng.id)
 	horn_p.stream = clip("horn_" + hid)
 	horn_p.volume_db = vol("horn_" + hid, {"hudson": 1.6, "qj": 1.6}.get(hid, 0.85))
 	horn_p.pitch_scale = {"bigboy": 0.76, "shinkansen": 1.18, "hst": 1.12}.get(LR.eng.id, 1.0)
@@ -141,7 +141,7 @@ func notch() -> void:
 
 ## the brake valve sounds come in three kinds: steam, diesel and electric
 func _brake_kind() -> String:
-	return {"bigboy": "steam", "qj": "steam", "hudson": "steam", "hst": "diesel", "dda40x": "diesel", "ea": "diesel", "shinkansen": "electric", "zero": "electric", "re460": "electric"}.get(LR.eng.id, LR.eng.id)
+	return {"bigboy": "steam", "qj": "steam", "hudson": "steam", "hst": "diesel", "dda40x": "diesel", "ea": "diesel", "shinkansen": "electric", "zero": "electric", "re460": "electric", "wclass": "electric", "zclass": "electric", "gclass": "electric"}.get(LR.eng.id, LR.eng.id)
 
 func brake_apply() -> void:
 	play("brake_on_" + _brake_kind())
@@ -289,6 +289,33 @@ func update(dt: float) -> void:
 	else:
 		for k in ["re460_hum", "re460_fan", "re460_motor", "re460_conv"]:
 			_mix(k, 0)
+	# the trams: the W's DC motors and compressor, the Z3's chopper, the G's inverters and fans; flanges squealing round
+	# the street corners
+	var tram: bool = LR.eng.id in ["wclass", "zclass", "gclass"]
+	if tram:
+		var id: String = LR.eng.id
+		var pull: float = thr * ss.call(0.0, 1.5, av + thr)
+		_mix("w_motor", (ss.call(0.3, 3.0, av) * (0.25 + 0.5 * thr)) if id == "wclass" else 0.0, 0.35 + av / 11.0 * 1.1)
+		_mix("w_comp", (0.28 if av < 0.5 else 0.0) if id == "wclass" else 0.0)
+		if id == "wclass":   # the controller's contactors clunk as it notches up through the resistances
+			var nn := int(clampf(av / 1.2, 0, 8)) if thr > 0 else -1
+			if nn != zr_notch:
+				if nn > zr_notch and nn >= 0:
+					play("notch", 0.45, 0.8)
+				zr_notch = nn
+		_mix("z_chop", pull * 0.32 * (1.0 - 0.6 * ss.call(14.0, 19.0, av)) if id == "zclass" else 0.0, 1.0)
+		_mix("z_motor", (ss.call(0.3, 3.0, av) * (0.2 + 0.35 * thr)) if id == "zclass" else 0.0, 0.3 + av / 19.4 * 1.5)
+		_mix("g_inv", pull * 0.3 * (1.0 - 0.5 * ss.call(12.0, 22.0, av)) if id == "gclass" else 0.0, 0.5 + av / 22.2 * 1.9 + floor(av / 3.0) * 0.04)
+		_mix("g_motor", (ss.call(0.3, 3.0, av) * (0.15 + 0.3 * thr)) if id == "gclass" else 0.0, 0.3 + av / 22.2 * 1.6)
+		_mix("g_hvac", 0.12 if id == "gclass" else (0.06 if id == "zclass" else 0.0), 1.0)
+		var tr2 := LR.track
+		var t0: Vector3 = tr2.T[tr2.s_i(g.s)]
+		var t1: Vector3 = tr2.T[tr2.s_i(g.s + 8.0 * g.dir)]
+		var bend := absf(t0.x * t1.z - t0.z * t1.x)
+		_mix("tram_squeal", ss.call(0.05, 0.25, bend) * ss.call(0.8, 4.0, av) * (0.5 if id == "wclass" else 0.3) * (0.7 + 0.3 * sin(t * 3.1)), 0.9 + 0.1 * sin(t * 0.7))
+	else:
+		for k in ["w_motor", "w_comp", "z_chop", "z_motor", "g_inv", "g_motor", "g_hvac", "tram_squeal"]:
+			_mix(k, 0)
 	_mix("hiss", 0.008 * g.brk)
 	_mix("brake_rub", g.brk * minf(1, av / 12) * 0.2)
 	var sq := exp(-pow((av - 2.2) / 2.0, 2)) * g.brk * (0.6 + 0.4 * sin(t * 2.3 + sin(t * 5.1))) if av > 0.2 else 0.0
@@ -306,7 +333,7 @@ func update(dt: float) -> void:
 	if jn != joint:
 		joint = jn
 		if av > 1.0:
-			var base := minf(1.0, 0.35 + av / 14.0) * 0.95
+			var base := minf(1.0, 0.35 + av / 14.0) * (0.45 if LR.eng.id in ["wclass", "zclass", "gclass"] else 0.95)
 			for ax in axles:
 				pending.append([ax[0] / av, base * ax[1]])
 	var keep := []

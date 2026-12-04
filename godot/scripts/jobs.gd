@@ -77,6 +77,8 @@ func signal_red() -> bool:
 		return false
 	if board != null:
 		return true
+	if LR.traffic != null and LR.traffic.red_ahead():   # the tram: a red traffic light ahead
+		return true
 	if job.kind == "freight":
 		if phase in ["loading", "unloading", "readyLoad", "readyUnload"]:
 			return true
@@ -1210,6 +1212,8 @@ func next_obj() -> void:
 	set_obj(t, st_front(st), "Slow down for %s!" % st.name)
 
 func after_stop(st: Dictionary) -> void:
+	if LR.traffic != null:
+		LR.traffic.last = w.stations.find(st)
 	if job.kind == "metro":
 		var last := w.stations.size() - 1 if g.dir > 0 else 0
 		if w.stations.find(st) == last:

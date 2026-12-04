@@ -69,6 +69,8 @@ window.__EXP=function(kind,arg){
     vs['bigboy']=V(buildBigBoy());vs['dda40x']=V(buildDDA40X());vs['ea']=V(buildEA(false));vs['booster_ea']=V(buildEA(true));vs['qj']=V(buildQJ());vs['tender_qj']=V(buildQJTender());vs['hudson']=V(buildHudson());vs['re460']=V(buildRe460());vs['rearcab_re460']=V(flipV(ewCoach(0,true)));vs['tender_hudson']=V(buildHudsonTender());vs['tender_bigboy']=V(buildBigBoyTender());
     vs['shinkansen']=V(Object.assign(shinkansenCar(true,false)));vs['rearcab_shinkansen']=V(flipV(shinkansenCar(true,false)));vs['zero']=V(zeroCar(true,false));vs['rearcab_zero']=V(flipV(zeroCar(true,false)));
     for(const e of['steam','diesel','electric','shinkansen','hst','ea','zero','hudson','re460'])for(const i of[0,1])vs['coach|'+e+'|'+i]=V(buildCar('coach',e,i));
+    vs['wclass']=V(buildWClass());vs['zclass']=V(buildZClass());vs['gclass']=V(gModule('front'));vs['gmid_gclass']=V(gModule('mid'));vs['rearcab_gclass']=V(flipV(gModule('front')));
+    for(const k of['sedan','hatch','suv','ute','van'])for(let c=0;c<8;c++)vs['car|'+k+'|'+c]=V(buildRoadCar(k,c));
     vs['logcar']=V(buildCar('logcar','steam',0));vs['ore']=V(buildCar('ore','diesel',0));vs['coal']=V(buildCar('coal','diesel',0));
     out={vehicles:vs,engines:ENGINES,jobs:JOBS};
   }
@@ -340,7 +342,7 @@ async def main():
         errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))
         await pg.goto("file://" + os.path.join(ROOT, 'www', 'index.html')); await pg.wait_for_timeout(6000)
         await pg.evaluate(JS)
-        jobs = ['vehicles', 'logging', 'country', 'mining', 'mountain', 'sydney', 'shinkansen', 'coal', 'ui']
+        jobs = ['vehicles', 'logging', 'country', 'mining', 'mountain', 'sydney', 'shinkansen', 'coal', 'melbourne', 'ui']
         for j in jobs:
             if only and j not in only: continue
             if j == 'ui': await export_ui(pg); continue

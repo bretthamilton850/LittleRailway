@@ -196,7 +196,49 @@ circ(d,8,58,2.4,col=A)
 wheels(d,[20,32],77,4.6); wheels(d,[68,80],77,4.6)
 save(im,'re460')
 
-o=Image.new('RGBA',(96*18+100,110),(13,17,22,255))
-for i,n in enumerate(['logging','mining','country','mountain','sydney','steam','diesel','electric','shinkansen','bigboy','hst','dda40x','ea','qj','zero','hudson','coal','re460']):
+# wclass: the W's drop-centre body, the low middle with its doors, a pantograph up to the wire
+im,d=new(); rails(d)
+d.polygon([tuple(P(x,y)) for x,y in [(6,62),(6,38),(10,30),(86,30),(90,38),(90,62),(64,62),(64,70),(32,70),(32,62)]],fill=C)
+for x in (14,24,72,82): rr(d,(x-3.6,36,x+3.6,48),1.2,col=T)
+for x in (40,56): rr(d,(x-4,36,x+4,64),1.2,col=T)
+line(d,[(6,56),(90,56)],2.0,col=A)
+line(d,[(42,30),(50,14),(58,30)],2.0); line(d,[(36,12),(64,12)],2.2)
+wheels(d,[16,26],77,4.6); wheels(d,[70,80],77,4.6)
+save(im,'wclass')
+
+# zclass: the Z3's square body, raked windscreen, three doors, the green band
+im,d=new(); rails(d)
+d.polygon([tuple(P(x,y)) for x,y in [(4,68),(4,42),(10,30),(90,30),(92,68)]],fill=C)
+d.polygon([tuple(P(x,y)) for x,y in [(7,44),(12,34),(20,34),(20,46)]],fill=T)
+for x in (28,40,64,76): rr(d,(x-4.4,36,x+4.4,46),1.2,col=T)
+for x in (52,86): rr(d,(x-3.2,36,x+3.2,64),1,col=T)
+line(d,[(6,54),(90,54)],2.6,col=A)
+line(d,[(42,30),(50,16),(58,30)],2.0); line(d,[(38,14),(62,14)],2.2)
+wheels(d,[16,26],77,4.2); wheels(d,[70,80],77,4.2)
+save(im,'zclass')
+
+# gclass: three low-floor sections, the rounded nose, the window band, the arm pantograph
+im,d=new(); rails(d)
+for a,b in [(4,34),(36,58),(60,92)]:
+    rr(d,(a,30,b,70),3)
+d.polygon([tuple(P(x,y)) for x,y in [(4,52),(4,40),(9,32),(14,32),(14,52)]],fill=T)
+for a,b in [(16,32),(38,56),(62,90)]: rr(d,(a,36,b,48),1.4,col=T)
+line(d,[(4,62),(92,62)],2.4,col=A)
+line(d,[(40,30),(54,22),(46,12)],2.0); line(d,[(38,12),(56,12)],2.2)
+wheels(d,[14,24],77,3.8); wheels(d,[43,51],77,3.8); wheels(d,[72,82],77,3.8)
+save(im,'gclass')
+
+# melbourne: Flinders Street Station's dome and clocks, the tram tracks in the street
+im,d=new()
+rr(d,(10,46,86,80),3)
+for x in (24,40,56,72): d.pieslice(P(x-6,56,x+6,68),180,360,fill=T); rr(d,(x-6,62,x+6,80),0,col=T)
+circ(d,48,40,18); rr(d,(28,40,68,48),0)
+circ(d,48,22,3,col=A); line(d,[(48,16),(48,10)],2.0,col=A)
+for x in (36,44,52,60): circ(d,x,50,2.4,col=A)
+line(d,[(2,88),(94,88)],2.4,col=A); line(d,[(2,93),(94,93)],2.4,col=A)
+save(im,'melbourne')
+
+o=Image.new('RGBA',(96*22+100,110),(13,17,22,255))
+for i,n in enumerate(['logging','mining','country','mountain','sydney','steam','diesel','electric','shinkansen','bigboy','hst','dda40x','ea','qj','zero','hudson','coal','re460','wclass','zclass','gclass','melbourne']):
     o.alpha_composite(Image.open(f'/home/claude/littlerailway/godot/data/ui/icon_{n}.pngd'),(i*106,7))
 o.resize((o.width*2,o.height*2)).save('/tmp/icons.png')

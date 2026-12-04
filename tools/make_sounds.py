@@ -288,6 +288,74 @@ clips['re460_fan'] = save('re460_fan', fan, 0.6)
 clips['horn_re460'] = save('horn_re460', horn([370, 440], 4.0, 0.03, 0.03, [1, 0.75, 0.55, 0.4, 0.28, 0.18, 0.1, 0.05], 0.02,
                                                [(1100, 1.6, 7), (2500, 2, 5)], vib=(5, 0.0006), rough=0.04), rms=0.28)
 
+# ---------- Melbourne trams (added at the end so the other clips stay the same) ----------
+def bell_strike(f0, partials, dur, decay, bright=1.0):
+    """one strike of a bell: inharmonic partials, each dying away at its own rate, a click of the hammer"""
+    d = t_(dur); y = np.zeros(len(d))
+    for r, a, k in partials:
+        y += a * np.sin(2 * np.pi * f0 * r * d + r) * np.exp(-d / (decay * k))
+    hit = hp(rng.standard_normal(len(d)), 2500) * np.exp(-d / 0.004) * 0.6 * bright
+    return y + hit
+def strikes(times, total, one):
+    x = np.zeros(int(total * SR))
+    for tt, a in times:
+        i = int(tt * SR); n = min(len(one), len(x) - i)
+        x[i:i + n] += a * one[:n]
+    return x
+# the W class's foot gong: a bronze dome under the floor, rung "ding-ding" with the driver's foot
+w_one = bell_strike(812, [(1, 1, 1), (2.03, .55, .55), (2.63, .38, .42), (3.4, .22, .3), (4.48, .16, .2), (5.6, .08, .15)], 1.6, .55)
+clips['horn_wclass'] = save('horn_wclass', strikes([(t0 + dt, a) for t0 in [0, 1, 2, 3] for dt, a in [(0, 1), (.27, .85)]], 4.2, w_one), rms=0.28)
+# the Z3's electric gong: a solenoid striker, quicker and harder, a duller bell
+z_one = bell_strike(698, [(1, 1, 1), (2.1, .45, .5), (2.9, .3, .35), (4.1, .15, .2)], 1.2, .32, 1.4)
+clips['horn_zclass'] = save('horn_zclass', strikes([(t0 + dt, a) for t0 in [0, .72, 1.44, 2.16, 2.88, 3.6] for dt, a in [(0, 1), (.16, .9)]], 4.2, z_one), rms=0.28)
+# the G class's bell: the sampled two-note gong of Melbourne's newest trams, mellow and clean
+g_one = bell_strike(1046, [(1, 1, 1), (2.0, .3, .5), (3.0, .12, .3)], 1.4, .45, .3)
+g_two = bell_strike(880, [(1, 1, 1), (2.0, .3, .5), (3.0, .12, .3)], 1.4, .45, .3)
+gx = strikes([(t0, 1) for t0 in [0, 1, 2, 3]], 4.2, g_one) + strikes([(t0 + .3, .9) for t0 in [0, 1, 2, 3]], 4.2, g_two)
+clips['horn_gclass'] = save('horn_gclass', gx, rms=0.26)
+d0 = t_(2.0)
+# W class: four nose-suspended DC motors, a deep gear growl and whine rising with the speed, the commutator buzz
+wm = sum(a * np.sin(2 * np.pi * f * d0 + i) for i, (f, a) in enumerate([(110, 1), (220, .8), (330, .5), (440, .35), (660, .45), (990, .25), (1320, .1)]))
+wm = wm * (1 + .25 * np.sin(2 * np.pi * 9 * d0)) + .4 * signal.sawtooth(2 * np.pi * 55 * d0) + .5 * fshape(rng.standard_normal(len(d0)), lambda f: band(f, 80, 1800) * reson(f, 420, 2.5, 3))
+clips['w_motor'] = save('w_motor', wm, 0.7)
+# the W's air compressor, thumping away when it stands
+d4 = t_(4.0); cp = np.zeros(len(d4))
+for k in range(int(4.0 * 5.5)):
+    i = int(k / 5.5 * SR); n = min(int(.16 * SR), len(cp) - i); tt = np.arange(n) / SR
+    cp[i:i + n] += (np.sin(2 * np.pi * 70 * tt) * .8 + bp(rng.standard_normal(n), 300, 2400) * .5) * np.exp(-tt / .045) * (1 if k % 2 else .7)
+cp += .15 * fshape(rng.standard_normal(len(d4)), lambda f: band(f, 150, 900))
+clips['w_comp'] = save('w_comp', cp, 0.6)
+# Z3: the AEG chopper's whine (its pulses at a fixed few hundred hertz), and the motors
+zc = signal.square(2 * np.pi * 400 * d0, duty=.35) * .3 + sum(a * np.sin(2 * np.pi * f * d0) for f, a in [(400, 1), (800, .55), (1200, .35), (2000, .2)])
+zc = lp(zc, 5000) * (1 + .15 * np.sin(2 * np.pi * 50 * d0))
+clips['z_chop'] = save('z_chop', zc, 0.55)
+zmo = sum(a * np.sin(2 * np.pi * f * d0 + i) for i, (f, a) in enumerate([(160, 1), (320, .6), (480, .35), (800, .4), (1120, .2)])) + .3 * fshape(rng.standard_normal(len(d0)), lambda f: band(f, 150, 1600) * reson(f, 520, 3, 2.5))
+clips['z_motor'] = save('z_motor', zmo, 0.65)
+# G class: the IGBT inverters' singing tones and the smooth motor whine, the air-conditioning fans on the roof
+gi = sum(a * np.sin(2 * np.pi * f * d0 + i) for i, (f, a) in enumerate([(350, 1), (700, .7), (1050, .5), (1750, .35), (2450, .2)])) + .25 * fshape(rng.standard_normal(len(d0)), lambda f: band(f, 1500, 4000) * reson(f, 2000, 4, 2))
+clips['g_inv'] = save('g_inv', gi, 0.55)
+gm = sum(a * np.sin(2 * np.pi * f * d0 + i) for i, (f, a) in enumerate([(200, 1), (400, .5), (600, .3), (1000, .25)])) + .2 * fshape(rng.standard_normal(len(d0)), lambda f: band(f, 200, 1200))
+clips['g_motor'] = save('g_motor', gm, 0.6)
+gh = fshape(rng.standard_normal(len(d0)), lambda f: band(f, 100, 3000) * reson(f, 650, 1.5, 1.5)); gh = gh / np.std(gh) + .2 * np.sin(2 * np.pi * 147 * d0)
+clips['g_hvac'] = save('g_hvac', gh, 0.5)
+# wheel flanges squealing round the street corners
+sq = sum(a * np.sin(2 * np.pi * f * d0 * (1 + .01 * np.sin(2 * np.pi * r * d0)) + i) for i, (f, a, r) in enumerate([(2650, 1, 3.1), (3980, .5, 4.3), (5300, .25, 2.2)]))
+sq = sq * (1 + .4 * np.sin(2 * np.pi * 7 * d0)) + .2 * fshape(rng.standard_normal(len(d0)), lambda f: band(f, 2000, 7000))
+clips['tram_squeal'] = save('tram_squeal', sq, 0.5)
+# a crash: the thump, crumpling metal, glass bursting
+dc = t_(2.2); cr = np.zeros(len(dc))
+cr += lp(rng.standard_normal(len(dc)), 180) * np.exp(-dc / .09) * 6
+cr += sum(bp(rng.standard_normal(len(dc)), f * .9, f * 1.1) * np.exp(-dc / k) for f, k in [(420, .35), (780, .28), (1350, .2), (2200, .15)]) * 1.6
+for k in range(70):
+    i = int((.03 + rng.random() * 1.2) * SR); n = int(.05 * SR); tt = np.arange(n) / SR
+    if i + n < len(cr): cr[i:i + n] += np.sin(2 * np.pi * (3000 + rng.random() * 5000) * tt) * np.exp(-tt / .012) * (.6 + rng.random()) * np.exp(-i / SR / .6)
+cr += hp(rng.standard_normal(len(dc)), 4000) * np.exp(-dc / .25) * .8
+clips['crash'] = save('crash', cr, 0.95, rms=0.35)
+# a car's horn
+dh = t_(.7); ch = sum(a * np.sin(2 * np.pi * f * h * dh) for f in [415, 498] for h, a in [(1, 1), (2, .6), (3, .45), (4, .3), (5, .2)])
+ch = ch * np.clip(dh / .02, 0, 1) * np.clip((.7 - dh) / .05, 0, 1)
+clips['car_horn'] = save('car_horn', ch, 0.7)
+
 meta_p = os.path.join(OUT, 'sounds.json')
 meta = json.load(open(meta_p))
 for k in clips:

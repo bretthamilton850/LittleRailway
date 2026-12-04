@@ -11,18 +11,19 @@ const ACC := Color("#f0b429")
 const LINE := Color(1, 1, 1, 0.09)
 
 ## the order jobs are listed in (any job not named here goes on the end)
-const CATS := {"passenger": "Passenger", "freight": "Freight", "electric": "Electric", "bullet": "Bullet Train"}
+const CATS := {"passenger": "Passenger", "freight": "Freight", "electric": "Electric", "bullet": "Bullet Train", "tram": "Tram"}
 ## the first menu: the kinds of job, in this order, each shown by the picture of one of its engines
-const CAT_ORDER := ["freight", "passenger", "electric", "bullet"]
-const CAT_PIC := {"freight": "bigboy", "passenger": "steam", "electric": "re460", "bullet": "shinkansen"}
+const CAT_ORDER := ["freight", "passenger", "electric", "bullet", "tram"]
+const CAT_PIC := {"freight": "bigboy", "passenger": "steam", "electric": "re460", "bullet": "shinkansen", "tram": "wclass"}
 const CAT_BLURB := {"freight": "Haul logs, iron ore and coal. Load up, turn the engine on the turntable, run round the wagons and bring the load home.",
 	"passenger": "Express trains through the countryside and over the mountains. Stop at each platform, let the passengers on and keep to time.",
 	"electric": "Electric trains under the wires: city stations, tunnels and the Harbour Bridge.",
-	"bullet": "Japan's Shinkansen at up to 300 km/h, stopping at the big city stations."}
-const ORDER := ["logging", "mining", "coal", "country", "mountain", "sydney", "shinkansen"]
-const SHORT := {"logging": "Pacific Northwest Logging", "mining": "Pilbara Iron Ore", "coal": "Hunter Valley Coal", "country": "English Countryside", "mountain": "Rocky Mountaineer", "sydney": "T1 North Shore Line", "shinkansen": "Tōkaidō Shinkansen"}
+	"bullet": "Japan's Shinkansen at up to 300 km/h, stopping at the big city stations.",
+	"tram": "Trams in the street with the traffic: ring the bell, stop at the red lights and pick up passengers round the city."}
+const ORDER := ["logging", "mining", "coal", "country", "mountain", "sydney", "shinkansen", "melbourne"]
+const SHORT := {"logging": "Pacific Northwest Logging", "mining": "Pilbara Iron Ore", "coal": "Hunter Valley Coal", "country": "English Countryside", "mountain": "Rocky Mountaineer", "sydney": "T1 North Shore Line", "shinkansen": "Tōkaidō Shinkansen", "melbourne": "Melbourne City Circle"}
 const WHERE := {"logging": "Cascade foothills → Puget Sound dock", "mining": "Pilbara mine → Port Hedland", "coal": "Newcastle yard → Hunter Valley colliery", "country": "Villages, hedgerows and churches",
-	"mountain": "Vancouver → Banff", "sydney": "Town Hall → Hornsby · 11 stations", "shinkansen": "Tokyo → Kyoto → Shin-Osaka"}
+	"mountain": "Vancouver → Banff", "sydney": "Town Hall → Hornsby · 11 stations", "shinkansen": "Tokyo → Kyoto → Shin-Osaka", "melbourne": "Flinders St → Docklands → La Trobe St → Parliament"}
 
 var step := 0
 var cat_id := "freight"

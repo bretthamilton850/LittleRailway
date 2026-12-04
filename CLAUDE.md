@@ -9,6 +9,7 @@ Every engine and every route (job) has a category, set in `www/js/world.js` (`EN
 | freight   | logging, mining, coal | EMD FT103 (diesel), ALCO 4000 class "Big Boy" (bigboy), EMD DDA40X "Centennial" (dda40x), Datong QJ "Qianjin" (qj) |
 | electric  | sydney             | Downer/CRRC A set "Waratah" (electric), SBB/SLM/ABB Re 460 (re460) |
 | bullet    | shinkansen         | Hitachi/Kawasaki Shinkansen 500 Series (shinkansen), Hitachi/Kawasaki et al. 0 Series "Dango-bana" (zero) |
+| tram      | melbourne          | MMTB W class W8 (wclass), Comeng Z class Z3 (zclass), Alstom Flexity 2 "G class" (gclass) |
 
 ## Routes and their settings
 Route names live in `JOBS` (world.js) and the menu's `SHORT`/`WHERE` (menu.gd); weather odds per route in `weather.gd` `CHANCE`. Re-export `vehicles` after renaming (it carries the job names).
@@ -18,11 +19,12 @@ Route names live in `JOBS` (world.js) and the menu's `SHORT`/`WHERE` (menu.gd); 
 - mountain: Rocky Mountaineer, Vancouver → Banff (snow). Banff (`buildBanff`, `BANFF_LATS`): the CPR station, Banff Avenue's shops, back-street houses and church on the station side, and the Fairmont Banff Springs across the line. Vancouver's train shed is a roof zone (`SITES.roofs`): no rain or snow falls or lies under it, and no trees grow there.
 - coal: Hunter Valley Coal Line: steam-era Newcastle yard above the harbour (wharf, coal cranes, collier, barque, Nobbys lighthouse; the town and Christ Church Cathedral on the hill, `buildNewcastle`), then up the valley past vineyards and homesteads (`buildHunter`) to the colliery. Summer storms. Gums are drawn in full (not a `FILLER_ROUTES` forest). The yard's extra storage roads, parked trains and engine shed (`buildYardStock`, `YARD_ROADS`, `SHED`) are scenery only, left of the engine siding.
 - sydney: T1 North Shore Line. The real skyline (`buildSydneySkyline`): Sydney Tower, Crown, One Sydney Harbour, the International Towers, Salesforce, Quay Quarter, Governor Phillip, 1 Bligh, Deutsche Bank Place, Chifley, MLC, Australia Square, Citigroup, World Tower, Greenland Centre, and Victoria Cross, 100 Mount St and Northpoint in North Sydney. Each stands at its real street position and at .55 of its real height, matching the half-size Harbour Bridge. The random blocks round them (`buildDistrict` `avoid`) are kept lower.
+- melbourne: Melbourne City Circle (route 35), Godot-only, `www/js/melbourne.js`. Real scale on the Hoddle Grid (turned 20°; grid u east along Flinders St from Spencer St, v north; `mw`/`ml` convert, `MR` orients boxes, `melRoad(u,v)` is street level). Clockwise on the outer track: Flinders St west, Harbour Esplanade north, La Trobe St east (over the yards on its bridge), Spring St south. Stops (`style:'tram'`, `buildTramStop`, platform on the left, `side:-1`): Flinders Street Station, Docklands, Melbourne Central, State Library, Parliament. Landmarks in `melFlinders`, `melDocklands`, `melLaTrobe`, `melSpring`, `melSkyline`; street fronts in `melBlocks`/`melLot` (keep clear of `MEL_RES`); streets, kerbs, rails and markings in `melStreets`; overhead, signals and trees in `melFurniture`; pedestrians in `SC.walkers`. `SC.street` lays the track flush in the road; `SC.amb` lifts the ambient light in the street canyons.
 - shinkansen: Tōkaidō Shinkansen, `sceneTokaido`: Tokyo, Kyoto (the one stop halfway, `TK_KYOTO`), Shin-Osaka, by day, with Fuji (`TK_FUJI`, a `far` mesh that is never range-culled; `buildVolcano`, shared with the logging line, has gullies and a ragged snowline).
 
 ## Names and top speeds
 Use the full name in `name` and the real top speed in `vmax` (m/s), with a speedometer `dial` a little above it:
-EMD FT103 105 km/h, Class 43 HST 200 km/h, A3 145 km/h, Big Boy 110 km/h, 500 Series 300 km/h, Waratah 115 km/h, DDA40X 110 km/h, EMC EA 145 km/h, QJ 80 km/h, 0 Series 220 km/h, J-3a Hudson 150 km/h, Re 460 200 km/h.
+EMD FT103 105 km/h, Class 43 HST 200 km/h, A3 145 km/h, Big Boy 110 km/h, 500 Series 300 km/h, Waratah 115 km/h, DDA40X 110 km/h, EMC EA 145 km/h, QJ 80 km/h, 0 Series 220 km/h, J-3a Hudson 150 km/h, Re 460 200 km/h, W8 40 km/h (the City Circle limit), Z3 70 km/h, G class 80 km/h. The trams use the electric (digital) HUD.
 The Godot HUD needs a dial face for each dial range; the `ui` export makes them (`gauge_<look>_<dial>`).
 
 ## Wagons
@@ -46,6 +48,7 @@ The Godot HUD needs a dial face for each dial range; the `ui` export makes them 
   | EMC EA "B&O 51" (+ EB booster) | 4 | 1937 streamlined express diesel |
   | A set "Waratah" | 4 | suburban electric |
 
+- Trams have no wagons (`wagons:0`): each runs as built. The G class is three sections (`gclass`, `gmid_gclass`, `rearcab_gclass`, joined with bellows).
 - **For a new train, propose a wagon count from this scale.** Place it against the engines above by tractive power and role. Freight haulers get more, and suburban and older passenger engines get fewer. Never more than `MAX_WAGONS`.
 - **Ask the user to confirm the count and the category before building the train.** If the category is new, ask which routes it runs.
 
@@ -75,6 +78,7 @@ The Godot HUD needs a dial face for each dial range; the `ui` export makes them 
 ## Sounds
 - Engine and horn clips are synthesised by `tools/make_sounds.py`; add new clips at the end of the script so the existing ones stay the same. Map the engine in `godot/scripts/sfx.gd` (horn `hid`, engine mix, brake kind).
 - While a steam whistle blows, the chuffs, working steam and hiss duck to .45 (sfx.gd `duck`) so the whistle carries; the QJ and J-3a whistles also play louder (`horn_on`).
+- Trams ring a bell (`horn_wclass` foot gong, `horn_zclass` electric gong, `horn_gclass` electronic gong; the HUD relabels the pull BELL). Running sounds: `w_motor`, `w_comp` (W), `z_chop`, `z_motor` (Z3), `g_inv`, `g_motor`, `g_hvac` (G), `tram_squeal` on the corners; `crash`, `car_horn`.
 - Phone speakers lose everything under about 300 Hz: a deep whistle needs strong overtones (`steam_whistle(..., harm=...)`) to be heard. Keep exhaust beats modest; overlapping loud beats drive the master limiter and bury the whistle.
 
 ## Menu pictures
@@ -92,10 +96,15 @@ The Godot HUD needs a dial face for each dial range; the `ui` export makes them 
 - Sounds: `re460_hum` (16.7 Hz transformer), `re460_conv` (GTO converters, stepped), `re460_motor`, `re460_fan`, `horn_re460`.
 
 ## Menu
-- Three levels (menu.gd): job type (`CAT_ORDER`, each shown by one engine's picture, `CAT_PIC`, with a caption and `CAT_BLURB`), then the track (`jobs_in(cat)`, pictures only, no little engines), then the engine. A new category needs `CATS`, `CAT_ORDER`, `CAT_PIC` and `CAT_BLURB` entries.
+- Five job types: Freight, Passenger, Electric, Bullet Train, Tram. Three levels (menu.gd): job type (`CAT_ORDER`, each shown by one engine's picture, `CAT_PIC`, with a caption and `CAT_BLURB`), then the track (`jobs_in(cat)`, pictures only, no little engines), then the engine. A new category needs `CATS`, `CAT_ORDER`, `CAT_PIC` and `CAT_BLURB` entries.
 
 ## Station ground
 - Station flats (`flat:[[lat,r],...]`) are laid .75 m under the lowest rail within ±16 m, so the ground never clips the track and the platform never reads as a bridge (`check_platforms.py`).
+
+## Melbourne traffic (Godot `traffic.gd`)
+- melbourne.js `melTraffic` exports `SITES.traffic`: the intersections (`MEL_X`: crossroads `X`/`X1`, T junctions `Tn`/`Ts`/`Te`/`Tw`), each one's track range and tram stop line; the lanes (two loops round the route either side of the tracks, the cross-street lanes; a T's turning lanes `join` a loop); the signal heads.
+- Lights cycle every 48 s (route green 0-24, amber to 27, cross green 29-44, amber to 47), offset per intersection. Cars follow an intelligent-driver model, stop for red/amber, wait while the tram is across their lane, wait for a gap to merge.
+- The tram is warned of a red light ahead, told when it runs one, and the HUD signal shows red for a red light within 60 m. A tram that touches a car (rectangle overlap) crashes: the car becomes a `RigidBody3D` knocked away from the tram, the tram stops, and the driver restarts from the last stop served (`Traffic.last`).
 
 ## HUD
 - A red/green signal beside the map (`Jobs.signal_red`): red once the train is in the right place to stop (a load or unload zone, or the next station) and while it loads, unloads or boards; green when it is clear to go.

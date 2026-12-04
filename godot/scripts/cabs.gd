@@ -342,6 +342,9 @@ static func build(id: String, eye: Vector3) -> MeshInstance3D:
 		"zero": _zero(mb, eye)
 		"dda40x": _dda40x(mb, eye)
 		"ea": _ea(mb, eye)
+		"wclass": _tram_w(mb, eye)
+		"zclass": _tram_z(mb, eye)
+		"gclass": _tram_g(mb, eye)
 		_: _electric(mb, eye)
 	var mi := MeshInstance3D.new()
 	mi.mesh = mb.mesh()
@@ -1907,3 +1910,159 @@ static func _electric(mb: MB, e: Vector3) -> void:
 	for sx in [-1, 1]:
 		mb.box(sp + Vector3(sx * 0.32, 0.72, -0.02), Vector3(0.06, 0.05, 0.36), 0x2a2a2a, 0.6)
 	mb.box(Vector3(-e.x, fl + 0.6, zb + 0.35), Vector3(0.45, 0.06, 0.35), 0x3a3e44, 0.8)
+
+
+# ---------- Melbourne trams ----------
+## the shell of a tram cab: floor, roof, the side walls with their windows, the bulkhead behind with its door, and the
+## windscreen frame (W: three panes round the rounded end; Z3: one big raked pane; G: the wrap-round glass).
+static func _tram_shell(mb: MB, e: Vector3, fl: float, ro: float, zb: float, zf: float, W: float, wall_c: int, roof_c: int, frame_c: int, wy0: float, wy1: float, kind: String) -> void:
+	var zc := (zb + zf) / 2
+	mb.box(Vector3(0, fl - 0.04, zc), Vector3(2 * W, 0.08, zf - zb + 0.2), 0x3a3634 if kind == "w" else 0x34383c, 0.95, 2 if kind == "w" else 0)
+	mb.box(Vector3(0, ro + 0.04, zc), Vector3(2 * W, 0.08, zf - zb + 0.2), roof_c, 0.6)
+	mb.box(Vector3(0, ro - 0.01, zc - 0.1), Vector3(0.6, 0.02, 0.3), 0xfffaea, 0.3, 0, 1.1)
+	for sx in [-1, 1]:
+		wall(mb, "x", sx * W, zb, zf - 0.35, fl, ro, [[zb + 0.25, zf - 0.55, wy0 + 0.1, wy1 - 0.05]], wall_c, 0.6, 2 if kind == "w" else 6, 0.06, frame_c)
+	wall(mb, "z", zb, -W, W, fl, ro, [[-0.4, 0.4, fl, fl + 1.95]], wall_c, 0.6, 2 if kind == "w" else 6)
+	mb.box(Vector3(0, fl + 0.97, zb + 0.03), Vector3(0.78, 1.95, 0.04), 0x6b4428 if kind == "w" else 0xa8acb0, 0.6, 2 if kind == "w" else 6)
+	mb.box(Vector3(0, fl + 1.55, zb + 0.06), Vector3(0.5, 0.5, 0.02), 0x1a2228, 0.1, 0, 0, 0.3)
+
+static func _tram_w(mb: MB, e: Vector3) -> void:
+	# W class: varnished timber, a brass-handled drum controller at the left, the air brake valve at the right,
+	# the foot gong, the hand-brake wheel, three windscreen panes round the curved end
+	var fl := e.y - 1.42
+	var ro := e.y + 0.6
+	var zb := e.z - 1.05
+	var zf := e.z + 0.95
+	var W := 1.22
+	var wy0 := e.y - 0.7
+	var wy1 := e.y + 0.2
+	_tram_shell(mb, e, fl, ro, zb, zf, W, WOOD, 0xe2d8bc, 0x5a3a22, wy0, wy1, "w")
+	# the curved end: posts between three panes, the panel below them, the header with the destination box above
+	var pts := [Vector3(W, 0, zf - 0.35), Vector3(0.62, 0, zf + 0.02), Vector3(-0.62, 0, zf + 0.02), Vector3(-W, 0, zf - 0.35)]
+	for k in 3:
+		var a: Vector3 = pts[k]
+		var b: Vector3 = pts[k + 1]
+		var m := (a + b) / 2
+		var L := (b - a).length()
+		var ang := atan2(b.z - a.z, b.x - a.x)
+		var rb := Basis(Vector3.UP, -ang)
+		mb.box(Vector3(m.x, (fl + wy0) / 2, m.z), Vector3(L + 0.02, wy0 - fl, 0.06), WOOD, 0.6, 2, 0, 0, rb)
+		mb.box(Vector3(m.x, (wy1 + ro) / 2, m.z), Vector3(L + 0.02, ro - wy1, 0.06), 0xe2d8bc, 0.6, 0, 0, 0, rb)
+		mb.box(Vector3(m.x, wy0, m.z) + rb * Vector3(0, 0, -0.06), Vector3(L, 0.05, 0.14), 0x5a3a22, 0.5, 2, 0, 0, rb)
+		var n := rb * Vector3(0, 0, 1)
+		if k == 1:   # one wiper, on the driver's middle pane, hung from the top
+			_wiper(Vector3(m.x, wy1 - 0.04, m.z) + n * 0.05, rb * Vector3(1, 0, 0), Vector3(0, -1, 0), (wy1 - wy0) * 0.75, -0.8, 0.8)
+			_pane(Vector3(m.x, (wy0 + wy1) / 2, m.z) - n * 0.03, L * 0.5, (wy1 - wy0) * 0.5)
+	for p in [pts[1], pts[2]]:
+		mb.box(Vector3(p.x, (wy0 + wy1) / 2, p.z - 0.02), Vector3(0.07, wy1 - wy0, 0.07), 0x5a3a22, 0.5, 2)
+		mb.box(Vector3(p.x, (wy0 + wy1) / 2, p.z - 0.05), Vector3(0.025, wy1 - wy0, 0.03), 0xb8963a, 0.3, 0, 0, 0.8)
+	mb.cyl(Vector3(0.4, wy1 + 0.1, zf - 0.08), Vector3(0.4, wy1 + 0.1, zf - 0.2), 0.025, BRASS, 0.3, 0.9, 8)   # the destination roller's handle
+	# the controller: a tall cabinet with the brass crank handle and the reverser key on top
+	var cp := Vector3(0.62, fl, e.z + 0.52)
+	mb.box(cp + Vector3(0, 0.52, 0), Vector3(0.34, 1.04, 0.3), 0x1d2a22, 0.5, 6)
+	mb.cyl(cp + Vector3(0, 1.04, 0), cp + Vector3(0, 1.1, 0), 0.17, BRASS, 0.3, 0.9, 16)
+	mb.cyl(cp + Vector3(0, 1.1, 0), cp + Vector3(0, 1.16, 0), 0.04, 0x222222, 0.4, 0.5, 8)
+	mb.cyl(cp + Vector3(0, 1.16, 0), cp + Vector3(-0.22, 1.16, -0.1), 0.02, BRASS, 0.3, 0.9, 8)
+	mb.cyl(cp + Vector3(-0.22, 1.13, -0.1), cp + Vector3(-0.22, 1.25, -0.1), 0.035, WOOD, 0.5, 0.0, 10)
+	mb.box(cp + Vector3(0.08, 1.12, 0.08), Vector3(0.04, 0.06, 0.12), BRASS, 0.3, 0, 0, 0.9)
+	# the air brake valve with its handle, the gauge above it, the hand-brake wheel
+	var bp := Vector3(-0.6, fl + 0.95, e.z + 0.5)
+	mb.cyl(bp - Vector3(0, 0.9, 0), bp, 0.05, 0x2a2a2a, 0.5, 0.5, 8)
+	mb.cyl(bp, bp + Vector3(0, 0.1, 0), 0.11, 0x3a3a3a, 0.4, 0.6, 12)
+	mb.lever(bp + Vector3(0, 0.1, 0), Vector3(0.6, 0.15, -0.5), 0.25, STEEL, 0x1a1a1a, 0.014)
+	mb.gauge(Vector3(-0.55, wy0 - 0.12, zf - 0.12), Vector3(0, 0.3, -1), 0.065, A_PRESS, 0.4)
+	mb.gauge(Vector3(0, wy0 - 0.13, zf - 0.02), Vector3(0, 0.3, -1), 0.08, A_SPEED, -0.6, 0x2a2a2a)
+	mb.cyl(Vector3(-0.95, fl, e.z + 0.2), Vector3(-0.95, fl + 1.0, e.z + 0.2), 0.03, 0x2a2a2a, 0.5, 0.6, 8)
+	mb.wheel(Vector3(-0.95, fl + 1.0, e.z + 0.2), Vector3(0, 1, 0), 0.2, 0x2a2a2a, 4, 0.02)
+	mb.cyl(Vector3(0.15, fl, e.z + 0.45), Vector3(0.15, fl + 0.05, e.z + 0.45), 0.07, BRASS, 0.3, 0.9, 12)   # the foot gong
+	# a timber stool, a bell cord along the ceiling
+	mb.cyl(Vector3(0, fl, e.z - 0.25), Vector3(0, fl + 0.62, e.z - 0.25), 0.04, 0x2a2a2a, 0.5, 0.6, 8)
+	mb.cyl(Vector3(0, fl + 0.62, e.z - 0.25), Vector3(0, fl + 0.68, e.z - 0.25), 0.2, WOOD, 0.6, 0.0, 14)
+	mb.cyl(Vector3(0.9, ro - 0.12, zb), Vector3(0.9, ro - 0.12, zf - 0.3), 0.008, 0x8a6a3a, 0.8, 0.0, 4)
+
+static func _tram_z(mb: MB, e: Vector3) -> void:
+	# Z3: beige panels, a grey console with the speedometer and a row of switches, the T-bar controller at the left
+	# hand, one big raked windscreen with two wipers, the sun visor
+	var fl := e.y - 1.47
+	var ro := e.y + 0.72
+	var zb := e.z - 1.2
+	var zf := e.z + 0.62
+	var W := 1.25
+	var wy0 := e.y - 0.8
+	var wy1 := e.y + 0.53
+	_tram_shell(mb, e, fl, ro, zb, zf, W, 0xc9c2b0, 0xe6e2d8, 0x2a2c2e, wy0, wy1, "z")
+	var rk := Basis(Vector3(1, 0, 0), -0.18)
+	var gz := zf + 0.25
+	mb.box(Vector3(0, (fl + wy0) / 2, gz - 0.12), Vector3(2 * W, wy0 - fl, 0.06), 0x5a5e62, 0.6, 6)
+	mb.box(Vector3(0, (wy1 + ro) / 2 + 0.05, gz - 0.25), Vector3(2 * W, ro - wy1 + 0.1, 0.06), 0xe6e2d8, 0.6)
+	for sx in [-1, 1]:
+		mb.box(Vector3(sx * (W - 0.08), (wy0 + wy1) / 2, gz - 0.18), Vector3(0.16, wy1 - wy0, 0.1), 0x1c1e20, 0.5, 0, 0, 0, rk)
+		_wiper(Vector3(sx * 0.55, wy0 + 0.05, gz - 0.12), Vector3(1, 0, 0), rk * Vector3(0, 1, 0), (wy1 - wy0) * 0.8, 1.5 * sx, -0.15 * sx)
+		_pane(Vector3(sx * 0.56, (wy0 + wy1) / 2, gz - 0.2), 0.56, (wy1 - wy0) * 0.5)
+	mb.box(Vector3(0, wy0 - 0.02, gz - 0.13), Vector3(2 * W - 0.2, 0.06, 0.08), 0x1c1e20, 0.5)
+	mb.box(Vector3(0, wy1 + 0.02, gz - 0.25), Vector3(2 * W - 0.2, 0.06, 0.08), 0x1c1e20, 0.5)
+	mb.box(Vector3(0.25, wy1 - 0.12, gz - 0.42), Vector3(0.9, 0.02, 0.32), 0x3a3c3e, 0.6, 0, 0, 0, Basis(Vector3(1, 0, 0), 0.25))
+	# the console
+	var yd := wy0 - 0.08
+	mb.box(Vector3(0, (fl + yd) / 2, e.z + 0.42), Vector3(2 * W, yd - fl, 0.5), 0x8e8a80, 0.65, 6)
+	mb.box(Vector3(0, yd + 0.02, e.z + 0.45), Vector3(2 * W, 0.05, 0.6), 0x6a6a64, 0.6, 6, 0, 0, Basis(Vector3(1, 0, 0), -0.12))
+	var pb := Basis(Vector3(1, 0, 0), 0.5)
+	var pc := Vector3(0, yd + 0.14, e.z + 0.62)
+	mb.box(pc, Vector3(1.1, 0.24, 0.06), 0x2a2c2e, 0.5, 0, 0, 0, pb)
+	mb.gauge(pc + pb * Vector3(0, 0, -0.04), pb * Vector3(0, 0, -1), 0.09, A_SPEED, -0.6, 0x2a2a2a)
+	mb.gauge(pc + pb * Vector3(-0.3, 0, -0.04), pb * Vector3(0, 0, -1), 0.06, A_AIR, 0.3, 0x2a2a2a)
+	mb.quad(pc + pb * Vector3(0.32, 0, -0.034), pb * Vector3(-0.17, 0, 0), pb * Vector3(0, 0.05, 0), A_BUTTONS, 0.8)
+	# the T-bar controller under the left hand, the deadman, the bell push and radio
+	var mc := Vector3(0.48, yd + 0.05, e.z + 0.3)
+	mb.box(mc, Vector3(0.16, 0.06, 0.3), 0x1a1c1e, 0.5)
+	mb.cyl(mc + Vector3(0, 0.03, 0.02), mc + Vector3(0, 0.2, 0.06), 0.015, 0x3a3a3a, 0.4, 0.5, 8)
+	mb.cyl(mc + Vector3(-0.07, 0.2, 0.06), mc + Vector3(0.07, 0.2, 0.06), 0.022, 0x1a1a1a, 0.5, 0.0, 10)
+	mb.cyl(Vector3(-0.42, yd + 0.05, e.z + 0.3), Vector3(-0.42, yd + 0.08, e.z + 0.3), 0.04, 0xe8c21e, 0.4)
+	mb.box(Vector3(-0.7, yd + 0.06, e.z + 0.5), Vector3(0.1, 0.05, 0.22), 0x1a1a1a, 0.5)
+	var sp := Vector3(0, fl, e.z - 0.3)
+	mb.cyl(sp, sp + Vector3(0, 0.45, 0), 0.05, 0x2a2a2a, 0.5, 0.6, 10)
+	mb.box(sp + Vector3(0, 0.5, 0), Vector3(0.5, 0.1, 0.48), 0x3a4a5a, 0.9)
+	mb.box(sp + Vector3(0, 0.95, -0.25), Vector3(0.5, 0.78, 0.1), 0x3a4a5a, 0.9, 0, 0, 0, Basis(Vector3(1, 0, 0), 0.12))
+
+static func _tram_g(mb: MB, e: Vector3) -> void:
+	# G class: a dark wrap-round console with two screens and the camera mirrors, the joystick master controller on the
+	# left armrest, the curved windscreen with its big wiper
+	var fl := e.y - 1.55
+	var ro := e.y + 1.15
+	var zb := e.z - 1.1
+	var zf := e.z + 0.85
+	var W := 1.22
+	var wy0 := e.y - 0.75
+	var wy1 := e.y + 0.95
+	_tram_shell(mb, e, fl, ro, zb, zf, W, 0xb8bcc0, 0xe4e6e8, 0x1c1e20, wy0, wy1, "g")
+	var rk := Basis(Vector3(1, 0, 0), -0.32)
+	var gz := zf + 0.55
+	for sx in [-1, 1]:
+		mb.box(Vector3(sx * (W + 0.02), (wy0 + wy1) / 2, gz - 0.35), Vector3(0.05, wy1 - wy0, 0.07), 0x3a3e42, 0.5, 0, 0, 0, rk)
+		mb.box(Vector3(sx * (W - 0.2), wy1 - 0.35, gz - 0.52), Vector3(0.22, 0.16, 0.04), 0x101214, 0.3, 0, 0, 0, Basis(Vector3.UP, sx * 0.5))
+		mb.quad(Vector3(sx * (W - 0.2), wy1 - 0.35, gz - 0.55) + Basis(Vector3.UP, sx * 0.5) * Vector3(0, 0, -0.022), Basis(Vector3.UP, sx * 0.5) * Vector3(-0.1, 0, 0), Vector3(0, 0.07, 0), A_SCREEN1, 1.0)
+	mb.box(Vector3(0, wy0 - 0.02, gz - 0.2), Vector3(2 * W - 0.2, 0.07, 0.1), 0x16181a, 0.5)
+	mb.box(Vector3(0, wy1 + 0.04, gz - 0.62), Vector3(2 * W - 0.2, 0.08, 0.1), 0x16181a, 0.5)
+	mb.box(Vector3(0, (wy1 + ro) / 2 + 0.06, gz - 0.66), Vector3(2 * W, ro - wy1 + 0.12, 0.06), 0xe4e6e8, 0.6)
+	_wiper(Vector3(0.1, wy0 + 0.06, gz - 0.2), Vector3(1, 0, 0), rk * Vector3(0, 1, 0), (wy1 - wy0) * 0.85, 1.5, -1.0)
+	_pane(Vector3(0, (wy0 + wy1) / 2, gz - 0.42), W - 0.15, (wy1 - wy0) * 0.5)
+	# the console: wrapping round, a hood over the screens
+	var yd := wy0 - 0.05
+	mb.box(Vector3(0, (fl + yd) / 2, e.z + 0.5), Vector3(2 * W, yd - fl, 0.6), 0x2e3236, 0.7, 6)
+	mb.box(Vector3(0, yd + 0.02, e.z + 0.55), Vector3(2 * W, 0.05, 0.7), 0x3a3e42, 0.6, 6, 0, 0, Basis(Vector3(1, 0, 0), -0.08))
+	var tb := Basis(Vector3(1, 0, 0), 0.45)
+	for k in 2:
+		var c := Vector3(0.24 if k == 0 else -0.24, yd + 0.06, e.z + 0.58)
+		mb.box(c, Vector3(0.42, 0.28, 0.04), 0x101214, 0.3, 0, 0, 0, tb)
+		mb.quad(c + tb * Vector3(0, 0, -0.022), tb * Vector3(-0.19, 0, 0), tb * Vector3(0, 0.125, 0), A_SCREEN2 if k == 0 else A_SCREEN1, 1.1)
+	mb.quad(Vector3(-0.62, yd + 0.05, e.z + 0.45), Vector3(0.16, 0, 0), Vector3(0, 0.03, -0.06), A_BUTTONS, 0.9)
+	# the seat with the master controller (a joystick) on its left armrest
+	var sp := Vector3(0, fl, e.z - 0.15)
+	mb.cyl(sp, sp + Vector3(0, 0.42, 0), 0.05, 0x2a2a2a, 0.5, 0.6, 10)
+	mb.box(sp + Vector3(0, 0.48, 0), Vector3(0.52, 0.12, 0.5), 0x2a3036, 0.9)
+	mb.box(sp + Vector3(0, 0.98, -0.26), Vector3(0.5, 0.85, 0.12), 0x2a3036, 0.9, 0, 0, 0, Basis(Vector3(1, 0, 0), 0.1))
+	for sx in [-1, 1]:
+		mb.box(sp + Vector3(sx * 0.34, 0.72, 0.1), Vector3(0.1, 0.08, 0.48), 0x22262a, 0.7)
+	mb.box(sp + Vector3(0.34, 0.8, 0.3), Vector3(0.12, 0.08, 0.14), 0x1a1a1a, 0.5)
+	mb.cyl(sp + Vector3(0.34, 0.84, 0.3), sp + Vector3(0.34, 0.98, 0.34), 0.016, 0x2a2a2a, 0.4, 0.4, 8)
+	mb.cyl(sp + Vector3(0.34, 0.98, 0.34), sp + Vector3(0.34, 1.03, 0.35), 0.03, 0x78be20, 0.5, 0.0, 10)
