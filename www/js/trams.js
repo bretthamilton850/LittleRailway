@@ -20,7 +20,18 @@ function capStrips(rg,N,colF,front){const p=[],c=[],m=[],i=[];const f=SHAPES[rg.
   return{p,n:computeNormals(p,i),c,m,i}}
 /* a small tram bogie: side frames, two axles of small wheels, the motors */
 function tramBogie(v,z,wb,r,fx=.92){const g=v.g;for(const sx of[-1,1]){g.box(.14,.36,wb+.7,{c:0x26282a,r:.7,m:.3,at:[sx*fx,r+.04,z]});for(const dz of[-wb/2,wb/2])g.cx(.12,.2,{c:0x3a3d40,m:.5,r:.5,at:[sx*(fx+.1),r,z+dz]},10)}
-  g.box(1.7,.24,.42,{c:0x26282a,r:.7,at:[0,r+.2,z]});for(const dz of[-.45,.45])g.cz(.2,.5,{c:0x34373a,r:.6,m:.3,at:[0,r,z+dz]},10);wheels(v,[z-wb/2,z+wb/2],r,0,false)}
+  g.box(1.7,.24,.42,{c:0x26282a,r:.7,at:[0,r+.2,z]});for(const dz of[-.45,.45])g.cz(.2,.5,{c:0x34373a,r:.6,m:.3,at:[0,r,z+dz]},10);wheels(v,[z-wb/2,z+wb/2],r,0,false);
+  for(const sx of[-1,1]){for(const dz of[-wb/2,wb/2]){g.box(.2,.26,.3,{c:0x1e2022,r:.6,m:.4,at:[sx*(fx+.04),r+.02,z+dz]});for(let k=0;k<4;k++)g.add(torP(.07,.015,10,4),{c:0x5a5e62,r:.5,m:.6,at:[sx*(fx+.04),r+.2+k*.045,z+dz]});
+      g.box(.1,.26,.12,{c:0x3a2e24,r:.8,at:[sx*(fx-.18),r-.02,z+dz-Math.sign(dz)*(r+.04)]})}
+    g.cz(.07,.22,{c:0x2a2c2e,r:.6,m:.4,at:[sx*(fx-.05),r+.3,z]},10);g.box(.18,.22,.24,{c:0x34373a,r:.7,at:[sx*(fx-.1),r+.36,z+wb/2+.35]});g.tube([sx*(fx-.1),r+.25,z+wb/2+.35],[sx*(fx-.1),.06,z+wb/2+.25],.02,.02,{c:0x1a1a1a,r:.6},5)}}
+/* a rear-view mirror on its arm at a front corner (x the side, +1 left) */
+function tramMirror(g,x,y,z,sx){g.tube([x,y,z],[x+sx*.32,y+.08,z+.06],.02,.02,{c:0x1a1a1a,r:.5,m:.4},5);g.box(.06,.34,.2,{c:0x1a1a1a,r:.4,at:[x+sx*.36,y,z+.06]});g.box(.01,.3,.16,{c:0x9fb3c0,r:.05,m:.9,at:[x+sx*.36,y,z-.05+.06]})}
+/* a wiper laid on the windscreen outside, at x, from y0 up, on the face at z (sg the end) */
+function tramWiper(g,x,y0,z,len,a,sg){const c=[x,y0,z];const e=[x+Math.sin(a)*len,y0+Math.cos(a)*len,z];g.tube(c,e,.012,.012,{c:0x101010,r:.6},4);g.box(.03,len*.75,.02,{c:0x101010,r:.6,rot:[0,0,-a],at:[(c[0]+e[0])/2,(c[1]+e[1])/2,z+sg*.015]})}
+/* a door's frame, its grab poles and step light, on side sx at z, w wide, from floor fl to top yt */
+function tramDoor(g,sx,X,z,w,fl,yt,col=0x2a2c2e){for(const dz of[-w/2-.04,w/2+.04])g.box(.05,yt-fl,.06,{c:col,r:.5,m:.3,at:[X+sx*.02,(fl+yt)/2,z+dz]});g.box(.05,.06,w+.14,{c:col,r:.5,m:.3,at:[X+sx*.02,yt+.03,z]});
+  for(const dz of[-w/2+.12,w/2-.12])g.cyl(.018,.018,yt-fl-.25,8,{c:0xd8c24a,r:.3,m:.8,at:[X-sx*.12,(fl+yt)/2,z+dz]});g.box(.04,.04,.3,{c:0xfff6d8,e:.6,at:[X+sx*.025,yt+.12,z]})}
+
 /* a diamond pantograph (W, Z) or a single arm (G) on the roof at z, raised to the wire 5.5 m above the rail */
 function diamondPanto(g,z,top){const S={c:0x2c2e30,r:.5,m:.6};for(const x of[-.55,.55])for(const dz of[-.5,.5])g.lathe([[.07,0],[.05,.04],[.09,.06],[.05,.1],[0,.11]],{c:0x8a3a2a,r:.5,at:[x,top,z+dz]},10);
   g.box(1.3,.06,1.2,{...S,at:[0,top+.14,z]});const H=5.52,mid=(top+.2+H)/2;
@@ -71,6 +82,15 @@ function buildWClass(){const len=14.2,h=len/2,v=newV(len,4.55),g=v.g,G=v.gl,D=v.
   I.box(Wd-.2,.04,len-.8,{c:0x6b4a2e,r:.7,mode:2,at:[0,1.0,0]});for(const sx of[-1,1])I.box(.04,1.1,len-1.4,{c:0x8a5a32,r:.6,mode:2,at:[sx*(Wd/2-.1),1.55,0]});I.box(Wd-.2,.04,len-.8,{c:0xd8cdb0,r:.7,at:[0,3.0,0]});
   for(const sg of[-1,1])for(let k=0;k<4;k++){const z=sg*(3.5+k*.88);for(const sx of[-1,1]){I.box(.9,.08,.45,{c:0xb08a52,r:.8,at:[sx*.72,1.55,z]});I.box(.9,.55,.06,{c:0xb08a52,r:.8,at:[sx*.72,1.85,z-sg*.2]})}}
   for(let z=-5;z<=5;z+=2)I.sph(.08,{c:0xfff0c8,e:.5,at:[0,2.95,z]},8,6);
+  /* the W's finer parts: varnished sash frames round every side window, roof vent louvres over them, the grab rails
+     by the doors, the roof boards, conduit and the trolley-pole hook kept from the old days, the wiper outside */
+  for(const sx of[-1,1]){const X=sx*(Wd/2+.012);for(const sg2 of[-1,1])for(let k=0;k<4;k++){const z=sg2*(3.5+k*.88);
+      for(const dz of[-.4,.4])g.box(.02,.84,.05,{c:0x6e4524,r:.5,mode:2,at:[X,2.18,z+dz]});for(const dy of[-.41,.41])g.box(.02,.05,.84,{c:0x6e4524,r:.5,mode:2,at:[X,2.18+dy,z]});g.box(.02,.04,.76,{c:0x6e4524,r:.5,at:[X,2.1,z]});
+      g.box(.05,.16,.72,{c:0x24452f,r:.5,at:[sx*(Wd/2-.01),2.86,z]});for(let q=0;q<5;q++)g.box(.02,.02,.66,{c:0x1a1a1a,r:.5,at:[X+sx*.02,2.81+q*.025,z]})}
+    for(const z of[-1.95,1.95])tramDoor(g,sx,sx*(Wd/2),z,1.24,.45,2.55,0x5a3a22)}
+  for(const sx of[-.45,.45])g.box(.3,.04,len-3.2,{c:0x5a5048,r:.8,mode:2,at:[sx,TOP+.02,0]});g.cyl(.03,.03,len-3.4,6,{c:0x1a1a1a,r:.6,rot:[PI/2,0,0],at:[.75,TOP+.04,0]});
+  for(const sg2 of[1,-1]){g.box(.12,.12,.3,{c:0x2a2c2e,r:.5,at:[0,TOP+.06,sg2*(h-1.4)]});tramWiper(g,0,1.8,sg2*(h+.01),.7,sg2*.6,sg2);g.add(torP(.15,.02,14,4),{c:0xc9a24a,r:.3,m:.8,rot:[PI/2,0,0],at:[0,1.25,sg2*(h+.02)]});
+    for(const x of[-1.0,1.0])g.tube([x,.75,sg2*(h-.02)],[x,2.5,sg2*(h-.25)],.018,.018,{c:0xc9a24a,r:.3,m:.8},5)}
   v.cab=[0,2.42,h-.95];v.kind='wclass';return v}
 
 /* ---------- Z class (Z3) ---------- */
@@ -85,11 +105,18 @@ function buildZClass(){const len=16.64,h=len/2,v=newV(len,4.05),g=v.g,G=v.gl,D=v
     decal(D,[X+sx*.006,2.82,-2.6*sx],[0,0,-sx],[0,1,0],2.2,.42,A.R.yt);decal(D,[X+sx*.006,1.4,4.0*sx],[0,0,-sx],[0,1,0],.6,.3,A.R.znum)}
   for(const sg of[1,-1]){const fz=sg*(h-.03);g.box(1.5,.36,.12,{c:0x0a0a0a,r:.4,at:[0,TOP-.42,sg*(h-.1)]});decal(D,[0,TOP-.42,sg*(h-.03)],[sg,0,0],[0,1,0],1.4,.3,A.R.led);
     for(const x of[-.85,.85]){g.box(.36,.2,.08,{c:0x16181a,r:.4,at:[x,1.32,fz-sg*.03]});g.cz(.07,.04,{c:0xfffbe6,e:sg>0?.65:.12,r:.1,at:[x-.08,1.32,fz]},12);g.cz(.05,.04,{c:0xff2a1a,e:sg>0?.15:1.3,at:[x+.1,1.32,fz]},10);if(sg>0)v.lamps.push([x-.08,1.32,fz+.04,.09])}
-    decal(D,[0,1.1,fz+sg*.01],[sg,0,0],[0,1,0],.6,.3,A.R.znum);G.box(2.15,1.25,.03,{c:0x0f1418,r:.05,m:.4,at:[0,2.3,fz+sg*.004]});g.box(2.3,.2,.14,{c:0x2a2c2e,r:.5,at:[0,.62,fz+sg*.06]});g.box(.04,.62,.04,{c:0x2a2c2e,r:.5,at:[.5,2.2,fz-sg*.06]})}
+    decal(D,[0,1.1,fz+sg*.01],[sg,0,0],[0,1,0],.6,.3,A.R.znum);g.box(2.0,1.18,.03,{c:0x0c1216,r:.15,m:.25,at:[0,2.28,sg*(h+.012)]});for(const x of[-1.01,1.01])g.box(.06,1.24,.04,{c:0x0c0c0c,r:.6,at:[x,2.28,sg*(h+.02)]});g.box(2.08,.06,.04,{c:0x0c0c0c,r:.6,at:[0,1.66,sg*(h+.02)]});g.box(2.3,.2,.14,{c:0x2a2c2e,r:.5,at:[0,.62,fz+sg*.06]});g.box(.04,.62,.04,{c:0x2a2c2e,r:.5,at:[.5,2.2,fz-sg*.06]})}
   for(const z of[-3.8,3.8])g.box(1.5,.32,2.2,{c:0xd8d8d6,r:.5,m:.2,mode:6,at:[0,TOP-.02,z]});diamondPanto(g,0,TOP);
   g.box(2.1,.3,len-4,{c:0x26282b,r:.7,at:[0,.6,0]});tramBogie(v,4.05,1.8,.33);tramBogie(v,-4.05,1.8,.33);
   I.box(Wd-.2,.04,len-.8,{c:0x4a4e52,r:.8,at:[0,.95,0]});I.box(Wd-.2,.04,len-.8,{c:0xe8e6e0,r:.7,at:[0,3.15,0]});for(let z=-6;z<=6;z+=1.1)for(const sx of[-1,1]){if(Math.abs(z)<.9||Math.abs(z-6.55)<.7||Math.abs(z+6.25)<.9)continue;I.box(.85,.1,.44,{c:0x2a5a8a,r:.7,at:[sx*.75,1.5,z]});I.box(.85,.55,.07,{c:0x2a5a8a,r:.7,at:[sx*.75,1.8,z-.2]})}
   for(let z=-6;z<=6;z+=1.5)I.box(1.6,.04,.12,{c:0xfffaf0,e:.5,at:[0,3.12,z]});
+  /* the Z3's finer parts: black rubber window surrounds, door frames and grab poles, mirrors and wipers, the roof
+     air-conditioning pods with their grilles, the side route number box, the anti-climber */
+  for(const sx of[-1,1]){const X=sx*(Wd/2+.008);for(let k=0;k<10;k++){const z=-6.9+k*1.53;if([0,4,8].includes(k))continue;for(const dy of[-.48,.48])g.box(.02,.05,1.36,{c:0x0c0c0c,r:.6,at:[X,2.1+dy,z]});for(const dz of[-.67,.67])g.box(.02,1.0,.05,{c:0x0c0c0c,r:.6,at:[X,2.1,z+dz]})}
+    for(const[z,w]of[[6.55,.9],[0,1.32],[-6.25,1.32]])tramDoor(g,sx,sx*(Wd/2),z,w,.7,2.62);g.box(.04,.28,.55,{c:0x0a0a0a,r:.4,at:[X,2.95,sx*3.5]});g.box(.01,.2,.46,{c:0xffb21e,e:.6,at:[X+sx*.02,2.95,sx*3.5]})}
+  for(const sg2 of[1,-1]){for(const sx of[-1,1])tramMirror(g,sx*1.3,2.45,sg2*(h-.25),sx);for(const x of[-.55,.55])tramWiper(g,x,1.68,sg2*(h+.005),.95,sg2*x*.6,sg2);g.box(2.0,.1,.12,{c:0x3a3c3e,r:.5,m:.4,at:[0,.78,sg2*(h+.1)]});
+    for(const x of[-.95,.95])g.cz(.04,.03,{c:0xffd27a,e:.5,at:[x,3.15,sg2*(h-.18)]},8)}
+  for(const z of[-3.8,3.8]){for(let k=0;k<8;k++)g.box(1.3,.02,.06,{c:0x5a5e62,r:.5,at:[0,TOP+.15,z-.9+k*.25]})}g.cyl(.03,.03,len-4,6,{c:0x1a1a1a,r:.6,rot:[PI/2,0,0],at:[.6,TOP+.03,0]});
   v.cab=[0,2.42,h-.95];v.kind='zclass';return v}
 
 /* ---------- G class (Alstom Flexity 2) ---------- three modules: the front cab section, the middle, the rear cab */
@@ -98,7 +125,7 @@ function gModule(kind){const cab=kind!=='mid';const len=cab?9.05:6.3,h=len/2,v=n
   const rings=[];if(cab){rings.push({z:-h+.02,w:Wd,bot:BOT,top:TOP,shape:'flex',t:-1});rings.push({z:h-1.9,w:Wd,bot:BOT,top:TOP,shape:'flex',t:-1});
     for(let k=1;k<=12;k++){const t=k/12;rings.push({z:h-1.9+1.9*Math.sin(t*PI/2),w:Wd*(1-.2*Math.pow(t,2.2)),bot:BOT+.12*t*t,top:TOP-.62*Math.pow(t,1.7),shape:'flex',t})}}
   else for(const z of[-h+.02,0,h-.02])rings.push({z,w:Wd,bot:BOT,top:TOP,shape:'flex',t:-1});
-  const gF=(q,rg)=>{const y=q[1];if(rg.t>.3&&rg.t<.97&&y>1.15&&y<3.05&&Math.abs(q[0])<rg.w*.47)return[GLc,.3,.1,0];if(rg.t>.3&&y>.9&&y<3.15)return[BK,.3,.2,0];
+  const gF=(q,rg)=>{const y=q[1];if(rg.t>.3&&rg.t<.97&&y>1.15&&y<3.05&&Math.abs(q[0])<rg.w*.47)return[GLc,.3,.1,0];if(rg.t>.3&&y>.86&&y<1.08&&Math.abs(q[0])<rg.w*.42)return[BK,.3,.2,0];if(rg.t>.3&&y>.62&&y<.86)return[GR,.35,.1,0];if(rg.t>.3)return[WH,.3,.12,0];
     if(y<.55)return[GY,.5,.2,0];if(y>.62&&y<.9)return[GR,.35,.1,0];if(y>1.2&&y<2.9)return[BK,.28,.2,0];return[WH,.3,.12,0]};g.add(profLoftP(rings,64,gF,false,false));g.add(capStrips(rings[0],64,gF,false));g.add(capStrips(rings[rings.length-1],64,gF,true));
   /* side windows in the black band, the double plug doors, the number and logo */
   const doors=kind==='mid'?[-1.6,1.6]:[kind==='front'?-1.6:-1.6];
@@ -108,7 +135,7 @@ function gModule(kind){const cab=kind!=='mid';const len=cab?9.05:6.3,h=len/2,v=n
     if(cab)decal(D,[X+sx*.006,1.0,-h+1.0],[0,0,-sx],[0,1,0],.6,.3,A.R.gnum);if(kind==='mid')decal(D,[X+sx*.006,3.05,0],[0,0,-sx],[0,1,0],1.7,.32,A.R.yt)}
   /* the articulation: bellows at the inner ends */
   for(const s of cab?[-1]:[-1,1]){for(let k=0;k<5;k++)g.box(2.36,3.0,.05,{c:k%2?0x2a2c2e:0x1a1c1e,r:.8,at:[0,1.85,s*(h+.04+k*.05)]})}
-  if(cab){const fz=h-.02;G.box(1.6,1.5,.03,{c:0x0f1418,r:.05,m:.4,at:[0,2.05,fz-.02]});g.box(1.5,.34,.1,{c:0x080808,r:.4,at:[0,3.08,h-.42]});decal(D,[0,3.08,h-.36],[1,0,0],[0,1,0],1.42,.28,A.R.led);
+  if(cab){const fz=h-.02;g.box(1.7,1.35,.03,{c:0x0c1216,r:.15,m:.25,at:[0,2.05,h+.012]});g.box(1.5,.34,.1,{c:0x080808,r:.4,at:[0,3.08,h-.42]});decal(D,[0,3.08,h-.36],[1,0,0],[0,1,0],1.42,.28,A.R.led);
     for(const x of[-.86,.86]){g.box(.5,.16,.08,{c:0x16181a,r:.4,at:[x,.98,fz-.12]});g.cz(.06,.04,{c:0xfffbe6,e:.65,r:.1,at:[x-.12,.98,fz-.08]},12);g.cz(.06,.04,{c:0xfffbe6,e:.65,r:.1,at:[x+.02,.98,fz-.08]},12);
       g.cz(.04,.03,{c:0xff2a1a,e:.15,at:[x+.16,.98,fz-.08]},10);v.lamps.push([x-.05,.98,fz-.02,.09])}
     g.box(2.1,.25,.12,{c:0x2a2c2e,r:.5,at:[0,.48,fz-.08]});for(const sx of[-1,1])g.box(.06,.06,.36,{c:0x1a1a1a,r:.5,at:[sx*1.36,2.85,fz-.5]});
@@ -118,6 +145,14 @@ function gModule(kind){const cab=kind!=='mid';const len=cab?9.05:6.3,h=len/2,v=n
   if(cab||kind==='mid')tramBogie(v,cab?-h+3.2:0,1.8,.31,.85);
   I.box(Wd-.2,.04,len-.4,{c:0x3e4246,r:.8,at:[0,.36,0]});I.box(Wd-.2,.04,len-.4,{c:0xe8e6e0,r:.7,at:[0,3.25,0]});for(let z=-h+.8;z<(cab?h-2.4:h-.6);z+=1.0)for(const sx of[-1,1]){if(doors.some(d=>Math.abs(z-d)<1.0))continue;I.box(.82,.1,.45,{c:0x1f6a5a,r:.7,at:[sx*.78,.86,z]});I.box(.82,.6,.07,{c:0x1f6a5a,r:.7,at:[sx*.78,1.2,z-.2]})}
   for(let z=-h+.6;z<h-.6;z+=1.2)I.box(.12,.04,.9,{c:0xfffaf0,e:.5,at:[0,3.22,z]});
+  /* the G's finer parts: window frames, door frames with their grab poles, the bellows' outer frames, the roof pods'
+     grilles and fairing, the camera arms and the wiper, the side destination display */
+  for(const sx of[-1,1]){const X=sx*(Wd/2+.008);for(const d of doors)tramDoor(g,sx,sx*(Wd/2),d,1.36,.36,2.7,0x1a1c1e);g.box(.02,.04,len-(cab?2.2:.6),{c:0x2a2c2e,r:.4,at:[X,2.86,cab?-1.0:0]});g.box(.02,.04,len-(cab?2.2:.6),{c:0x2a2c2e,r:.4,at:[X,1.36,cab?-1.0:0]});
+    if(kind==='mid'){g.box(.04,.26,1.1,{c:0x0a0a0a,r:.4,at:[X,3.05,1.9]});g.box(.01,.18,1.0,{c:0xffb21e,e:.6,at:[X+sx*.02,3.05,1.9]})}}
+  for(const s2 of cab?[-1]:[-1,1]){g.box(2.5,.08,.08,{c:0x1a1c1e,r:.5,at:[0,3.38,s2*(h+.02)]});for(const sx of[-1,1])g.box(.08,3.0,.08,{c:0x1a1c1e,r:.5,at:[sx*1.25,1.88,s2*(h+.02)]})}
+  {const zz=kind==='mid'?0:-h+3;for(let k=0;k<10;k++)for(const sx of[-1,1])g.box(.02,.24,.06,{c:0x5a5e62,r:.5,at:[sx*.96,TOP+.14,zz-1.3+k*.28]});g.box(1.95,.06,1.0,{c:0x9ea2a6,r:.4,m:.3,rot:[.25,0,0],at:[0,TOP+.22,zz+(kind==='mid'?2.4:2.6)]})}
+  if(cab){for(const sx of[-1,1]){g.tube([sx*1.2,2.6,h-.9],[sx*1.48,2.7,h-.75],.03,.03,{c:0x1a1a1a,r:.5},5);g.box(.12,.12,.2,{c:0x1a1a1a,r:.4,at:[sx*1.5,2.7,h-.72]});g.cz(.03,.02,{c:0x101820,r:.1,m:.5,at:[sx*1.5,2.7,h-.61]},8)}
+    tramWiper(g,.1,1.3,h-.09,1.2,-.5,1);g.box(1.2,.1,.2,{c:0x2a2c2e,r:.5,at:[0,.34,h-.15]})}
   if(cab)v.cab=[0,1.95,h-1.75];v.kind=kind==='mid'?'gmid':'gclass';return v}
 function buildGClass(){return gModule('front')}
 

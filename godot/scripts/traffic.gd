@@ -414,6 +414,20 @@ func _crash(c: Dictionary, v) -> void:
 	var vt := fw * g.v
 	var vc: Vector3 = c.fw * c.v
 	# the car becomes a rigid body: pushed on by the heavy tram, spun round
+	# first move the car out of the tram's way: ahead of the nose if it was hit head-on, else out to the side
+	var rel: Vector3 = c.pos - v.global_position
+	var along := rel.dot(fw)
+	var lat := fw.cross(Vector3.UP)
+	var out := fw if along > v.len / 2 - 1.0 else lat * (signf(rel.dot(lat)) if absf(rel.dot(lat)) > 0.05 else 1.0)
+	for k in 40:
+		var hit := false
+		for tv in g.train.vehs:
+			if _obb(tv.global_position, tv.global_transform.basis.z, tv.len, TRAM_W + 0.3, c.pos, c.fw, c.len, CAR_W):
+				hit = true
+		if not hit:
+			break
+		c.pos += out * 0.15
+	c.node.global_position = c.pos
 	var body := RigidBody3D.new()
 	body.mass = 1400.0
 	var sh := CollisionShape3D.new()
@@ -426,11 +440,18 @@ func _crash(c: Dictionary, v) -> void:
 	body.global_transform = c.node.global_transform
 	c.node.reparent(body, true)
 	var side := signf((c.pos - v.global_position).dot(fw.cross(Vector3.UP))) if (c.pos - v.global_position).length() > 0.1 else 1.0
-	var push := vt * 1.25 + vc * 0.4 - fw.cross(Vector3.UP) * side * maxf(2.0, absf(g.v) * 0.35) + Vector3(0, 1.2 + absf(g.v) * 0.12, 0)
+	# a heavy tram shoves a car along at little more than its own speed, and the tyres scrub it to a stop within a few
+	# metres: the shove is capped and the body damped hard
+	var vs := vt.normalized() * minf(absf(g.v) * 0.8, 7.0) if vt.length() > 0.1 else Vector3.ZERO
+	var push := vs + vc * 0.25 - fw.cross(Vector3.UP) * side * minf(1.5, 0.5 + absf(g.v) * 0.1) + Vector3(0, 0.4, 0)
 	body.linear_velocity = push
-	body.angular_velocity = Vector3(randf_range(-0.6, 0.6), side * (1.5 + absf(g.v) * 0.25), randf_range(-0.8, 0.8))
-	body.linear_damp = 0.4
-	body.angular_damp = 0.8
+	body.angular_velocity = Vector3(randf_range(-0.2, 0.2), side * minf(2.2, 0.8 + absf(g.v) * 0.12), randf_range(-0.25, 0.25))
+	body.linear_damp = 1.0
+	body.angular_damp = 2.0
+	var pm := PhysicsMaterial.new()
+	pm.friction = 0.9
+	pm.bounce = 0.05
+	body.physics_material_override = pm
 	ground.position = Vector3(c.pos.x, c.pos.y, c.pos.z)
 	ground.process_mode = Node.PROCESS_MODE_INHERIT
 	# the tram stands in the way too

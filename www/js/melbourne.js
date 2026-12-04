@@ -41,7 +41,7 @@ function sceneMelbourne(){const G2=melRoute();const pts=G2.map(([u,v])=>{const[x
   const park=(u,v)=>{for(const[a,b,c,d]of MEL_PARKS)if(u>a&&u<b&&v>c&&v<d)return 1;return 0};
   return{id:'melbourne',closed:true,cell:12,margin:700,flatW:4,water:0,water3:0x1e4a5a,wshallow:0x3f7f86,grass:true,street:true,amb:1.55,
   sky:{top:0x3c7bd0,hor:0xcfe0ef,sun:[.22,.82,-.52],sunC:0xfff1dc,gnd:0x7d7c70,cloud:.55,exp:.86,fog:1/3400},
-  g:{snowL:-999,sandL:.6},tp:{grassA:0x4a6b32,grassB:0x6c8a3c,dry:0x8f8a60,rock:0x8a8478,snow:0xffffff,sand:0xb8a888,grav:0x8a8780},pts,
+  g:{snowL:-999,sandL:.6},tp:{grassA:0x4a6b32,grassB:0x6c8a3c,dry:0x8f8a60,rock:0x8a8478,snow:0xffffff,sand:0x8f8c86,grav:0x8a8780},pts,
   paveF(x,z){const[u,v]=ml(x,z);return park(u,v)?0:.92},grassK(x,z){const[u,v]=ml(x,z);return park(u,v)?1:0},
   nat(x,z){const[u,v]=ml(x,z);let h=melRoad(u,v)-.3;
     if(inYard(u,v))h=2.25;
@@ -308,6 +308,23 @@ const MEL_RES=[[1018,1112,15,96],[960,992,15,48],[1220,1270,15,62],[412,482,15,6
   [818,992,612,790],[1018,1194,706,790],[214,390,818,1070],[1218,1302,818,905],[1515,1594,306,388],[1525,1594,506,588],
   [240,300,112,190],[1312,1372,216,272],[1416,1474,138,186],[1500,1594,100,186],[400,452,418,470],[812,860,614,668]];
 const melFree=(u0,u1,v0,v1)=>{const a=Math.min(u0,u1),b=Math.max(u0,u1),c=Math.min(v0,v1),d=Math.max(v0,v1);return!MEL_RES.some(r=>a<r[1]&&b>r[0]&&c<r[3]&&d>r[2])};
+
+/* a CBD building on the street level: a podium and a shaft, set back towards the top, a crown or plant room, now and
+   then a mast; the low ones a plainer block with a parapet and roof plant */
+function melTower(g,u,v,su,sv,h,R,tall){const pick=a=>a[R()*a.length|0];const lo=Math.min(melRoad(u-su/2,v-sv/2),melRoad(u+su/2,v+sv/2))-1;const y0=Math.max(melRoad(u-su/2,v-sv/2),melRoad(u+su/2,v+sv/2));
+  const GL=[0x5f7f98,0x6e8aa0,0x7d97a8,0x8a9aa4,0x9fa8ae,0x4f6a7e,0x8fa6a0,0xa8b0b4,0x6a7a86],ST=[0xb9b2a4,0xc8c2b6,0xa8a094,0x9aa3ab,0xd2cabc,0x8f8a80];
+  if(!tall){const col=pick(ST);gBox(g,u,v,lo,su,sv,y0+h-lo,{c:col,r:.6,m:.1,mode:9});gBox(g,u,v,y0+h,su+.5,sv+.5,.8,{c:0x8a8f94,r:.6});gBox(g,u,v,y0,su+.2,sv+.2,4.2,{c:0x2a3238,r:.15,m:.4});
+    if(R()<.7)gBox(g,u+(R()-.5)*su*.4,v+(R()-.5)*sv*.4,y0+h+.8,su*.3,sv*.3,2.6,{c:0x9aa0a6,r:.6,mode:6});return}
+  const col=pick(GL),pod=8+R()*10,inset=Math.min(su,sv)*.08;gBox(g,u,v,lo,su,sv,y0+pod-lo,{c:pick(ST),r:.5,mode:9});gBox(g,u,v,y0,su+.2,sv+.2,4.4,{c:0x26303a,r:.12,m:.45});
+  const w1=su-2*inset,d1=sv-2*inset;const style=R();
+  if(style<.35){const h1=h*.72;gBox(g,u,v,y0+pod,w1,d1,h1-pod,{c:col,r:.12,m:.45,mode:9});gBox(g,u,v,y0+h1,w1*.8,d1*.8,h-h1,{c:col,r:.12,m:.45,mode:9});gBox(g,u,v,y0+h,w1*.55,d1*.55,6,{c:0x8a8f94,r:.4,m:.3})}
+  else if(style<.65){gBox(g,u,v,y0+pod,w1,d1,h-pod,{c:col,r:.12,m:.45,mode:9});for(let f=pod+12;f<h-4;f+=24)gBox(g,u,v,y0+f,w1+.4,d1+.4,.7,{c:0xd8dadc,r:.5,m:.2});gBox(g,u,v,y0+h,w1+.6,d1+.6,4,{c:0xd8dadc,r:.4,m:.3})}
+  else{gBox(g,u,v,y0+pod,w1,d1,h-pod,{c:pick(ST),r:.55,m:.15,mode:9});for(const[a,b]of[[-1,-1],[1,-1],[-1,1],[1,1]])gBox(g,u+a*w1/2,v+b*d1/2,y0+pod,1.2,1.2,h-pod+1,{c:0xd8d4ca,r:.6});gBox(g,u,v,y0+h,w1*.7,d1*.7,5,{c:0x9aa0a6,r:.5,mode:6})}
+  if(h>150&&R()<.5){const p=melP(u,v,0);g.cyl(.5,.12,14+R()*20,8,{c:0xd8dadc,r:.4,m:.6,at:[p[0],y0+h+14,p[2]]})}}
+/* building fill beyond the grid: a jittered grid of blocks over a rectangle, kept off parks, water, landmarks and the yards */
+function melFill(g,R,u0,u1,v0,v1,step,hmin,hmax,ptall){for(let u=u0;u<u1;u+=step)for(let v=v0;v<v1;v+=step){const su=step*(.55+R()*.3),sv=step*(.55+R()*.3);const cu=u+step/2,cv=v+step/2;
+    if(!melFree(cu-su/2,cu+su/2,cv-sv/2,cv+sv/2)||MEL_PARKS.some(([a,b,c,d])=>cu+su/2>a&&cu-su/2<b&&cv+sv/2>c&&cv-sv/2<d)||inYard(cu,cv)||inYard(cu-su/2,cv)||inYard(cu+su/2,cv))continue;
+    const[x,z]=mw(cu,cv);if(heightAt(x,z)<1||!okPlace(x,z,Math.max(su,sv)*.6))continue;const tall=R()<ptall;melTower(g,cu,cv,su,sv,tall?hmin*2+R()*(hmax-hmin*2):hmin+R()*hmin,R,tall)}}
 function melBlocks(R){const g=new GB(),sg=new GB();const NS=MEL.NS.map(a=>a[1]),EW=MEL.EW.map(a=>a[1]),HW=MEL.HW;
   /* a run of lots along a street front from a to b (grid), facing out; detail on the route's own streets */
   const front=(a,b,O,dp,mix,minW,maxW)=>{const D=[Math.sign(b[0]-a[0]),Math.sign(b[1]-a[1])],L=Math.abs(b[0]-a[0])+Math.abs(b[1]-a[1]);let t=0;
@@ -322,12 +339,11 @@ function melBlocks(R){const g=new GB(),sg=new GB();const NS=MEL.NS.map(a=>a[1]),
       const vs0=half?v0:v0+dp,vs1=half?v1-dp:v1;if(vs1-vs0>8){front([u0,vs1],[u0,vs0],[-1,0],20,SIDE_MIX,12,26);front([u1,vs0],[u1,vs1],[1,0],i===7?22:20,i===7?ROUTE_MIX:SIDE_MIX,i===7?9:12,i===7?22:26)}
       // inside: offices and towers, taller towards the middle of the city
       const iu0=u0+21,iu1=u1-21,iv0=half?v0+2:v0+dp+1,iv1=half?v1-dp-1:v1-2;const core=Math.exp(-((((u0+u1)/2-700)/520)**2))*(.6+.4*Math.exp(-((((v0+v1)/2-300)/300)**2)));
-      const nc=Math.max(1,Math.round((iu1-iu0)/45));for(let c=0;c<nc;c++){const a=lerp(iu0,iu1,c/nc)+1,b=lerp(iu0,iu1,(c+1)/nc)-1;if(!melFree(a,b,iv0,iv1)||iv1-iv0<6)continue;
-        const tall=R()<.35+.4*core;const h=tall?40+R()*(60+170*core):14+R()*30;const col=tall?[0x5f7f98,0x6e8aa0,0x7d97a8,0x8a9aa4,0x9fa8ae][R()*5|0]:[0xb9b2a4,0xc8c2b6,0xa8a094,0x9aa3ab][R()*4|0];
-        const y=melBoxOn(g,(a+b)/2,(iv0+iv1)/2,b-a,iv1-iv0,h,{c:col,r:tall?.15:.6,m:tall?.4:.1,mode:9});g.box(b-a+.4,.8,iv1-iv0+.4,{c:0x8a8f94,r:.6,R:MR,at:melP((a+b)/2,(iv0+iv1)/2,y+h+.4)})}}}
+      const nc=Math.max(1,Math.round((iu1-iu0)/32));for(let c=0;c<nc;c++){const a=lerp(iu0,iu1,c/nc)+1,b=lerp(iu0,iu1,(c+1)/nc)-1;if(!melFree(a,b,iv0,iv1)||iv1-iv0<6)continue;
+        const tall=R()<.5+.4*core;const h=tall?45+R()*(80+190*core):16+R()*34;melTower(g,(a+b)/2,(iv0+iv1)/2,b-a,iv1-iv0,h,R,tall)}}}
   /* north of La Trobe St: shops and offices facing it, with more behind (RMIT, the old gaol and Flagstaff Gardens are landmarks) */
   for(let i=0;i<8;i++){const u0=NS[i]+HW,u1=NS[i+1]-HW,v0=804+HW;front([u0,v0],[u1,v0],[0,-1],28,i===5?[['brick',.4],['modern',.6]]:ROUTE_MIX,10,24);
-    for(let c=0;c<3;c++){const a=lerp(u0,u1,c/3)+2,b=lerp(u0,u1,(c+1)/3)-2;if(!melFree(a,b,v0+30,1040))continue;const h=12+R()*45;melBoxOn(g,(a+b)/2,(v0+30+1040)/2,b-a,1040-v0-30,h,{c:[0xb9b2a4,0xa8a094,0x9aa3ab,0x8f969c][R()*4|0],r:.6,mode:9})}}
+    for(let c=0;c<5;c++){const a=lerp(u0,u1,c/5)+1.5,b=lerp(u0,u1,(c+1)/5)-1.5;for(const[q0,q1]of[[v0+30,v0+105],[v0+110,1040]]){if(!melFree(a,b,q0,q1))continue;melTower(g,(a+b)/2,(q0+q1)/2,b-a,q1-q0,R()<.45?40+R()*110:14+R()*30,R,R()<.45)}}}
   /* west of Spencer St on the north side of Flinders St and along Harbour Esplanade: Docklands glass */
   front([-470,HW],[-245,HW],[0,-1],26,[['glass',.6],['modern',.4]],18,34);
   front([MEL.HARB+HW,HW+2],[MEL.HARB+HW,222],[-1,0],30,[['glass',.7],['tower',.3]],22,40);front([MEL.HARB+HW,238],[MEL.HARB+HW,410],[-1,0],30,[['glass',.7],['tower',.3]],22,40);
@@ -336,6 +352,8 @@ function melBlocks(R){const g=new GB(),sg=new GB();const NS=MEL.NS.map(a=>a[1]),
   /* the rest of Docklands north of La Trobe St and across the harbour, NewQuay's apartment towers */
   for(const[u,v,w,d,h]of[[-420,880,60,60,38],[-330,900,70,60,52],[-430,980,50,50,70],[-760,980,40,40,95],[-840,1040,45,45,120],[-700,1060,40,40,80],[-900,960,40,40,60],[-980,1100,50,50,88]])
     melBoxOn(g,u,v,w,d,h,{c:[0xd8d4ca,0x9fb4c0,0xc4ccd2,0x7d97a8][(u+v)&3],r:.2,m:.3,mode:9});
+  melFill(g,R,-40,1640,1045,1400,46,14,95,.3);melFill(g,R,1640,2100,-10,1500,44,10,40,.15);melFill(g,R,-470,-250,15,420,44,20,110,.5);melFill(g,R,-1000,-640,880,1300,50,20,120,.5);
+  melFill(g,R,-450,-250,830,1100,40,14,70,.4);melFill(g,R,-700,150,-900,-300,50,12,60,.35);melFill(g,R,1100,1700,-900,-320,50,10,45,.2);
   addStatic(g.mesh());if(!sg.empty)addStatic(sg.mesh({tex:melAtlas().tex,cast:false}))}
 
 /* ---------- landmark helpers ---------- */
@@ -367,6 +385,12 @@ function melFlinders(R){const g=new GB(),sg=new GB();const A=melAtlas();
     for(let k=0;k<=nb;k++)g.box(.7,H-5.4,.2,{...RED,R:F.R,at:F.P(-W/2+k*bw,5.4+(H-5.4)/2,.1)});
     for(const y of[5.4,9.6,H])g.box(W+.1,.35,.3,{...CRM,R:F.R,at:F.P(0,y,.14)});g.box(W,1.4,.35,{...OCH,R:F.R,at:F.P(0,H+.9,.1)});g.box(W+.3,.3,.5,{...RED,R:F.R,at:F.P(0,H+1.7,.12)});
     if((u0/35|0)%2)g.add(roofP(),{...OCH,s:[6,2.2,.4],R:F.R,at:F.P(0,H+1.8,.12)});
+    // cast-iron balconies along the first floor, and every third bay a pavilion raised over the roof with its cupola
+    for(let k=0;k<nb;k++){const ax=-W/2+(k+.5)*bw;g.box(2.4,.12,.7,{...CRM,R:F.R,at:F.P(ax,6.45,.35)});g.box(2.4,.05,.04,{c:0x23302a,r:.5,m:.5,R:F.R,at:F.P(ax,7.4,.68)});
+      for(let q=0;q<9;q++)g.box(.025,.9,.025,{c:0x23302a,r:.5,m:.5,R:F.R,at:F.P(ax-1.15+q*.29,6.95,.68)})}
+    if((u0/35|0)%3===1){g.box(12,5,22,{...OCH,R:F.R,at:F.P(0,H+2.4,-11)});for(const y of[H+2,H+4.8])g.box(12.4,.35,22.4,{...RED,R:F.R,at:F.P(0,y,-11)});
+      for(const a of[-3.6,0,3.6])archWin(g,F,a,H+3.1,.02,1.4,2.6,false,RED);g.add(roofP(),{...OCH,s:[13,3,1],R:F.R,at:F.P(0,H+5,.3)});
+      g.cyl(3,3,2.6,8,{...OCH,rot:[0,PI/8,0],at:F.P(0,H+6.5,-11)});g.add(sphP(3.2,14,8),{...CU,s:[1,1.25,1],at:F.P(0,H+7.8,-11)});g.cyl(.12,.03,2.5,6,{...CU,at:F.P(0,H+12,-11)})}
     g.add(roofP(),{...SL,s:[24,4,W],R:mulR(F.R,eul([0,PI/2,0])),at:F.P(0,H,-12)})}
   {// the clock tower over the Elizabeth St entrance
     const cu=812,y0=melRoad(cu,vF)+.15,F=melFace(cu,vF,[0,1],y0);g.box(10,40,10,{...OCH,R:F.R,at:F.P(0,19,-4)});for(const y of[15.6,26,36])g.box(10.6,.5,10.6,{...RED,R:F.R,at:F.P(0,y,-4)});
@@ -402,7 +426,7 @@ function melFlinders(R){const g=new GB(),sg=new GB();const A=melAtlas();
     gBox(g,1060,58,y0-2,76,24,21,SS);gBox(g,1060,58,y0-2,76.4,24.4,4.5,BS);g.add(roofP(),{...SL,s:[24,9,76],R:MRy(PI/2),at:melP(1060,58,y0+19)});
     for(const s of[-1,1]){gBox(g,1060,58+s*16,y0-2,70,8,12,SS);g.add(roofP(),{...SL,s:[8,3,70],R:MRy(PI/2),at:melP(1060,58+s*16,y0+10)})}
     gBox(g,1069,58,y0-2,18,62,22,SS);g.add(roofP(),{...SL,s:[18,8,62],R:MR,at:melP(1069,58,y0+20)});
-    const Fs=melFace(1060,58-20,[0,-1],y0);for(let k=-4;k<=4;k++){if(k===1||k===2)continue;archWin(g,Fs,k*7.6,6,.05,2.2,6.5,true,SS);g.box(.9,9,1.1,{...SS,R:Fs.R,at:Fs.P(k*7.6+3.8,4.5,.5)})}
+    const Fs=melFace(1060,58-20,[0,-1],y0);for(let k=-4;k<=4;k++){if(k===1||k===2)continue;archWin(g,Fs,k*7.6,6,.05,2.2,6.5,true,SS);g.box(.9,9,1.1,{...SS,R:Fs.R,at:Fs.P(k*7.6+3.8,4.5,.5)});const pp=Fs.P(k*7.6+3.8,9.2,.5);g.cyl(.45,0,2.6,4,{...SS,rot:[0,PI/4,0],at:[pp[0],pp[1]+1.3,pp[2]]})}
     const Fw=melFace(1022,58,[-1,0],y0);archWin(g,Fw,0,5.5,.05,4.2,9,true,BS,{c:0x2a2018,r:.7});g.add(cylP(3.4,3.4,.3,24),{c:0x2a3a5a,r:.1,m:.3,R:mulR(Fw.R,eul([PI/2,0,0])),at:Fw.P(0,14.5,.1)});
     for(let k=0;k<8;k++){const a=k/8*PI;g.box(.12,6.6,.08,{...SS,R:mulR(Fw.R,eul([0,0,a])),at:Fw.P(0,14.5,.28)})}
     for(const s of[-1,1]){const c=melP(1028,58+s*14,y0);gBox(g,1028,58+s*14,y0-2,9,9,36,SS);for(const yy of[12,24])gBox(g,1028,58+s*14,y0+yy,9.6,9.6,.8,SP);spire(g,[c[0],y0+34,c[2]],5.2,30,SP)}
@@ -495,6 +519,8 @@ function melLaTrobe(R){const g=new GB(),gl=new GB(),sg=new GB();const A=melAtlas
     const Fw=melFace(1048,748,[-1,0],yl);g.box(30,3,8,{...LT,R:Fw.R,at:Fw.P(0,1.5,4)});for(let k=0;k<8;k++)column(g,Fw.P(-12.25+k*3.5,3,6.4),.7,15,LT,1);
     g.box(30,2.2,8,{...LT,R:Fw.R,at:Fw.P(0,19.1,4.2)});g.add(roofP(),{...LT,s:[31,4.6,8.4],R:Fw.R,at:Fw.P(0,20.2,4.2)});decal(sg,Fw.P(0,19.1,8.25),Fw.X,[0,1,0],20,1.6,A.R.slv);
     for(const s of[-1,1])for(let k=0;k<3;k++){archWin(g,Fw,s*(20+k*5.5),7,.02,1.9,3.6,false,LT);archWin(g,Fw,s*(20+k*5.5),14,.02,1.9,3.6,false,LT)}
+    for(let k=0;k<40;k++){const p=Fw.P(-38+k*1.9,y0+20.6-yl,.2);g.cyl(.13,.1,.8,8,{...LT,at:[p[0],p[1]+.4,p[2]]})}g.box(78,.25,.5,{...LT,R:Fw.R,at:Fw.P(0,y0+21.15-yl,.2)});
+    for(const s of[-1,1])g.box(.7,18,.4,{...LT,R:Fw.R,at:Fw.P(s*16.5,9,.2)});
     const Fn=melFace(1120,787,[0,1],melRoad(1120,789)+.15);for(let k=-11;k<=11;k++){for(const y of[5,12])archWin(g,Fn,k*6.2,y,.02,1.8,3.4,false,LT);g.box(.7,18,.3,{...LT,R:Fn.R,at:Fn.P(k*6.2+3.1,9,.15)})}
     decal(sg,Fn.P(0,19.2,.62),Fn.X,[0,1,0],22,1.8,A.R.slv);
     const c=melP(1128,748,y0);g.cyl(20,20,11,8,{...ST,rot:[0,PI/8,0],at:[c[0],y0+25.5,c[2]]});
@@ -517,7 +543,10 @@ function melSpring(R){const g=new GB(),sg=new GB();const A=melAtlas();const PS={
     for(let k=0;k<14;k++)g.box(84-k*.5,(k+1)*.43+.6,1.1,{...PS,R:F.R,at:F.P(0,((k+1)*.43-.6)/2,-k*1.1-.55)});const yp=6;
     g.box(96,yp+1,18,{...PS,R:F.R,at:F.P(0,yp/2-.5,-24)});for(let k=0;k<14;k++)column(g,F.P(-39+k*6,yp,-18),.95,15,PL);
     g.box(86,2.6,4,{...PL,R:F.R,at:F.P(0,yp+16.3,-18)});decal(sg,F.P(0,yp+16.3,-15.98),F.X,[0,1,0],26,2,A.R.parl);for(let k=0;k<28;k++)g.cyl(.22,.18,1.2,8,{...PL,at:F.P(-40.5+k*3,yp+18.2,-17)});
-    g.box(86,.35,4.4,{...PL,R:F.R,at:F.P(0,yp+19,-18)});g.box(150,yp+24,110,{...PS,R:F.R,at:F.P(0,(yp+24)/2-1,-80)});
+    g.box(86,.35,4.4,{...PL,R:F.R,at:F.P(0,yp+19,-18)});
+    for(let k=0;k<14;k++){const p=F.P(-39+k*6,yp+19.2,-18);g.cyl(.35,.25,.5,10,{...PL,at:[p[0],p[1]+.25,p[2]]});g.add(sphP(.42,10,8),{...PL,s:[1,1.2,1],at:[p[0],p[1]+.85,p[2]]});g.cyl(.08,.02,.5,6,{...PL,at:[p[0],p[1]+1.5,p[2]]})}
+    for(let k=0;k<13;k++){for(const y of[yp+4,yp+10])archWin(g,F,-36+k*6,y,-24.95,1.7,3.4,false,PL);}
+    for(const sd of[-1,1]){g.add(roofP(),{...PL,s:[31,4,15],R:F.R,at:F.P(sd*62,yp+19,-26)});for(let k=0;k<3;k++)for(const y of[yp+4,yp+11])archWin(g,F,sd*(56+k*6),y,-18.95,1.7,3.4,false,PL)}g.box(150,yp+24,110,{...PS,R:F.R,at:F.P(0,(yp+24)/2-1,-80)});
     for(const s of[-1,1]){g.box(30,yp+20,14,{...PS,R:F.R,at:F.P(s*62,(yp+20)/2-1,-26)});for(let k=0;k<4;k++)column(g,F.P(s*(52+k*6.5),yp,-18.5),.7,12,PL);for(let k=0;k<4;k++)archWin(g,F,s*(52+k*6.5+3.2),yp+7,-18.9,1.6,3.2,false,PL)}
     for(const s of[-1,1])for(const d of[-2,-9]){const p=F.P(s*44,0,d);g.cyl(.25,.18,4.5,8,{c:0x5d4a2e,r:.4,m:.7,at:[p[0],p[1]+2.25,p[2]]});for(const dx of[-.5,0,.5])g.add(sphP(.32,10,8),{c:0xfff2d0,e:.4,at:[p[0]+dx,p[1]+4.7,p[2]]})}}
   /* the Old Treasury (1862) at the top of Collins St */
@@ -567,7 +596,7 @@ function melSkyline(R){const g=new GB();const T=(u,v,su,sv,h,col,o={})=>{const l
     const s=melP(1070,-480,0);g.cyl(14,13,20,8,{c:0xe8e6e0,r:.6,at:[s[0],y+10,s[2]]});for(let k=0;k<8;k++){const t=k/8*2*PI;g.tube([s[0]+Math.cos(t)*12,y+20,s[2]+Math.sin(t)*12],[s[0],y+162,s[2]],.6,.15,{c:0xf2f0ea,r:.4,m:.4},5)}
     for(let k=1;k<12;k++){const f=k/12;g.add(torP(12*(1-f),.25,16,4),{c:0xf2f0ea,r:.4,m:.4,at:[s[0],y+20+142*f,s[2]]})}
     const hh=melP(1050,-320,0);g.cyl(30,30,16,24,{c:0x9a8e7e,r:.7,at:[hh[0],y+8,hh[2]]});for(const[u,v,h]of[[320,-250,150],[400,-262,120],[480,-250,150]])T(u,v,30,24,h-3+3,0x6a7f90);
-    const RR=rng(55);for(let k=0;k<70;k++){const u=150+RR()*900,v=-300-RR()*520;if(Math.hypot(u-760,v+360)<60||Math.hypot(u-650,v+600)<60||Math.hypot(u-860,v+470)<45||Math.hypot(u-1070,v+480)<50||Math.hypot(u-1050,v+320)<50)continue;
+    const RR=rng(55);for(let k=0;k<200;k++){const u=150+RR()*900,v=-300-RR()*520;if(Math.hypot(u-760,v+360)<60||Math.hypot(u-650,v+600)<60||Math.hypot(u-860,v+470)<45||Math.hypot(u-1070,v+480)<50||Math.hypot(u-1050,v+320)<50)continue;
       const h=25+Math.pow(RR(),1.6)*190;const p=melP(u,v,0);g.box(22+RR()*20,h,22+RR()*20,{c:[0x6a7f90,0x8a9aa4,0xb8b4aa,0x5d7488,0xa8b4bc][RR()*5|0],r:.15,m:.4,mode:9,R:MR,at:[p[0],y+h/2-1,p[2]]})}}
   /* Princes Bridge (1888): bluestone piers, three wrought-iron spans, lamps along the parapets */
   {const yd=melRoad(1005,-200);for(const v of[-190,-228])gBox(g,1005,v,-3,38,7,yd-3,{c:0x5d5f63,r:.85,mode:7});for(let v=-150;v>-270;v-=6){gBox(g,1005,v-3,yd-2.4,32,6.2,2.2,{c:0x4a5a62,r:.5,m:.4,mode:6})}
