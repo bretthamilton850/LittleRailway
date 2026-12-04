@@ -76,7 +76,7 @@ The Godot HUD needs a dial face for each dial range; the `ui` export makes them 
 - Steam engines are listed in `LR.is_steam()` (lr.gd), which picks the steam HUD, the fire glow and lamp in `Cabs.build`, the chuff sounds in sfx.gd (beats per wheel turn and pitch per engine), and turns the engine with its tender (`n_turn`).
 - Every freight engine, steam or diesel, changes direction the same way: uncouple, turn on the turntable, run round the wagons on the loop line, back on (jobs.gd `_make_loop`).
 - The QJ's cab has the driver on the left (Chinese practice); `v.cab` x sets the side (negative x is the right).
-- The J-3a Hudson (`buildHudson`, `nycCoach`, cab `_hudson`): its cab stands a little above the shroud so the engineer sees over it; stoker fired, power reverse, Valve Pilot. Its own whistle (`horn_hudson`) and standing air pump (`airpump_hudson`).
+- The J-3a Hudson (`buildHudson`, `nycCoach`, cab `_hudson`): the casing is the dome's width (`hoodr` shape) back to just ahead of the cab, where it steps out to the cab's flat sides; handrails run its full length and round the dome; the cab stands a little above it so the engineer sees over it; stoker fired, power reverse, Valve Pilot. Its own whistle (`horn_hudson`) and standing air pump (`airpump_hudson`).
 
 ## HUD
 - A red/green signal beside the map (`Jobs.signal_red`): red once the train is in the right place to stop (a load or unload zone, or the next station) and while it loads, unloads or boards; green when it is clear to go.
