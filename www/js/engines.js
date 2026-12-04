@@ -647,10 +647,11 @@ function boCoach(idx){const len=21.5,h=len/2,v=newV(len,7.6),g=v.g,D=v.dc;const 
    two round headlights low on either side of it, and a raked two-pane windscreen in a blue surround. 25.15 m end
    cars, 25 m intermediate cars, 3.38 m wide; diamond PS200 pantographs; small square windows. ---------- */
 const ZR={IV:0xf0ead6,BL:0x1f3f8f,TOP:4.0,Wd:3.38,BOT:1.0,SPLIT:1.62,NOSE:6.2,
-  top:t=>t<.3?ZR.TOP-.85*Math.pow(t/.3,1.25):3.15-1.45*Math.pow((t-.3)/.7,1.7),
-  w:t=>{const u=Math.max(0,(t-.3)/.7);return ZR.Wd*Math.max(.14,Math.sqrt(Math.max(0,1-Math.pow(u,2.6))))},
-  bot:t=>ZR.BOT+.2*Math.pow(Math.max(0,(t-.6)/.4),2),round:t=>.35+.6*Math.pow(t,1.2),
-  split:t=>ZR.SPLIT+.22*Math.pow(Math.max(0,(t-.3)/.7),2)};
+  /* the dango: the nose stays high and full-width almost to the end, then curves over into a broad round dome */
+  top:t=>t<.3?ZR.TOP-.85*Math.pow(t/.3,1.25):3.15-1.2*Math.pow((t-.3)/.7,2.6),
+  w:t=>{const u=Math.max(0,(t-.3)/.7);return ZR.Wd*Math.max(.3,Math.sqrt(Math.max(0,1-Math.pow(u,3.5))))},
+  bot:t=>ZR.BOT+.3*Math.pow(Math.max(0,(t-.75)/.25),2),round:t=>.35+.65*Math.pow(t,.8),
+  split:t=>ZR.SPLIT-.12*Math.pow(Math.max(0,(t-.3)/.7),2)};
 const ZR_ATLAS=()=>atlas({
   win:[1024,64,(x,w,h)=>{x.fillStyle=linCssZ(ZR.BL);x.fillRect(0,0,w,h);const n=16;for(let k=0;k<n;k++){const cx=w*(k+.5)/n;x.fillStyle='#c7ccd2';x.fillRect(cx-19,8,38,h-16);x.fillStyle='#141b21';x.fillRect(cx-16,11,32,h-22);x.fillStyle='rgba(255,255,255,.14)';x.fillRect(cx-13,13,6,h-26)}}],
   door:[64,256,(x,w,h)=>{x.fillStyle=linCssZ(ZR.IV);x.fillRect(0,0,w,h);x.strokeStyle='#8f8a7c';x.lineWidth=3;x.strokeRect(4,4,w-8,h-8);x.fillStyle='#141b21';x.fillRect(14,24,w-28,56);x.fillStyle='#6a6a66';x.fillRect(w-16,h/2,6,22)}],
@@ -675,7 +676,7 @@ function zeroCar(cab,panto,idx=0){const len=cab?25.15:25,h=len/2,v=newV(len,8.75
   const rings=zs.map(ringAt);
   g.add(profLoftP(rings,cab?84:56,()=>[IV,.36,.08,0],true,true));
   // the blue skirt below a clean line, rising a little round the nose (no zig-zag: a separate skin)
-  g.add(lowerSkin(rings.filter(rg=>!(rg.t>.985)),rg=>rg.t>0?ZR.split(rg.t):SPLIT,ZR.BL,ZR.BL,0,{r:.34,m:.1,M:24}));
+  g.add(lowerSkin(rings.filter(rg=>!(rg.t>.995)),rg=>rg.t>0?ZR.split(rg.t):SPLIT,ZR.BL,ZR.BL,0,{r:.34,m:.1,M:24}));
   // the blue window band along the sides, square windows in it; doors at each end (one at the cab car's rear)
   const RG={w:Wd,bot:BOT,top:TOP,shape:'coach',round:.35};const wz0=-h+2.2,wz1=cab?zN-.9:h-2.2;
   for(const sx of[1,-1]){curvedDecal(D,RG,sx,2.32,2.98,(wz0+wz1)/2,wz1-wz0,A.R.win,3);
@@ -694,13 +695,16 @@ function zeroCar(cab,panto,idx=0){const len=cab?25.15:25,h=len/2,v=newV(len,8.75
     // the windscreen: two panes in a blue surround, laid on the raked front of the roof
     const zA=zN+.04*NOSE,zB=zN+.28*NOSE;surfDecal(D,ringAt,zA,zB,-1.2,1.2,A.R.ws,.012,12,8);
     // the nose cap: a translucent ivory dome at the tip, glowing faintly; the two round headlights below it either side
-    const tip=ringAt(zN+NOSE-.02),ty=(tip.top+tip.bot)/2+.08;g.add(sphP(.36,16,10),{c:0xfbf6e6,e:.3,r:.12,s:[1.0,.72,.42],at:[0,ty,zN+NOSE-.1]});g.add(torP(.36,.03,24,6),{c:0xb9bec4,m:.8,r:.25,s:[1,1,.72],rot:[PI/2,0,0],at:[0,ty,zN+NOSE-.14]});
-    for(const sx of[-1,1]){const t=.86,rg=ringAt(zN+t*NOSE),x=ringSideX(rg,1.62)*.92;
-      g.cz(.17,.14,{c:0x1a1c1f,r:.3,m:.4,rot:[0,sx*.55,0],at:[sx*x,1.62,zN+t*NOSE]},16);g.cz(.13,.03,{c:0xfff8e0,e:.6,r:.1,rot:[0,sx*.55,0],at:[sx*(x+.05),1.62,zN+t*NOSE+.07]},16);v.lamps.push([sx*(x+.06),1.62,zN+t*NOSE+.1,.13])}
+    const tip=ringAt(zN+NOSE-.02),ty=(tip.top+tip.bot)/2+.04;   // the cap: a big flush dome, about a metre across, closing the nose
+    g.add(sphP(.55,20,12),{c:0xfbf6e6,e:.3,r:.12,s:[1,.62,.5],at:[0,ty,zN+NOSE-.2]});g.add(torP(.55,.035,28,6),{c:0xb9bec4,m:.8,r:.25,s:[1,1,.62],rot:[PI/2,0,0],at:[0,ty,zN+NOSE-.2]});
+    for(const sx of[-1,1]){const t=.9,rg=ringAt(zN+t*NOSE),yl=1.5,x=ringSideX(rg,yl)-.06,a=sx*.75;   // the round headlights, low either side of the cap
+      g.cz(.24,.2,{c:0x1a1c1f,r:.3,m:.4,rot:[0,a,0],at:[sx*x,yl,zN+t*NOSE]},18);g.add(torP(.24,.025,20,5),{c:0xb9bec4,m:.8,r:.25,rot:[PI/2,a,0],at:[sx*(x+.07),yl,zN+t*NOSE+.06]});
+      g.cz(.19,.03,{c:0xfff8e0,e:.6,r:.1,rot:[0,a,0],at:[sx*(x+.08),yl,zN+t*NOSE+.07]},18);v.lamps.push([sx*(x+.1),yl,zN+t*NOSE+.1,.18])}
     // the skirt/snowplough under the nose
-    for(let k=0;k<10;k++){const t0=.3+k*.07,t1=t0+.07,w=ZR.w(Math.min(1,(t0+t1)/2))*.97,z0=zN+t0*NOSE,z1=zN+Math.min(1,t1)*NOSE;g.box(w,.42,z1-z0+.02,{c:ZR.BL,r:.35,m:.1,at:[0,.92+.12*Math.max(0,(t0-.6)/.4),(z0+z1)/2]})}   // the blue skirt following the nose round
+    {const sk=[];for(let k=0;k<=24;k++){const t=-.4+1.38*k/24,tt=Math.max(0,t);sk.push({z:zN+t*NOSE,w:(t<0?Wd:ZR.w(Math.min(1,tt)))*.97,h:.46+.1*Math.pow(Math.max(0,(tt-.75)/.25),2),yc:.92+.16*Math.pow(Math.max(0,(tt-.75)/.25),2),e:3.2})}
+      g.add(loftP(sk,36,()=>[BL,.34,.1,0],false,true))}   // the blue skirt, one smooth piece following the nose round
     const it=v.it;it.box(2.0,.3,1.0,{c:0x5e6b66,r:.6,at:[0,2.45,zN+.6]});v.cab=[.55,3.42,zN+.1]}
-  for(const z of[8.75,-8.75])bogie(v,z,2.5,.455);couplers(v,'none');
+  for(const z of[8.75,-8.75])bogie(v,z,2.5,.455);if(cab)g.box(.32,.26,.55,{c:0x2b2b2b,m:.5,r:.5,at:[0,.95,-h-.2]});else couplers(v,'none');   // the nose hides its coupler
   v.kind=cab?'zero':'coach';return v}
 
 /* ---------- Shinkansen 500 series (JR West, 1997): the kingfisher. A round body (circular cross-section for

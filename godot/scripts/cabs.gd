@@ -1180,10 +1180,10 @@ static func _diesel(mb: MB, e: Vector3) -> void:
 const ZR_END := 6.375     # where the nose starts (engines.js zeroCar: h - NOSE)
 const ZR_NOSE := 6.2
 static func _zr_top(t: float) -> float:
-	return 4.0 - 0.85 * pow(t / 0.3, 1.25) if t < 0.3 else 3.15 - 1.45 * pow((t - 0.3) / 0.7, 1.7)
+	return 4.0 - 0.85 * pow(t / 0.3, 1.25) if t < 0.3 else 3.15 - 1.2 * pow((t - 0.3) / 0.7, 2.6)
 static func _zr_w(t: float) -> float:
 	var u := maxf(0.0, (t - 0.3) / 0.7)
-	return 3.38 * maxf(0.14, sqrt(maxf(0.0, 1.0 - pow(u, 2.6))))
+	return 3.38 * maxf(0.3, sqrt(maxf(0.0, 1.0 - pow(u, 3.5))))
 
 static func _zero_nose(mb: MB) -> void:
 	var n := 30
@@ -1197,7 +1197,7 @@ static func _zero_nose(mb: MB) -> void:
 		var pts := []
 		for j in m + 1:
 			var f := -PI / 2 + PI * float(j) / m
-			pts.append(Vector3(w * sin(f), top - 0.62 * w * (1.0 - cos(f)), z))
+			pts.append(Vector3(w * sin(f), top - minf(0.62 * w, maxf(0.3, top - 1.6)) * (1.0 - cos(f)), z))
 		rings.append(pts)
 	var ivory := mb._vc(0xf0ead6, 0.08)
 	var blue := mb._vc(0x1f3f8f, 0.1)
@@ -1231,7 +1231,7 @@ static func _zero_nose(mb: MB) -> void:
 	# the nose cap at the tip
 	var tip: Array = rings[n]
 	var tz: float = tip[0].z
-	mb.cyl(Vector3(0, 1.66, tz - 0.12), Vector3(0, 1.66, tz + 0.08), 0.3, 0xfbf6e6, 0.15, 0.0, 16, 0.3)
+	mb.cyl(Vector3(0, 1.66, tz - 0.25), Vector3(0, 1.66, tz + 0.1), 0.5, 0xfbf6e6, 0.15, 0.0, 20, 0.3, 0.3)
 
 static func _zero(mb: MB, e: Vector3) -> void:
 	var fl := e.y - 1.25
