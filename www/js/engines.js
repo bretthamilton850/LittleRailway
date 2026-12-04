@@ -642,6 +642,67 @@ function boCoach(idx){const len=21.5,h=len/2,v=newV(len,7.6),g=v.g,D=v.dc;const 
   g.box(2.4,.4,len-7,{c:0x26282b,r:.7,at:[0,.85,0]});for(const sx of[-1,1])g.cz(.2,3.0,{c:0x2a2c2f,r:.6,at:[sx*.7,.75,-1.5]},12);
   a1aTruck(v,7.6,3.35,.46);a1aTruck(v,-7.6,3.35,.46);couplers(v,'none');v.kind='coach';return v}
 
+/* ---------- Shinkansen 0 series (1964): the first bullet train, the "dango-bana" (dumpling nose). Ivory with a blue
+   band through the windows and a blue skirt below; the round nose has a translucent cap at the tip (lit from inside),
+   two round headlights low on either side of it, and a raked two-pane windscreen in a blue surround. 25.15 m end
+   cars, 25 m intermediate cars, 3.38 m wide; diamond PS200 pantographs; small square windows. ---------- */
+const ZR={IV:0xf0ead6,BL:0x1f3f8f,TOP:4.0,Wd:3.38,BOT:1.0,SPLIT:1.62,NOSE:6.2,
+  top:t=>t<.3?ZR.TOP-.85*Math.pow(t/.3,1.25):3.15-1.45*Math.pow((t-.3)/.7,1.7),
+  w:t=>{const u=Math.max(0,(t-.3)/.7);return ZR.Wd*Math.max(.14,Math.sqrt(Math.max(0,1-Math.pow(u,2.6))))},
+  bot:t=>ZR.BOT+.2*Math.pow(Math.max(0,(t-.6)/.4),2),round:t=>.35+.6*Math.pow(t,1.2),
+  split:t=>ZR.SPLIT+.22*Math.pow(Math.max(0,(t-.3)/.7),2)};
+const ZR_ATLAS=()=>atlas({
+  win:[1024,64,(x,w,h)=>{x.fillStyle=linCssZ(ZR.BL);x.fillRect(0,0,w,h);const n=16;for(let k=0;k<n;k++){const cx=w*(k+.5)/n;x.fillStyle='#c7ccd2';x.fillRect(cx-19,8,38,h-16);x.fillStyle='#141b21';x.fillRect(cx-16,11,32,h-22);x.fillStyle='rgba(255,255,255,.14)';x.fillRect(cx-13,13,6,h-26)}}],
+  door:[64,256,(x,w,h)=>{x.fillStyle=linCssZ(ZR.IV);x.fillRect(0,0,w,h);x.strokeStyle='#8f8a7c';x.lineWidth=3;x.strokeRect(4,4,w-8,h-8);x.fillStyle='#141b21';x.fillRect(14,24,w-28,56);x.fillStyle='#6a6a66';x.fillRect(w-16,h/2,6,22)}],
+  ws:[256,128,(x,w,h)=>{x.fillStyle=linCssZ(ZR.BL);x.fillRect(0,0,w,h);for(const x0 of[10,w/2+6]){const gr=x.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#3d4c58');gr.addColorStop(1,'#10171d');x.fillStyle='#b8bec4';x.fillRect(x0-3,9,w/2-10,h-18);x.fillStyle=gr;x.fillRect(x0,12,w/2-16,h-24);x.fillStyle='rgba(255,255,255,.14)';x.beginPath();x.moveTo(x0+18,12);x.lineTo(x0+36,12);x.lineTo(x0+10,h-12);x.lineTo(x0,h-12);x.fill()}}],
+  jnr:[256,64,(x,w,h)=>{x.fillStyle=linCssZ(ZR.IV);x.fillRect(0,0,w,h);x.fillStyle='#1f3f8f';x.font='700 40px Arial, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('JNR',w/2,h/2+2)}],
+  num:[192,48,(x,w,h)=>plateText(x,w,h,linCssZ(ZR.IV),'#2a3440','21-1',28)],
+  fan:[64,64,(x,w,h)=>{x.fillStyle='#4a4f55';x.fillRect(0,0,w,h);x.strokeStyle='#22262a';x.lineWidth=3;for(let k=6;k<w;k+=8){x.beginPath();x.moveTo(k,4);x.lineTo(k,h-4);x.stroke()}}]});
+const linCssZ=hx=>'rgb('+lin(hx).map(v=>Math.round(v*255)).join(',')+')';
+/* the height of a lofted ring's surface above x (the top half), so decals can lie on a curved roof */
+function ringTopY(rg,x){let pa=null;for(let k=0;k<=120;k++){const th=1.5708-k/120*1.5708;let r=rayR(SHAPES[rg.shape],th);if(rg.round)r=lerp(r,rayR(SHAPES.round,th),rg.round);
+  const q=[Math.cos(th)*r*rg.w/2,rg.bot+(.45+Math.sin(th)*r)*(rg.top-rg.bot)];if(pa&&(pa[0]-x)*(q[0]-x)<=0)return pa[1]+(q[1]-pa[1])*(x-pa[0])/((q[0]-pa[0])||1e-6);pa=q}return null}
+/* a decal laid on the surface as a fine grid between two along-track positions, x from xa to xb */
+function surfDecal(D,ringAt,za,zb,xa,xb,R,lift=.012,NU=8,NV=8){const p=[],u=[],i=[];
+  for(let a=0;a<=NV;a++){const z=za+(zb-za)*a/NV,rg=ringAt(z);for(let b=0;b<=NU;b++){const x=xa+(xb-xa)*b/NU;const y=ringTopY(rg,Math.abs(x));p.push(x,(y===null?rg.top:y)+lift,z);u.push(R[0]+(R[2]-R[0])*b/NU,R[3]-(R[3]-R[1])*a/NV)}}
+  for(let a=0;a<NV;a++)for(let b=0;b<NU;b++){const k=a*(NU+1)+b;i.push(k,k+NU+2,k+1,k,k+NU+1,k+NU+2)}
+  D.add({p,n:computeNormals(p,i),u,i},{c:[1,1,1],r:.06,m:.25})}
+function zeroCar(cab,panto,idx=0){const len=cab?25.15:25,h=len/2,v=newV(len,8.75),g=v.g,D=v.dc;const A=ZR_ATLAS();v.atlas=A.tex;
+  const{TOP,Wd,BOT,SPLIT,NOSE}=ZR,IV=lin(ZR.IV),BL=lin(ZR.BL);const zN=cab?h-NOSE:h-.05;
+  const ringAt=z=>{if(!cab||z<=zN)return{z,w:Wd,bot:BOT,top:TOP,shape:'coach',round:.35,t:-1};const t=Math.min(1,(z-zN)/(NOSE-.02));return{z,w:ZR.w(t),bot:ZR.bot(t),top:ZR.top(t),shape:'coach',round:ZR.round(t),t}};
+  const zs=[-h+.05];const nb=Math.ceil((zN+h-1.2)/1.2);for(let k=0;k<=nb;k++)zs.push(-h+1.2+(zN+h-1.2)*k/nb);
+  if(cab)for(let k=1;k<=40;k++)zs.push(zN+(NOSE-.02)*Math.pow(k/40,.9));
+  const rings=zs.map(ringAt);
+  g.add(profLoftP(rings,cab?84:56,()=>[IV,.36,.08,0],true,true));
+  // the blue skirt below a clean line, rising a little round the nose (no zig-zag: a separate skin)
+  g.add(lowerSkin(rings.filter(rg=>!(rg.t>.985)),rg=>rg.t>0?ZR.split(rg.t):SPLIT,ZR.BL,ZR.BL,0,{r:.34,m:.1,M:24}));
+  // the blue window band along the sides, square windows in it; doors at each end (one at the cab car's rear)
+  const RG={w:Wd,bot:BOT,top:TOP,shape:'coach',round:.35};const wz0=-h+2.2,wz1=cab?zN-.9:h-2.2;
+  for(const sx of[1,-1]){curvedDecal(D,RG,sx,2.32,2.98,(wz0+wz1)/2,wz1-wz0,A.R.win,3);
+    for(const z of cab?[-h+1.25]:[-h+1.25,h-1.25])curvedDecal(D,RG,sx,1.3,3.25,z,.95,A.R.door,8,{r:.3,m:.1},.016);
+    curvedDecal(D,RG,sx,3.2,3.42,-h+3.4,.75,A.R.num,2);if(cab)curvedDecal(D,RG,sx,3.25,3.55,zN-2.4,1.1,A.R.jnr,2)}
+  for(const s of cab?[-1]:[1,-1])g.box(2.2,2.6,.3,{c:0x2a2d31,r:.9,at:[0,2.4,s*(h+.08)]});
+  // underfloor equipment, skirts in blue, roof vents
+  g.box(Wd-.6,.5,len-7,{c:0x2a2e34,r:.7,at:[0,.75,0]});for(const sx of[-1,1])g.box(.05,.4,cab?zN+h+2.5:len-1,{c:ZR.BL,r:.35,at:[sx*(Wd/2-.1),.88,cab?(zN+2.5-h)/2:0]});
+  for(let z=-h+3;z<(cab?zN-1:h-3);z+=4.2)decal(D,[0,TOP+.012,z],[1,0,0],[0,0,-1],.7,1.1,A.R.fan);
+  // the diamond PS200 pantograph: base frame, lower and upper arms, the pan head
+  if(panto){const pz=-5,S={c:0x8a9098,r:.3,m:.8},Y=TOP+.05;g.box(1.6,.12,1.4,{c:0x5a5f66,r:.5,m:.4,at:[0,Y+.04,pz]});
+    for(const sx of[-1,1])for(const sz of[-1,1]){g.seg([sx*.55,Y+.12,pz+sz*.5],[sx*.25,Y+.75,pz],.05,S);g.seg([sx*.25,Y+.75,pz],[sx*.5,Y+1.35,pz+sz*.3],.04,S)}
+    g.box(1.7,.05,.12,{...S,at:[0,Y+1.4,pz]});g.box(1.1,.05,.1,{c:0x2a2a2a,r:.7,at:[0,Y+1.44,pz]});for(const sx of[-1,1])g.seg([sx*.85,Y+1.4,pz],[sx*1.05,Y+1.3,pz],.04,S);
+    for(const sx of[-1,1])g.cyl(.08,.08,.25,8,{c:0xc8b8a0,r:.4,at:[sx*.6,Y,pz-.6]})}
+  if(cab){
+    // the windscreen: two panes in a blue surround, laid on the raked front of the roof
+    const zA=zN+.04*NOSE,zB=zN+.28*NOSE;surfDecal(D,ringAt,zA,zB,-1.2,1.2,A.R.ws,.012,12,8);
+    // the nose cap: a translucent ivory dome at the tip, glowing faintly; the two round headlights below it either side
+    const tip=ringAt(zN+NOSE-.02),ty=(tip.top+tip.bot)/2+.08;g.add(sphP(.36,16,10),{c:0xfbf6e6,e:.3,r:.12,s:[1.0,.72,.42],at:[0,ty,zN+NOSE-.1]});g.add(torP(.36,.03,24,6),{c:0xb9bec4,m:.8,r:.25,s:[1,1,.72],rot:[PI/2,0,0],at:[0,ty,zN+NOSE-.14]});
+    for(const sx of[-1,1]){const t=.86,rg=ringAt(zN+t*NOSE),x=ringSideX(rg,1.62)*.92;
+      g.cz(.17,.14,{c:0x1a1c1f,r:.3,m:.4,rot:[0,sx*.55,0],at:[sx*x,1.62,zN+t*NOSE]},16);g.cz(.13,.03,{c:0xfff8e0,e:.6,r:.1,rot:[0,sx*.55,0],at:[sx*(x+.05),1.62,zN+t*NOSE+.07]},16);v.lamps.push([sx*(x+.06),1.62,zN+t*NOSE+.1,.13])}
+    // the skirt/snowplough under the nose
+    for(let k=0;k<10;k++){const t0=.3+k*.07,t1=t0+.07,w=ZR.w(Math.min(1,(t0+t1)/2))*.97,z0=zN+t0*NOSE,z1=zN+Math.min(1,t1)*NOSE;g.box(w,.42,z1-z0+.02,{c:ZR.BL,r:.35,m:.1,at:[0,.92+.12*Math.max(0,(t0-.6)/.4),(z0+z1)/2]})}   // the blue skirt following the nose round
+    const it=v.it;it.box(2.0,.3,1.0,{c:0x5e6b66,r:.6,at:[0,2.45,zN+.6]});v.cab=[.55,3.42,zN+.1]}
+  for(const z of[8.75,-8.75])bogie(v,z,2.5,.455);couplers(v,'none');
+  v.kind=cab?'zero':'coach';return v}
+
 /* ---------- Shinkansen 500 series (JR West, 1997): the kingfisher. A round body (circular cross-section for
    tunnels), a 15 m beak of a nose with a fighter-jet canopy, light grey over blue-grey with a thin blue line between,
    T-shaped "wing" current collectors on some cars. End cars 27 m, intermediate cars 25 m. ---------- */

@@ -337,6 +337,7 @@ static func build(id: String, eye: Vector3) -> MeshInstance3D:
 		"diesel": _diesel(mb, eye)
 		"hst": _hst(mb, eye)
 		"shinkansen": _shinkansen(mb, eye)
+		"zero": _zero(mb, eye)
 		"dda40x": _dda40x(mb, eye)
 		"ea": _ea(mb, eye)
 		_: _electric(mb, eye)
@@ -365,6 +366,13 @@ static func build(id: String, eye: Vector3) -> MeshInstance3D:
 		dm.mesh = db.mesh_outdoor()
 		dm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.add_child(dm)
+	if id == "zero":   # the 0 series' round nose ahead of the glass
+		var zb := MB.new()
+		_zero_nose(zb)
+		var zm := MeshInstance3D.new()
+		zm.mesh = zb.mesh_outdoor()
+		zm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.add_child(zm)
 	if id == "shinkansen":   # the long white nose ahead of the glass
 		var nb := MB.new()
 		_shinkansen_nose(nb)
@@ -1163,6 +1171,163 @@ static func _diesel(mb: MB, e: Vector3) -> void:
 	# a cab heater and the fire extinguisher
 	mb.box(Vector3(-sd * 1.1, fl + 0.25, zb + 0.4), Vector3(0.4, 0.5, 0.25), 0x3a3e3a, 0.6, 6)
 	mb.cyl(Vector3(sd * 1.25, fl + 0.02, zb + 0.3), Vector3(sd * 1.25, fl + 0.55, zb + 0.3), 0.07, 0xb01a12, 0.35, 0.1, 12)
+
+## Shinkansen 0 series (1964): the cab sits behind a raked two-pane windscreen over the round nose. The driver on the
+## left at a grey-green JNR desk: the master controller (a notching handle on a drum) at the left hand, the brake
+## valve handle at the right, and in front the speedometer with the ATC cab-signal speed lamps round it (the 0 series
+## had no lineside signals: the permitted speed lit up in the cab), the brake-pipe and main-reservoir gauges, the
+## pantograph and line voltmeter; a fold-down seat for the assistant on the right.
+const ZR_END := 6.375     # where the nose starts (engines.js zeroCar: h - NOSE)
+const ZR_NOSE := 6.2
+static func _zr_top(t: float) -> float:
+	return 4.0 - 0.85 * pow(t / 0.3, 1.25) if t < 0.3 else 3.15 - 1.45 * pow((t - 0.3) / 0.7, 1.7)
+static func _zr_w(t: float) -> float:
+	var u := maxf(0.0, (t - 0.3) / 0.7)
+	return 3.38 * maxf(0.14, sqrt(maxf(0.0, 1.0 - pow(u, 2.6))))
+
+static func _zero_nose(mb: MB) -> void:
+	var n := 30
+	var m := 16
+	var rings := []
+	for k in n + 1:
+		var t := 0.28 + 0.72 * pow(float(k) / n, 0.9)
+		var top := _zr_top(t)
+		var w := _zr_w(t) / 2
+		var z := ZR_END + t * ZR_NOSE
+		var pts := []
+		for j in m + 1:
+			var f := -PI / 2 + PI * float(j) / m
+			pts.append(Vector3(w * sin(f), top - 0.62 * w * (1.0 - cos(f)), z))
+		rings.append(pts)
+	var ivory := mb._vc(0xf0ead6, 0.08)
+	var blue := mb._vc(0x1f3f8f, 0.1)
+	var uv := Vector2(0.36, 0)
+	var quad := func(a: Vector3, b: Vector3, c: Vector3, d: Vector3, vc: Color) -> void:
+		var nn := (b - a).cross(d - a).normalized()
+		if nn.y < 0:
+			nn = -nn
+		mb.tri(a, c, b, nn, vc, uv)
+		mb.tri(a, d, c, nn, vc, uv)
+		mb.tri(a, b, c, nn, vc, uv)
+		mb.tri(a, c, d, nn, vc, uv)
+	for k in n:
+		var A: Array = rings[k]
+		var B: Array = rings[k + 1]
+		for j in m:
+			quad.call(A[j], B[j], B[j + 1], A[j + 1], ivory)
+		for side in [0, m]:   # the sides down to the blue skirt
+			var a: Vector3 = A[side]
+			var b: Vector3 = B[side]
+			var lo_a := Vector3(a.x, 1.6, a.z)
+			var lo_b := Vector3(b.x, 1.6, b.z)
+			if a.y > 1.6:
+				quad.call(a, b, lo_b, lo_a, ivory)
+			quad.call(lo_a, lo_b, lo_b - Vector3(0, 0.7, 0), lo_a - Vector3(0, 0.7, 0), blue)
+		quad.call(Vector3(A[0].x, 0.9, A[0].z), Vector3(B[0].x, 0.9, B[0].z), Vector3(B[m].x, 0.9, B[m].z), Vector3(A[m].x, 0.9, A[m].z), blue)
+	var R0: Array = rings[0]
+	var c0 := Vector3(0, 1.2, R0[0].z)
+	for j in m:
+		quad.call(R0[j], R0[j + 1], c0, c0, ivory)
+	# the nose cap at the tip
+	var tip: Array = rings[n]
+	var tz: float = tip[0].z
+	mb.cyl(Vector3(0, 1.66, tz - 0.12), Vector3(0, 1.66, tz + 0.08), 0.3, 0xfbf6e6, 0.15, 0.0, 16, 0.3)
+
+static func _zero(mb: MB, e: Vector3) -> void:
+	var fl := e.y - 1.25
+	var ro := 3.88
+	var W := 1.5
+	var zb := e.z - 1.3              # back wall
+	var sd := signf(e.x)            # the driver's side (left, +x)
+	var green := 0x7d9188           # JNR cab grey-green
+	var desk := 0x5e6e67
+	var blk := 0x1a1c1f
+	var chrome := 0x9aa0a6
+	# the raked windscreen, as on the outside (two panes, a centre pillar)
+	var tA := 0.06
+	var tB := 0.27
+	var zA := ZR_END + tA * ZR_NOSE
+	var zB := ZR_END + tB * ZR_NOSE
+	var yA := _zr_top(tA) - 0.06
+	var yB := _zr_top(tB) - 0.06
+	var rk := Basis(Vector3(1, 0, 0), atan2(yA - yB, zB - zA))
+	var L := Vector2(zB - zA, yA - yB).length()
+	var gc := Vector3(0, (yA + yB) / 2, (zA + zB) / 2)
+	var zc := (zb + zB) / 2
+	# floor and ceiling, a ceiling lamp
+	mb.box(Vector3(0, fl - 0.04, zc), Vector3(2 * W, 0.08, zB - zb + 0.2), 0x3a3d3a, 0.9)
+	mb.box(Vector3(0, ro + 0.04, (zb + zA) / 2), Vector3(2 * W, 0.08, zA - zb + 0.05), 0xc9ccc4, 0.8)
+	mb.box(Vector3(0, ro - 0.005, (zb + zA) / 2), Vector3(0.5, 0.02, 0.22), 0xfff6e0, 0.3, 0, 1.1)
+	# side walls with a small side window each, following the rake forward
+	for sx in [-1, 1]:
+		wall(mb, "x", sx * W, zb, zA, fl, ro, [[e.z - 0.55, e.z + 0.25, 3.2, 3.72]], green, 0.6, 6, 0.06, blk)
+		var nk := 6
+		for k in nk:
+			var za := zA + (zB - zA) * k / float(nk)
+			var zz := zA + (zB - zA) * (k + 1) / float(nk)
+			var yt := lerpf(yA, yB, (k + 0.5) / nk)
+			mb.box(Vector3(sx * W, (fl + yt) / 2, (za + zz) / 2), Vector3(0.06, yt - fl, zz - za + 0.005), green, 0.6, 6)
+	# the windscreen frame: a centre pillar, the outer frames, the header; air wipers on each pane
+	mb.box(gc, Vector3(0.12, 0.07, L), blk, 0.4, 0, 0, 0.3, rk)
+	for sx in [-1, 1]:
+		mb.box(gc + Vector3(sx * 1.3, 0, 0), Vector3(0.4, 0.07, L), green, 0.6, 6, 0, 0, rk)
+		var pc := gc + Vector3(sx * 0.62, 0, 0)
+		var down := rk * Vector3(0, 0, 1)
+		_wiper(pc - down * (L / 2 - 0.05) + rk * Vector3(0, 0.05, 0), Vector3(1, 0, 0), down, L * 0.8, -sx * 1.0, sx * 1.0)
+		_pane(pc + rk * Vector3(0, 0.035, 0), 1.0, L - 0.08)
+	mb.box(Vector3(0, (ro + yA) / 2 + 0.03, zA - 0.06), Vector3(2 * W, ro - yA + 0.1, 0.06), 0xc9ccc4, 0.8)
+	# the desk: low and long under the glass; a slanted black instrument board in front of the driver
+	var dz0 := e.z + 0.3
+	mb.box(Vector3(0, fl + 0.38, (dz0 + zB) / 2 + 0.1), Vector3(2 * W, 0.76, zB - dz0 + 0.2), desk, 0.6, 6)
+	mb.box(Vector3(0, fl + 0.775, (dz0 + zB) / 2 + 0.1), Vector3(2 * W, 0.03, zB - dz0 + 0.2), 0x4a5852, 0.5)
+	var pa := 0.75                           # the board leans back from upright
+	var pb := Basis(Vector3(1, 0, 0), pa)
+	var pc := Vector3(e.x - sd * 0.05, fl + 0.98, e.z + 0.95)
+	mb.box(pc, Vector3(1.2, 0.42, 0.05), blk, 0.4, 0, 0, 0.2, pb)
+	mb.box(pc + Vector3(0, -0.24, -0.05), Vector3(1.2, 0.08, 0.3), desk, 0.55, 6)
+	var gn := Vector3(0, sin(pa), -cos(pa))
+	var face := pc + gn * 0.03
+	var up := Vector3(0, cos(pa), sin(pa))
+	# the speedometer with the ATC cab-signal lamps round it: the permitted speed lights up (210 now)
+	mb.gauge(face, gn, 0.12, A_ATC, -0.6, chrome)
+	var spd := [0, 30, 70, 110, 160, 210]
+	for k in spd.size():
+		var a := PI * 0.95 - k * PI * 0.9 / (spd.size() - 1)
+		var p := face + Vector3(cos(a) * 0.17, 0, 0) + up * (sin(a) * 0.17)
+		var lit: bool = spd[k] == 210
+		mb.cyl(p, p + gn * 0.012, 0.016, 0x2aff6a if lit else (0xff3a2a if k == 0 else 0x24382c), 0.3, 0.0, 8, 1.4 if lit else 0.0)
+	mb.gauge(face + Vector3(sd * 0.36, 0, 0) + up * 0.06, gn, 0.07, A_AIR, -0.4, chrome)    # brake pipe / brake cylinder
+	mb.gauge(face + Vector3(sd * 0.36, 0, 0) - up * 0.11, gn, 0.055, A_PRESS, 0.4, chrome)  # main reservoir
+	mb.gauge(face - Vector3(sd * 0.34, 0, 0) + up * 0.06, gn, 0.07, A_PRESS, 0.9, chrome)   # line voltmeter
+	mb.gauge(face - Vector3(sd * 0.34, 0, 0) - up * 0.11, gn, 0.055, A_PRESS, -0.2, chrome) # traction ammeter
+	for k in 6:   # indicator lamps along the bottom of the board
+		var p := face + Vector3(-0.25 + k * 0.1, 0, 0) - up * 0.17
+		mb.cyl(p, p + gn * 0.01, 0.014, [0xd8301a, 0xe8c02a, 0x2aa83a, 0xffffff, 0xd8301a, 0x2a6aa8][k], 0.3, 0.0, 8, 0.6)
+	# the master controller at the left hand: a drum with the notching handle across the top, the reverser key
+	var mc := Vector3(e.x + sd * 0.4, fl + 0.82, e.z + 0.5)
+	mb.cyl(mc - Vector3(0, 0.06, 0), mc, 0.11, blk, 0.4, 0.4, 16)
+	mb.lever(mc + Vector3(0, 0.01, 0), Vector3(-sd * 0.5, 0.05, 0.85), 0.2, chrome, blk, 0.013)
+	mb.lever(mc + Vector3(sd * 0.06, 0.0, -0.08), Vector3(0, 0.5, 1), 0.06, chrome, 0x8a1a12, 0.01)   # reverser key
+	# the brake valve at the right hand: the handle swings round over its quadrant
+	var bv := Vector3(e.x - sd * 0.42, fl + 0.82, e.z + 0.5)
+	mb.cyl(bv - Vector3(0, 0.06, 0), bv, 0.1, 0x3a3e40, 0.45, 0.6, 14)
+	mb.lever(bv + Vector3(0, 0.01, 0), Vector3(sd * 0.45, 0.05, 0.85), 0.22, chrome, blk, 0.013)
+	# the horn pedal, the driver's seat, the assistant's fold-down seat
+	mb.box(Vector3(e.x, fl + 0.05, e.z + 0.75), Vector3(0.14, 0.05, 0.22), blk, 0.5, 0, 0, 0.3, Basis(Vector3(1, 0, 0), 0.3))
+	var sp := Vector3(e.x, fl, e.z - 0.45)
+	mb.cyl(sp, sp + Vector3(0, 0.48, 0), 0.04, 0x2a2a2a, 0.5, 0.6, 8)
+	mb.box(sp + Vector3(0, 0.53, 0), Vector3(0.5, 0.1, 0.48), 0x3c4a58, 0.85)
+	mb.box(sp + Vector3(0, 0.95, -0.24), Vector3(0.48, 0.66, 0.1), 0x3c4a58, 0.85, 0, 0, 0.0, Basis(Vector3(1, 0, 0), 0.12))
+	var fs := Vector3(-e.x, fl, e.z - 0.2)
+	mb.box(fs + Vector3(0, 0.5, 0), Vector3(0.42, 0.08, 0.38), 0x3c4a58, 0.85)
+	mb.box(fs + Vector3(0, 0.25, -0.15), Vector3(0.05, 0.5, 0.05), 0x2a2a2a, 0.5, 0, 0, 0.5)
+	# back wall: the door into the passenger saloon with a small window, the train radio, a fire extinguisher
+	wall(mb, "z", zb, -W, W, fl, ro, [[-0.4, 0.4, fl, fl + 1.95]], green, 0.6, 6)
+	mb.box(Vector3(0, fl + 0.975, zb + 0.03), Vector3(0.8, 1.95, 0.04), 0x6e8078, 0.6, 6)
+	mb.box(Vector3(0, fl + 1.5, zb + 0.06), Vector3(0.36, 0.4, 0.02), 0x15191c, 0.05, 0, 0.05)
+	mb.box(Vector3(sd * 1.1, fl + 1.45, zb + 0.1), Vector3(0.4, 0.3, 0.16), 0x2a2c2e, 0.5)
+	mb.box(Vector3(sd * 1.1, fl + 1.45, zb + 0.19), Vector3(0.18, 0.08, 0.01), 0x2a8a3a, 0.2, 0, 0.6)
+	mb.cyl(Vector3(-sd * 1.2, fl + 0.02, zb + 0.25), Vector3(-sd * 1.2, fl + 0.55, zb + 0.25), 0.07, 0xb01a12, 0.35, 0.1, 12)
 
 ## EMC EA (B&O 51, 1937): the elevated cab of the first streamlined diesel, up behind a long sloping nose. Two flat
 ## windshield panes on the rake with air wipers, a gauge panel along the dash (two load meters, one for each Winton,

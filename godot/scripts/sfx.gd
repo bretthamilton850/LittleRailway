@@ -13,6 +13,7 @@ var horn_held := false
 var horn_fade := 0.0
 var tap_left := 0.0
 var pv := 0.0
+var zr_notch := -1
 var rpm := 275.0
 var joint := -1
 var pending: Array = []   # [time, volume] rail-joint clicks still to play
@@ -33,7 +34,7 @@ func _ready() -> void:
 	rate = int(meta.rate)
 	for k in meta.clips:
 		gains[k] = float(meta.clips[k].gain)
-	for k in ["wind", "hiss", "brake_rub", "squeal", "steam_work", "steam_hiss", "diesel_idle", "diesel_mid", "diesel_full", "dda_idle", "dda_mid", "dda_full", "ea_idle", "ea_mid", "ea_full", "elec_motor", "elec_inverter", "rumble", "rain"]:
+	for k in ["wind", "hiss", "brake_rub", "squeal", "steam_work", "steam_hiss", "diesel_idle", "diesel_mid", "diesel_full", "dda_idle", "dda_mid", "dda_full", "ea_idle", "ea_mid", "ea_full", "zero_motor", "zero_blower", "elec_motor", "elec_inverter", "rumble", "rain"]:
 		var p := AudioStreamPlayer.new()
 		p.stream = clip(k, true)
 		p.volume_db = -80
@@ -109,7 +110,7 @@ func horn_on() -> void:
 		return
 	horn_held = true
 	# the Big Boy's deep chime whistle and the bullet train's horn are the others' sounds, pitched
-	var hid: String = {"bigboy": "steam", "shinkansen": "electric", "hst": "diesel", "dda40x": "dda", "ea": "ea", "qj": "qj"}.get(LR.eng.id, LR.eng.id)
+	var hid: String = {"bigboy": "steam", "shinkansen": "electric", "hst": "diesel", "dda40x": "dda", "ea": "ea", "qj": "qj", "zero": "zero"}.get(LR.eng.id, LR.eng.id)
 	horn_p.stream = clip("horn_" + hid)
 	horn_p.volume_db = vol("horn_" + hid, 0.85)
 	horn_p.pitch_scale = {"bigboy": 0.76, "shinkansen": 1.18, "hst": 1.12}.get(LR.eng.id, 1.0)
@@ -139,7 +140,7 @@ func notch() -> void:
 
 ## the brake valve sounds come in three kinds: steam, diesel and electric
 func _brake_kind() -> String:
-	return {"bigboy": "steam", "qj": "steam", "hst": "diesel", "dda40x": "diesel", "ea": "diesel", "shinkansen": "electric"}.get(LR.eng.id, LR.eng.id)
+	return {"bigboy": "steam", "qj": "steam", "hst": "diesel", "dda40x": "diesel", "ea": "diesel", "shinkansen": "electric", "zero": "electric"}.get(LR.eng.id, LR.eng.id)
 
 func brake_apply() -> void:
 	play("brake_on_" + _brake_kind())
@@ -201,14 +202,15 @@ func update(dt: float) -> void:
 	var wn := e == "ea"       # the EA: two Winton V12s, 275-750 rpm
 	if dd or wn:
 		e = "diesel"
-	var hs := e == "shinkansen"   # a bullet train: electric motors pitched for 300 km/h, a roar of wind, welded rail
+	var hs := e == "shinkansen" or e == "zero"   # a bullet train: electric motors pitched for its top speed, a roar of wind, welded rail
+	var zr := e == "zero"   # the 0 series: DC motors on resistance control, the notching relays clicking through
 	if hs:
 		e = "electric"
 	var t := g.time
 	var thr: float = 0.0 if g.lock else g.thr
 	var ss := func(a: float, b: float, x: float) -> float: return smoothstep(a, b, x)
 	# air and wheels
-	_mix("wind", minf(0.45, pow(av / 80, 2) * 0.45) if LR.eng.id == "shinkansen" else minf(0.22, pow(av / 45, 2) * 0.22))
+	_mix("wind", minf(0.45, pow(av / (62.0 if LR.eng.id == "zero" else 80.0), 2) * 0.45) if LR.eng.id in ["shinkansen", "zero"] else minf(0.22, pow(av / 45, 2) * 0.22))
 	_mix("rumble", ss.call(0.5, 25.0, av) * 0.5, 0.7 + av / 50.0)
 	# steam: an exhaust beat four times per turn of the 2 m driving wheels
 	if e == "steam":
@@ -248,13 +250,28 @@ func update(dt: float) -> void:
 		for k in ["diesel_idle", "diesel_mid", "diesel_full", "dda_idle", "dda_mid", "dda_full", "ea_idle", "ea_mid", "ea_full"]:
 			_mix(k, 0)
 	# electric: traction motors whine with speed, the inverter sings in steps when pulling away
-	if e == "electric":
+	if e == "electric" and zr:
+		# DC traction motors: a deep gear growl and commutator buzz rising with speed, the resistor blowers under load;
+		# the notching relays click as the controller steps up through the resistances when pulling away
+		_mix("zero_motor", ss.call(0.3, 3.0, av) * (0.2 + 0.35 * thr), 0.3 + av / 61.0 * 1.6)
+		_mix("zero_blower", thr * 0.18 * (0.6 + 0.4 * ss.call(5.0, 30.0, av)), 0.85 + av / 200.0)
+		var nn := int(clampf(av / 2.6, 0, 12)) if thr > 0 else -1
+		if nn != zr_notch:
+			if nn > zr_notch and nn >= 0:
+				play("notch", 0.35)
+			zr_notch = nn
+		_mix("elec_motor", 0)
+		_mix("elec_inverter", 0)
+	elif e == "electric":
 		var pv_av := av * (0.42 if hs else 1.0)
 		_mix("elec_motor", ss.call(0.3, 4.0, av) * (0.18 + 0.32 * thr), 0.35 + pv_av / 36.0 * 2.4)
 		_mix("elec_inverter", (1.0 - ss.call(13.0, 22.0, pv_av)) * 0.22 * thr, 0.6 + floor(pv_av / 2.2) * 0.08)
 	else:
 		_mix("elec_motor", 0)
 		_mix("elec_inverter", 0)
+	if not zr:
+		_mix("zero_motor", 0)
+		_mix("zero_blower", 0)
 	_mix("hiss", 0.008 * g.brk)
 	_mix("brake_rub", g.brk * minf(1, av / 12) * 0.2)
 	var sq := exp(-pow((av - 2.2) / 2.0, 2)) * g.brk * (0.6 + 0.4 * sin(t * 2.3 + sin(t * 5.1))) if av > 0.2 else 0.0

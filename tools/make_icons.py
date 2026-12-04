@@ -155,7 +155,16 @@ wheels(d,[24,34,44,54,64],76,4.4)
 circ(d,28,18,4,col=A); circ(d,36,12,3.4,col=A)
 save(im,'qj')
 
-o=Image.new('RGBA',(96*14+100,110),(13,17,22,255))
-for i,n in enumerate(['logging','mining','country','mountain','sydney','steam','diesel','electric','shinkansen','bigboy','hst','dda40x','ea','qj']):
+# zero: the 0 series' round "dango" nose, a window band, the nose cap
+im,d=new(); rails(d)
+d.polygon([tuple(P(x,y)) for x,y in [(94,34),(40,34),(30,36),(20,42),(10,50),(5,57),(5,64),(10,68),(94,68)]],fill=C)
+d.polygon([tuple(P(x,y)) for x,y in [(30,38),(40,36.5),(38,44),(24,45)]],fill=T)
+line(d,[(36,48),(94,48)],3,col=A)
+circ(d,8,60,3.2,col=A)
+wheels(d,[20,30],77,3.4); wheels(d,[72,82],77,3.4)
+save(im,'zero')
+
+o=Image.new('RGBA',(96*15+100,110),(13,17,22,255))
+for i,n in enumerate(['logging','mining','country','mountain','sydney','steam','diesel','electric','shinkansen','bigboy','hst','dda40x','ea','qj','zero']):
     o.alpha_composite(Image.open(f'/home/claude/littlerailway/godot/data/ui/icon_{n}.pngd'),(i*106,7))
 o.resize((o.width*2,o.height*2)).save('/tmp/icons.png')

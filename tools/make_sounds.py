@@ -236,6 +236,21 @@ clips['horn_ea'] = save('horn_ea', horn([196.0, 207.7], 4.0, 0.06, 0.12, [1, 0.9
 # ---------- QJ: the deep, mournful single-note steam whistle of China's freight engines ----------
 clips['horn_qj'] = save('horn_qj', steam_whistle([207.7, 211.0]), rms=0.28)
 
+# ---------- Shinkansen 0 series: DC traction motors (MT200, 185 kW) on every axle, through gears ----------
+# A brushed DC motor sings at its gear-mesh frequency with a coarse commutator buzz over it; heard from the cab of a
+# 0 series it is a deep, rough growl compared with the 500's smooth inverter whine. Resistor blowers roar under power.
+d0 = t_(2.0)
+zm = sum(a * np.sin(2 * np.pi * f * d0 + i) for i, (f, a) in enumerate([(150, 1), (300, .7), (450, .45), (600, .3), (900, .2), (1350, .1)]))
+comm = signal.sawtooth(2 * np.pi * 75 * d0) * 0.25
+zm = (zm + comm) * (1 + 0.2 * np.sin(2 * np.pi * 7 * d0)) + 0.45 * fshape(rng.standard_normal(len(d0)), lambda f: band(f, 100, 1500) * reson(f, 320, 3, 3))
+clips['zero_motor'] = save('zero_motor', zm, 0.75)
+zb = fshape(rng.standard_normal(len(d0)), lambda f: band(f, 120, 2400) * reson(f, 700, 1.6, 2.0) * reson(f, 1700, 2.5, 1.3))
+zb = zb / np.std(zb) + 0.25 * np.sin(2 * np.pi * 233 * d0)
+clips['zero_blower'] = save('zero_blower', zb, 0.6)
+# the 0 series' horn: an electric horn (a short two-tone "pa-pa"), bright and nasal, with an air horn's body
+clips['horn_zero'] = save('horn_zero', horn([523.3, 659.3], 4.0, 0.025, 0.02, [1, 0.75, 0.55, 0.4, 0.28, 0.18, 0.11, 0.06], 0.02,
+                                         [(1100, 1.8, 7), (2300, 2.2, 5), (3600, 2.5, 2)], vib=(6.0, 0.0008), rough=0.05), rms=0.27)
+
 meta_p = os.path.join(OUT, 'sounds.json')
 meta = json.load(open(meta_p))
 for k in clips:

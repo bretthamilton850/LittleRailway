@@ -8,11 +8,11 @@ Every engine and every route (job) has a category, set in `www/js/world.js` (`EN
 | passenger | country, mountain  | LNER A3 "Flying Scotsman" (steam), BREL Class 43 (HST) "InterCity 125" (hst), EMC EA/EB B&O 51 (ea) |
 | freight   | logging, mining, coal | EMD FT103 (diesel), ALCO 4000 class "Big Boy" (bigboy), EMD DDA40X "Centennial" (dda40x), Datong QJ "Qianjin" (qj) |
 | electric  | sydney             | Downer/CRRC A set "Waratah" (electric)                    |
-| bullet    | shinkansen         | Hitachi/Kawasaki Shinkansen 500 Series (shinkansen)                 |
+| bullet    | shinkansen         | Hitachi/Kawasaki Shinkansen 500 Series (shinkansen), Hitachi/Kawasaki et al. 0 Series "Dango-bana" (zero) |
 
 ## Names and top speeds
 Use the full name in `name` and the real top speed in `vmax` (m/s), with a speedometer `dial` a little above it:
-EMD FT103 105 km/h, Class 43 HST 200 km/h, A3 145 km/h, Big Boy 110 km/h, 500 Series 300 km/h, Waratah 115 km/h, DDA40X 110 km/h, EMC EA 145 km/h, QJ 80 km/h.
+EMD FT103 105 km/h, Class 43 HST 200 km/h, A3 145 km/h, Big Boy 110 km/h, 500 Series 300 km/h, Waratah 115 km/h, DDA40X 110 km/h, EMC EA 145 km/h, QJ 80 km/h, 0 Series 220 km/h.
 The Godot HUD needs a dial face for each dial range; the `ui` export makes them (`gauge_<look>_<dial>`).
 
 ## Wagons
@@ -28,6 +28,7 @@ The Godot HUD needs a dial face for each dial range; the `ui` export makes them 
   | EMD FT103 | 8 | heavy freight diesel |
   | Datong QJ "Qianjin" | 7 | 2-10-2 freight steam |
   | Shinkansen 500 Series | 6 | high-capacity bullet train |
+  | Shinkansen 0 Series | 5 | the first, older bullet train |
   | Class 43 HST "InterCity 125" | 5 | fast express |
   | LNER A3 "Flying Scotsman" | 4 | express steam |
   | EMC EA "B&O 51" (+ EB booster) | 4 | 1937 streamlined express diesel |

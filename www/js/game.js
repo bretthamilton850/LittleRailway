@@ -3,7 +3,7 @@
 let TRAIN=[],ENG=null,G=null,running=false,paused=false,trainLen=0,TUN=0;
 const CAM={mode:0,yaw:.55,pitch:.22,dist:24,cy:0,cp:-.12,pos:[0,10,0],tgt:[0,0,0],ts:null,snap:true};
 function buildTrain(job){TRAIN=[];const id=job.eng,el=id==='electric';const e=finishV(el?waratahCar(true,false):buildEngineV(id));e.isEng=true;TRAIN.push(e);if(id==='bigboy')TRAIN.push(finishV(buildBigBoyTender()));if(id==='steam')TRAIN.push(finishV(buildTender()));if(id==='ea')TRAIN.push(finishV(buildEA(true)));if(id==='qj')TRAIN.push(finishV(buildQJTender()));
-  let ci=0;for(const c of consist(job,ENGINES.find(e=>e.id===id)))TRAIN.push(finishV(buildCar(c,id,c==='coach'?ci++:0)));if(el)TRAIN.push(finishV(flipV(waratahCar(true,false))));if(id==='shinkansen')TRAIN.push(finishV(flipV(shinkansenCar(true,false))));if(id==='hst')TRAIN.push(finishV(flipV(hstPowerCar())));
+  let ci=0;for(const c of consist(job,ENGINES.find(e=>e.id===id)))TRAIN.push(finishV(buildCar(c,id,c==='coach'?ci++:0)));if(el)TRAIN.push(finishV(flipV(waratahCar(true,false))));if(id==='shinkansen')TRAIN.push(finishV(flipV(shinkansenCar(true,false))));if(id==='zero')TRAIN.push(finishV(flipV(zeroCar(true,false))));if(id==='hst')TRAIN.push(finishV(flipV(hstPowerCar())));
   trainLen=TRAIN.reduce((a,v)=>a+v.len,0)+(TRAIN.length-1)*.5}
 function vehMatrix(sf,sr){const pf=trackAt(sf),pr=trackAt(sr);const Z=nrm3(sub3(pf,pr)),X=nrm3(cross3([0,1,0],Z)),Y=cross3(Z,X);const m=lerp3(pf,pr,.5);return m4R(basis(X,Y,Z),[m[0],m[1]+.12,m[2]])}
 /* the train runs toward +s when G.dir=1 and toward -s when G.dir=-1; G.s is always the front of the engine */

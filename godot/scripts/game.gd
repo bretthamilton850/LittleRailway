@@ -145,7 +145,7 @@ func physics(dt: float) -> void:
 		var a := 0.0
 		var dec: float = brk * E.brk / (1 + 0.03 * n) + (3.0 if lock else 0.0)
 		if th > 0 and sv < tgt - 0.1:
-			if E.id == "shinkansen":   # every car is motored: no drag from trailing cars, full pull until near top speed
+			if E.id == "shinkansen" or E.id == "zero":   # every car is motored: no drag from trailing cars, full pull until near top speed
 				a = E.acc * maxf(0.25, 1 - pow(av / E.vmax, 8)) * (0.35 + 0.65 * th) * gear
 			else:
 				a = E.acc / (1 + 0.09 * n) * maxf(0.2, 1 - pow(av / E.vmax, 2)) * (0.35 + 0.65 * th) * gear

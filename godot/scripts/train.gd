@@ -145,7 +145,7 @@ func build(job: Dictionary) -> void:
 			keys.append(c)
 	if id == "electric":
 		keys.append("rearcab")
-	elif id == "shinkansen" or id == "hst":
+	elif id == "shinkansen" or id == "hst" or id == "zero":
 		keys.append("rearcab_" + id)
 	for k in keys:
 		var v := Veh.new(pk, V[k])
@@ -157,7 +157,7 @@ func build(job: Dictionary) -> void:
 		e.cabin = Cabs.build(id, e.cab)
 		e.cabin.visible = false
 		e.add_child(e.cabin)
-	if id == "electric" or id == "shinkansen" or id == "hst":   # the cab at the other end, used after changing direction at Hornsby
+	if id == "electric" or id == "shinkansen" or id == "hst" or id == "zero":   # the cab at the other end, used after changing direction at Hornsby
 		var r: Veh = vehs[vehs.size() - 1]
 		r.cab = Vector3(-e.cab.x, e.cab.y, -e.cab.z)
 		r.cab_back = true
@@ -168,7 +168,7 @@ func build(job: Dictionary) -> void:
 	if not e.lamps.is_empty():   # headlights at the leading end, and at the far end of a train with a cab at each end
 		var hl := Headlights.new()
 		hl.setup(e, e.lamps)
-		if id == "electric" or id == "shinkansen" or id == "hst":
+		if id == "electric" or id == "shinkansen" or id == "hst" or id == "zero":
 			var hr := Headlights.new()
 			hr.end_dir = -1
 			hr.setup(vehs[vehs.size() - 1], e.lamps)
