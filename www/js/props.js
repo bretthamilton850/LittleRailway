@@ -853,11 +853,12 @@ function sceneCoal(){return{id:'coal',closed:false,cell:20,margin:800,flatW:34,w
   paveF(x,z){let p=.5*hvTown(x,z);if(TR){const[d,k]=nearestTrack(x,z);if(k>=0){const s=k*TR.ds;if(s<COAL.sp+60)p=Math.max(p,.7*(1-sstep(16,26,d)));if(s>TR.L-330)p=Math.max(p,.7*(1-sstep(20,34,d)))}}return p},
   flags(){ttFlags();SITES.unload={c:128,half:30};SITES.load={c:TR.L-142,half:30};SITES.yard=COAL;
     for(let q=10;q<=COAL.sp+80;q+=20){const F=frS(q,-6,0);flatSpot(F,22,trackAt(q)[1]-.45)}
+    for(let q=10;q<=240;q+=15){const F=frS(q,-22,0);flatSpot(F,12,trackAt(q)[1]-.45)}   // the storage roads and engine shed
     for(let q=TR.L-320;q<=TR.L-10;q+=20){const F=frS(q,-20,0);flatSpot(F,34,trackAt(q)[1]-.45)}},
   rocks:{n:700,cols:[0x8a7a62,0x6e6252,0x9a8a70],size:[.4,2.4],dens:(x,z,h)=>x<-1700?.15:.5},
   trees:{n:7000,t:[['gum',.62],['round',.24],['bush',.14]],
     dens:(x,z,h,d)=>{if(h<3)return 0;if(hvTown(x,z)>.2||(x<-1500&&z>60))return 0;return(d<22?.3:1)*(.12+.88*sstep(.05,.45,fbm(x/300,z/300,2,83)))}},
-  decorate(R){SITES.tt=[buildTurntable(false),buildTurntable(true)];buildCoalYard(R);buildColliery(R);buildNewcastle(R);buildHunter(R)}}}
+  decorate(R){SITES.tt=[buildTurntable(false),buildTurntable(true)];buildCoalYard(R);buildYardStock(R);buildColliery(R);buildNewcastle(R);buildHunter(R)}}}
 /* the yard: the unloading hopper over the main line with a conveyor out to the stockpile, the yard office, a coaling
    stage and water tank by the engine road, lamps; everything kept clear of the sidings (left) and the loop (right) */
 function buildCoalYard(R){const g=new GB();const S={c:0x5a5e62,r:.5,m:.5,mode:6},CL={c:0x7d8a8e,r:.5,m:.3,mode:6},RF={c:0x3d4a52,r:.55,m:.35,mode:6},CO={c:0x17171a,r:.95};
@@ -881,10 +882,70 @@ function buildCoalYard(R){const g=new GB();const S={c:0x5a5e62,r:.5,m:.5,mode:6}
   const Fc=onGround(frS(COAL.sid[1].end+50,-16,0));g.box(5,4.5,18,{c:0x4a3a2c,r:.9,mode:2,R:Fc.R,at:placeIn(Fc,[0,2.25,0])});g.box(5.2,.6,18.2,{...S,R:Fc.R,at:placeIn(Fc,[0,4.8,0])});
   for(let k=0;k<5;k++)g.box(1.4,1.1,1.1,{c:0x2a2c2f,m:.3,R:Fc.R,at:placeIn(Fc,[-1.2,5.6,-6+k*3])});
   // lamps along the yard
-  for(let s=60;s<COAL.sp+40;s+=60){const Fl=onGround(frS(s,-14,0));g.cyl(.12,.12,8,8,{...S,at:placeIn(Fl,[0,4,0])});g.box(.8,.25,.4,{c:0x2a2c2f,R:Fl.R,at:placeIn(Fl,[.3,8,0])});g.box(.6,.06,.3,{c:0xfff2c0,e:1.2,R:Fl.R,at:placeIn(Fl,[.3,7.85,0])})}
+  for(let s=60;s<COAL.sp+40;s+=60){const Fl=onGround(frS(s,s<230?-12.6:-14,0));g.cyl(.12,.12,8,8,{...S,at:placeIn(Fl,[0,4,0])});g.box(.8,.25,.4,{c:0x2a2c2f,R:Fl.R,at:placeIn(Fl,[.3,8,0])});g.box(.6,.06,.3,{c:0xfff2c0,e:1.2,R:Fl.R,at:placeIn(Fl,[.3,7.85,0])})}
   addStatic(g.mesh());
   for(let s=0;s<COAL.sp+60;s+=10){for(const lat of[-9,4,9]){const Fo2=frS(s,lat,0);occupied.push([Fo2.at[0],Fo2.at[2],lat<0?14:9])}}
   occupied.push([pile.at[0],pile.at[2],30],[Fo.at[0],Fo.at[2],12],[Fw.at[0],Fw.at[2],8],[Fc.at[0],Fc.at[2],14])}
+/* ---------- the rest of the yard: storage roads with parked trains, and a brick engine shed ----------
+   Three roads left of the engine siding (scenery only, not joined to the player's points): a long rake of loaded
+   coal wagons and a guard's van, a set of red carriages, the empties; two steam engines at and in the shed. */
+const YARD_ROADS=[-16,-21,-26],SHED=[165,215];
+function yardRoad(g,lat,s0,s1){const n=Math.ceil((s1-s0)/4);for(let k=0;k<n;k++){const s=s0+k*4+2,F=frS(s,lat,0),P=lp=>placeIn(F,lp);
+    g.box(3.4,.3,4.05,{c:0x4f4c49,r:.95,R:F.R,at:P([0,-.32,0])});for(let z=-1.75;z<2;z+=.7)g.box(2.5,.12,.24,{c:0x5a4a3a,r:.9,mode:2,R:F.R,at:P([0,-.12,z])});
+    for(const x of[-.7175,.7175])g.box(.08,.18,4.02,{c:0x8a8f96,r:.35,m:.85,R:F.R,at:P([x,.03,0])})}
+  for(const sb of[s0,s1]){const F=frS(sb,lat,0),P=lp=>placeIn(F,lp);g.box(2.6,.5,.4,{c:0xb02a1f,r:.6,R:F.R,at:P([0,.95,0])});
+    for(const x of[-.72,.72])g.box(.25,1,.25,{c:0x2a2c2e,m:.4,R:F.R,at:P([x,.5,0])})}}
+const RX=F=>mulR(F.R,eul([0,0,PI/2]));
+function wheelset(g,F,z,r){for(const x of[-.75,.75])g.cx(r,.14,{c:0x1c1c1c,m:.5,R:RX(F),at:placeIn(F,[x,.12+r,z])},12)}
+function coalWagon(g,F,full){const P=lp=>placeIn(F,lp),W={c:0x3a2e26,r:.92,mode:2,R:F.R};
+  g.box(2.1,.3,5.6,{c:0x1e1e20,m:.3,R:F.R,at:P([0,1.0,0])});g.box(2.6,1.7,5.8,{...W,at:P([0,2.05,0])});
+  for(const z of[-2.9,-1,1,2.9])g.box(2.66,1.72,.12,{c:0x1e1e20,m:.4,R:F.R,at:P([0,2.05,z])});
+  if(full){g.box(2.4,.3,5.6,{c:0x141416,r:.95,R:F.R,at:P([0,2.95,0])});g.add(sphP(1,8,5),{c:0x141416,r:.95,s:[1.1,.35,2.4],R:F.R,at:P([0,3.05,0])})}
+  for(const z of[-3.05,3.05])for(const x of[-.85,.85])g.cyl(.12,.12,.35,6,{c:0x2a2c2e,m:.5,R:mulR(F.R,eul([PI/2,0,0])),at:P([x,1.05,z])});
+  wheelset(g,F,-1.8,.45);wheelset(g,F,1.8,.45)}
+function guardsVan(g,F){const P=lp=>placeIn(F,lp);g.box(2.1,.3,6.2,{c:0x1e1e20,m:.3,R:F.R,at:P([0,1.0,0])});
+  g.box(2.6,2.4,4.6,{c:0x6a2a1e,r:.85,mode:2,R:F.R,at:P([0,2.4,-.6])});g.box(2.8,.2,6.4,{c:0x4a4e52,r:.6,R:F.R,at:P([0,3.7,0])});
+  for(const x of[-1.1,1.1])g.box(.1,2.4,.1,{c:0x2a2c2e,R:F.R,at:P([x,2.4,2.9])});g.box(2.6,.8,.08,{c:0x2a2c2e,m:.4,R:F.R,at:P([0,1.6,3.05])});
+  for(const sd of[-1,1])g.box(.06,.7,.9,{c:0x26323c,m:.4,r:.1,R:F.R,at:P([sd*1.32,2.8,-1.4])});wheelset(g,F,-2,.45);wheelset(g,F,2,.45)}
+function carriage(g,F){const P=lp=>placeIn(F,lp),C={c:0x6a1e1a,r:.75,R:F.R};
+  g.box(2.4,.4,17.6,{c:0x1e1e20,m:.3,R:F.R,at:P([0,1.05,0])});g.box(2.8,2.5,17.8,{...C,at:P([0,2.5,0])});
+  g.add(cylP(1.55,1.55,17.9,16),{c:0x4a4e52,r:.7,s:[1,1,.28],R:mulR(F.R,eul([PI/2,0,0])),at:P([0,3.75,0])});
+  for(let k=-6;k<=6;k++)for(const sd of[-1,1])g.box(.06,.9,.9,{c:0x26323c,m:.4,r:.1,R:F.R,at:P([sd*1.42,2.9,k*1.3])});
+  for(const sd of[-1,1])g.box(.04,.08,17.6,{c:0xc8a040,m:.6,R:F.R,at:P([sd*1.42,2.3,0])});
+  for(const z of[-6.5,6.5]){wheelset(g,F,z-.9,.42);wheelset(g,F,z+.9,.42)}}
+function steamLoco(g,F){const P=lp=>placeIn(F,lp),BK={c:0x18181a,r:.55,m:.3,R:F.R},AX=mulR(F.R,eul([PI/2,0,0]));
+  g.box(2.2,.35,11,{...BK,at:P([0,1.3,.6])});g.box(2.7,.12,10.4,{...BK,at:P([0,1.62,.6])});
+  g.cyl(.82,.82,6.6,16,{...BK,R:AX,at:P([0,2.55,1.5])});g.cyl(.88,.88,1.3,16,{...BK,R:AX,at:P([0,2.55,5.2])});
+  g.cyl(.3,.24,1.2,10,{...BK,at:P([0,3.85,5.3])});g.cyl(.36,.4,.6,10,{...BK,at:P([0,3.55,2.4])});g.cyl(.28,.3,.55,10,{c:0xb08a3a,m:.7,r:.3,R:F.R,at:P([0,3.55,.6])});
+  g.box(2.7,.6,.25,{c:0xb02a1f,r:.6,R:F.R,at:P([0,1.35,6.15])});
+  g.box(2.6,2.3,2.6,{...BK,at:P([0,2.75,-3.4])});g.box(2.9,.15,3,{...BK,at:P([0,3.98,-3.4])});
+  for(const sd of[-1,1])g.box(.06,.8,.8,{c:0x26323c,m:.4,r:.1,R:F.R,at:P([sd*1.31,3.1,-3])});
+  for(const z of[3.1,1.4,-.3,-2])for(const x of[-.78,.78])g.cx(.7,.16,{c:0x18181a,m:.4,R:RX(F),at:P([x,.82,z])},14);
+  for(const x of[-.78,.78])g.box(.06,.12,5.4,{c:0x9a9a9a,m:.8,r:.3,R:F.R,at:P([x*1.16,.85,.55])});
+  wheelset(g,F,4.9,.42);
+  const T=lp=>P([lp[0],lp[1],lp[2]-8.6]);g.box(2.6,2.2,5.8,{...BK,at:T([0,2.2,0])});g.box(2.3,.5,4.4,{c:0x141416,r:.95,R:F.R,at:T([0,3.45,.4])});
+  for(const z of[-2,0,2])for(const x of[-.75,.75])g.cx(.5,.14,{c:0x18181a,m:.4,R:RX(F),at:T([x,.62,z])},12);
+}
+function buildYardStock(R){const g=new GB(),B={c:0x8e4a34,r:.88,mode:8};
+  yardRoad(g,YARD_ROADS[0],12,205);yardRoad(g,YARD_ROADS[1],12,SHED[1]-2);yardRoad(g,YARD_ROADS[2],12,SHED[1]-2);
+  const at=(s,lat,rev)=>{const F=frS(s,lat,0);return rev?{at:F.at,R:mulR(F.R,eul([0,PI,0]))}:F};
+  // road 1: twenty loaded coal wagons and the guard's van, ready to go to the wharf
+  let s=20;for(let k=0;k<20;k++,s+=6.7)coalWagon(g,at(s,YARD_ROADS[0]),true);guardsVan(g,at(s+.3,YARD_ROADS[0]));
+  // road 2: a set of four red carriages, and an engine at the shed door
+  for(let k=0;k<4;k++)carriage(g,at(26+k*18.8,YARD_ROADS[1]));steamLoco(g,at(SHED[0]-3,YARD_ROADS[1],true));
+  // road 3: the empties back from the wharf, and a second engine inside the shed
+  for(let k=0;k<12;k++)coalWagon(g,at(22+k*6.7,YARD_ROADS[2]),false);steamLoco(g,at(SHED[0]+20,YARD_ROADS[2],true));
+  // the engine shed over roads 2 and 3: brick side walls with arched windows, a back wall, a gabled roof with smoke vents
+  {const sc=(SHED[0]+SHED[1])/2,L=SHED[1]-SHED[0],F=frS(sc,-23.5,0),P=lp=>placeIn(F,lp);
+    for(const x of[-4.9,4.9]){g.box(.5,7,L,{...B,R:F.R,at:P([x,3.5,0])});for(let z=-L/2+4;z<L/2-2;z+=5)g.box(.08,2.4,1.6,{c:0x26323c,r:.1,m:.4,R:F.R,at:P([x*1.052,4,z])})}
+    g.box(10.3,7,.5,{...B,R:F.R,at:P([0,3.5,L/2])});
+    for(const x of[-2.5,2.5]){g.box(.8,7,.6,{...B,R:F.R,at:P([x*2,3.5,-L/2])});g.box(4.2,1.4,.6,{...B,R:F.R,at:P([x,6.3,-L/2])})}
+    g.box(.6,7,.6,{...B,R:F.R,at:P([0,3.5,-L/2])});
+    g.add(roofP(),{c:0x4a4e52,r:.6,m:.3,s:[11.2,3.4,L+.6],R:F.R,at:P([0,7,0])});
+    for(let z=-L/2+6;z<L/2;z+=12){g.box(1.6,1.2,3,{c:0x3a3c3e,r:.7,R:F.R,at:P([0,10.6,z])})}
+    occupied.push([F.at[0],F.at[2],L/2+4])}
+  addStatic(g.mesh());
+  for(let q=10;q<=SHED[1]+10;q+=10)for(const lat of YARD_ROADS){const F=frS(q,lat,0);occupied.push([F.at[0],F.at[2],4])}}
 /* the colliery at the top: the loading bin over the line fed by a conveyor from the washery, the winding tower over the
    shaft with its engine house and chimney, a spoil heap, the pit-head baths and offices; all left of the line, as the
    run-round loop is on the right */
@@ -969,7 +1030,7 @@ function buildNewcastle(R){const g=new GB(),rd=new GB();
     for(let k=-5;k<=5;k++)for(const y of[2.6,6.4])g.box(1.1,1.8,.08,{c:0x26323c,r:.1,m:.4,R:F.R,at:P([k*2.2,y,7.05])});
     g.box(5.4,24,5.4,{...BR,at:P([-10,12,0])});g.box(5.8,.6,5.8,{...SS,at:P([-10,9.2,0])});g.box(5.8,4,5.8,{...SS,at:P([-10,22,0])});
     g.cyl(0,4.2,5,4,{c:0x3a5a52,r:.5,m:.3,R:mulR(F.R,eul([0,PI/4,0])),at:P([-10,26.5,0])});
-    for(const[lp,ry]of[[[-10,22,2.95],0],[[-10,22,-2.95],0],[[-7.05,22,0],PI/2],[[-12.95,22,0],PI/2]])g.cx(1.5,.1,{c:0xf4f0e2,R:mulR(F.R,eul([0,ry+PI/2,0])),at:P(lp)},20);
+    for(const[lp,ry]of[[[-10,22,2.95],0],[[-10,22,-2.95],0],[[-7.05,22,0],PI/2],[[-12.95,22,0],PI/2]])g.add(cylP(1.5,1.5,.1,20),{c:0xf4f0e2,R:mulR(F.R,ry?eul([0,0,PI/2]):eul([PI/2,0,0])),at:P(lp)});
     occupied.push([F.at[0],F.at[2],18])}
   // the signal box at the yard throat: brick base, timber cabin with windows all round, a gabled iron roof
   {const F=onGround(frS(COAL.sp-10,-30,0));const P=lp=>placeIn(F,lp);g.box(6,3.4,4,{c:0x9a4e34,r:.85,mode:8,R:F.R,at:P([0,1.7,0])});

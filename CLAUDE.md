@@ -16,7 +16,7 @@ Route names live in `JOBS` (world.js) and the menu's `SHORT`/`WHERE` (menu.gd); 
 - mining: Pilbara Iron Ore Mine (red desert, dry).
 - country: English Countryside Loop (hedgerows, villages, churches, rain).
 - mountain: Rocky Mountaineer, Vancouver → Banff (snow).
-- coal: Hunter Valley Coal Line: steam-era Newcastle yard above the harbour (wharf, coal cranes, collier, barque, Nobbys lighthouse; the town and Christ Church Cathedral on the hill, `buildNewcastle`), then up the valley past vineyards and homesteads (`buildHunter`) to the colliery. Summer storms. Gums are drawn in full (not a `FILLER_ROUTES` forest).
+- coal: Hunter Valley Coal Line: steam-era Newcastle yard above the harbour (wharf, coal cranes, collier, barque, Nobbys lighthouse; the town and Christ Church Cathedral on the hill, `buildNewcastle`), then up the valley past vineyards and homesteads (`buildHunter`) to the colliery. Summer storms. Gums are drawn in full (not a `FILLER_ROUTES` forest). The yard's extra storage roads, parked trains and engine shed (`buildYardStock`, `YARD_ROADS`, `SHED`) are scenery only, left of the engine siding.
 - sydney: T1 North Shore Line.
 - shinkansen: Tōkaidō Shinkansen, `sceneTokaido`: Tokyo, Nagoya, Kyoto, Shin-Osaka, by day, with Fuji (`TK_FUJI`, a `far` mesh that is never range-culled).
 
@@ -64,6 +64,9 @@ The Godot HUD needs a dial face for each dial range; the `ui` export makes them 
 
 - If a new train is longer, raise `PLATFORM` for its category and re-export the routes.
 - Freight turntables have a 31 m deck (`TT_R`, `TT_DECK` in `props.js`; `DECK` in `check_platforms.py`). A freight engine must fit on it, or both need raising.
+
+## Building props
+- `GB.add` ignores `rot` when `R` is given: to turn a cylinder inside a track frame, fold the turn into `R` (`mulR(F.R, eul(...))`), e.g. `cx` wheels need `mulR(F.R, eul([0,0,PI/2]))`.
 
 ## Sounds
 - Engine and horn clips are synthesised by `tools/make_sounds.py`; add new clips at the end of the script so the existing ones stay the same. Map the engine in `godot/scripts/sfx.gd` (horn `hid`, engine mix, brake kind).
