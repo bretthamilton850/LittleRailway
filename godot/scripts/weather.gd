@@ -6,13 +6,13 @@ extends Node
 ## random seed, wrapped round the camera, so nothing is moved from script each frame.
 
 const CHANCE := {
-	"logging": [["rain", 0.40]],
-	"mountain": [["snow", 0.50]],
-	"country": [["rain", 0.25], ["snow", 0.10]],
-	"mining": [],
+	"logging": [["rain", 0.55], ["storm", 0.05]],   # the Pacific Northwest: grey and wet
+	"mountain": [["snow", 0.35], ["rain", 0.15], ["storm", 0.05]],   # the Canadian Rockies
+	"country": [["rain", 0.40], ["snow", 0.05]],   # England
+	"mining": [["storm", 0.05]],   # the Pilbara: dry, now and then a summer thunderstorm
 	"coal": [["rain", 0.30], ["storm", 0.05]],
 	"sydney": [["rain", 0.20], ["storm", 0.05]],
-	"shinkansen": [["rain", 0.25], ["storm", 0.10]],
+	"shinkansen": [["rain", 0.25], ["storm", 0.10], ["snow", 0.05]],   # the Tōkaidō: snow at Sekigahara some winters
 }
 const NAMES := {"fine": "Fine", "rain": "Rain", "snow": "Snow", "storm": "Thunderstorm"}
 

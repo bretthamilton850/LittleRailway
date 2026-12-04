@@ -8,7 +8,7 @@ static var mode := ""        # "afternoon" or "night"; "" = no day cycle on this
 static var force := ""        # tests can pin it
 static var night_now := 0.0   # 0 by day .. 1 at night, for the headlights
 
-const ROUTES := ["shinkansen"]
+const ROUTES: Array[String] = []   # the Tōkaidō runs by day now: no route has the moving day cycle
 # progress along the line (0 at the first station, 1 at the last) -> hour of day (past 24 = next morning)
 const KEYS := {
 	"afternoon": [[0.0, 17.2], [0.12, 18.3], [0.3, 19.2], [0.45, 22.5], [0.66, 26.8], [0.873, 30.15], [1.0, 31.0]],

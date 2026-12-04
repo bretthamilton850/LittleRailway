@@ -1034,7 +1034,7 @@ func next_obj() -> void:
 	var st: Dictionary = w.stations[next]
 	var t = "Next stop: " + st.name
 	if job.id == "mountain":
-		t = "Take the passengers up into the mountains to Alpine Chalet" if st.name == "Alpine Chalet" else "Take everyone back down to Grand Central City"
+		t = "Take the passengers up through the Rockies to Banff" if st.name == "Banff" else "Take everyone back down to Vancouver"
 	if job.kind == "metro":
 		var e: Dictionary = w.stations[w.stations.size() - 1] if g.dir > 0 else w.stations[0]
 		t = "Next stop: %s  ·  to %s" % [st.name, e.name]

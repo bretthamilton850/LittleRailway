@@ -10,6 +10,15 @@ Every engine and every route (job) has a category, set in `www/js/world.js` (`EN
 | electric  | sydney             | Downer/CRRC A set "Waratah" (electric)                    |
 | bullet    | shinkansen         | Hitachi/Kawasaki Shinkansen 500 Series (shinkansen), Hitachi/Kawasaki et al. 0 Series "Dango-bana" (zero) |
 
+## Routes and their settings
+Route names live in `JOBS` (world.js) and the menu's `SHORT`/`WHERE` (menu.gd); weather odds per route in `weather.gd` `CHANCE`. Re-export `vehicles` after renaming (it carries the job names).
+- logging: Pacific Northwest Logging Line (Cascade forest, volcano, wet).
+- mining: Pilbara Iron Ore Mine (red desert, dry).
+- country: English Countryside Loop (hedgerows, villages, churches, rain).
+- mountain: Rocky Mountaineer, Vancouver → Banff (snow).
+- sydney: T1 North Shore Line.
+- shinkansen: Tōkaidō Shinkansen, `sceneTokaido`: Tokyo, Nagoya, Kyoto, Shin-Osaka, by day, with Fuji (`TK_FUJI`, a `far` mesh that is never range-culled).
+
 ## Names and top speeds
 Use the full name in `name` and the real top speed in `vmax` (m/s), with a speedometer `dial` a little above it:
 EMD FT103 105 km/h, Class 43 HST 200 km/h, A3 145 km/h, Big Boy 110 km/h, 500 Series 300 km/h, Waratah 115 km/h, DDA40X 110 km/h, EMC EA 145 km/h, QJ 80 km/h, 0 Series 220 km/h.

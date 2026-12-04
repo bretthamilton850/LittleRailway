@@ -114,6 +114,7 @@ function sceneLogging(){return{id:'logging',closed:false,cell:18,margin:750,flat
     /* a thick forest: the front row beside the line keeps its old spacing (those are the detailed trees in the Godot game), everything behind it is denser */
     return (d<22?.38:1)*(x<600?1:x<1100?.75:.35)}},
   decorate(R){SITES.tt=[buildTurntable(false),buildTurntable(true)];
+    buildVolcano(-900,-2700,620,1700);   // a Cascade volcano (Mount Rainier) on the skyline over the forest
     buildLoggingCamp(R);
     const road=new GB();ribSharp(road,[[-12.5,-.55],[-5.5,-.55]],sI(20),Math.round(170/TR.ds),{c:0x7a6a55,r:.95,mode:5});addStatic(road.mesh({cast:false}));
     SITES.loader=makeCrane({look:'loader',s:60,lat:-8.5,Ht:7.5,dy:0});
@@ -126,6 +127,22 @@ function sceneLogging(){return{id:'logging',closed:false,cell:18,margin:750,flat
     addBoats(6,R,[1000,300,2600,900]);
     const lh=new GB();const L0=onGround(frS(TR.L-40,60,0));const[x,y,z]=L0.at;if(heightAt(x,z)>1)for(let k=0;k<4;k++)lh.cyl(2.6-k*.3,2.3-k*.3,4,24,{c:k%2?0xd8262a:0xf7f5f0,r:.6,mode:3,at:[x,y+2+k*4,z]});if(!lh.empty){lh.cyl(1.2,1.2,2,16,{c:0xfff2b0,e:2.2,at:[x,y+17,z]});lh.cyl(1.5,0,1.6,16,{c:0xd8262a,at:[x,y+18.8,z]});addStatic(lh.mesh())}}}}
 
+/* English field boundaries: a patchwork of hawthorn hedgerows on a rough grid between the fields, here and there a
+   dry-stone wall; each run stops short of the line, roads, buildings and water */
+function buildHedgerows(R){const g=new GB();const STEP=130;
+  for(const along of[0,1])for(let a=-1100;a<=1100;a+=STEP)for(let b=-1000;b<1000;b+=STEP){if(R()<.35)continue;
+    const jit=(R()-.5)*30,stone=R()<.15,L=STEP;
+    for(let k=0;k<L/4;k++){const t=b+k*4,px=along?a+jit:t,pz=along?t:a+jit;if(nearestTrack(px,pz)[0]<14||!okPlace(px,pz,1.5))continue;const y=heightAt(px,pz);if(y<SC.water+.6)continue;
+      if(stone)g.box(4.1,.9,.6,{c:0x9a9284,r:.95,mode:3,rot:[0,along?PI/2:0,0],at:[px,y+.4,pz]});
+      else g.add(sphP(1,6,4),{c:R()<.5?0x2f4a24:0x37542a,r:.9,s:[2.5,1.1+R()*.35,1.15],rot:[0,along?PI/2:0,0],at:[px,y+.8,pz]})}}
+  addStatic(g.mesh())}
+/* a village church: a grey stone nave with a slate roof and a square tower with a slender spire, beside the station */
+function buildChurch(st){if(!st)return;let F=null;for(const[ds,lat]of[[90,-60],[90,60],[-90,-70],[-90,70],[150,-80],[150,80]]){const f=onGround(frS(st.s+ds,lat,0));if(okPlace(f.at[0],f.at[2],16)){F=f;break}}if(!F)return;const P=lp=>placeIn(F,lp);const g=new GB(),S={c:0xa39c8e,r:.95,mode:3};
+  g.box(9,8,22,{...S,R:F.R,at:P([0,4,0])});g.add(roofP(),{c:0x4a4e56,r:.7,mode:8,s:[10,4.5,22.4],R:F.R,at:P([0,8,0])});
+  g.box(6,16,6,{...S,R:F.R,at:P([0,8,-13.5])});g.box(6.6,.6,6.6,{c:0x8f887a,r:.95,R:F.R,at:P([0,16.3,-13.5])});g.cyl(3.4,0,13,8,{c:0x4a4e56,r:.7,rot:[0,PI/8,0],at:P([0,23,-13.5])});
+  for(const z of[-6,0,6])for(const sx of[-1,1])g.box(.1,3,1.2,{c:0x26323c,r:.1,m:.4,R:F.R,at:P([sx*4.55,4.5,z])});
+  for(let k=0;k<12;k++){const q=P([-10+(k%4)*2.2,0,6+Math.floor(k/4)*2.4]);g.box(.5,.8,.15,{c:0x8a867c,r:.95,at:[q[0],heightAt(q[0],q[2])+.4,q[2]]})}   // the churchyard
+  addStatic(g.mesh());occupied.push([F.at[0],F.at[2],18])}
 /* ---------- scene: country passenger loop ---------- */
 function sceneCountry(){const pts=[];const N=28,RR=760;for(let k=0;k<N;k++){const a=k/N*6.2832;const r=RR*(1+.15*Math.sin(2*a+.4)+.07*Math.sin(3*a+1.9)+.03*Math.sin(5*a+.7));pts.push([r*Math.cos(a),14+9*Math.sin(2*a+.5)+4*Math.sin(3*a+1),r*Math.sin(a)*.85])}
   return{id:'country',closed:true,cell:20,margin:900,water:-1.2,water3:0x14404a,wshallow:0x4a8a7a,grass:true,
@@ -138,7 +155,7 @@ function sceneCountry(){const pts=[];const N=28,RR=760;for(let k=0;k<N;k++){cons
   stations:[['Ashford',.16],['Brookleigh',.33],['Millbrook',.52],['Hawthorn Hill',.86]].map(([name,f])=>({name,f,len:platLen('country'),style:'country',sign:'#24402c',signText:'#f2e8cc'})),
   rocks:{n:250,cols:[0x9a958a,0x86827a],size:[.4,1.4],dens:(x,z,h)=>.5},
   trees:{n:5000,t:[['round',.5],['pine',.32],['bush',.18]],dens:(x,z,h)=>.35+.65*sstep(-.1,.3,fbm(x/300,z/300,3,51))},
-  decorate(R){for(const st of STN)buildTown(st.s,26,{spread:320});buildCountryside(R);
+  decorate(R){buildChurch(STN[2]);buildChurch(STN[0]);for(const st of STN)buildTown(st.s,26,{spread:320});buildCountryside(R);buildHedgerows(R);
     const g=new GB();let n=0,t=0;while(n<60&&t<900){t++;const x=(R()-.5)*1800,z=(R()-.5)*1500;if(!okPlace(x,z,3))continue;const[d]=nearestTrack(x,z);if(d<20)continue;const y=heightAt(x,z);if(y<SC.water+.5)continue;
       const RR2=eul([0,R()*6.28,0]);const P=lp=>[x+RR2[0]*lp[0]+RR2[6]*lp[2],y+lp[1],z+RR2[2]*lp[0]+RR2[8]*lp[2]];
       g.add(sphP(1,10,7),{c:0xf0ece2,r:1,s:[.48,.42,.7],R:RR2,at:P([0,.75,0])});g.box(.26,.3,.36,{c:0x2b2522,r:.8,R:RR2,at:P([0,.95,.72])});for(const[a,b]of[[.2,.35],[-.2,.35],[.2,-.35],[-.2,-.35]])g.box(.1,.5,.1,{c:0x2b2522,R:RR2,at:P([a,.25,b])});n++}
@@ -570,7 +587,7 @@ function sceneMountain(){const raw=[[0,22,2500],[-500,24,2420],[-900,34,2050],[-
     return h},
   flags(){},flatStations:true,post:(x,z,h)=>applyFlatSpots(x,z,h),
   paveF(x,z){return .45*Math.max(1-sstep(200,320,Math.hypot(x,z-1800)),1-sstep(280,440,Math.hypot(x,z-2100)))},grassK(x,z){return (1-this.paveF(x,z)/.92)*sstep(1,1.12,MLAKE.q(x,z))},
-  stations:[{name:'Grand Central City',at:[0,1800],len:platLen('mountain'),style:'terminal'},{name:'Alpine Chalet',at:[0,-1627],len:platLen('mountain'),style:'chalet',flat:[[-14,20],[16,20],[46,30],[60,26]]}],
+  stations:[{name:'Vancouver',at:[0,1800],len:platLen('mountain'),style:'terminal'},{name:'Banff',at:[0,-1627],len:platLen('mountain'),style:'chalet',flat:[[-14,20],[16,20],[46,30],[60,26]]}],
   rocks:{n:1200,cols:[0x8d8c88,0x7a7a78,0x9c9a94,0x6c6b68],size:[.5,3],dens:(x,z,h)=>h<1||MLAKE.q(x,z)<1.08?0:.25+.75*sstep(120,460,h)},
   /* a thick pine forest from the edge of the city up to the snow line (about halfway up), thinning out above it;
      beside the line only the front row is close-set (those are the detailed trees in the Godot game) */
@@ -887,7 +904,76 @@ function buildColliery(R){const g=new GB();const S={c:0x5a5e62,r:.5,m:.5,mode:6}
   occupied.push([F.at[0],F.at[2],12],[Fw.at[0],Fw.at[2],20],[pile.at[0],pile.at[2],26],[Fh.at[0],Fh.at[2],10],[Fe.at[0],Fe.at[2],14],[Fc.at[0],Fc.at[2],6],[Fb.at[0],Fb.at[2],18],[Fs.at[0],Fs.at[2],60]);
   for(let s=TR.L-340;s<TR.L;s+=10)for(const lat of[4,9]){const Fo=frS(s,lat,0);occupied.push([Fo.at[0],Fo.at[2],9])}}   // the run-round loop
 
-const SCENES={logging:sceneLogging,country:sceneCountry,mining:sceneMining,mountain:sceneMountain,sydney:sceneSydney,shinkansen:sceneShinkansen,coal:sceneCoal};
+/* ---------- scene: the Tōkaidō Shinkansen, Tokyo to Shin-Osaka ----------
+   Squeezed to about 14 km so each leg takes a minute or two: Tokyo (towers) -> tea fields and rice paddies under
+   Mount Fuji -> Nagoya -> the Sekigahara hills (pine-covered, the line climbing through a pass) -> Kyoto (low roofs and
+   the five-storey pagoda of Tō-ji) -> along the Yodo river -> Shin-Osaka. Run by day. */
+const TK_PTS=[[-7700,12,0],[-6200,12,20],[-4800,13,-40],[-3300,15,30],[-2275,16,0],[-1300,26,-40],[0,46,30],[1300,28,-30],[2275,18,0],[3300,15,40],[4800,13,-30],[6100,12,10],[7700,12,0]];
+const TK_ST=[['Tokyo',-6750],['Nagoya',-2275],['Kyoto',2275],['Shin-Osaka',6750]];
+function tkAt(x){const P=TK_PTS;if(x<=P[0][0])return[P[0][1],P[0][2]];for(let k=0;k<P.length-1;k++){const a=P[k],b=P[k+1];if(x<=b[0]){const t=(x-a[0])/(b[0]-a[0]),u=t*t*(3-2*t);return[lerp(a[1],b[1],u),lerp(a[2],b[2],u)]}}const L=P[P.length-1];return[L[1],L[2]]}
+const TK_HILLS=x=>sstep(-1900,-1200,x)*(1-sstep(1200,1900,x));                   // the Sekigahara pass
+const TK_RIVER_ON=x=>sstep(3000,3500,x)*(1-sstep(6000,6300,x));                   // the Yodo river, on the south side
+const tkRiverZ=x=>tkAt(x)[1]-200+22*Math.sin(x/480);
+const TK_FUJI=[-4300,2950,760,1600];                                              // x, z, height, base radius
+const tkCity=x=>{let w=0;for(const[,sx]of TK_ST)w=Math.max(w,1-sstep(600,950,Math.abs(x-sx)));return w};
+function sceneTokaido(){
+  return{id:'shinkansen',closed:false,cell:28,margin:2300,flatW:30,water:0,water3:0x1a4c5e,wshallow:0x3c8f8a,grass:true,ballast:0x8a867e,sleeper:0x6d6a66,bridgeCol:0x8a9096,
+  sky:{top:0x3a7fd4,hor:0xd3e2ee,sun:[.35,.75,.3],sunC:0xfff6e6,gnd:0x6a7a58,cloud:.45,exp:.84,fog:1/5200},
+  g:{snowL:-999,sandL:-999},tp:{grassA:0x3f6a2c,grassB:0x6a8c3a,dry:0x9a9a58,rock:0x6e6a64,snow:0xffffff,sand:0xb8a882,grav:0x7a7268},
+  pts:TK_PTS,
+  nat(x,z){const[ty,tz]=tkAt(x);const dz=Math.abs(z-tz);
+    let h=ty-2.5+fbm(x/600,z/600,3,141)*6+fbm(x/120,z/120,2,142)*1.4;
+    const v=TK_HILLS(x);h+=v*sstep(160,700,dz)*(180+140*fbm(x/380,z/380,3,143));       // the pass between pine hills
+    h+=(1-v)*sstep(1500,2300,dz)*(70+70*fbm(x/700,z/700,2,144));                        // low hills far off
+    
+    const on=TK_RIVER_ON(x);if(on>0){const d=Math.abs(z-tkRiverZ(x));h=lerp(h,-3.5+Math.min(d,40)*.02,on*(1-sstep(40,90,d)))}
+    return h},
+  flags(){},flatStations:true,post:(x,z,h)=>applyFlatSpots(x,z,h),
+  paveF(x,z){return .55*tkCity(x)*(1-sstep(600,900,Math.abs(z-tkAt(x)[1])))},grassK(x,z){return 1-this.paveF(x,z)/.6},
+  stations:TK_ST.map(([name,x],k)=>({name,at:[x,tkAt(x)[1]],len:platLen('shinkansen'),style:'city',people0:k===0?44:34})),
+  rocks:{n:500,cols:[0x8d8c88,0x7a7a78,0x9c9a94],size:[.5,2.4],dens:(x,z,h)=>TK_HILLS(x)*sstep(30,120,h-tkAt(x)[0])},
+  trees:{n:20000,t:[['round',.5],['pine',.42],['bush',.08]],pick:(x,z,h,t)=>TK_HILLS(x)>.4&&t==='round'?'pine':t,
+    dens:(x,z,h,d)=>{const[ty,tz]=tkAt(x);if(TK_RIVER_ON(x)>0&&Math.abs(z-tkRiverZ(x))<95)return 0;if(tkCity(x)>.3&&Math.abs(z-tz)<1000)return 0;
+      if(Math.hypot(x-TK_FUJI[0],z-TK_FUJI[1])<TK_FUJI[3]*.7)return 0;const front=d<22?.38:1;const v=TK_HILLS(x);if(v>.3)return front*v*.8;return front*.06}},
+  decorate(R){
+    const big={Tokyo:[900,260,1.2],Nagoya:[520,170,.9],Kyoto:[560,32,.15],'Shin-Osaka':[700,210,1.05]};
+    STN.forEach((st,k)=>{const[r,hm,tw]=big[st.name];const p=trackAt(st.s);for(const side of[-1,1])buildDistrict(p[0],p[2]+side*(r*.55+60),{radius:r*.6,hmax:hm,yaw:-.02,tree:'round',park:.05,dense:true,towers:tw});buildShinStation(st)});
+    buildTrackside(0,TR.L,{w:s=>{const x=trackAt(s)[0];return Math.abs(x-2275)<950?0:tkCity(x)},gap:28,towers:.8});   // (Kyoto keeps to low roofs)
+    buildFuji();buildTokaidoFarms(R);buildToji();buildTkNoiseWalls()}}}
+/* Mount Fuji: a broad cone with steepening flanks, the snowcap streaked down its gullies, a flattened crater top */
+function buildFuji(){buildVolcano(...TK_FUJI)}
+function buildVolcano(fx,fz,fh,fr){const g=new GB();const N=64,M=18,p=[],c=[],m=[],i=[];
+  for(let a=0;a<=M;a++){const u=a/M;for(let k=0;k<=N;k++){const th=k/N*2*PI,r=fr*(1-u)*(.98+.03*Math.sin(th*7))+60*u;
+      const y=fh*Math.pow(u,1.7)+(a===M?-8:0)-20;const snow=u>.6+.07*Math.sin(th*11+1)+.04*Math.sin(th*23);const col=snow?lin(0xf2f4f6):u>.5?lin(0x5f5a62):lin(0x51604a);
+      p.push(fx+Math.cos(th)*r,y,fz+Math.sin(th)*r);c.push(...col);m.push(snow?.5:.85,0,0)}}
+  for(let a=0;a<M;a++)for(let k=0;k<N;k++){const q=a*(N+1)+k;i.push(q,q+N+1,q+1,q+1,q+N+1,q+N+2)}
+  g.add({p,n:computeNormals(p,i),c,m,i},{});const vm=g.mesh({cast:false});vm.far=true;addStatic(vm);occupied.push([fx,fz,fr*.8])}   // (far: drawn at any distance)
+/* green tea rows on the slopes below Fuji, rice paddies and farm compounds on the plain */
+function buildTokaidoFarms(R){const g=new GB(),fg=new GB();const PAD=[0x3f7a2a,0x4f8a30,0x5c9636,0x36702a,0x7a9a3a,0xa89a42,0x2f5a26,0x58702e];
+  for(const[x0,x1]of[[-5900,-2900],[2900,5900]])for(let x=x0;x<x1;x+=TST*5)for(const side of[-1,1])for(let off=40;off<900;off+=TST*4){if(R()<.2)continue;const[ty,tz]=tkAt(x);const nx=4,nz=3;
+    const gx=Math.round((x-GX0)/TST)*TST+GX0,gz=Math.round((tz+side*(off+nz*TST/2)-nz*TST/2-GZ0)/TST)*TST+GZ0;if(!fieldOk(gx,gz,nx-1,nz-1)||!okPlace(gx+TST*1.5,gz+TST,30))continue;
+    if(cropField(fg,gx,gz,nx-1,nz-1,PAD[R()*PAD.length|0]))for(let r=0;r<nz;r++)for(let c=0;c<nx;c++)occupied.push([gx+c*TST,gz+r*TST,TST*.55])}
+  for(let n=0,t=0;t<1500&&n<40;t++){const x=(R()<.5?-5800+R()*2800:3000+R()*2800);const[ty,tz]=tkAt(x);const z=tz+(R()<.5?-1:1)*(60+R()*700);if(heightAt(x,z)<SC.water+1.5||nearestTrack(x,z)[0]<45||!okPlace(x,z,24))continue;
+    const y=heightAt(x,z),RR=eul([0,R()*.3,0]),P=lp=>[x+RR[0]*lp[0]+RR[6]*lp[2],y+lp[1],z+RR[2]*lp[0]+RR[8]*lp[2]];
+    g.box(11,4,8,{c:0xe8e0cc,r:.85,mode:2,R:RR,at:P([0,1.6,0])});g.add(roofP(),{c:0x3d4148,r:.7,mode:8,s:[13,3.2,10],R:RR,at:P([0,3.6,0])});
+    g.box(5,5,5,{c:0xf2f0ea,r:.8,R:RR,at:P([-11,2.5,2])});g.add(roofP(),{c:0x3d4148,r:.7,mode:8,s:[6.4,2.4,6.4],R:RR,at:P([-11,5,2])});occupied.push([x,z,20]);n++}
+  // the tea gardens: rounded hedge rows on the lower slopes toward Fuji
+  for(let k=0;k<6;k++){const x=-5200+k*320,z=TK_FUJI[1]-TK_FUJI[3]+160+R()*120;if(!okPlace(x,z,60))continue;for(let r=0;r<10;r++){const y=heightAt(x,z+r*6);g.add(cylP(.9,.9,90,8,false),{c:0x2f6a2a,r:.8,s:[1,1,.7],rot:[0,0,PI/2],at:[x,y+.6,z+r*6]})}occupied.push([x,z+30,60])}
+  // utility poles beside the farm road
+  for(let x=-5900;x<-2900;x+=55){const[ty,tz]=tkAt(x);const z=tz+48,y=heightAt(x,z);g.cyl(.14,.12,9,6,{c:0x9a958c,r:.8,at:[x,y+4.5,z]});g.box(.1,.1,1.6,{c:0x9a958c,r:.8,at:[x,y+8.6,z]})}
+  addStatic(fg.mesh({cast:false}));addStatic(g.mesh())}
+/* Tō-ji's five-storey pagoda by the line in Kyoto: five dark roofs with upturned eaves, white walls, the bronze spire */
+function buildToji(){const x=2275+420,z=tkAt(2275)[1]-260,y=heightAt(x,z);const g=new GB();
+  g.box(14,1.6,14,{c:0xb9b2a4,r:.9,mode:3,at:[x,y+.8,z]});
+  for(let k=0;k<5;k++){const w=10-k*1.1,yy=y+1.6+k*8.4;g.box(w,6,w,{c:0xe8e0cc,r:.85,at:[x,yy+3,z]});for(const sx of[-1,1])for(const sz of[-1,1])g.box(.5,6,.5,{c:0x7a2a1a,r:.8,at:[x+sx*w/2,yy+3,z+sz*w/2]});
+    g.add(roofP(),{c:0x2e3236,r:.7,mode:8,s:[w+6,2.4,w+6],at:[x,yy+6.2,z]});g.add(roofP(),{c:0x2e3236,r:.7,mode:8,s:[w+6,2.4,w+6],rot:[0,PI/2,0],at:[x,yy+6.2,z]})}
+  g.cyl(.4,.25,14,10,{c:0x8a6a3a,m:.7,r:.4,at:[x,y+1.6+5*8.4+7,z]});for(let k=0;k<9;k++)g.cyl(1.1,1.1,.15,12,{c:0x8a6a3a,m:.7,r:.4,at:[x,y+1.6+5*8.4+3+k*1.1,z]});
+  addStatic(g.mesh());occupied.push([x,z,16])}
+function buildTkNoiseWalls(){const g=new GB();for(let k=0;k<TR.N;){const p=TR.P[k];if(tkCity(p[0])>.5&&!(TR.flag[k]&F_BRIDGE)){let e=k;while(e<TR.N&&tkCity(TR.P[e][0])>.5)e++;
+    for(const sx of[-1,1])ribSharp(g,sx<0?[[-6.2,-.4],[-6.2,2.2],[-6.4,2.2],[-6.4,-.4]]:[[6.4,-.4],[6.4,2.2],[6.2,2.2],[6.2,-.4]],k,e-k,{c:0xb8bcc0,r:.7,mode:3});k=e}else k++}
+  addStatic(g.mesh())}
+
+const SCENES={logging:sceneLogging,country:sceneCountry,mining:sceneMining,mountain:sceneMountain,sydney:sceneSydney,shinkansen:sceneTokaido,coal:sceneCoal};
 
 /* ---------- detailed logging camp and timber wharf ---------- */
 const CORR=11;   /* shader mode: corrugated iron (ridges, galvanised mottling, rust streaks) */

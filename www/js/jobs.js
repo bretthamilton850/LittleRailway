@@ -74,7 +74,7 @@ function passengerUpdate(dt){const n=STN.length;
   const past=TR.closed?sDist(st.ps+st.PL,G.s):(G.s-stFront(st))*G.dir;if(Math.abs(G.v)>2&&past>40&&past<400){toast(`Oops, you missed ${st.name}!`);advance()}}
 function advance(){const n=STN.length;if(JOB.kind==='metro'){J.next+=G.dir;if(J.next<0||J.next>=n){J.next=clamp(J.next,0,n-1)}}else J.next=(J.next+1)%n;nextObj()}
 function nextObj(){const st=STN[J.next];let txt='Next stop: '+st.name;
-  if(JOB.id==='mountain')txt=st.name==='Alpine Chalet'?'Take the passengers up into the mountains to Alpine Chalet':'Take everyone back down to Grand Central City';
+  if(JOB.id==='mountain')txt=st.name==='Banff'?'Take the passengers up through the Rockies to Banff':'Take everyone back down to Vancouver';
   if(JOB.kind==='metro'){const end=G.dir>0?STN[n1()]:STN[0];txt=`Next stop: ${st.name}  ·  to ${end.name}`}
   setObj(txt,stFront(st),`Slow down for ${st.name}!`)}
 const n1=()=>STN.length-1;

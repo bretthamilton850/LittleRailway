@@ -35,7 +35,7 @@ window.__EXP=function(kind,arg){
   const mesh=m=>{if(!m)return -1;if(mMap.has(m))return mMap.get(m);
     const r={...geoRec(m.geo),
       tex:tid(m.tex),at:m.at||0,alpha:m.alpha===undefined?1:m.alpha,ds:!!m.ds,leaf:m.leaf||0,wind:m.wind||0,cast:m.cast!==false,water:!!m.water,terrain:!!m.terrain};
-    if(m.col)r.col=Array.from(m.col);if(m.sh)r.sh=Array.from(m.sh);
+    if(m.far)r.far=true;if(m.col)r.col=Array.from(m.col);if(m.sh)r.sh=Array.from(m.sh);
     if(m.inst){r.inst={mats:put(F32(m.inst.mats)),cols:put(F32(m.inst.cols)),n:m.inst.n,dyn:!!m.inst.dyn}}
     meshes.push(r);mMap.set(m,meshes.length-1);return meshes.length-1};
   const A=a=>Array.from(a);const Fr=F=>({at:A(F.at),R:A(F.R)});
@@ -123,7 +123,7 @@ def emit(W, P, N, C, Mm, U, I, textured, terrain=False):
     rec['i'] = W.put(T[:, [0, 2, 1]].astype(np.int32).reshape(-1), 'i32')
     return rec
 
-PROPS = ('tex', 'at', 'alpha', 'ds', 'leaf', 'wind', 'cast', 'water', 'terrain', 'col', 'sh')
+PROPS = ('tex', 'at', 'alpha', 'ds', 'leaf', 'wind', 'cast', 'water', 'terrain', 'col', 'sh', 'far')
 
 def geom(bin_, r):
     return (arr(bin_, r['p'], np.float32).reshape(-1, 3), arr(bin_, r['n'], np.float32).reshape(-1, 3),
@@ -150,7 +150,7 @@ def chunk_meshes(W, bin_, items, meshes):
     groups = {}
     for it in items:
         r = meshes[it['m']]
-        key = tuple(r.get(k) for k in ('tex', 'at', 'alpha', 'ds', 'leaf', 'wind', 'cast', 'water', 'terrain'))
+        key = tuple(r.get(k) for k in ('tex', 'at', 'alpha', 'ds', 'leaf', 'wind', 'cast', 'water', 'terrain', 'far'))
         P, N, C, Mm, U, I = geom(bin_, r)
         P = P.astype(np.float64); N = N.astype(np.float64)
         M = np.array(it['M'], dtype=np.float64).reshape(4, 4)

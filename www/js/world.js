@@ -25,20 +25,20 @@ const ENGINES=[
  {id:'zero',cat:'bullet',wagons:5,name:'Hitachi/Kawasaki et al. 0 Series – "Dango-bana"',type:'Bullet train',blurb:'The first bullet train, 1964: ivory and blue, a round "dumpling" nose with a glowing cap, every axle motored. Top speed 220 km/h.',vmax:61.11,acc:.8,brk:1.4,dial:240,sp:73,pw:95},
  {id:'shinkansen',cat:'bullet',wagons:6,name:'Hitachi/Kawasaki Shinkansen 500 Series',type:'Bullet train',blurb:'JR West\'s 500 series: a 15 m kingfisher-beak nose, a round body and a fighter-jet cockpit. Top speed 300 km/h.',vmax:83.33,acc:1.0,brk:1.6,dial:320,sp:100,pw:100}];
 const JOBS=[
- {id:'logging',cat:'freight',eng:'bigboy',name:'Logging train',kind:'freight',car:'logcar',cargo:'logs',
-  blurb:'Load logs at the forest camp, steam out to the seaside dock and unload them onto a barge.'},
- {id:'country',cat:'passenger',eng:'steam',name:'Country passenger train',kind:'loop',car:'coach',
-  blurb:'A loop through hilly countryside, stopping at every town station to swap passengers.'},
- {id:'mining',cat:'freight',eng:'diesel',name:'Iron ore train',kind:'freight',car:'ore',cargo:'ore',
-  blurb:'Fill the hoppers at the outback mine, cross the desert and drop the ore onto the conveyor to the ship.'},
+ {id:'logging',cat:'freight',eng:'bigboy',name:'Pacific Northwest Logging Line',kind:'freight',car:'logcar',cargo:'logs',
+  blurb:'Load Douglas fir at the camp in the Cascade foothills, run down through the rainforest to the Puget Sound dock and unload onto a barge.'},
+ {id:'country',cat:'passenger',eng:'steam',name:'English Countryside Loop',kind:'loop',car:'coach',
+  blurb:'A loop through green English hills, hedgerows and village churches, stopping at every station to swap passengers.'},
+ {id:'mining',cat:'freight',eng:'diesel',name:'Pilbara Iron Ore Mine',kind:'freight',car:'ore',cargo:'ore',
+  blurb:'Fill the hoppers at the mine in the red Pilbara, cross the spinifex country and drop the ore onto the conveyor to the ship at the port.'},
  {id:'coal',cat:'freight',eng:'qj',name:'Coal train',kind:'freight',car:'coal',cargo:'coal',loadFar:true,yard:true,godotOnly:true,
   blurb:'Pick up the empties in the yard, climb into the hills to the colliery, fill up under the bin and bring the coal down to the yard hopper.'},
- {id:'mountain',cat:'passenger',eng:'hst',name:'Mountain express',kind:'loop',car:'coach',
-  blurb:'From the big city terminal up to the mountain chalet, then back to the city a different way.'},
+ {id:'mountain',cat:'passenger',eng:'hst',name:'Rocky Mountaineer',kind:'loop',car:'coach',
+  blurb:'From Vancouver up through the forests and snowy peaks of the Canadian Rockies to Banff, then back down a different way.'},
  {id:'sydney',cat:'electric',eng:'electric',name:'T1 North Shore Line',kind:'metro',car:'coach',
   blurb:'Sydney Town Hall to Hornsby over the Harbour Bridge, stopping at 11 stations.'},
- {id:'shinkansen',cat:'bullet',eng:'shinkansen',name:'Shinkansen',kind:'metro',car:'coach',
-  blurb:'Shin-Minami to Kitagawa at 300 km/h: out of the city, across the farmland, up a mountain valley, along the river and over it into the far city.'}];
+ {id:'shinkansen',cat:'bullet',eng:'shinkansen',name:'Tōkaidō Shinkansen',kind:'metro',car:'coach',
+  blurb:'Tokyo to Shin-Osaka by day: past Mount Fuji, stopping at Nagoya and Kyoto, along the Yodo river into Osaka.'}];
 
 /* the engines that can work a route, and the wagons a run with one of them hauls */
 function enginesFor(job){return ENGINES.filter(e=>e.cat===job.cat)}

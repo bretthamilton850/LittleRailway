@@ -53,7 +53,9 @@ func build(job_id: String) -> void:
 		var mi := MeshInstance3D.new()
 		mi.mesh = LRData.mesh(pack, c)
 		mi.cast_shadow = LRData.shadow_mode(c)
-		if c.get("terrain", false):
+		if c.get("far", false):   # landmarks on the skyline (Mount Fuji, the Cascade volcano): always drawn
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		elif c.get("terrain", false):
 			mi.set_meta("terrain", true)
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		else:
