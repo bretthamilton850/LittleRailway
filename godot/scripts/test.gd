@@ -435,3 +435,32 @@ func LR_crash() -> Array:
 func LR_press() -> bool:
 	LR.jobs.press_action()
 	return true
+
+func curve_stats() -> Array:
+	var D: Derail = LR.derail
+	var tr := LR.track
+	var vm: float = LR.eng.vmax
+	var mn := 999.0
+	var warn := 0.0
+	var der := 0.0
+	var worst := 0.0
+	for i in tr.N:
+		var k := absf(D.kap[i])
+		var sv := sqrt(D.a_safe / k) if k > 1e-5 else 999.0
+		if sv < mn:
+			mn = sv
+			worst = i * tr.ds
+		if vm > sv:
+			warn += tr.ds
+		if vm > sv * D.OVER:
+			der += tr.ds
+	return [LR.eng.id, int(mn * 3.6), int(worst), int(warn), int(der), int(tr.L)]
+
+func open_pause_t() -> bool:
+	hud.visible = true
+	hud.open_pause()
+	return true
+
+func dr_state() -> Array:
+	var D: Derail = LR.derail
+	return [D.off, LR.jobs.obj, LR.jobs.act.label if LR.jobs.act != null else ""]

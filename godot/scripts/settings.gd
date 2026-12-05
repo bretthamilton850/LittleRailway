@@ -5,6 +5,7 @@ class_name Settings
 const PATH := "user://settings.cfg"
 const NAMES := ["Low", "Medium", "High"]
 static var show_fps := false
+static var derail := true   # trains come off the rails on curves, points and buffer stops taken too fast
 
 static func load_all() -> void:
 	var c := ConfigFile.new()
@@ -14,12 +15,14 @@ static func load_all() -> void:
 		if int(c.get_value("game", "version", 1)) >= 2:   # earlier saves used a different scale
 			LR.quality = int(c.get_value("game", "quality", LR.quality))
 		show_fps = bool(c.get_value("game", "show_fps", false))
+		derail = bool(c.get_value("game", "derail", true))
 
 static func save() -> void:
 	var c := ConfigFile.new()
 	c.set_value("game", "version", 2)
 	c.set_value("game", "quality", LR.quality)
 	c.set_value("game", "show_fps", show_fps)
+	c.set_value("game", "derail", derail)
 	c.save(PATH)
 
 ## per-setting numbers used across the game

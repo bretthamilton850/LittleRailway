@@ -184,8 +184,11 @@ class Conveyor extends Node3D:
 	var run := 0.0
 	var feed := 0.0
 	var fill := 0.0
+	var hold_at := Vector3(0, 7.5, -4)
 
 	func _init(pack: Dictionary, a: Dictionary) -> void:
+		if a.has("holdAt"):
+			hold_at = LR.v3(a.holdAt)
 		for p in a.path:
 			path.append(LR.v3(p))
 		for k in path.size() - 1:
@@ -210,7 +213,9 @@ class Conveyor extends Node3D:
 	func upd(dt: float) -> void:
 		run = maxf(0, run - dt)
 		hold.visible = fill > 0
-		hold.transform = ship_x * Transform3D(Basis.from_scale(Vector3(1, maxf(fill, 0.001), 1)), Vector3(0, 7.5, -4))
+		var sx := ship_x * Transform3D(Basis(), Vector3(0, -1.4 * fill, 0))   # she settles as she fills
+		ship.transform = sx
+		hold.transform = sx * Transform3D(Basis.from_scale(Vector3(1, maxf(fill, 0.001), 1)), hold_at)
 		var mm := lumps.multimesh
 		for k in mm.instance_count:
 			if run > 0:
@@ -221,7 +226,7 @@ class Conveyor extends Node3D:
 					if on[k]:
 						feed -= 1
 						LR.game.spawn_p(path[path.size() - 1], Vector3(randf() - 0.5, -2, randf() - 0.5), {"sh": 0.35, "tint": 1.0, "s0": 0.6, "s1": 1.1, "life": 1.5})
-						fill = minf(1, fill + 0.004)
+						fill = minf(1, fill + 0.006)
 			var d: float = u[k]
 			var j := 0
 			while j < seg_l.size() - 1 and d > seg_l[j]:

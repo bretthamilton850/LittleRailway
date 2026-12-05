@@ -368,13 +368,22 @@ function buildPort(R){const sU=SITES.unload.c;const F=frS(sU,0,0),P=lp=>placeIn(
   for(const x of[-2,2])for(const z of[-2,2])g.box(.5,19,.5,{...S,R:F.R,at:P([-22+x,9.5,z])});g.box(5,3,5,{...Y,R:F.R,at:P([-22,20,0])});
   for(const x of[-30,-26])for(const z of[-3,3])g.box(.6,19,.6,{...Y,R:F.R,at:P([x,9.5,z])});g.box(5,2,8,{...Y,R:F.R,at:P([-28,19.5,0])});g.seg(P([-30,19,0]),P([-47,16.5,0]),1.2,Y);g.cyl(.8,.5,3,10,{...S,R:F.R,at:P([-47,15,0])});
   addStatic(g.mesh());
-  const sh=new GB();const L=130;sh.box(18,9,L,{c:0x7a1e18,r:.6,m:.3,at:[0,-2.5,0]});sh.box(18.1,4,L+.1,{c:0x1d1f22,r:.6,m:.3,at:[0,4,0]});sh.cyl(9,9,18,24,{c:0x1d1f22,r:.6,rot:[0,0,Math.PI/2],s:[1,1,.6],at:[0,.5,L/2]});
-  sh.box(17,.3,L-6,{c:0x8a2a1e,r:.7,at:[0,6.1,0]});for(let z=-40;z<=30;z+=14)sh.box(12,1.2,9,{c:0x4a6a3a,r:.6,at:[0,6.8,z]});sh.box(16,12,14,{c:0xf2f2ee,r:.6,mode:9,at:[0,12,-L/2+12]});sh.box(4,6,4,{c:0x222222,at:[0,21,-L/2+12]});
-  const Fs={at:frS(sU,-48,0).at,R:F.R};Fs.at[1]=SC.water;const shipM=sh.mesh();const hold=new GB();hold.cyl(6,0,4,16,{c:0x8a3b1f,r:.95,s:[1,1,1.8]});const holdM=hold.mesh();
-  const lumps=makeOreLumps(60);const C={path,u:[],run:0,fill:0,draw(L){L.push({m:shipM,M:frameM(Fs)});if(this.fill>0)L.push({m:holdM,M:m4mul(frameM(Fs),new Float32Array([1,0,0,0,0,this.fill,0,0,0,0,1,0,0,7.5,-4,1]))});L.push({m:lumps.mesh,M:I4})},
+  /* the ship: the shiploader's spout drops into one open hold (its hatch covers stacked aside); the ore heaps up in
+     the hold and the ship settles lower in the water as she fills */
+  const Fs={at:frS(sU,-48,0).at,R:F.R};Fs.at[1]=SC.water;const FM=frameM(Fs),pe=path[path.length-1],dq=sub3(pe,Fs.at);
+  const hx=clamp(dq[0]*FM[0]+dq[1]*FM[1]+dq[2]*FM[2],-3,3),hz=dq[0]*FM[8]+dq[1]*FM[9]+dq[2]*FM[10];
+  const sh=new GB();const L=130;sh.box(18,9,L,{c:0x7a1e18,r:.6,m:.3,at:[0,-2.5,0]});sh.box(18.1,4,L+.1,{c:0x1d1f22,r:.6,m:.3,at:[0,4,0]});sh.add(sphP(1,20,10),{c:0x7a1e18,r:.6,m:.3,s:[9,4.5,16],at:[0,-2.5,L/2]});sh.add(sphP(1,20,10),{c:0x1d1f22,r:.6,m:.3,s:[9.05,2,16.5],at:[0,4,L/2]});sh.box(9,4,4,{c:0x1d1f22,r:.6,at:[0,7.5,L/2-2]});
+  sh.box(17,.3,L-6,{c:0x8a2a1e,r:.7,at:[0,6.1,0]});
+  for(let k=-3;k<=3;k++){const z=hz+k*14;if(z<-L/2+22||z>L/2-6)continue;
+    for(const[w,d,x,zz]of[[12.6,.35,0,-4.65],[12.6,.35,0,4.65],[.35,9,-6.15,0],[.35,9,6.15,0]])sh.box(w,1.1,d,{c:0x6a6e70,r:.6,m:.3,at:[x,6.8,z+zz]});
+    if(k===0){sh.box(12,.1,9,{c:0x0d0d0e,r:1,at:[0,6.3,z]});for(const zz of[-6.2,6.2])sh.box(12,1.6,1.6,{c:0x4a6a3a,r:.6,at:[0,7.1,z+zz*1.02]})}
+    else sh.box(12,1.2,9,{c:0x4a6a3a,r:.6,at:[0,7.0,z]})}
+  sh.box(16,12,14,{c:0xf2f2ee,r:.6,mode:9,at:[0,12,-L/2+12]});sh.box(4,6,4,{c:0x222222,at:[0,21,-L/2+12]});
+  const shipM=sh.mesh();const hold=new GB();hold.cyl(4.3,.6,3.2,16,{c:0x6e2e1a,r:.95,s:[1.35,1,1],at:[0,1.6,0]});const holdM=hold.mesh();
+  const lumps=makeOreLumps(60);const holdAt=[hx,5.9,hz];const C={path,u:[],run:0,fill:0,holdAt,draw(L){const sM=m4mul(frameM(Fs),new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,-1.4*this.fill,0,1]));L.push({m:shipM,M:sM});if(this.fill>0)L.push({m:holdM,M:m4mul(sM,new Float32Array([1,0,0,0,0,this.fill,0,0,0,0,1,0,hx,5.9,hz,1]))});L.push({m:lumps.mesh,M:I4})},
     update(dt){this.run=Math.max(0,this.run-dt);const M=lumps.mats;const segL=[];let tot=0;for(let k=0;k<path.length-1;k++){const l=Math.hypot(...sub3(path[k+1],path[k]));segL.push(l);tot+=l}
       if(!this.u.length)for(let k=0;k<lumps.n;k++)this.u.push({u:k/lumps.n*tot,on:false});
-      for(let k=0;k<lumps.n;k++){const q=this.u[k];if(this.run>0){q.u+=dt*6;if(q.u>tot){q.u-=tot;q.on=this.feed>0;if(q.on)this.feed--;spawnP(path[path.length-1],[(Math.random()-.5),-2,(Math.random()-.5)],{sh:.35,tint:1,s0:.6,s1:1.1,life:1.5});this.fill=Math.min(1,this.fill+.004)}}
+      for(let k=0;k<lumps.n;k++){const q=this.u[k];if(this.run>0){q.u+=dt*6;if(q.u>tot){q.u-=tot;q.on=this.feed>0;if(q.on)this.feed--;spawnP(path[path.length-1],[(Math.random()-.5),-2,(Math.random()-.5)],{sh:.35,tint:1,s0:.6,s1:1.1,life:1.5});this.fill=Math.min(1,this.fill+.006)}}
         let u=q.u,j=0;while(j<segL.length-1&&u>segL[j]){u-=segL[j];j++}const p=lerp3(path[j],path[j+1],clamp(u/segL[j],0,1));const s=q.on?1:0;M.set([s,0,0,0,0,s,0,0,0,0,s,0,p[0],p[1]+.9,p[2],1],k*16)}
       gl.bindBuffer(gl.ARRAY_BUFFER,lumps.mesh.ibuf);gl.bufferSubData(gl.ARRAY_BUFFER,0,M)},feed:0};
   ANIMS.push(C);SITES.conveyor=C;SITES.dump=P([0,-1,0]);occupied.push([F.at[0],F.at[2],20])}
@@ -734,7 +743,7 @@ function buildHarbourBridge(){let a=-1,b=-1;for(let k=0;k<TR.N;k++){const P=TR.P
   // the granite pylons, a pair at each end either side of the deck: battered shafts with banded courses, an arched
   // opening through each at deck level, a cornice, then a stepped top with a lookout storey
   for(const z of[-S/2-12,S/2+12])for(const lat of[-W-4,W+4]){const R=Rz(z),base=wat-1,top=wat+.177*S,h=top-base;
-    g.box(15,h*.55,20,{...GR,R,at:Pa([lat,base+h*.275,z])});g.box(14,h*.35,19,{...GR,R,at:Pa([lat,base+h*.725,z])});
+    g.box(15,h*.55,20,{...GR,R,at:Pa([lat,base+h*.275,z])});g.box(14,h*.46,19,{...GR,R,at:Pa([lat,base+h*.77,z])});
     for(let k=1;k<8;k++)g.box(15.2-(k>4?1:0),.35,20.2-(k>4?1:0),{...GRd,R,at:Pa([lat,base+h*k/8.6,z])});
     g.box(15.4,1.4,20.4,{...GRd,R,at:Pa([lat,top-1.2,z])});g.box(11,h*.09,15,{...GR,R,at:Pa([lat,top+h*.045,z])});g.box(11.6,.8,15.6,{...GRd,R,at:Pa([lat,top+h*.09,z])});
     g.box(7.5,h*.06,10,{...GR,R,at:Pa([lat,top+h*.12,z])});g.box(8,.6,10.5,{...GRd,R,at:Pa([lat,top+h*.15,z])});

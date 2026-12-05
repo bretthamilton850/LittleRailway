@@ -7,8 +7,8 @@ Every engine and every route (job) has a category, set in `www/js/world.js` (`EN
 |-----------|--------------------|---------------------------------------------------------------------|
 | passenger | country, mountain  | LNER A3 "Flying Scotsman" (steam), BREL Class 43 (HST) "InterCity 125" (hst), EMC EA/EB B&O 51 (ea), ALCO J-3a "Dreyfuss Hudson" (hudson) |
 | freight   | logging, mining, coal | EMD FT103 (diesel), ALCO 4000 class "Big Boy" (bigboy), EMD DDA40X "Centennial" (dda40x), Datong QJ "Qianjin" (qj) |
-| electric  | sydney             | Downer/CRRC A set "Waratah" (electric), SBB/SLM/ABB Re 460 (re460) |
-| bullet    | shinkansen         | Hitachi/Kawasaki Shinkansen 500 Series (shinkansen), Hitachi/Kawasaki et al. 0 Series "Dango-bana" (zero) |
+| commuter  | sydney             | Downer/CRRC A set "Waratah" (electric), SBB/SLM/ABB Re 460 (re460) |
+| highspeed | shinkansen         | Hitachi/Kawasaki Shinkansen 500 Series (shinkansen), Hitachi/Kawasaki et al. 0 Series "Dango-bana" (zero) |
 | tram      | melbourne          | MMTB W class W8 (wclass), Comeng Z class Z3 (zclass), Alstom Flexity 2 "G class" (gclass) |
 
 ## Routes and their settings
@@ -70,7 +70,7 @@ The Godot HUD needs a dial face for each dial range; the `ui` export makes them 
   python3 tools/check_platforms.py
   ```
 
-- If a new train is longer, raise `PLATFORM` for its category and re-export the routes. (Electric is 322 m for the Re 460 with 10 EW IV coaches and its Bt.)
+- If a new train is longer, raise `PLATFORM` for its category and re-export the routes. (Commuter is 322 m for the Re 460 with 10 EW IV coaches and its Bt.)
 - Freight turntables have a 31 m deck (`TT_R`, `TT_DECK` in `props.js`; `DECK` in `check_platforms.py`). A freight engine must fit on it, or both need raising.
 
 ## Building props
@@ -97,7 +97,9 @@ The Godot HUD needs a dial face for each dial range; the `ui` export makes them 
 - Sounds: `re460_hum` (16.7 Hz transformer), `re460_conv` (GTO converters, stepped), `re460_motor`, `re460_fan`, `horn_re460`.
 
 ## Menu
-- Five job types: Freight, Passenger, Electric, Bullet Train, Tram. Three levels (menu.gd): job type (`CAT_ORDER`, each shown by one engine's picture, `CAT_PIC`, with a caption and `CAT_BLURB`), then the track (`jobs_in(cat)`, pictures only, no little engines), then the engine. A new category needs `CATS`, `CAT_ORDER`, `CAT_PIC` and `CAT_BLURB` entries.
+- Five job types (category ids `freight`, `passenger`, `commuter`, `highspeed`, `tram`; shown as Freight, Passenger, Commuter, High-Speed, Tram).
+- The menu fits itself to the screen (`_fit`): margins clear of the phone's safe area (rounded corners, cut-out, gesture bar), and the whole layout scales down if the screen is too short. The blurb shows at most 4 lines.
+- Three levels (menu.gd): job type (`CAT_ORDER`, each shown by one engine's picture, `CAT_PIC`, with a caption and `CAT_BLURB`), then the track (`jobs_in(cat)`, pictures only, no little engines), then the engine. A new category needs `CATS`, `CAT_ORDER`, `CAT_PIC` and `CAT_BLURB` entries.
 
 ## Station ground
 - Station flats (`flat:[[lat,r],...]`) are laid .75 m under the lowest rail within ±16 m, so the ground never clips the track and the platform never reads as a bridge (`check_platforms.py`).
@@ -108,8 +110,27 @@ The Godot HUD needs a dial face for each dial range; the `ui` export makes them 
 - The tram is warned of a red light ahead, told when it runs one, and the HUD signal shows red for a red light within 60 m. A tram that touches a car (rectangle overlap) crashes: the car is first moved clear of the tram, then becomes a `RigidBody3D` shoved at no more than 7 m/s and scrubbed to a stop within a few metres (damping, tyre friction), the tram stops, and the driver restarts from the last stop served (`Traffic.last`).
 
 ## HUD
+- Passengers: `Jobs.cap` is what the train holds, from `PAX_CAR` (per coach) and `PAX_OWN` (the engine's own cars: multiple units, driving trailers, trams; seated plus standing for commuter trains and trams). At each stop `pax_swap` lets 20-50% off (everyone at a metro terminus) and the platform's crowd on as far as there is room. The figures on the platform still come from `swap_passengers`.
+- The pause menu: Keep driving, Start again, then the settings two by two (Sound, Graphics, Frame rate, Derailing), then Choose another train.
 - A red/green signal beside the map (`Jobs.signal_red`): red once the train is in the right place to stop (a load or unload zone, or the next station) and while it loads, unloads or boards; green when it is clear to go.
 
 ## Headlights and wipers
+- The lit pool ahead (`_lay_pool`) is a strip laid on the track itself from the lamps out to `POOL_LEN` (140 m), so it follows curves and grades; on High a spotlight reaches 240 m. Both get stronger the darker it is (night, tunnel, storm, fog).
 - Headlamps are listed in the model as `v.lamps.push([x, y, z, radius])` beside a dim lens (`e` about .5). The game lights them from the HUD switch.
 - Wipers and the panes rain lands on are set in each cab builder in `godot/scripts/cabs.gd` with `_wiper(...)` and `_pane(...)`. Steam cabs have none.
+
+## Derailing (Godot `derail.gd`)
+- `Derail.setup` works out the main line's curvature (`kap`, over ±9 m). A curve's safe speed is `sqrt(A/κ)` with `A_SAFE` per category (tram 1.3, highspeed 2.4, others 2.0 m/s²). More than `OVER` (1.4) times that under any vehicle derails the train. The driver is told "Sharp curve ahead: slow to N km/h" while there is still room to brake.
+- Points: on a yard road (`Train.route != 0`) or driving the run-round loop, keep to `POINTS_V` (25 km/h); above `POINTS_OFF` (36 km/h) it derails. Hitting a buffer stop above `BUFFER_V` (18 km/h) derails the engine.
+- Off the rails, `_slew` moves the vehicles after physics has placed them: the front ones slide to the outside of the curve, the rest jack-knife less and less, with dust and a camera shake. The run's objective is kept (`saved`, and `Jobs.set_obj` holds new ones back while derailed). "Put the train back on the rails" (`rerail`) puts it back 60 m short.
+- The pause menu's Derailing switch (`Settings.derail`, saved) turns it off.
+
+## Weather
+- `weather.gd` `CHANCE` per route: rain, snow, storm, fog. Fog greys the sky to the fog colour (`fog_sky_affect`), sets a thick haze (`s.fog = 0.045`, a couple of hundred metres), cuts draw ranges (`vis_k` .35), damps surfaces a little and counts as dark for the headlights. No drops are drawn for fog.
+
+## Underground (world.js `buildTunnels`)
+- Running tunnels: an arched lining (`TUN_W`, `TUN_SP`), sooty low down, a walkway and yellow handrail on the right, cable trays on the left, lamps on the wall every 14 m with green marker lights.
+- Underground stations (`under:true`): a vaulted hall (`STN_R` platform wall, `STN_L` track wall, `stnVault`), cream tiled walls (mode 10, grout fades with distance so it doesn't shimmer) with a darker dado and a coloured band per station (`STN_BAND`), a painted vault with two rows of hanging light strips, columns along the platform, lit poster panels on the track wall, benches; the platform runs to the back wall and the name boards hang on it. End walls close the vault down to the running tunnel.
+
+## Ore ship (props.js `buildPort`, props.gd `Conveyor`)
+- The shiploader's spout drops into one open hold (`holdAt`, its covers stacked aside); the ore heaps up in it (`fill`) and the ship settles up to 1.4 m lower as she fills.

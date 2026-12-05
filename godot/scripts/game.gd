@@ -69,6 +69,9 @@ func start(job: Dictionary) -> void:
 	train = Train.new()
 	add_child(train)
 	train.build(job)
+	var dr := Derail.new()
+	add_child(dr)
+	dr.setup()
 	cam = Camera3D.new()
 	cam.far = Settings.pick(3500.0, 4200.0, 5000.0) * maxf(Weather.vis_k(), 0.6)
 	add_child(cam)
@@ -186,7 +189,9 @@ func physics(dt: float) -> void:
 			elif back > hi: fix = hi - back
 		if fix != 0:
 			s += fix
-			if absf(v) > 1.5:
+			if absf(v) > Derail.BUFFER_V and LR.derail and Settings.derail and not LR.derail.off_rails() and auto == null:
+				LR.derail.derail("buffer", absf(v), Derail.BUFFER_V)
+			elif absf(v) > 1.5:
 				LR.sfx.bump(absf(v))
 				LR.hud.toast("Bump! That's the end of the line")
 			v = 0
@@ -392,6 +397,8 @@ func update_cam(dt: float) -> void:
 		cam.look_at_from_position(eye, tgt, up)
 	if LR.traffic:
 		LR.traffic.shake_cam(cam)
+	if LR.derail:
+		LR.derail.shake_cam(cam)
 
 func _ts_eye(ss: float, side: int, upx: float) -> Vector3:
 	var tr := LR.track
@@ -416,6 +423,8 @@ func sim_step(dt: float) -> void:
 	LR.jobs.update(dt)
 	if LR.jobs.turn:
 		place()
+	if LR.derail:
+		LR.derail.tick(dt)
 	smoke_update(dt)
 	if LR.traffic:
 		LR.traffic.tick(dt)

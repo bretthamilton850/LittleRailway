@@ -7,28 +7,28 @@
    A route's `car` is the kind of wagon it uses: coaches, log cars or ore hoppers.
    Stations, platforms and freight sidings are built for up to MAX_WAGONS of the longest engine in the category. */
 const MAX_WAGONS=10;
-const CATS={passenger:'Passenger',freight:'Freight',electric:'Electric',bullet:'Bullet'};
+const CATS={passenger:'Passenger',freight:'Freight',commuter:'Commuter',highspeed:'High-Speed',tram:'Tram'};
 /* platform length (m) for each category: MAX_WAGONS of the longest engine in it, plus a few metres to stop in.
    passenger: InterCity 125, 2 power cars + 10 Mk3 coaches = 264 m;  electric: Re 460 + 10 EW IV coaches + Bt = 314 m;
    bullet: Shinkansen, 2 end cars + 10 = 306 m.  tools/check_platforms.py checks these against the exported trains. */
-const PLATFORM={passenger:272,electric:322,bullet:314,tram:36};   // a tram stop: the G class (about 25 m) and room to stop
+const PLATFORM={passenger:272,commuter:322,highspeed:314,tram:36};   // a tram stop: the G class (about 25 m) and room to stop
 function platLen(jobId){return PLATFORM[JOBS.find(j=>j.id===jobId).cat]}
 const ENGINES=[
  {id:'steam',cat:'passenger',wagons:4,name:'LNER A3 – "Flying Scotsman"',type:'Steam engine',blurb:'LNER A3 No. 4472 in apple green. Top speed 145 km/h.',vmax:40.28,acc:.5,brk:1.1,dial:160,sp:48,pw:70},
  {id:'diesel',cat:'freight',wagons:8,name:'EMD FT103',type:'Diesel engine',blurb:'EMD\'s 1939 bulldog-nose freight diesel in Pullman green and gold. Top speed 105 km/h.',vmax:29.17,acc:.75,brk:1.3,dial:120,sp:35,pw:95},
- {id:'electric',cat:'electric',wagons:4,name:'Downer/CRRC A set – "Waratah"',type:'Electric train',blurb:'Sydney\'s silver and yellow double-decker. Top speed 115 km/h.',vmax:31.94,acc:1.7,brk:1.5,dial:140,sp:38,pw:85},
+ {id:'electric',cat:'commuter',wagons:4,name:'Downer/CRRC A set – "Waratah"',type:'Electric train',blurb:'Sydney\'s silver and yellow double-decker. Top speed 115 km/h.',vmax:31.94,acc:1.7,brk:1.5,dial:140,sp:38,pw:85},
  {id:'bigboy',cat:'freight',wagons:10,name:'ALCO 4000 class – "Big Boy"',type:'Steam engine',blurb:'Union Pacific 4014: a 4-8-8-4 articulated giant, the biggest steam engine ever built. Top speed 110 km/h.',vmax:30.56,acc:.5,brk:1.1,dial:120,sp:37,pw:100},
  {id:'hst',cat:'passenger',wagons:5,name:'BREL Class 43 (HST) – "InterCity 125"',type:'Diesel high-speed train',blurb:'British Rail\'s InterCity 125: Class 43 power cars at each end, Mark 3 coaches between, in InterCity Executive grey. Top speed 200 km/h.',vmax:55.56,acc:.75,brk:1.2,dial:240,sp:67,pw:85},
  {id:'ea',cat:'passenger',wagons:4,name:'EMC EA/EB – B&O 51',type:'Diesel engine',blurb:'The Baltimore & Ohio\'s first streamlined diesel, 1937: an EA cab unit and its EB booster, 3,600 hp from four Winton V12s, in royal blue, grey and gold. Top speed 145 km/h.',vmax:40.28,acc:.65,brk:1.2,dial:160,sp:44,pw:85},
  {id:'hudson',cat:'passenger',wagons:5,name:'ALCO J-3a – "Dreyfuss Hudson"',type:'Steam engine',blurb:'New York Central 5450, 1938: a 4-6-4 under Henry Dreyfuss\'s streamlined shroud, built to haul the 20th Century Limited. 79-inch disc drivers, a booster under the cab. Top speed 150 km/h.',vmax:41.67,acc:.55,brk:1.1,dial:160,sp:50,pw:85},
  {id:'qj',cat:'freight',wagons:7,name:'Datong QJ – "Qianjin"',type:'Steam engine',blurb:'China Railways\' 2-10-2 heavy freight engine, "Forward": 4,700 built at Datong and elsewhere, 1956-88, the last steam class in mass production anywhere. Top speed 80 km/h.',vmax:22.22,acc:.45,brk:1.0,dial:100,sp:28,pw:80},
  {id:'dda40x',cat:'freight',wagons:10,name:'EMD DDA40X – "Centennial"',type:'Diesel engine',blurb:'Union Pacific\'s 6,600 hp giant: two 16-cylinder engines on one 30 m frame, the most powerful single-unit diesel ever built. Top speed 110 km/h.',vmax:30.56,acc:.85,brk:1.3,dial:120,sp:37,pw:100},
- {id:'zero',cat:'bullet',wagons:5,name:'Hitachi/Kawasaki et al. 0 Series – "Dango-bana"',type:'Bullet train',blurb:'The first bullet train, 1964: ivory and blue, a round "dumpling" nose with a glowing cap, every axle motored. Top speed 220 km/h.',vmax:61.11,acc:.8,brk:1.4,dial:240,sp:73,pw:95},
- {id:'re460',cat:'electric',wagons:6,name:'SBB/SLM/ABB Re 460',type:'Electric locomotive',blurb:'Swiss Federal Railways\' Lok 2000, 1991: a 6,100 kW Bo\'Bo\' styled by Pininfarina, in SBB red, hauling EW IV InterCity coaches with a driving trailer at the far end. Top speed 200 km/h.',vmax:55.56,acc:.85,brk:1.3,dial:240,sp:67,pw:90},
+ {id:'zero',cat:'highspeed',wagons:5,name:'Hitachi/Kawasaki et al. 0 Series – "Dango-bana"',type:'Bullet train',blurb:'The first bullet train, 1964: ivory and blue, a round "dumpling" nose with a glowing cap, every axle motored. Top speed 220 km/h.',vmax:61.11,acc:.8,brk:1.4,dial:240,sp:73,pw:95},
+ {id:'re460',cat:'commuter',wagons:6,name:'SBB/SLM/ABB Re 460',type:'Electric locomotive',blurb:'Swiss Federal Railways\' Lok 2000, 1991: a 6,100 kW Bo\'Bo\' styled by Pininfarina, in SBB red, hauling EW IV InterCity coaches with a driving trailer at the far end. Top speed 200 km/h.',vmax:55.56,acc:.85,brk:1.3,dial:240,sp:67,pw:90},
  {id:'wclass',cat:'tram',wagons:0,name:'MMTB W class (W8)',type:'Tram',blurb:'Melbourne\'s icon, 1923-56: a drop-centre bogie tram in green and gold with cream, its varnished saloons and sliding doors. Restored as W8s for the City Circle. Top speed 40 km/h on the City Circle.',vmax:11.11,acc:.9,brk:1.4,dial:60,sp:14,pw:35},
  {id:'zclass',cat:'tram',wagons:0,name:'Comeng Z class (Z3)',type:'Tram',blurb:'Comeng\'s 1979 Z3 from Dandenong: a 16.6 m single-unit bogie tram with AEG chopper control, three doors a side, in Yarra Trams white and green. Top speed 70 km/h.',vmax:19.44,acc:1.4,brk:1.6,dial:80,sp:24,pw:55},
  {id:'gclass',cat:'tram',wagons:0,name:'Alstom Flexity 2 – "G class"',type:'Tram',blurb:'Melbourne\'s next generation tram, built by Alstom in Dandenong from 2024: three low-floor sections, about 25 m long, four doors a side, 420 kW. Top speed 80 km/h.',vmax:22.22,acc:1.3,brk:1.6,dial:80,sp:27,pw:60},
- {id:'shinkansen',cat:'bullet',wagons:6,name:'Hitachi/Kawasaki Shinkansen 500 Series',type:'Bullet train',blurb:'JR West\'s 500 series: a 15 m kingfisher-beak nose, a round body and a fighter-jet cockpit. Top speed 300 km/h.',vmax:83.33,acc:1.0,brk:1.6,dial:320,sp:100,pw:100}];
+ {id:'shinkansen',cat:'highspeed',wagons:6,name:'Hitachi/Kawasaki Shinkansen 500 Series',type:'Bullet train',blurb:'JR West\'s 500 series: a 15 m kingfisher-beak nose, a round body and a fighter-jet cockpit. Top speed 300 km/h.',vmax:83.33,acc:1.0,brk:1.6,dial:320,sp:100,pw:100}];
 const JOBS=[
  {id:'logging',cat:'freight',eng:'bigboy',name:'Pacific Northwest Logging Line',kind:'freight',car:'logcar',cargo:'logs',
   blurb:'Load Douglas fir at the camp in the Cascade foothills, run down through the rainforest to the Puget Sound dock and unload onto a barge.'},
@@ -40,11 +40,11 @@ const JOBS=[
   blurb:'Steam-era Newcastle: pick up the empties in the yard by the harbour, climb up the Hunter Valley to the colliery, fill up under the bin and bring the coal back down to the yard hopper.'},
  {id:'mountain',cat:'passenger',eng:'hst',name:'Rocky Mountaineer',kind:'loop',car:'coach',
   blurb:'From Vancouver up through the forests and snowy peaks of the Canadian Rockies to Banff, then back down a different way.'},
- {id:'sydney',cat:'electric',eng:'electric',name:'T1 North Shore Line',kind:'metro',car:'coach',
+ {id:'sydney',cat:'commuter',eng:'electric',name:'T1 North Shore Line',kind:'metro',car:'coach',
   blurb:'Sydney Town Hall to Hornsby over the Harbour Bridge, stopping at 11 stations.'},
  {id:'melbourne',cat:'tram',eng:'wclass',name:'Melbourne City Circle',kind:'loop',car:'coach',godotOnly:true,
   blurb:'Round Melbourne\'s CBD on the free City Circle: Flinders Street Station, Docklands, Melbourne Central, the State Library and Parliament House. Stop at the red lights, and watch for the traffic crossing your path.'},
- {id:'shinkansen',cat:'bullet',eng:'shinkansen',name:'Tōkaidō Shinkansen',kind:'metro',car:'coach',
+ {id:'shinkansen',cat:'highspeed',eng:'shinkansen',name:'Tōkaidō Shinkansen',kind:'metro',car:'coach',
   blurb:'Tokyo to Shin-Osaka by day: past Mount Fuji and over the Sekigahara pass to Kyoto, then along the Yodo river into Osaka.'}];
 
 /* the engines that can work a route, and the wagons a run with one of them hauls */
@@ -140,16 +140,50 @@ function buildBridges(){const g=new GB();let run=[];const flush=()=>{if(run.leng
     for(let k=0;k<cnt;k+=5){const i=idx(i0+k),P=TR.P[i],gy=heightAt(P[0],P[2]);if(gy<P[1]-2.5){const F=fr(i,0,0);const h=P[1]-1.6-(gy-1.5);g.box(4.2,h,1.6,{c:0x948e86,r:.9,mode:7,R:F.R,at:[P[0],P[1]-1.6-h/2,P[2]]})}}
     run=[]};
   for(let k=0;k<TR.N;k++){const P=TR.P[k];if(!(TR.flag[k]&(F_TUN|F_NOBRIDGE|F_TT))&&heightAt(P[0],P[2])<P[1]-2.2)run.push(k);else flush()}flush();if(!g.empty)addStatic(g.mesh())}
-/* cut-and-cover tunnel with lights; wider tiled caverns where an underground station sits */
+/* tunnels: an arched concrete lining, sooty low down, with a walkway and handrail on one side, cable trays on the
+   other and lamps on the wall. Where an underground station sits the tunnel opens into a wide vaulted hall: tiled
+   walls with a coloured band, a painted vault with two rows of hanging light strips, columns along the platform, and
+   end walls closing the vault down to the running tunnel. */
+const TUN_W=4.4,TUN_SP=3.0;                                         // running tunnel: half-width, springing height
+const tunArch=lat=>TUN_SP+Math.sqrt(Math.max(0,TUN_W*TUN_W-lat*lat));
+const STN_R=8.6,STN_L=4.6,STN_SP=4.6,STN_RISE=3.2;                    // station hall: platform wall, track wall, vault
+const stnVault=lat=>{const c=(STN_R-STN_L)/2,hw=(STN_R+STN_L)/2,u=(lat-c)/hw;return STN_SP+STN_RISE*Math.sqrt(Math.max(0,1-u*u))};
+const STN_BAND={'Town Hall':0x8a4a2c,'Wynyard':0x2f6b4f};
 function buildTunnels(){const runs=[];let a=-1;for(let k=0;k<TR.N;k++){const t=TR.flag[k]&F_TUN;if(t&&a<0)a=k;if((!t||k===TR.N-1)&&a>=0){runs.push([a,k]);a=-1}}
-  for(const[r0,r1]of runs){const g=new GB(),lg=new GB();const cnt=r1-r0+1;
-    for(let k=0;k<cnt;k+=1){}
-    const segs=[];let cur=null;for(let k=r0;k<=r1;k++){const st=STN.find(q=>q.under&&Math.abs(sDist(q.s,k*TR.ds))<q.len/2+6);const w=st?1:0;if(!cur||cur.w!==w){cur={w,a:k,b:k};segs.push(cur)}else cur.b=k}
-    for(const sg of segs){const R=sg.w?14:4.6,Lw=4.6,H=sg.w?7.5:6.2;const n=sg.b-sg.a+2;
-      ribSharp(g,[[R,-.7],[R,H-1],[R-1.2,H],[-Lw+1.2,H],[-Lw,H-1],[-Lw,-.7]],sg.a,n,{c:sg.w?0xe9e4d6:0x8d8a84,r:sg.w?.35:.9,mode:sg.w?10:3});
-      ribSharp(g,[[-Lw,-.7],[R,-.7]],sg.a,n,{c:0x4a4640,r:.95,mode:3});   // the floor, so nothing shows through under the track
-      for(let k=sg.a;k<=sg.b;k+=sg.w?4:7){const F=fr(k,(R-Lw)/2,H-.08);lg.box(sg.w?R+Lw-3:.5,.08,sg.w?.5:1.4,{c:0xfff6dc,e:4,R:F.R,at:F.at})}
-      if(sg.w)for(const k of[sg.a,sg.b+1]){const Fw=fr(k,9.3,0),Ft=fr(k,0,0),wc={c:0xe9e4d6,r:.4,mode:10};g.box(9.6,8.4,.6,{...wc,R:Fw.R,at:placeIn(Fw,[0,3.5,0])});g.box(9.4,1.5,.6,{...wc,R:Ft.R,at:placeIn(Ft,[0,6.9,0])})}}
+  for(const[r0,r1]of runs){const g=new GB(),lg=new GB();
+    const segs=[];let cur=null;for(let k=r0;k<=r1;k++){const st=STN.find(q=>q.under&&Math.abs(sDist(q.s,k*TR.ds))<q.len/2+6);const w=st?1:0;if(!cur||cur.w!==w){cur={w,a:k,b:k,st};segs.push(cur)}else cur.b=k}
+    const lstep=Math.max(1,Math.round(10/TR.ds));
+    for(const sg of segs){const n=sg.b-sg.a+2;
+      if(!sg.w){
+        const arc=[];for(let j=0;j<=12;j++){const t=j/12*PI;arc.push([TUN_W*Math.cos(t),TUN_SP+TUN_W*Math.sin(t)])}
+        ribSharp(g,[[TUN_W,-.7],...arc,[-TUN_W,-.7]],sg.a,n,{c:0xa09c94,r:.92,mode:3});
+        for(const x of[TUN_W-.03,-TUN_W+.03])ribSharp(g,x>0?[[x,-.7],[x,1.3]]:[[x,1.3],[x,-.7]],sg.a,n,{c:0x4c4945,r:.95,mode:3});   // soot and damp low down
+        ribSharp(g,[[-TUN_W,-.7],[TUN_W,-.7]],sg.a,n,{c:0x3e3b37,r:.95,mode:3});
+        ribSharp(g,[[TUN_W-.02,.45],[3.25,.45],[3.25,-.7]],sg.a,n,{c:0x77736c,r:.9,mode:3});                          // the walkway
+        ribSharp(g,[[3.32,1.42],[3.38,1.42]],sg.a,n,{c:0xd8b020,r:.5,m:.3});                                          // its handrail
+        for(const y of[1.7,2.05,2.4])ribSharp(g,[[-TUN_W+.04,y],[-TUN_W+.32,y],[-TUN_W+.32,y+.1]],sg.a,n,{c:0x2a2b2d,r:.7,m:.3});   // cable trays
+        for(let k=sg.a;k<=sg.b;k+=lstep){const F=fr(k,TUN_W-.12,3.4);lg.box(.18,.22,1.1,{c:0xfff1d0,e:7,R:F.R,at:F.at});const F2=fr(k,-TUN_W+.1,2.9);lg.box(.1,.1,.1,{c:0x40ff60,e:3,R:F2.R,at:F2.at})}
+      }else{
+        const band=STN_BAND[sg.st.name]||0x2f5a7a,TL={c:0xe9e4d6,r:.35,mode:10},VA={c:0xdedbd3,r:.7,mode:6};
+        const vault=[];for(let j=0;j<=14;j++){const lat=STN_R-(STN_R+STN_L)*j/14;vault.push([lat,stnVault(lat)])}
+        ribSharp(g,[[STN_R,-.7],[STN_R,STN_SP]],sg.a,n,TL);ribSharp(g,[[-STN_L,STN_SP],[-STN_L,-.7]],sg.a,n,TL);
+        ribSharp(g,vault,sg.a,n,VA);
+        ribSharp(g,[[-STN_L,-.7],[STN_R,-.7]],sg.a,n,{c:0x3e3b37,r:.95,mode:3});
+        for(const[x,dx]of[[STN_R-.02,-1],[-STN_L+.02,1]]){const B={c:band,r:.3,mode:10};const pr=[[x,2.35],[x,2.75]];ribSharp(g,dx<0?pr:pr.reverse(),sg.a,n,B);
+          const lo=[[x,dx<0?1.0:-.7],[x,1.0+(dx<0?1.1:1.6)]];ribSharp(g,dx<0?lo:lo.reverse(),sg.a,n,{c:0x7d725e,r:.35,mode:10})}   // band and a darker dado
+        ribSharp(g,[[STN_R-.01,STN_SP],[STN_R-.01,STN_SP+.25]],sg.a,n,{c:band,r:.4});ribSharp(g,[[-STN_L+.01,STN_SP+.25],[-STN_L+.01,STN_SP]],sg.a,n,{c:band,r:.4});  // cornice
+        const ls=Math.max(1,Math.round(4/TR.ds));
+        for(let k=sg.a;k<=sg.b;k+=ls)for(const lat of[.6,5.0]){const y=stnVault(lat)-.7,F=fr(k,lat,y);lg.box(.35,.1,Math.max(1,ls*TR.ds-.6),{c:0xfffbea,e:5,R:F.R,at:F.at});
+          if((k-sg.a)%(ls*3)===0)g.seg(placeIn(F,[0,.05,0]),placeIn(fr(k,lat,stnVault(lat)),[0,0,0]),.02,{c:0x333333,m:.6})}
+        const cs=Math.max(1,Math.round(9/TR.ds));
+        for(let k=sg.a+cs;k<sg.b-2;k+=cs){const F=fr(k,5.3,1);const h=stnVault(5.3)-1;g.cyl(.3,.3,h,14,{c:0xd8d2c2,r:.4,m:.1,R:F.R,at:placeIn(F,[0,h/2,0])});g.cyl(.42,.42,.4,14,{c:band,r:.4,R:F.R,at:placeIn(F,[0,.2,0])})}
+        const as=Math.max(1,Math.round(12/TR.ds)),AD=[0xd23a2a,0x2a7ad2,0xf2b21b,0x3aa65a,0x8a3ab2,0xf06a1a];
+        for(let k=sg.a+as/2|0,q=0;k<sg.b-2;k+=as,q++){const F=fr(k,-STN_L+.06,3.0);g.box(.06,2.0,3.4,{c:0x1a1a1a,r:.4,m:.3,R:F.R,at:F.at});g.box(.07,1.8,3.2,{c:AD[q%AD.length],r:.5,e:.35,R:F.R,at:F.at})}   // lit poster panels
+        // the ends of the hall: close the vault down to the running tunnel
+        for(const k of[sg.a,sg.b+1]){const F=fr(k,0,0),wc={c:0xe9e4d6,r:.4,mode:10,R:F.R};
+          g.box(STN_R-TUN_W,8.4,.6,{...wc,at:placeIn(F,[(STN_R+TUN_W)/2,3.5,0])});
+          for(let lat=-TUN_W;lat<TUN_W-.01;lat+=.4){const x=lat+.2,y0=tunArch(Math.max(Math.abs(lat),Math.abs(lat+.4))),y1=stnVault(x)+.3;if(y1>y0)g.box(.42,y1-y0,.6,{...wc,at:placeIn(F,[x,(y0+y1)/2,0])})}
+          if(STN_L>TUN_W)g.box(STN_L-TUN_W,8.4,.6,{...wc,at:placeIn(F,[-(STN_L+TUN_W)/2,3.5,0])})}}}
     for(const k of[r0,r1]){const F=fr(k,0,0);const g2=new GB();for(const x of[-6.5,6.5])g2.box(4,9,1.2,{c:0xa39a8a,r:.9,mode:7,R:F.R,at:placeIn(F,[x,3.8,0])});g2.box(17,3,1.2,{c:0xa39a8a,r:.9,mode:7,R:F.R,at:placeIn(F,[0,7.3,0])});addStatic(g2.mesh({cast:true}))}
     addStatic(g.mesh());addStatic(lg.mesh({cast:false}))}}
 /* overhead wires for the electric train */
@@ -166,16 +200,16 @@ function buildStation(st){const n=Math.round(st.len/TR.ds),i0=sI(st.s-st.len/2),
   if(sty==='country'){ // old brick platform wall, sandstone coping, gravel-and-tar top, a white safety line
     ribSharp(g,[[1.72,-.7],[1.72,.82]],i0,n+1,{c:0x9a5a40,r:.88,mode:4});ribSharp(g,[[1.66,.82],[1.66,1.02],[2.3,1.02]],i0,n+1,{c:0xcfc4aa,r:.8,mode:7});
     ribSharp(g,[[2.3,1.0],[5.8,1.0],[5.8,-.9]],i0,n+1,{c:0x8a847a,r:.9,mode:1});ribSharp(g,[[2.32,1.026],[2.5,1.026]],i0,n+1,{c:0xeeeae0,r:.6})}
-  else{ribSharp(g,[[1.72,-.7],[1.72,1.0],[5.8,1.0],[5.8,-.9]],i0,n+1,{c:0xb3ada2,r:.85,mode:3});ribSharp(g,[[1.76,1.012],[2.2,1.012]],i0,n+1,{c:0xf2c21b,r:.6})}
+  else{const pw=st.under?STN_R-.05:5.8;ribSharp(g,[[1.72,-.7],[1.72,1.0],[pw,1.0],[pw,-.9]],i0,n+1,{c:st.under?0x8f8a82:0xb3ada2,r:st.under?.6:.85,mode:3});ribSharp(g,[[1.76,1.012],[2.2,1.012]],i0,n+1,{c:0xf2c21b,r:.6})}
   if(!st.under)for(const e of[i0,idx(i0+n)]){const F=fr(e,3.76,.15);g.box(4.08,1.7,.3,{c:0xa59f94,r:.9,mode:7,R:F.R,at:F.at})}
   const sign=(k,lat,h)=>{const F=fr(k,lat,1.0);if(!st.under)for(const z of[-1.5,1.5])g.cyl(.05,.05,h,8,{c:0x223047,r:.5,m:.4,R:F.R,at:placeIn(F,[0,h/2,z])});sg.box(.08,.8,3.6,{c:0xffffff,r:.5,R:F.R,at:placeIn(F,[0,h-.2,0])})};
-  const sk=Math.max(10,Math.round(n/6));for(let k=sk;k<n;k+=Math.max(sk,Math.round(n/3)))sign(idx(i0+k),st.under?6.9:4.9,st.under?3.2:2.5);
+  const sk=Math.max(10,Math.round(n/6));for(let k=sk;k<n;k+=Math.max(sk,Math.round(n/3)))sign(idx(i0+k),st.under?STN_R-.12:4.9,st.under?2.4:2.5);
   if(sty==='country')heritageStation(g,st,i0,n,ic);
   if(sty==='sydney'||sty==='city'){const roofC=sty==='sydney'?0xd9dcde:0x6d7378;for(let k=6;k<n-6;k+=8){const F=fr(idx(i0+k),3.8,1.0);g.cyl(.1,.1,3.4,8,{c:0x2a3a4a,m:.5,r:.4,R:F.R,at:placeIn(F,[0,1.7,0])})}
     for(let k=4;k<n-4;k+=Math.max(1,Math.round(8/TR.ds))){const F=fr(idx(i0+k),3.7,4.4);g.box(5.6,.18,8.4,{c:roofC,r:.45,m:.4,mode:6,R:mulR(F.R,eul([0,0,.06])),at:F.at})}
     for(let k=10;k<n-10;k+=20){const F=fr(idx(i0+k),4.8,1.0);g.box(1.8,.1,.5,{c:0x5a5f66,m:.5,R:F.R,at:placeIn(F,[0,.48,0])})}
     if(sty==='sydney')sydneyStationDetail(g,st,i0,n,ic)}
-  if(sty==='under'){for(let k=6;k<n;k+=10){const F=fr(idx(i0+k),7.2,1);g.box(.3,6,.6,{c:0xd8d0bc,r:.6,mode:3,R:F.R,at:placeIn(F,[0,3,0])})}}
+  if(sty==='under'){for(let k=4;k<n;k+=8){const F=fr(idx(i0+k),3.6,1);g.box(.45,.45,1.6,{c:0x6a4a2a,r:.7,R:F.R,at:placeIn(F,[0,.45,0])});g.box(.1,.45,.12,{c:0x333333,m:.6,R:F.R,at:placeIn(F,[0,.22,-.7])});g.box(.1,.45,.12,{c:0x333333,m:.6,R:F.R,at:placeIn(F,[0,.22,.7])})}}   // benches
   st.i0=i0;st.n=n;st.ps=i0*TR.ds;st.PL=n*TR.ds;st.ic=ic;
   const dark=st.sign||'#173a7a';const tex=textTex(512,128,(x,w,h)=>{x.fillStyle=dark;x.fillRect(0,0,w,h);x.fillStyle=st.signText||'#fff';if(!st.sign){x.fillRect(8,8,w-16,h-16);x.fillStyle=dark}
     let fs=64;x.font=`700 ${fs}px Fredoka, Arial, sans-serif`;while(x.measureText(st.name).width>w-40&&fs>24){fs-=4;x.font=`700 ${fs}px Fredoka, Arial, sans-serif`}x.textAlign='center';x.textBaseline='middle';x.fillText(st.name,w/2,h/2+4)});

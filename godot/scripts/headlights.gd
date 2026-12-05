@@ -43,8 +43,8 @@ uniform float k = 0.0;
 void fragment(){
   float x = (UV.x - .5) * 2.;          // across the track
   float z = 1. - UV.y;                 // 0 at the train, 1 far ahead
-  float a = exp(-x * x * 3.5 / (.25 + z)) * smoothstep(0., .08, z) * pow(1. - z, 1.6);
-  ALBEDO = vec3(1.0, .9, .72) * a * k * 1.4;
+  float a = exp(-x * x * 3.0 / (.12 + z)) * smoothstep(0., .04, z) * pow(1. - z, 1.15);
+  ALBEDO = vec3(1.0, .9, .72) * a * k * 2.3;
 }
 """
 
@@ -69,24 +69,23 @@ func setup(v: Train.Veh, lamps: Array) -> void:
 		halos.append(mi)
 		front = maxf(front, p.z)
 		centre += p / lamps.size()
-	# a pool of light along the track ahead
-	var pm := PlaneMesh.new()
-	pm.size = Vector2(6.5, 48.0)
+	# a pool of light along the track ahead: a strip laid on the line itself, so it follows the curves and grades
 	pool = MeshInstance3D.new()
-	pool.mesh = pm
+	pool.mesh = ImmediateMesh.new()
+	pool.top_level = true
 	pool_mat = ShaderMaterial.new()
 	pool_mat.shader = Mats.shader("lamp_pool", POOL)
 	pool.material_override = pool_mat
 	pool.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	pool.position = Vector3(0, 0.05, front + 24.5)
+	pool.extra_cull_margin = 200.0
 	add_child(pool)
 	if LR.quality >= 2:
 		spot = SpotLight3D.new()
 		spot.position = Vector3(0, centre.y + 0.1, front + 0.3)
-		spot.rotation = Vector3(-0.06, PI, 0)   # a light shines down its -z: turn it round to face +z, dipped a little
-		spot.spot_range = 95.0
-		spot.spot_angle = 24.0
-		spot.spot_attenuation = 0.9
+		spot.rotation = Vector3(-0.035, PI, 0)   # a light shines down its -z: turn it round to face +z, dipped a little
+		spot.spot_range = 240.0
+		spot.spot_angle = 21.0
+		spot.spot_attenuation = 0.45
 		spot.light_color = Color(1.0, 0.92, 0.78)
 		spot.shadow_enabled = false
 		spot.light_specular = 0.4
@@ -98,7 +97,7 @@ static func darkness() -> float:
 	var night: float = preload("res://scripts/daycycle.gd").night_now
 	var tun: float = LR.world.tunnel_k if LR.world else 0.0
 	var W := preload("res://scripts/weather.gd")
-	var storm := 0.45 if W.kind == "storm" else (0.25 if W.kind in ["rain", "snow"] else 0.0)
+	var storm := 0.45 if W.kind == "storm" else (0.4 if W.kind == "fog" else (0.25 if W.kind in ["rain", "snow"] else 0.0))
 	return clampf(maxf(maxf(night, tun), storm), 0.0, 1.0)
 
 func _process(dt: float) -> void:
@@ -107,11 +106,38 @@ func _process(dt: float) -> void:
 	_apply(darkness())
 
 func _apply(dark: float) -> void:
-	halo_mat.set_shader_parameter("k", level * (0.35 + 0.9 * dark))
+	halo_mat.set_shader_parameter("k", level * (0.5 + 1.3 * dark))
 	pool_mat.set_shader_parameter("k", level * dark)
 	pool.visible = level * dark > 0.01
+	if pool.visible:
+		_lay_pool()
 	for h in halos:
 		h.visible = level > 0.01
 	if spot:
 		spot.visible = level * dark > 0.02
-		spot.light_energy = level * (0.4 + 5.5 * dark)
+		spot.light_energy = level * (0.8 + 13.0 * dark)
+
+const POOL_LEN := 140.0
+const POOL_W := 11.0
+## the strip of lit track: from the lamps out to POOL_LEN ahead, a little above the rails
+func _lay_pool() -> void:
+	var v := get_parent() as Train.Veh
+	var tr: Track = LR.track
+	if v == null or tr == null or LR.game == null:
+		return
+	var dir: float = LR.game.dir
+	var s0: float = v.sc + dir * v.len * 0.5
+	var im := pool.mesh as ImmediateMesh
+	im.clear_surfaces()
+	im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	var n := 28
+	for k in n + 1:
+		var f := float(k) / n
+		var d := POOL_LEN * f * f * 0.6 + POOL_LEN * f * 0.4   # finer near the train
+		var F := tr.fr_s(s0 + dir * d, 0.0, 0.06)
+		var r := F.basis.x
+		im.surface_set_uv(Vector2(0.0, 1.0 - d / POOL_LEN))
+		im.surface_add_vertex(F.origin - r * POOL_W * 0.5)
+		im.surface_set_uv(Vector2(1.0, 1.0 - d / POOL_LEN))
+		im.surface_add_vertex(F.origin + r * POOL_W * 0.5)
+	im.surface_end()

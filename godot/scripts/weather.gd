@@ -1,21 +1,21 @@
 extends Node
 ## Weather for one run: rolled once when a job starts and kept for the whole session.
-## Rain, snow or a thunderstorm greys the sky, dims the sun, halves how far you can see (which also pays for the
+## Fog closes in to a couple of hundred metres. Rain, snow or a thunderstorm greys the sky, dims the sun, halves how far you can see (which also pays for the
 ## falling drops and flakes), wets or whitens the ground and buildings, and brings its own sounds.
 ## The drops and flakes are drawn entirely on the graphics chip: each one's place comes from the time and its own
 ## random seed, wrapped round the camera, so nothing is moved from script each frame.
 
 const CHANCE := {
-	"logging": [["rain", 0.55], ["storm", 0.05]],   # the Pacific Northwest: grey and wet
-	"mountain": [["snow", 0.35], ["rain", 0.15], ["storm", 0.05]],   # the Canadian Rockies
-	"country": [["rain", 0.40], ["snow", 0.05]],   # England
-	"mining": [["storm", 0.05]],   # the Pilbara: dry, now and then a summer thunderstorm
-	"coal": [["rain", 0.20], ["storm", 0.12]],   # the Hunter: hot, with summer storms
-	"sydney": [["rain", 0.20], ["storm", 0.05]],
-	"shinkansen": [["rain", 0.25], ["storm", 0.10], ["snow", 0.05]],   # the Tōkaidō: snow at Sekigahara some winters
-	"melbourne": [["rain", 0.30], ["storm", 0.05]],   # Melbourne: four seasons in one day
+	"logging": [["rain", 0.50], ["storm", 0.05], ["fog", 0.15]],   # the Pacific Northwest: grey and wet, sea fog
+	"mountain": [["snow", 0.30], ["rain", 0.15], ["storm", 0.05], ["fog", 0.10]],   # the Canadian Rockies, valley cloud
+	"country": [["rain", 0.35], ["snow", 0.05], ["fog", 0.15]],   # England
+	"mining": [["storm", 0.05], ["fog", 0.02]],   # the Pilbara: dry, now and then a summer thunderstorm
+	"coal": [["rain", 0.18], ["storm", 0.12], ["fog", 0.10]],   # the Hunter: hot, summer storms, valley fog at dawn
+	"sydney": [["rain", 0.20], ["storm", 0.05], ["fog", 0.05]],
+	"shinkansen": [["rain", 0.25], ["storm", 0.10], ["snow", 0.05], ["fog", 0.05]],   # the Tōkaidō: snow at Sekigahara some winters
+	"melbourne": [["rain", 0.30], ["storm", 0.05], ["fog", 0.10]],   # Melbourne: four seasons in one day
 }
-const NAMES := {"fine": "Fine", "rain": "Rain", "snow": "Snow", "storm": "Thunderstorm"}
+const NAMES := {"fine": "Fine", "rain": "Rain", "snow": "Snow", "storm": "Thunderstorm", "fog": "Fog"}
 
 static var kind := "fine"
 static var force := ""   # tests can pin the weather
@@ -42,7 +42,7 @@ static func is_wet() -> bool:
 
 ## how far you can see, as a share of a fine day
 static func vis_k() -> float:
-	return 0.5 if is_bad() else 1.0
+	return 0.35 if kind == "fog" else (0.5 if is_bad() else 1.0)
 
 static func _mix(a: int, b: int, t: float) -> int:
 	var ca := LRData.col(a)
@@ -56,6 +56,14 @@ static func adjust_sky(sc: Dictionary) -> void:
 	if not is_bad():
 		return
 	var s: Dictionary = sc.sky
+	if kind == "fog":
+		# a thick white-grey fog: the sky the colour of the fog, the sun a pale disc, a couple of hundred metres to see
+		s.top = _mix(int(s.top), 0xaeb3b8, 0.92)
+		s.hor = _mix(int(s.hor), 0xc9ccce, 0.95)
+		s.sunC = _mix(int(s.sunC), 0xe4e4e0, 0.8)
+		s.cloud = 1.0
+		s.fog = 0.045
+		return
 	var storm := kind == "storm"
 	var snow := kind == "snow"
 	var g_top := 0x7d8794 if snow else (0x4e5560 if storm else 0x6b737e)
@@ -132,7 +140,7 @@ func setup(world: Node) -> void:
 	var rf: Array = world.sites.get("roofs", []) if "sites" in world else []
 	RenderingServer.global_shader_parameter_set("roof_a", Vector4(rf[0][0], rf[0][1], rf[0][2], rf[0][3]) if rf.size() > 0 else Vector4.ZERO)
 	RenderingServer.global_shader_parameter_set("roof_b", Vector4(rf[0][4], rf[0][5], rf[0][6], 0) if rf.size() > 0 else Vector4.ZERO)
-	if not is_bad():
+	if not is_bad() or kind == "fog":
 		return
 	var snow := kind == "snow"
 	var storm := kind == "storm"
@@ -190,7 +198,7 @@ func setup(world: Node) -> void:
 
 ## surfaces: wet (darker, glossy on top) or snow on everything facing up; shared by every material
 func _globals() -> void:
-	RenderingServer.global_shader_parameter_set("wet", (1.0 if kind == "storm" else 0.8) if is_wet() else 0.0)
+	RenderingServer.global_shader_parameter_set("wet", (1.0 if kind == "storm" else 0.8) if is_wet() else (0.3 if kind == "fog" else 0.0))
 	RenderingServer.global_shader_parameter_set("snow_cover", 0.85 if kind == "snow" else 0.0)
 
 ## inside the cab the near drops would fall through the dashboard; in tunnels there's no weather at all

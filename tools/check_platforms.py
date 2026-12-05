@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check that every station fits the longest train its route can see.
 
-Each engine and route has a category (passenger, freight, electric, bullet). A route is worked by every engine
+Each engine and route has a category (passenger, freight, commuter, highspeed, tram). A route is worked by every engine
 of its category, and stations must take MAX_WAGONS coaches behind the longest of them. Reads the exported data
 in godot/data, so run tools/export_godot.py first.
 

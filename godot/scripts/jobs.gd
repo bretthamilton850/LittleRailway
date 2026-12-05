@@ -21,7 +21,13 @@ var tgt = null
 var slow = null
 var warned := false
 var count := 0
-var pax := 0
+var pax := 0          # passengers aboard now
+var served := 0       # everyone who has boarded this run
+var cap := 0          # what the train holds (seated, plus standing on commuter trains and trams)
+## passengers per coach and for the engine's own cars (multiple units, driving trailers), from the real stock
+const PAX_CAR := {"steam": 56, "hst": 76, "ea": 56, "hudson": 36, "electric": 180, "re460": 72, "shinkansen": 85, "zero": 100,
+	"wclass": 0, "zclass": 0, "gclass": 0}
+const PAX_OWN := {"electric": 300, "re460": 60, "shinkansen": 53, "zero": 75, "wclass": 90, "zclass": 136, "gclass": 210}
 var hint := 0.0
 var act = null        # {label, fn}
 var turn = null       # {tt, t, n, gap, fading}
@@ -137,6 +143,9 @@ func press_action() -> void:
 	f.call()
 
 func set_obj(text: String, target, slow_msg = null) -> void:
+	if LR.derail and LR.derail.off_rails() and not text.begins_with("Derailed"):
+		LR.derail.saved = [text, target, slow_msg]   # shown once the train is back on the rails
+		return
 	obj = text
 	tgt = target
 	slow = slow_msg
@@ -157,6 +166,12 @@ func start(j: Dictionary) -> void:
 	tgt = null
 	count = 0
 	pax = 0
+	served = 0
+	var nc := 0
+	for c in j.get("cars", []):
+		if c == "coach":
+			nc += 1
+	cap = int(PAX_CAR.get(j.eng, 60)) * nc + int(PAX_OWN.get(j.eng, 0))
 	hint = 0
 	act = null
 	turn = null
@@ -1165,12 +1180,22 @@ func _recouple() -> void:
 	LR.hud.update_hud(true)
 
 # ---------- passengers ----------
+## how many get off and on: a share of those aboard step off (everyone at a terminus), and the platform's crowd,
+## a share of the train's size, gets on as far as there is room
+func pax_swap() -> Dictionary:
+	var term: bool = job.kind == "metro" and (next == 0 or next == w.stations.size() - 1) and pax > 0
+	var na := pax if term else int(round(pax * randf_range(0.2, 0.5)))
+	var room := cap - (pax - na)
+	var nb := int(round(cap * (randf_range(0.45, 0.8) if pax == 0 else randf_range(0.15, 0.45))))
+	return {"na": na, "nb": clampi(nb, 0, room)}
+
 func passenger_update(dt: float) -> void:
 	if board != null:
 		board.t += dt
 		if board.t > 4.5:
 			var st: Dictionary = board.st
-			pax += board.nb
+			pax = clampi(pax - board.na + board.nb, 0, cap)
+			served += board.nb
 			board = null
 			g.lock = false
 			after_stop(st)
@@ -1181,7 +1206,8 @@ func passenger_update(dt: float) -> void:
 		return
 	var st: Dictionary = w.stations[next]
 	if is_stopped() and alongside(st):
-		var r := w.swap_passengers(st, pax > 0)
+		w.swap_passengers(st, pax > 0)   # the figures on the platform
+		var r := pax_swap()
 		board = {"st": st, "t": 0.0, "nb": r.nb, "na": r.na}
 		g.lock = true
 		LR.hud.set_lever(0)

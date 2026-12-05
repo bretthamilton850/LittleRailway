@@ -106,7 +106,8 @@ void fragment(){
       }
       h=w*.4; bs=.01;
       if(night_k > 0.){ vec2 wc=floor(vec2(hx*(st<.3?.67:.41),P.y*.29)); float on=step(st<.3?.7:.55,hash(wc+19.)); glow = mix(vec3(1.,.78,.48),vec3(.85,.9,1.),step(.8,hash(wc+3.)))*.42*w*night_k*on*(.6+.4*hash(wc+7.)); } } }
-    else if(mode < 10.5){ vec2 b=tc/vec2(.2,.2); vec2 f=fract(b); float m=step(.06,f.x)*step(.06,f.y); alb=mix(vec3(.3),alb*(.92+.1*hash(floor(b))),m); ro=mix(.8,.12,m); h=m*.4; bs=.008; }
+    else if(mode < 10.5){ vec2 b=tc/vec2(.3,.15); vec2 f=fract(b); vec2 fw=fwidth(b)+1e-4; float m=smoothstep(.05-fw.x,.05+fw.x,f.x)*smoothstep(.07-fw.y,.07+fw.y,f.y); m=mix(m,.86,clamp(max(fw.x,fw.y)*2.5-.25,0.,1.));   // grout fades out before it can shimmer
+      alb=mix(vec3(.3),alb*(.92+.1*hash(floor(b))),m); ro=mix(.8,.12,m); h=m*.4; bs=.008; }
     else { // corrugated iron: ridges running down walls and roof slopes, galvanised mottling, rust streaks from the fixings
       vec2 hn=normalize(N.xz+1e-5); float hx = an.y>.97 ? P.x : dot(P.xz,vec2(-hn.y,hn.x)); float vy = an.y>.97 ? P.z : P.y;
       h=.5+.5*sin(hx*82.7); bs=.035*clamp(1.-fwidth(hx*82.7)*.6,0.,1.);   // fades out before it can shimmer

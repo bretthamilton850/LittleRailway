@@ -7,6 +7,7 @@ static var game: GameCtl
 static var jobs: Jobs
 static var hud: Hud
 static var sfx: Sfx
+static var derail: Derail   # curves, points and buffer stops taken too fast
 static var traffic: Traffic   # the City Circle's road traffic and lights (null on the other lines)
 static var veh_pack: Dictionary
 static var engines: Array = []

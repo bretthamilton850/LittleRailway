@@ -39,7 +39,7 @@ func build(job_id: String) -> void:
 	if Weather.is_bad():
 		# under cloud: a weak sun, the light coming mostly from the grey sky all round
 		sun_energy *= 0.32
-		amb_base *= 1.3 if Weather.kind == "storm" else 1.18
+		amb_base *= 1.3 if Weather.kind == "storm" else (1.4 if Weather.kind == "fog" else 1.18)
 		sat_base *= 0.85
 		exp_k *= 1.12
 	tr = Track.new(pack)
@@ -159,7 +159,7 @@ func _environment() -> void:
 	fog_col = LRData.col(int(s.hor))
 	env.fog_light_color = fog_col
 	env.fog_density = fog_base
-	env.fog_sky_affect = 0.0
+	env.fog_sky_affect = 0.85 if Weather.kind == "fog" else 0.0
 	env.fog_aerial_perspective = 0.0
 	var we := WorldEnvironment.new()
 	we.environment = env

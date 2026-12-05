@@ -11,14 +11,14 @@ const ACC := Color("#f0b429")
 const LINE := Color(1, 1, 1, 0.09)
 
 ## the order jobs are listed in (any job not named here goes on the end)
-const CATS := {"passenger": "Passenger", "freight": "Freight", "electric": "Electric", "bullet": "Bullet Train", "tram": "Tram"}
+const CATS := {"passenger": "Passenger", "freight": "Freight", "commuter": "Commuter", "highspeed": "High-Speed", "tram": "Tram"}
 ## the first menu: the kinds of job, in this order, each shown by the picture of one of its engines
-const CAT_ORDER := ["freight", "passenger", "electric", "bullet", "tram"]
-const CAT_PIC := {"freight": "bigboy", "passenger": "steam", "electric": "re460", "bullet": "shinkansen", "tram": "wclass"}
+const CAT_ORDER := ["freight", "passenger", "commuter", "highspeed", "tram"]
+const CAT_PIC := {"freight": "bigboy", "passenger": "steam", "commuter": "re460", "highspeed": "shinkansen", "tram": "wclass"}
 const CAT_BLURB := {"freight": "Haul logs, iron ore and coal. Load up, turn the engine on the turntable, run round the wagons and bring the load home.",
 	"passenger": "Express trains through the countryside and over the mountains. Stop at each platform, let the passengers on and keep to time.",
-	"electric": "Electric trains under the wires: city stations, tunnels and the Harbour Bridge.",
-	"bullet": "Japan's Shinkansen at up to 300 km/h, stopping at the big city stations.",
+	"commuter": "Electric commuter and InterCity trains under the wires: city stations, tunnels and the Harbour Bridge.",
+	"highspeed": "Japan's Shinkansen at up to 300 km/h, stopping at the big city stations.",
 	"tram": "Trams in the street with the traffic: ring the bell, stop at the red lights and pick up passengers round the city."}
 const ORDER := ["logging", "mining", "coal", "country", "mountain", "sydney", "shinkansen", "melbourne"]
 const SHORT := {"logging": "Pacific Northwest Logging", "mining": "Pilbara Iron Ore", "coal": "Hunter Valley Coal", "country": "English Countryside", "mountain": "Rocky Mountaineer", "sydney": "T1 North Shore Line", "shinkansen": "Tōkaidō Shinkansen", "melbourne": "Melbourne City Circle"}
@@ -43,6 +43,8 @@ var d_blurb: Label
 var d_stats: VBoxContainer
 var back_b: Button
 var go_b: Button
+var root: MarginContainer
+var cols: HBoxContainer
 var f_bold: FontVariation
 var f_semi: FontVariation
 var f_reg: FontVariation
@@ -103,14 +105,14 @@ func _ready() -> void:
 	add_child(_grad(Vector2(0, 0), Vector2(1, 0), [0.0, 0.34, 0.62, 1.0], [Color(BG, 0.97), Color(BG, 0.9), Color(BG, 0.25), Color(BG, 0.05)]))
 	add_child(_grad(Vector2(0, 0), Vector2(0, 1), [0.0, 0.6, 1.0], [Color(BG, 0.35), Color(BG, 0.0), Color(BG, 0.75)]))
 
-	var root := MarginContainer.new()
+	root = MarginContainer.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for m in ["margin_left", "margin_right"]:
 		root.add_theme_constant_override(m, 26)
 	root.add_theme_constant_override("margin_top", 16)
 	root.add_theme_constant_override("margin_bottom", 16)
 	add_child(root)
-	var cols := HBoxContainer.new()
+	cols = HBoxContainer.new()
 	cols.add_theme_constant_override("separation", 24)
 	root.add_child(cols)
 
@@ -192,7 +194,35 @@ func _ready() -> void:
 	go_b = _button("", true)
 	go_b.pressed.connect(_next)
 	btns.add_child(go_b)
+	d_blurb.max_lines_visible = 4
+	get_viewport().size_changed.connect(_fit)
 	render()
+
+## fit the whole menu on the screen: keep clear of the phone's rounded corners, cut-out and gesture bar (the safe
+## area), and scale it all down when the screen is too short for it
+func _fit() -> void:
+	var vp := get_viewport_rect().size
+	var win := Vector2(DisplayServer.window_get_size())
+	var sa := DisplayServer.get_display_safe_area()
+	var k := vp.x / maxf(win.x, 1.0)
+	var ml := 26.0
+	var mr := 26.0
+	var mt := 16.0
+	var mb := 22.0
+	if sa.size.x > 0 and win.x > 0:
+		ml = maxf(ml, sa.position.x * k + 8)
+		mr = maxf(mr, (win.x - sa.end.x) * k + 8)
+		mt = maxf(mt, sa.position.y * k + 6)
+		mb = maxf(mb, (win.y - sa.end.y) * k + 8)
+	var need := cols.get_combined_minimum_size()
+	var sc := minf(1.0, minf((vp.y - mt - mb) / maxf(need.y, 1.0), (vp.x - ml - mr) / maxf(need.x, 1.0)))
+	root.scale = Vector2(sc, sc)
+	root.position = Vector2.ZERO
+	root.size = vp / sc
+	root.add_theme_constant_override("margin_left", int(ml / sc))
+	root.add_theme_constant_override("margin_right", int(mr / sc))
+	root.add_theme_constant_override("margin_top", int(mt / sc))
+	root.add_theme_constant_override("margin_bottom", int(mb / sc))
 
 func _hero_rect() -> TextureRect:
 	var t := TextureRect.new()
@@ -243,7 +273,7 @@ func _button(t: String, primary: bool) -> Button:
 		b.add_theme_color_override(c, fg)
 	return b
 
-## the engines that work a job: every engine of the job's category (passenger, freight, electric, bullet)
+## the engines that work a job: every engine of the job's category (passenger, freight, commuter, high-speed, tram)
 func engines_for(id: String) -> Array:
 	var cat: String = _job(id).cat
 	return LR.engines.filter(func(e): return e.cat == cat).map(func(e): return e.id)
@@ -435,6 +465,7 @@ func render() -> void:
 
 ## everything that changes when the selection changes (the list itself stays put)
 func _details() -> void:
+	call_deferred("_fit")
 	for c in d_stats.get_children():
 		c.queue_free()
 	var J := _job(job_id)

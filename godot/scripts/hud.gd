@@ -38,6 +38,7 @@ var sig_red := false
 var fps_b: Button
 var fps_l: Label
 var fps_t := 0.0
+var dr_b: Button   # the derailing switch in the pause menu
 var snd_b: Button
 var q_b: Button
 var pause_info: Label
@@ -378,35 +379,57 @@ func _build_pause() -> void:
 	pause_info = info
 	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(info)
-	var mk := func(t: String, col: Color, cb: Callable) -> Button:
+	var mk := func(t: String, col: Color, cb: Callable, into: Container) -> Button:
 		var b := Button.new()
 		b.text = t
-		b.custom_minimum_size = Vector2(250, 44)
+		b.custom_minimum_size = Vector2(250, 44) if into == vb else Vector2(200, 38)
 		b.add_theme_font_override("font", LR.font)
-		b.add_theme_font_size_override("font_size", 18)
+		b.add_theme_font_size_override("font_size", 18 if into == vb else 15)
 		for st in ["normal", "hover", "pressed", "focus"]:
 			b.add_theme_stylebox_override(st, _panel(col.darkened(0.1 if st == "pressed" else 0.0), 14))
 		for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 			b.add_theme_color_override(c, Color.WHITE if col.get_luminance() < 0.6 else Color("#1c2433"))
 		b.pressed.connect(cb)
-		vb.add_child(b)
+		if into != vb:
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		into.add_child(b)
 		return b
-	mk.call("Keep driving", Color("#2c9c4a"), close_pause)
-	mk.call("Start again", Color("#2f7fd8"), func(): close_pause(); restart.emit())
-	snd_b = mk.call("Sound: on", Color("#e8edf3"), func():
+	var on_restart := func():
+		close_pause()
+		restart.emit()
+	var on_menu := func():
+		close_pause()
+		to_menu.emit()
+	var on_snd := func():
 		LR.sfx.set_on(not LR.sfx.on)
-		snd_b.text = "Sound: " + ("on" if LR.sfx.on else "off"))
-	q_b = mk.call("Graphics: " + Settings.NAMES[LR.quality], Color("#e8edf3"), func():
+		snd_b.text = "Sound: " + ("on" if LR.sfx.on else "off")
+	var on_q := func():
 		LR.quality = (LR.quality + 2) % 3   # High -> Medium -> Low -> High
 		Settings.apply(get_viewport())
 		Settings.save()
-		q_b.text = "Graphics: " + Settings.NAMES[LR.quality])
-	fps_b = mk.call("Frame rate: " + ("shown" if Settings.show_fps else "hidden"), Color("#e8edf3"), func():
+		q_b.text = "Graphics: " + Settings.NAMES[LR.quality]
+	var on_fps := func():
 		Settings.show_fps = not Settings.show_fps
 		Settings.save()
 		fps_l.visible = Settings.show_fps
-		fps_b.text = "Frame rate: " + ("shown" if Settings.show_fps else "hidden"))
-	mk.call("Choose another train", Color("#e5392b"), func(): close_pause(); to_menu.emit())
+		fps_b.text = "Frame rate: " + ("shown" if Settings.show_fps else "hidden")
+	var on_dr := func():
+		Settings.derail = not Settings.derail
+		Settings.save()
+		dr_b.text = "Derailing: " + ("on" if Settings.derail else "off")
+	mk.call("Keep driving", Color("#2c9c4a"), close_pause, vb)
+	mk.call("Start again", Color("#2f7fd8"), on_restart, vb)
+	# the settings: two by two, smaller
+	var sg := GridContainer.new()
+	sg.columns = 2
+	sg.add_theme_constant_override("h_separation", 8)
+	sg.add_theme_constant_override("v_separation", 8)
+	vb.add_child(sg)
+	snd_b = mk.call("Sound: on", Color("#e8edf3"), on_snd, sg)
+	q_b = mk.call("Graphics: " + Settings.NAMES[LR.quality], Color("#e8edf3"), on_q, sg)
+	fps_b = mk.call("Frame rate: " + ("shown" if Settings.show_fps else "hidden"), Color("#e8edf3"), on_fps, sg)
+	dr_b = mk.call("Derailing: " + ("on" if Settings.derail else "off"), Color("#e8edf3"), on_dr, sg)
+	mk.call("Choose another train", Color("#e5392b"), on_menu, vb)
 	pc.add_child(vb)
 	pause_m.add_child(pc)
 	add_child(pause_m)
@@ -422,7 +445,7 @@ func open_pause() -> void:
 		return
 	LR.game.paused = true
 	var j := LR.jobs
-	pause_info.text = "%s · %s" % [LR.job.name, LR.eng.name] + (" · %d loads delivered" % j.count if LR.job.kind == "freight" else " · %d passengers" % j.pax)
+	pause_info.text = "%s · %s" % [LR.job.name, LR.eng.name] + (" · %d loads delivered" % j.count if LR.job.kind == "freight" else " · %d passengers carried" % j.served)
 	pause_m.visible = true
 
 func close_pause() -> void:

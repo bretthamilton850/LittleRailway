@@ -53,7 +53,7 @@ window.__EXP=function(kind,arg){
       if(a.path)return{type:'conveyor'};
       return{type:'unknown'}});
     /* the conveyor keeps its ship meshes in a closure: capture them by calling draw() */
-    ANIMS.forEach((a,k)=>{if(a.path){const L=[];a.fill=1;a.draw(L);a.fill=0;anims[k]={type:'conveyor',path:a.path.map(A),ship:mesh(L[0].m),shipM:A(L[0].M),hold:mesh(L[1].m),lumps:mesh(L[2].m),nl:L[2].m.inst.n}}});
+    ANIMS.forEach((a,k)=>{if(a.path){const L=[];a.fill=1e-6;a.draw(L);a.fill=0;anims[k]={type:'conveyor',path:a.path.map(A),ship:mesh(L[0].m),shipM:A(L[0].M),hold:mesh(L[1].m),lumps:mesh(L[2].m),nl:L[2].m.inst.n,holdAt:a.holdAt}}});
     const sites={};for(const k in SITES){const v=SITES[k];if(k==='tt')sites.tt=v.map(t=>ANIMS.indexOf(t));else if(v&&typeof v==='object'&&ANIMS.includes(v))sites[k]={anim:ANIMS.indexOf(v)};else sites[k]=v}
     const stn=STN.map(st=>({name:st.name,s:st.s,ps:st.ps,PL:st.PL,i0:st.i0,n:st.n,under:!!st.under,style:st.style||''}));
     let people=null;if(PEOPLE){people={a:mesh(PEOPLE.a),b:mesh(PEOPLE.b),list:PEOPLE.list.map(p=>[p.hx,p.y,p.hz,p.ex,p.ez,p.yaw,p.s0,STN.findIndex(st=>st.people.includes(p))])}}
