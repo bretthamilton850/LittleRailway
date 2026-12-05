@@ -1919,7 +1919,7 @@ static func _tram_shell(mb: MB, e: Vector3, fl: float, ro: float, zb: float, zf:
 	var zc := (zb + zf) / 2
 	mb.box(Vector3(0, fl - 0.04, zc), Vector3(2 * W, 0.08, zf - zb + 0.2), 0x3a3634 if kind == "w" else 0x34383c, 0.95, 2 if kind == "w" else 0)
 	mb.box(Vector3(0, ro + 0.04, zc), Vector3(2 * W, 0.08, zf - zb + 0.2), roof_c, 0.6)
-	mb.box(Vector3(0, ro - 0.01, zc - 0.1), Vector3(0.6, 0.02, 0.3), 0xfffaea, 0.3, 0, 1.1)
+	mb.box(Vector3(0, ro - 0.01, zc - 0.1), Vector3(0.6, 0.02, 0.3), 0xfffaea, 0.3, 0, 0.5 if kind == "w" else 1.1)
 	for sx in [-1, 1]:
 		wall(mb, "x", sx * W, zb, zf - 0.35, fl, ro, [[zb + 0.25, zf - 0.55, wy0 + 0.1, wy1 - 0.05]], wall_c, 0.6, 2 if kind == "w" else 6, 0.06, frame_c)
 	wall(mb, "z", zb, -W, W, fl, ro, [[-0.4, 0.4, fl, fl + 1.95]], wall_c, 0.6, 2 if kind == "w" else 6)
@@ -1936,7 +1936,7 @@ static func _tram_w(mb: MB, e: Vector3) -> void:
 	var W := 1.22
 	var wy0 := e.y - 0.7
 	var wy1 := e.y + 0.2
-	_tram_shell(mb, e, fl, ro, zb, zf, W, WOOD, 0xe2d8bc, 0x5a3a22, wy0, wy1, "w")
+	_tram_shell(mb, e, fl, ro, zb, zf, W, WOOD, 0x8c7a56, 0x5a3a22, wy0, wy1, "w")   # an old varnished-cream ceiling, smoke-darkened
 	# the curved end: posts between three panes, the panel below them, the header with the destination box above
 	var pts := [Vector3(W, 0, zf - 0.35), Vector3(0.62, 0, zf + 0.02), Vector3(-0.62, 0, zf + 0.02), Vector3(-W, 0, zf - 0.35)]
 	for k in 3:
@@ -1947,7 +1947,7 @@ static func _tram_w(mb: MB, e: Vector3) -> void:
 		var ang := atan2(b.z - a.z, b.x - a.x)
 		var rb := Basis(Vector3.UP, -ang)
 		mb.box(Vector3(m.x, (fl + wy0) / 2, m.z), Vector3(L + 0.02, wy0 - fl, 0.06), WOOD, 0.6, 2, 0, 0, rb)
-		mb.box(Vector3(m.x, (wy1 + ro) / 2, m.z), Vector3(L + 0.02, ro - wy1, 0.06), 0xe2d8bc, 0.6, 0, 0, 0, rb)
+		mb.box(Vector3(m.x, (wy1 + ro) / 2, m.z), Vector3(L + 0.02, ro - wy1, 0.06), 0x8c7a56, 0.7, 0, 0, 0, rb)
 		mb.box(Vector3(m.x, wy0, m.z) + rb * Vector3(0, 0, -0.06), Vector3(L, 0.05, 0.14), 0x5a3a22, 0.5, 2, 0, 0, rb)
 		var n := rb * Vector3(0, 0, 1)
 		if k == 1:   # one wiper, on the driver's middle pane, hung from the top

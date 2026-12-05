@@ -13,6 +13,7 @@ import numpy as np
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, 'godot', 'data')
 MAX_WAGONS = 10
+MAX_BY_CAT = {'commuter': 6, 'tram': 0}   # world.js MAX_CAT: commuter trains are capped at six cars, trams run as built
 GAP = 0.5   # coupler gap between vehicles
 
 
@@ -90,7 +91,7 @@ def main():
     meta = json.load(open(os.path.join(DATA, 'vehicles.json')))
     V, E, J = meta['vehicles'], meta['engines'], meta['jobs']
     bad = 0
-    print('%-11s %-11s %-12s %8s %9s' % ('route', 'category', 'engine', 'usual', '10 cars'))
+    print('%-11s %-11s %-12s %8s %9s' % ('route', 'category', 'engine', 'usual', 'most cars'))
     for j in J:
         engs = [e for e in E if e['cat'] == j['cat']]
         if not engs:
@@ -98,7 +99,7 @@ def main():
         need = 0
         for e in engs:
             usual = train_len(V, e['id'], j['car'], e['wagons'])
-            full = train_len(V, e['id'], j['car'], 0 if j['cat'] == 'tram' else MAX_WAGONS)   # trams run as they are, no wagons
+            full = train_len(V, e['id'], j['car'], MAX_BY_CAT.get(j['cat'], MAX_WAGONS))
             need = max(need, full)
             print('%-11s %-11s %-12s %7.0fm %8.0fm' % (j['id'], j['cat'], e['id'], usual, full))
         route = json.load(open(os.path.join(DATA, j['id'] + '.json')))

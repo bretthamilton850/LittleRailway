@@ -160,13 +160,20 @@ function gModule(kind){const cab=kind!=='mid';const len=cab?9.05:6.3,h=len/2,v=n
   const rings=[];if(cab){rings.push({z:-h+.02,w:Wd,bot:BOT,top:TOP,shape:'flex',t:-1});rings.push({z:h-1.9,w:Wd,bot:BOT,top:TOP,shape:'flex',t:-1});
     for(let k=1;k<=12;k++){const t=k/12;rings.push({z:h-1.9+1.9*Math.sin(t*PI/2),w:Wd*(1-.16*Math.pow(t,2.2)),bot:BOT+.1*t*t,top:TOP-.28*Math.pow(t,1.7),shape:'flex',t})}}
   else for(const z of[-h+.02,0,h-.02])rings.push({z,w:Wd,bot:BOT,top:TOP,shape:'flex',t:-1});
-  const gF=(q,rg)=>{const y=q[1];if(rg.t>.25&&rg.t<.97&&y>1.12&&y<3.12&&Math.abs(q[0])<rg.w*.48)return[GLc,.15,.25,0];if(y<.42)return[GY,.5,.2,0];return[WH,.3,.12,0]};
+  const gF=(q,rg)=>{const y=q[1];if(rg.t>.25&&y>1.12&&y<3.12&&Math.abs(q[0])<rg.w*.485)return[GLc,.18,.04,0];if(y<.42)return[GY,.5,.2,0];return[WH,.3,.12,0]};
   g.add(profLoftP(rings,64,gF,false,false));g.add(capStrips(rings[0],64,gF,false));g.add(capStrips(rings[rings.length-1],64,gF,true));
   const doors=kind==='mid'?[]:[kind==='front'?-1.7:-1.7];const zw0=-h+.35,zw1=cab?h-2.05:h-.35;
   for(const sx of[-1,1]){const X=sx*(Wd/2+.006);
-    if(cab){/* the green: from the window band up over the roof edge, all along the section */texPanel(D,[X+sx*.002,2.2,(zw0+zw1)/2],[0,0,-sx],[0,1,0],zw1-zw0,2.0,A.R.tri,1.7)}
-    /* the windows (black, in a black band) and the doors */
-    for(let z=zw0+.1;z<zw1-.3;z+=1.42){if(doors.some(d=>Math.abs(z+.68-d)<1.2))continue;g.box(.02,1.6,1.3,{...BLK,at:[X+sx*.004,2.05,z+.68]});G.box(.02,1.48,1.2,{c:0x0b1116,r:.05,m:.45,at:[X+sx*.01,2.08,z+.68]})}
+    /* the green: a band above the windows the length of the section, and the whole corner behind the cab, from
+       the skirt line up over the roof edge (the cab sections only; the middle one is white) */
+    if(cab){texPanel(D,[X+sx*.002,3.2,(zw0+zw1)/2],[0,0,-sx],[0,1,0],zw1-zw0,.5,A.R.tri,1.2);
+      texPanel(D,[X+sx*.003,2.05,zw1-.75],[0,0,-sx],[0,1,0],1.5,2.3,A.R.tri,1.2);
+      texPanel(D,[X+sx*.003,1.0,(zw0+zw1)/2-.8],[0,0,-sx],[0,1,0],zw1-zw0-1.6,.12,A.R.tri,.4)}
+    /* the windows: one black band between the doors, the glass split by slim dark pillars */
+    const segs=[];let a=zw0+.15;const wEnd=cab?zw1-1.55:zw1-.15;for(const d of[...doors].sort((p,q)=>p-q)){if(d-.8>a)segs.push([a,d-.8]);a=d+.8}if(wEnd>a)segs.push([a,wEnd]);
+    for(const[z0,z1]of segs){const zm=(z0+z1)/2,zl=z1-z0;g.box(.02,1.78,zl,{...BLK,at:[X+sx*.004,2.07,zm]});G.box(.02,1.66,zl-.1,{c:0x0b1116,r:.05,m:.5,at:[X+sx*.01,2.09,zm]});
+      const np=Math.max(1,Math.round(zl/1.45));for(let k=1;k<np;k++)g.box(.03,1.7,.07,{c:0x2a2e32,r:.4,m:.3,at:[X+sx*.014,2.08,z0+zl*k/np]});
+      g.box(.02,.05,zl,{c:0x9aa0a6,r:.3,m:.7,at:[X+sx*.012,1.18,zm]})}
     for(const d of doors){decal(D,[X+sx*.012,1.55,d],[0,0,-sx],[0,1,0],1.36,2.45,A.R.gdoor);tramDoor(g,sx,sx*(Wd/2),d,1.36,.36,2.8,0xe2d21a);g.box(.06,.06,.06,{c:0x4fae3a,e:.6,at:[X+sx*.02,2.95,d+.75]})}
     if(cab){decal(D,[X+sx*.012,.7,-h+.9],[0,0,-sx],[0,1,0],.6,.2,A.R.gnum);decal(D,[X+sx*.012,3.05,zw1-.8],[0,0,-sx],[0,1,0],.9,.22,A.R.led35)}
     else decal(D,[X+sx*.012,3.02,0],[0,0,-sx],[0,1,0],1.6,.4,A.R.yt)}
@@ -174,11 +181,11 @@ function gModule(kind){const cab=kind!=='mid';const len=cab?9.05:6.3,h=len/2,v=n
   for(const s2 of cab?[-1]:[-1,1]){for(let k=0;k<5;k++)g.box(2.36,3.0,.05,{c:k%2?0x2a2c2e:0x1a1c1e,r:.8,at:[0,1.85,s2*(h+.04+k*.05)]});g.box(2.5,.08,.08,{c:0x1a1c1e,r:.5,at:[0,3.38,s2*(h+.02)]});for(const sx of[-1,1])g.box(.08,3.0,.08,{c:0x1a1c1e,r:.5,at:[sx*1.25,1.88,s2*(h+.02)]})}
   if(cab){const fz=h+.01;
     /* the windscreen: black glass from the nose to the roof, the destination display along its top, the wiper */
-    g.box(2.02,1.95,.03,{c:0x0b1015,r:.12,m:.3,rot:[-.1,0,0],at:[0,2.1,fz-.03]});g.box(1.9,.28,.04,{c:0x050505,r:.3,at:[0,2.95,fz+.02]});decal(D,[0,2.95,fz+.045],[1,0,0],[0,1,0],1.75,.24,A.R.led);
-    for(const sx of[-1,1])g.box(.07,2.0,.06,{c:0x0c0c0c,r:.5,rot:[-.1,0,0],at:[sx*1.0,2.1,fz-.02]});tramWiper(g,.1,1.25,fz+.04,1.25,-.5,1);
+    g.box(1.9,.28,.04,{c:0x050505,r:.3,at:[0,2.95,fz+.02]});decal(D,[0,2.95,fz+.045],[1,0,0],[0,1,0],1.75,.24,A.R.led);
+    tramWiper(g,.1,1.25,fz+.04,1.25,-.5,1);
     /* the nose: headlamp clusters, number, the green over the roof's front edge */
     for(const sx of[-1,1]){g.box(.42,.14,.06,{...BLK,at:[sx*.72,.85,fz-.02]});for(const dx of[-.1,.06])g.cz(.045,.03,{c:0xfffbe6,e:.7,r:.05,at:[sx*.72+dx,.85,fz+.02]},12);g.box(.08,.06,.03,{c:0xff2a1a,e:.15,at:[sx*.72+.17,.85,fz+.02]});v.lamps.push([sx*.72,.85,fz+.05,.08])}
-    decal(D,[-.55,1.0,fz+.006],[1,0,0],[0,1,0],.5,.17,A.R.gnum);texPanel(D,[0,3.28,fz-.1],[1,0,0],[0,1,0],2.1,.3,A.R.tri,1.0);g.box(2.2,.2,.14,{c:0xd8dadc,r:.5,at:[0,.4,fz-.06]});
+    decal(D,[-.55,1.0,fz+.006],[1,0,0],[0,1,0],.5,.17,A.R.gnum);g.box(2.0,.26,.04,{c:0x111417,r:.25,m:.3,at:[0,.85,fz+.012]});g.box(2.12,1.98,.02,{c:0x0b1116,r:.15,m:.05,at:[0,2.12,fz+.004]});   /* the windscreen across the nose face; the loft's own black glass carries it round the corners */   /* the black lamp band */texPanel(D,[0,3.28,fz-.1],[1,0,0],[0,1,0],2.1,.3,A.R.tri,1.0);g.box(2.2,.2,.14,{c:0xd8dadc,r:.5,at:[0,.4,fz-.06]});
     for(const sx of[-1,1]){g.tube([sx*1.2,2.6,h-.9],[sx*1.48,2.7,h-.75],.03,.03,{c:0x1a1a1a,r:.5},5);g.box(.12,.14,.22,{c:0x1a1a1a,r:.4,at:[sx*1.5,2.7,h-.72]})}}
   /* the roof: equipment fairings, the pantograph on the middle section */
   if(kind==='mid'){g.box(1.9,.36,4.2,{c:0xe8eaec,r:.4,m:.2,at:[0,TOP+.12,0]});armPanto(g,0,TOP+.3)}else{g.box(1.95,.42,4.4,{c:0xe8eaec,r:.4,m:.2,at:[0,TOP+.13,-h+3]});texPanel(D,[1.0,TOP+.13,-h+3],[0,0,-1],[0,1,0],4.4,.42,A.R.tri,1.2);texPanel(D,[-1.0,TOP+.13,-h+3],[0,0,1],[0,1,0],4.4,.42,A.R.tri,1.2)}

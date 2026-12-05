@@ -464,3 +464,43 @@ func open_pause_t() -> bool:
 func dr_state() -> Array:
 	var D: Derail = LR.derail
 	return [D.off, LR.jobs.obj, LR.jobs.act.label if LR.jobs.act != null else ""]
+
+func dr_veh() -> Array:
+	var out := []
+	for st in LR.derail.vst:
+		out.append([snappedf(st.lat, 0.1), st.fall, st.lie, snappedf(st.drop, 0.1)])
+	return out
+
+func pts_state() -> Array:
+	return [snappedf(g.s, 0.1), g.train.route, LR.derail.in_points(), LR.derail.limit_info()]
+
+func pts_dbg() -> Array:
+	var out := []
+	for v in g.train.vehs:
+		out.append([snappedf(v.sc, 1), snappedf(LR.track.lat_of(v.sc, g.train.route), 0.1)])
+	return out
+
+## the s on the line nearest a world point
+func near_s(x: float, z: float) -> float:
+	var tr := LR.track
+	var best := 0.0
+	var bd := 1e18
+	var s := 0.0
+	while s < tr.L:
+		var p := tr.at(s)
+		var d := (p.x - x) * (p.x - x) + (p.z - z) * (p.z - z)
+		if d < bd:
+			bd = d
+			best = s
+		s += 2.0
+	return best
+
+func sx_s() -> Array:
+	var c := cos(deg_to_rad(20.0))
+	var sn := sin(deg_to_rad(20.0))
+	var out := []
+	for uv in [[-140.0, 806.0], [-240.0, 806.0], [-40.0, 806.0], [-140.0, 0.0]]:
+		var u: float = uv[0]
+		var v: float = uv[1]
+		out.append(near_s(u * c - v * sn, -u * sn - v * c))
+	return out

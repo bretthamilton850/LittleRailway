@@ -27,7 +27,7 @@ const melG=(u,v,dy=0)=>{const[x,z]=mw(u,v);return[x,melRoad(u,v)+dy,z]};
 const melP=(u,v,y)=>{const[x,z]=mw(u,v);return[x,y,z]};
 /* the Yarra's north bank (v) at u, and its width */
 const yarraN=u=>-150-Math.max(0,u-1050)*.55-6*Math.sin(u/140);
-const inYard=(u,v)=>u>MEL.YARD[0]&&u<MEL.YARD[1]&&v>-30&&v<1100;
+const inYard=(u,v)=>u>MEL.YARD[0]&&u<MEL.YARD[1]&&v>24&&v<1100;   // north of Flinders St's footpath
 /* the route: the outer track round a rectangle with 20 m corners, starting on Flinders St east of Swanston St */
 function melRoute(){const o=MEL.TO,r=MEL.R,W=MEL.HARB-o,E=1608+o,S=-o,N=804+o;const pts=[];
   const line=(a,b)=>{const L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.round(L/6));for(let k=0;k<n;k++){const t=k/n;pts.push([lerp(a[0],b[0],t),lerp(a[1],b[1],t)])}};
@@ -468,16 +468,27 @@ function melFlinders(R){const g=new GB(),sg=new GB();const A=melAtlas();
 function melDocklands(R){const g=new GB(),gl=new GB();const CON={c:0x9c9a94,r:.85,mode:3},WH={c:0xdfe2e3,r:.45,m:.2},STEEL={c:0x7d8288,r:.4,m:.7};
   const YD=2.25;
   /* the yards: ballast and track from Flinders St north past La Trobe St */
-  for(let u=-225;u<=-55;u+=12){gBox(g,u,535,YD-.3,3,1130,.55,{c:0x7a746b,r:.95,mode:1});for(const r of[-.7175,.7175])gBox(g,u+r,535,YD+.25,.07,1130,.14,MEL_M.RAIL)}
-  for(let v=-30;v<1100;v+=10){const h=melRoad(-45,v)-YD;if(h>.6&&!(v>213&&v<792))gBox(g,-46,v+5,YD-.5,1.4,10,h+.6,CON)}
+  for(let u=-225;u<=-55;u+=12){gBox(g,u,562,YD-.3,3,1076,.55,{c:0x7a746b,r:.95,mode:1});for(const r of[-.7175,.7175])gBox(g,u+r,562,YD+.25,.07,1076,.14,MEL_M.RAIL)}
+  /* trains standing in the yards and at the platforms: V/Line VLocity sets (white, the red and purple band) and
+     Metro X'Trapolis sets (blue and white), three cars each */
+  {const VL=[{c:0xe9ecee,r:.4,m:.2},{c:0x7a1f5e,r:.4},{c:0xd0262e,r:.4}],XT=[{c:0x2a5aa8,r:.35,m:.3},{c:0xf2f4f5,r:.4},{c:0xf2c21a,r:.4}];
+    const sets=[[-213,300,VL],[-189,460,XT],[-165,610,VL],[-141,330,XT],[-117,690,VL],[-93,420,XT],[-69,560,VL],[-201,900,XT],[-153,980,VL],[-105,880,VL],[-81,1040,XT]];
+    for(const[u,v0,P]of sets)for(let k=0;k<3;k++){const v=v0+k*25.6;gBox(g,u,v,YD+.9,2.9,25,3.2,P[0]);gBox(g,u,v,YD+1.25,2.92,24.6,.35,P[1]);gBox(g,u,v,YD+2.15,2.93,23.4,.85,{c:0x14181c,r:.1,m:.4});
+      gBox(g,u,v,YD+4.1,2.4,24,.2,{c:0x8a8e92,r:.6});for(const dv of[-8,8])gBox(g,u,v+dv,YD+.3,2.4,2.6,.6,{c:0x222426,r:.7})
+      if(k===0||k===2){gBox(g,u,v+(k===0?-12.6:12.6),YD+.9,2.7,.3,3.0,P[2])}}}
+
+  for(let v=25;v<1100;v+=10){const h=melRoad(-45,v)-YD;if(h>.6&&!(v>213&&v<792))gBox(g,-46,v+5,YD-.5,1.4,10,h+.6,CON)}
   /* Southern Cross station (2006): platforms under the undulating roof, glass along Spencer St */
-  const yr=(u,v)=>YD+17+4.2*Math.pow(Math.sin(PI*(u+235)/63.3),2)*Math.pow(Math.sin(PI*(v-215)/63.9),2);
-  melPatch(g,-237,213,-43,792,.35,WH,8,yr);melPatch(g,-237,213,-43,792,0,{c:0xb8bcbe,r:.6,m:.2},8,yr,[0,-1,0]);
+  const yr=(u,v)=>YD+11.5+6.0*Math.pow(Math.sin(PI*(u+235)/63.3),2)*Math.pow(Math.sin(PI*(v-215)/63.9),2);
+  melPatch(g,-237,213,-43,780,.35,{c:0xa9afb4,r:.45,m:.45,mode:6},6,yr);melPatch(g,-237,213,-43,780,0,{c:0xa9adb0,r:.6,m:.2},8,yr,[0,-1,0]);
+  /* the roof's vents: a domed cowl on each crest, with a dark louvred skirt, and the ribs between the crests */
+  for(let u=-235+31.65;u<-43;u+=63.3)for(let v=215+31.95;v<780;v+=63.9){const p=melP(u,v,yr(u,v)+.2);g.cyl(5.4,6.2,1.6,16,{c:0x3a3f44,r:.5,m:.4,at:[p[0],p[1]+.6,p[2]]});g.add(sphP(1,16,8),{c:0xd2d6d9,r:.35,m:.3,s:[5.6,2.6,5.6],at:[p[0],p[1]+1.3,p[2]]})}
+  for(let u=-235;u<=-43;u+=63.3/4)for(let v=215;v<780;v+=8){const a=melP(u,v,yr(u,v)+.38),b=melP(u,v+8,yr(u,v+8)+.38);g.tube(a,b,.13,.13,{c:0x6f767c,r:.4,m:.5},4)}
   for(const u of[-203.4,-140.1,-76.8])for(let v=247;v<790;v+=63.9){gCyl(g,u,v,YD,.55,.55,yr(u,v)-YD-1,10,STEEL);for(let k=0;k<4;k++){const a=k*PI/2+PI/4;const top=melP(u+Math.cos(a)*6,v+Math.sin(a)*6,yr(u+Math.cos(a)*6,v+Math.sin(a)*6)-.2);g.tube(melP(u,v,yr(u,v)-5),top,.25,.2,STEEL)}}
-  for(let p=0;p<7;p++){const u=-213+p*24;gBox(g,u,500,YD,7,560,1.05,{c:0x8e8a82,r:.9,mode:3});for(let v=240;v<770;v+=24)gBox(g,u,v,YD+1.05,2.4,8,2.8,{c:0xd8dadb,r:.4,m:.2})}
+  for(let p=0;p<7;p++){const u=-213+p*24;gBox(g,u,500,YD,7,560,1.05,{c:0x8e8a82,r:.9,mode:3});for(let v=240;v<770;v+=24){gBox(g,u,v,YD+1.05,.18,.18,3.2,{c:0x5a5e62,r:.4,m:.6});gBox(g,u,v,YD+3.9,.9,.5,.35,{c:0x1c2a3a,r:.3});gBox(g,u+1.6,v+6,YD+1.05,.5,1.8,.45,{c:0x6a6e72,r:.5,m:.4})}}   // lamp posts with departure screens, benches
   melWall(gl,[-43,213],[-43,792],YD,YD+19.5,[1,0],{c:0x9fb6c0,r:.05,m:.5},12,true);for(let v=213;v<=792;v+=6)gBox(g,-43,v,YD,.25,.25,19.5,STEEL);
   /* La Trobe St on its bridge over the yards */
-  for(let u=-250;u<-30;u+=10){const y=melRoad(u+5,804);gBox(g,u+5,804,y-1.75,10.2,31,1.6,CON);for(const s of[-1,1]){gBox(g,u+5,804+s*15.3,y-.1,10.2,.5,1.2,CON);gBox(g,u+5,804+s*15.3,y+1.1,10.2,.08,.08,STEEL)}}
+  for(let u=-250;u<-30;u+=2){const y=Math.min(melRoad(u,804),melRoad(u+2,804))-.4;gBox(g,u+1,804,y-1.6,2.1,31,1.6,CON);for(const s of[-1,1]){gBox(g,u+1,804+s*15.3,y+.3,2.1,.5,1.2,CON);gBox(g,u+1,804+s*15.3,y+1.5,2.1,.08,.08,STEEL)}}   // under the road, following its rise
   for(const u of[-205,-145,-85]){const y=melRoad(u,804);for(const v of[792,804,816])gCyl(g,u,v,YD,.9,.9,y-1.7-YD,12,CON)}
   /* Marvel Stadium (2000): its oval, the white cladding and the closed roof */
   {const cu=-357,cv=605,a=100,b=165;const c=melP(cu,cv,YD);g.cyl(1,1.05,13,64,{c:0x8c9296,r:.7,s:[a,1,b],R:MR,at:[c[0],YD+6.5,c[2]]});

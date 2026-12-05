@@ -1,33 +1,35 @@
 class_name Derail
 extends Node
-## Derailing. Every curve on the line has a safe speed, worked out from how sharply it bends (the lateral
-## acceleration a train can take, cant and all); take it much faster and the train comes off the rails. The same
-## goes for running fast over points (the coal yard's roads, the run-round loops) and for hitting the buffer stop.
-## The driver is warned of a sharp curve ahead in time to brake. Off the rails, the vehicles slew outwards and
-## jack-knife in a cloud of dust; the driver then has the train put back on the line a little way back.
+## Derailing. Every curve on the line has a top speed, worked out from how sharply it bends (the sideways
+## acceleration the train can take before it climbs off the rails); go faster and the train comes off. The same goes
+## for running fast through the points (the coal yard's roads, the run-round loops) and for hitting a buffer stop.
+## The HUD's limit sign always shows the top speed here, or a lower one coming up within braking distance.
+## Off the rails the vehicles slew outwards, jack-knife and roll over in a cloud of dust and sparks; on a bridge or
+## viaduct the ones that go over the edge fall to the ground or into the water. The driver then has the train put
+## back on the line a little way back.
 
-## lateral acceleration (m/s²) at a curve's safe speed, and how far past the safe speed the train stays on the rails
-const A_SAFE := {"tram": 1.3, "highspeed": 2.4}
-const A_SAFE_DEF := 2.0
-const OVER := 1.4
-const POINTS_V := 25.0 / 3.6    # through the points and the yard's roads
-const POINTS_OFF := 36.0 / 3.6
-const BUFFER_V := 18.0 / 3.6     # hitting the buffer stop harder than this throws the engine off the rails
+## sideways acceleration (m/s²) at which a train comes off on a curve (cant included)
+const A_OFF := {"tram": 3.8, "highspeed": 7.0}
+const A_OFF_DEF := 5.9
+const POINTS_V := 25.0 / 3.6    # the limit through the points and on the yard's roads
+const POINTS_OFF := 45.0 / 3.6  # ... and where it comes off
+const BUFFER_V := 27.0 / 3.6     # hitting the buffer stop harder than this throws the engine off the rails
+const G := 9.8
 
-var kap: PackedFloat32Array      # curvature (1/m) along the main line, + = curving left
-var a_safe := A_SAFE_DEF
-var off = null                   # the derailment: {t, kind, kmh, lim, side, shown, k}
-var warned := -1e9               # the s of the last curve we warned about
+var kap: PackedFloat32Array      # curvature (1/m) along the main line
+var a_off := A_OFF_DEF
+var off = null                   # the derailment: {t, kind, kmh, lim, side, shown, v0}
+var vst: Array = []              # per vehicle: where it is going and how it is falling
+var warned := -1e9
 var warn_t := 0.0
 var told_pts := 0.0
-var over_t := 0.0
 var shake := 0.0
-var saved: Array = []           # the driver's job before it happened: [objective, target, slow-down message]
+var saved: Array = []            # the driver's job before it happened: [objective, target, slow-down message]
 
 func setup() -> void:
 	LR.derail = self
 	var tr := LR.track
-	a_safe = float(A_SAFE.get(String(LR.eng.get("cat", "")), A_SAFE_DEF))
+	a_off = float(A_OFF.get(String(LR.eng.get("cat", "")), A_OFF_DEF))
 	kap.resize(tr.N)
 	var w := maxi(1, int(round(9.0 / tr.ds)))
 	for i in tr.N:
@@ -37,11 +39,7 @@ func setup() -> void:
 		if span <= 0.0:
 			kap[i] = 0.0
 			continue
-		var ha := Vector2(a.x, a.z).normalized()
-		var hb := Vector2(b.x, b.z).normalized()
-		var ang := ha.angle_to(hb)
-		kap[i] = -ang / span
-	# smooth out the kinks between straights and curves a little
+		kap[i] = -Vector2(a.x, a.z).normalized().angle_to(Vector2(b.x, b.z).normalized()) / span
 	var sm := kap.duplicate()
 	for i in tr.N:
 		sm[i] = (kap[tr.idx(i - 1)] + kap[i] * 2.0 + kap[tr.idx(i + 1)]) / 4.0
@@ -50,23 +48,60 @@ func setup() -> void:
 func kappa(s: float) -> float:
 	return kap[LR.track.s_i(s)]
 
-## the safe speed (m/s) at s, or a big number on the straight
-func safe_v(s: float) -> float:
+## the speed (m/s) above which the train comes off at s
+func off_v(s: float) -> float:
 	var k := absf(kappa(s))
-	return sqrt(a_safe / k) if k > 1e-5 else 999.0
+	return sqrt(a_off / k) if k > 1e-5 else 999.0
+
+## a limit to show: a little under the speed it comes off at, in steps of 5 km/h
+static func shown(v: float) -> int:
+	return int(floor(v * 3.6 * 0.97 / 5.0) * 5.0)
 
 func off_rails() -> bool:
 	return off != null
 
-## the tightest curve under the train now (its safe speed and where)
-func _under() -> Vector2:
+## is any part of the train off the main line: in the points, on a yard road or on the run-round loop?
+func in_points() -> bool:
 	var g := LR.game
-	var best := Vector2(999.0, g.s)
+	var j := LR.jobs
+	if g.train.route == 0 and (j.ra == null or j.ra.get("auto", false)):
+		return false
+	var tr := LR.track
 	for v in g.train.vehs:
-		var sv := safe_v(v.sc)
-		if sv < best.x:
-			best = Vector2(sv, v.sc)
-	return best
+		if g.train.route != 0:
+			# the yard's roads: only where this road actually leaves the main line (through the points and beyond)
+			if absf(tr.lat_of(v.sc, g.train.route)) > 0.5:
+				return true
+		else:
+			var p: Vector3 = v.global_position
+			var m := tr.at(v.sc)
+			if Vector2(p.x - m.x, p.z - m.z).length() > 0.8:
+				return true
+	return false
+
+## the limit for the HUD: [km/h, metres ahead (0 = here)]
+func limit_info() -> Array:
+	var g := LR.game
+	var E: Dictionary = LR.eng
+	var top := shown(float(E.vmax) / 0.97 + 0.01)
+	if off != null:
+		return [int(off.lim), 0.0]
+	if in_points():
+		return [int(POINTS_V * 3.6), 0.0]
+	var here := 999.0
+	for v in g.train.vehs:
+		here = minf(here, off_v(v.sc))
+	var lim := mini(top, shown(here))
+	# a lower limit coming up within braking distance
+	var av := absf(g.v)
+	var look: float = av * av / (2.0 * maxf(float(E.brk) * 0.6, 0.4)) + 60.0
+	var d := 10.0
+	while d < look:
+		var l2 := mini(top, shown(off_v(g.s + g.dir * d)))
+		if l2 < lim and l2 < int(av * 3.6):
+			return [l2, d]
+		d += 10.0
+	return [lim, 0.0]
 
 func tick(dt: float) -> void:
 	var g := LR.game
@@ -77,9 +112,7 @@ func tick(dt: float) -> void:
 	if not Settings.derail or g.auto != null or j.turn != null or (LR.traffic != null and LR.traffic.crash != null):
 		return
 	var av := absf(g.v)
-	# over the points: in the yard's roads or on the run-round loop
-	var on_pts: bool = g.train.route != 0 or (j.ra != null and j.ra.get("stage", "") == "loop" and not j.ra.get("auto", false))
-	if on_pts:
+	if in_points():
 		if av > POINTS_OFF:
 			derail("points", av, POINTS_V)
 			return
@@ -90,14 +123,11 @@ func tick(dt: float) -> void:
 		return
 	if j.ra != null or j.cut != null:
 		return
-	var u := _under()
-	if av > u.x * OVER:
-		over_t += dt
-		if over_t > 0.25:
-			derail("curve", av, u.x, u.y)
+	for v in g.train.vehs:
+		var ov := off_v(v.sc)
+		if av > ov:
+			derail("curve", av, ov, v.sc)
 			return
-	else:
-		over_t = 0.0
 	# a sharp curve ahead that the train is going too fast for: warn while there is still room to brake
 	warn_t -= dt
 	var E: Dictionary = LR.eng
@@ -105,89 +135,116 @@ func tick(dt: float) -> void:
 	var d := 10.0
 	while d < look:
 		var sa: float = g.s + g.dir * d
-		var sv := safe_v(sa)
-		if sv < av * 0.95 and sv < float(E.vmax) * 0.98:
-			# the start of this curve: don't warn about the same one twice
+		var ov := off_v(sa)
+		if ov < av * 1.02:
 			if absf(sa - warned) > 250.0 and warn_t <= 0.0:
 				warned = sa
 				warn_t = 6.0
-				LR.hud.toast("Sharp curve ahead: slow to %d km/h" % int(floor(sv * 3.6 / 5.0) * 5.0))
+				LR.hud.toast("Sharp curve ahead: %d km/h" % shown(ov))
 			break
 		d += 10.0
 
 ## the train came off the rails
 func derail(kind: String, v: float, lim: float, at := 0.0) -> void:
 	var g := LR.game
+	var j := LR.jobs
+	saved = [j.obj, j.tgt, j.slow]
 	var side := -signf(kappa(at)) if kind == "curve" else (1.0 if randf() < 0.5 else -1.0)
 	if side == 0.0:
 		side = 1.0
-	var j := LR.jobs
-	saved = [j.obj, j.tgt, j.slow]
-	off = {"t": 0.0, "kind": kind, "kmh": v * 3.6, "lim": lim * 3.6, "side": side, "shown": false, "k": 0.0,
-		"v0": v, "seed": randi()}
+	off = {"t": 0.0, "kind": kind, "kmh": v * 3.6, "lim": shown(lim) if kind == "curve" else int(round(lim * 3.6)), "side": side,
+		"shown": false, "v0": v}
+	# how violently: the faster over the limit, the further each vehicle goes and the more of them roll over
+	var sev := clampf((v - lim) / maxf(lim, 4.0) * 3.0 + 1.3, 1.3, 2.5) if kind != "buffer" else 0.9
+	var n: int = g.train.vehs.size()
+	vst.clear()
+	for i in n:
+		var veh: Train.Veh = g.train.vehs[i]   # vehs[0] stands at g.s, the leading end
+		var reach := maxf(0.0, 1.0 - float(i) / maxf(3.0, n * 0.95))
+		if kind == "buffer":
+			reach = 1.0 if i == 0 else (0.35 if i == 1 else 0.0)
+		var alt: float = 1.0 if i % 2 == 0 else -0.8   # jack-knifing: every other one kicks the other way
+		var sg: float = side * (1.0 if i < 2 else alt)
+		var roll_over: bool = kind != "buffer" and (i == 0 or randf() < reach * 0.45 * sev)
+		vst.append({"veh": veh, "lat": sg * (2.0 + randf() * 3.0) * reach * sev,
+			"yaw": sg * (0.15 + randf() * 0.45) * reach * sev * (1.0 if i % 2 == 0 else -1.0),
+			"roll": -sg * (1.45 if roll_over else (0.08 + randf() * 0.25) * reach * sev),
+			"pitch": randf_range(-0.06, 0.06) * reach * sev, "sink": 0.35 * reach,
+			"drop": 0.0, "vy": 0.0, "fall": false, "lie": false, "spin": 0.0})
 	g.lock = true
 	g.thr = 0.0
 	g.brk_hold = false
 	LR.hud.set_lever(0)
 	LR.sfx.play("crash", 1.0)
 	LR.sfx.horn_off()
-	shake = 1.0
+	shake = 1.6 if kind != "buffer" else 1.0
+	_dust(g.train.vehs[0].global_position, 10)
 
 func _step(dt: float) -> void:
 	var g := LR.game
 	off.t += dt
 	g.lock = true
-	# the train grinds to a stop in the ballast
-	g.v = move_toward(g.v, 0.0, dt * (9.0 if off.kind != "buffer" else 30.0))
-	off.k = minf(1.0, off.k + dt * (1.2 + absf(float(off.v0)) * 0.05))
-	shake = maxf(0.0, shake - dt * 1.2)
-	_slew()
-	if absf(g.v) > 0.5 and randf() < 0.8:
-		var v: Train.Veh = g.train.vehs[randi() % g.train.vehs.size()]
-		g.spawn_p(v.global_position + Vector3(randf_range(-1.5, 1.5), 0.3, randf_range(-3, 3)), Vector3(randf_range(-1, 1), 1.2 + randf(), randf_range(-1, 1)),
-			{"life": 2.4, "s0": 1.0, "s1": 4.5, "sh": 0.55, "a": 0.5, "g": 0.0, "tint": 0.0})
-	if off.t > 2.2 and not off.shown:
+	g.v = move_toward(g.v, 0.0, dt * (7.0 if off.kind != "buffer" else 30.0))
+	shake = maxf(0.0, shake - dt * 0.9)
+	var k: float = minf(1.0, off.t / 1.1)
+	var e := k * k * (3.0 - 2.0 * k)
+	var tr := LR.track
+	var wy: float = LR.world.water_y if LR.world else -100.0
+	for st in vst:
+		var v: Train.Veh = st.veh
+		var t := v.global_transform
+		var b := t.basis
+		var p := t.origin + b.x.normalized() * float(st.lat) * e
+		# over the side of a bridge or viaduct: it falls, turning over, until it hits the ground or the water
+		# (anywhere the line is up in the air: a bridge, a viaduct or a high embankment's edge)
+		if absf(float(st.lat)) * e > 2.4 and not st.lie and not st.fall:
+			var fy := maxf(tr.height_at(p.x, p.z), wy - 1.6)
+			if p.y - fy > 3.0:
+				st.fall = true
+		if st.fall and not st.lie:
+			st.vy += G * dt
+			st.drop += st.vy * dt
+			st.spin = minf(1.0, st.spin + dt * 0.9)
+		var floor_y: float = maxf(tr.height_at(p.x, p.z), wy - 1.6)   # in the water it sinks to its roof
+		var y := p.y - float(st.sink) * e - float(st.drop)
+		if st.fall and y <= floor_y + 0.2:
+			y = floor_y + 0.2
+			st.drop = p.y - float(st.sink) * e - y
+			if not st.lie:
+				st.lie = true
+				shake = maxf(shake, 0.9)
+				LR.sfx.play("crash", 0.8)
+				_dust(Vector3(p.x, y + 1.0, p.z), 14)
+		var roll: float = float(st.roll) * e + (-signf(float(st.lat)) * 1.5 * float(st.spin) if st.fall else 0.0)
+		var rb := Basis(Vector3.UP, float(st.yaw) * e) * Basis(b.z.normalized(), roll) * Basis(b.x.normalized(), float(st.pitch) * e)
+		v.global_transform = Transform3D(rb * b, Vector3(p.x, y, p.z))
+		# dust and sparks while it ploughs along
+		if absf(g.v) > 0.5 and randf() < 0.35:
+			_dust(v.global_position + Vector3(randf_range(-1.5, 1.5), 0.2, randf_range(-3, 3)), 1)
+			if randf() < 0.5:
+				g.spawn_p(v.global_position + Vector3(randf_range(-1, 1), -0.8, randf_range(-3, 3)), Vector3(randf_range(-3, 3), 2.5 + randf() * 2, randf_range(-3, 3)),
+					{"life": 0.5, "s0": 0.15, "s1": 0.05, "sh": 1.0, "a": 1.0, "g": 9.8, "tint": 0.0})
+	if off.t > 2.4 and not off.shown:
 		off.shown = true
 		var why := ""
 		match String(off.kind):
-			"curve": why = "Derailed! You took the curve at %d km/h: the limit there is %d km/h." % [int(off.kmh), int(floor(off.lim / 5.0) * 5.0)]
-			"points": why = "Derailed! You ran over the points at %d km/h: keep to %d km/h in the yard." % [int(off.kmh), int(off.lim)]
+			"curve": why = "Derailed! You took the curve at %d km/h: the limit there is %d km/h." % [int(off.kmh), int(off.lim)]
+			"points": why = "Derailed! You ran through the points at %d km/h: keep to %d km/h." % [int(off.kmh), int(off.lim)]
 			_: why = "Derailed! You hit the buffer stop at %d km/h." % int(off.kmh)
 		LR.jobs.set_obj(why, null)
 		LR.hud.show_mission(30)
 		LR.jobs.show_action("Put the train back on the rails", func(): LR.hud.fade("Re-railing the train…", rerail))
 
-## after physics has placed the train on the rails: slew the vehicles off them. The front ones run out furthest to
-## the outside of the curve; further back they jack-knife, alternately, less and less
-func _slew() -> void:
-	var g := LR.game
-	var k: float = off.k
-	var e := k * k * (3.0 - 2.0 * k)
-	var vs: Array = g.train.vehs
-	var rng := RandomNumberGenerator.new()
-	rng.seed = int(off.seed)
-	var n := vs.size()
+func _dust(p: Vector3, n: int) -> void:
 	for i in n:
-		var v: Train.Veh = vs[i]
-		var fall: float = 1.0 if off.kind != "buffer" else (1.0 if i == 0 else 0.0)
-		var depth := maxf(0.0, 1.0 - float(i) / maxf(4.0, n * 0.8)) * fall
-		if depth <= 0.0:
-			continue
-		var sgn: float = off.side * (1.0 if i % 2 == 0 or i < 2 else -0.6)
-		var b := v.global_transform.basis
-		var lat := b.x * sgn * (1.6 + rng.randf() * 1.4) * depth * e
-		var yaw: float = sgn * (0.12 + rng.randf() * 0.22) * depth * e * (1.0 if i % 2 == 0 else -1.0)
-		var roll: float = -sgn * (0.06 + rng.randf() * 0.12) * depth * e
-		var t := v.global_transform
-		var piv := t.origin
-		var rb := Basis(Vector3.UP, yaw) * Basis(b.z.normalized(), roll)
-		v.global_transform = Transform3D(rb * t.basis, piv + lat + Vector3(0, -0.35 * depth * e, 0))
+		LR.game.spawn_p(p + Vector3(randf_range(-2, 2), 0.2, randf_range(-3, 3)), Vector3(randf_range(-1.5, 1.5), 1.0 + randf() * 1.5, randf_range(-1.5, 1.5)),
+			{"life": 2.8, "s0": 1.2, "s1": 5.5, "sh": 0.55, "a": 0.55, "g": 0.0, "tint": 0.0})
 
 ## the camera's jolt
 func shake_cam(cam: Camera3D) -> void:
 	if shake <= 0.0:
 		return
-	var q := shake * shake * 0.3
+	var q := shake * shake * 0.35
 	cam.global_position += Vector3(randf_range(-q, q), randf_range(-q, q) * 0.6, randf_range(-q, q))
 
 ## back on the line, stopped a little way short of where it came off
@@ -196,8 +253,8 @@ func rerail() -> void:
 	var j := LR.jobs
 	var back: float = 60.0 if off != null and off.kind != "buffer" else 6.0
 	off = null
+	vst.clear()
 	shake = 0.0
-	over_t = 0.0
 	g.v = 0.0
 	g.thr = 0.0
 	g.lock = false
@@ -213,4 +270,4 @@ func rerail() -> void:
 	warned = -1e9
 	if saved.size() == 3:
 		j.set_obj(saved[0], saved[1], saved[2])
-	LR.hud.toast("Back on the rails. Mind the speed!")
+	LR.hud.toast("Back on the rails. Mind the limit!")

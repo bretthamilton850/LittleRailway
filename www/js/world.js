@@ -7,11 +7,13 @@
    A route's `car` is the kind of wagon it uses: coaches, log cars or ore hoppers.
    Stations, platforms and freight sidings are built for up to MAX_WAGONS of the longest engine in the category. */
 const MAX_WAGONS=10;
+const MAX_CAT={commuter:6,tram:0};   // the most cars a category may run: commuter trains six, trams as built
+const maxWagons=cat=>MAX_CAT[cat]??MAX_WAGONS;
 const CATS={passenger:'Passenger',freight:'Freight',commuter:'Commuter',highspeed:'High-Speed',tram:'Tram'};
 /* platform length (m) for each category: MAX_WAGONS of the longest engine in it, plus a few metres to stop in.
-   passenger: InterCity 125, 2 power cars + 10 Mk3 coaches = 264 m;  electric: Re 460 + 10 EW IV coaches + Bt = 314 m;
+   passenger: InterCity 125, 2 power cars + 10 Mk3 coaches = 264 m;  commuter (six cars at most): Re 460 + 6 EW IV coaches + Bt = 207 m;
    bullet: Shinkansen, 2 end cars + 10 = 306 m.  tools/check_platforms.py checks these against the exported trains. */
-const PLATFORM={passenger:272,commuter:322,highspeed:314,tram:36};   // a tram stop: the G class (about 25 m) and room to stop
+const PLATFORM={passenger:272,commuter:212,highspeed:314,tram:36};   // a tram stop: the G class (about 25 m) and room to stop
 function platLen(jobId){return PLATFORM[JOBS.find(j=>j.id===jobId).cat]}
 const ENGINES=[
  {id:'steam',cat:'passenger',wagons:4,name:'LNER A3 – "Flying Scotsman"',type:'Steam engine',blurb:'LNER A3 No. 4472 in apple green. Top speed 145 km/h.',vmax:40.28,acc:.5,brk:1.1,dial:160,sp:48,pw:70},
@@ -156,15 +158,15 @@ function buildTunnels(){const runs=[];let a=-1;for(let k=0;k<TR.N;k++){const t=T
     for(const sg of segs){const n=sg.b-sg.a+2;
       if(!sg.w){
         const arc=[];for(let j=0;j<=12;j++){const t=j/12*PI;arc.push([TUN_W*Math.cos(t),TUN_SP+TUN_W*Math.sin(t)])}
-        ribSharp(g,[[TUN_W,-.7],...arc,[-TUN_W,-.7]],sg.a,n,{c:0xa09c94,r:.92,mode:3});
-        for(const x of[TUN_W-.03,-TUN_W+.03])ribSharp(g,x>0?[[x,-.7],[x,1.3]]:[[x,1.3],[x,-.7]],sg.a,n,{c:0x4c4945,r:.95,mode:3});   // soot and damp low down
+        ribSharp(g,[[TUN_W,-.7],...arc,[-TUN_W,-.7]],sg.a,n,{c:0x86888a,r:.92,mode:3});
+        for(const x of[TUN_W-.03,-TUN_W+.03])ribSharp(g,x>0?[[x,-.7],[x,1.3]]:[[x,1.3],[x,-.7]],sg.a,n,{c:0x55534f,r:.95,mode:3});   // soot and damp low down
         ribSharp(g,[[-TUN_W,-.7],[TUN_W,-.7]],sg.a,n,{c:0x3e3b37,r:.95,mode:3});
         ribSharp(g,[[TUN_W-.02,.45],[3.25,.45],[3.25,-.7]],sg.a,n,{c:0x77736c,r:.9,mode:3});                          // the walkway
         ribSharp(g,[[3.32,1.42],[3.38,1.42]],sg.a,n,{c:0xd8b020,r:.5,m:.3});                                          // its handrail
         for(const y of[1.7,2.05,2.4])ribSharp(g,[[-TUN_W+.04,y],[-TUN_W+.32,y],[-TUN_W+.32,y+.1]],sg.a,n,{c:0x2a2b2d,r:.7,m:.3});   // cable trays
         for(let k=sg.a;k<=sg.b;k+=lstep){const F=fr(k,TUN_W-.12,3.4);lg.box(.18,.22,1.1,{c:0xfff1d0,e:7,R:F.R,at:F.at});const F2=fr(k,-TUN_W+.1,2.9);lg.box(.1,.1,.1,{c:0x40ff60,e:3,R:F2.R,at:F2.at})}
       }else{
-        const band=STN_BAND[sg.st.name]||0x2f5a7a,TL={c:0xe9e4d6,r:.35,mode:10},VA={c:0xdedbd3,r:.7,mode:6};
+        const band=STN_BAND[sg.st.name]||0x2f5a7a,TL={c:0xc9c7c1,r:.35,mode:10},VA={c:0xb2b1ad,r:.7,mode:6};
         const vault=[];for(let j=0;j<=14;j++){const lat=STN_R-(STN_R+STN_L)*j/14;vault.push([lat,stnVault(lat)])}
         ribSharp(g,[[STN_R,-.7],[STN_R,STN_SP]],sg.a,n,TL);ribSharp(g,[[-STN_L,STN_SP],[-STN_L,-.7]],sg.a,n,TL);
         ribSharp(g,vault,sg.a,n,VA);
@@ -180,10 +182,11 @@ function buildTunnels(){const runs=[];let a=-1;for(let k=0;k<TR.N;k++){const t=T
         const as=Math.max(1,Math.round(12/TR.ds)),AD=[0xd23a2a,0x2a7ad2,0xf2b21b,0x3aa65a,0x8a3ab2,0xf06a1a];
         for(let k=sg.a+as/2|0,q=0;k<sg.b-2;k+=as,q++){const F=fr(k,-STN_L+.06,3.0);g.box(.06,2.0,3.4,{c:0x1a1a1a,r:.4,m:.3,R:F.R,at:F.at});g.box(.07,1.8,3.2,{c:AD[q%AD.length],r:.5,e:.35,R:F.R,at:F.at})}   // lit poster panels
         // the ends of the hall: close the vault down to the running tunnel
-        for(const k of[sg.a,sg.b+1]){const F=fr(k,0,0),wc={c:0xe9e4d6,r:.4,mode:10,R:F.R};
-          g.box(STN_R-TUN_W,8.4,.6,{...wc,at:placeIn(F,[(STN_R+TUN_W)/2,3.5,0])});
-          for(let lat=-TUN_W;lat<TUN_W-.01;lat+=.4){const x=lat+.2,y0=tunArch(Math.max(Math.abs(lat),Math.abs(lat+.4))),y1=stnVault(x)+.3;if(y1>y0)g.box(.42,y1-y0,.6,{...wc,at:placeIn(F,[x,(y0+y1)/2,0])})}
-          if(STN_L>TUN_W)g.box(STN_L-TUN_W,8.4,.6,{...wc,at:placeIn(F,[-(STN_L+TUN_W)/2,3.5,0])})}}}
+        for(const k of[sg.a,sg.b+1]){const F=fr(k,0,0),wc={c:0xc9c7c1,r:.4,mode:10,R:F.R};
+          // (a frame's local +x is the left, -lat)
+          g.box(STN_R-TUN_W+.1,8.8,.6,{...wc,at:placeIn(F,[-(STN_R+TUN_W)/2,3.7,0])});
+          for(let lat=-TUN_W;lat<TUN_W-.01;lat+=.4){const x=lat+.2,y0=tunArch(Math.max(Math.abs(lat),Math.abs(lat+.4)))-.05,y1=stnVault(x)+.3;if(y1>y0)g.box(.44,y1-y0,.6,{...wc,at:placeIn(F,[-x,(y0+y1)/2,0])})}
+          g.box(STN_L-TUN_W+.3,8.8,.6,{...wc,at:placeIn(F,[(STN_L+TUN_W)/2,3.7,0])})}}}
     for(const k of[r0,r1]){const F=fr(k,0,0);const g2=new GB();for(const x of[-6.5,6.5])g2.box(4,9,1.2,{c:0xa39a8a,r:.9,mode:7,R:F.R,at:placeIn(F,[x,3.8,0])});g2.box(17,3,1.2,{c:0xa39a8a,r:.9,mode:7,R:F.R,at:placeIn(F,[0,7.3,0])});addStatic(g2.mesh({cast:true}))}
     addStatic(g.mesh());addStatic(lg.mesh({cast:false}))}}
 /* overhead wires for the electric train */

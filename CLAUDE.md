@@ -19,7 +19,7 @@ Route names live in `JOBS` (world.js) and the menu's `SHORT`/`WHERE` (menu.gd); 
 - mountain: Rocky Mountaineer, Vancouver → Banff (snow). Banff (`buildBanff`, `BANFF_LATS`): the CPR station, Banff Avenue's shops, back-street houses and church on the station side, and the Fairmont Banff Springs across the line. Vancouver's train shed is a roof zone (`SITES.roofs`): no rain or snow falls or lies under it, and no trees grow there.
 - coal: Hunter Valley Coal Line: steam-era Newcastle yard above the harbour (wharf, coal cranes, collier, barque, Nobbys lighthouse; the town and Christ Church Cathedral on the hill, `buildNewcastle`), then up the valley past vineyards and homesteads (`buildHunter`) to the colliery. Summer storms. Gums are drawn in full (not a `FILLER_ROUTES` forest). The yard's extra storage roads, parked trains and engine shed (`buildYardStock`, `YARD_ROADS`, `SHED`) are scenery only, left of the engine siding.
 - sydney: T1 North Shore Line. The real skyline (`buildSydneySkyline`): Sydney Tower, Crown, One Sydney Harbour, the International Towers, Salesforce, Quay Quarter, Governor Phillip, 1 Bligh, Deutsche Bank Place, Chifley, MLC, Australia Square, Citigroup, World Tower, Greenland Centre, and Victoria Cross, 100 Mount St and Northpoint in North Sydney. Each stands at its real street position and at .55 of its real height, matching the half-size Harbour Bridge. The random blocks round them (`buildDistrict` `avoid`) are kept lower.
-- melbourne: Melbourne City Circle (route 35), Godot-only, `www/js/melbourne.js`. Real scale on the Hoddle Grid (turned 20°; grid u east along Flinders St from Spencer St, v north; `mw`/`ml` convert, `MR` orients boxes, `melRoad(u,v)` is street level). Clockwise on the outer track: Flinders St west, Harbour Esplanade north, La Trobe St east (over the yards on its bridge), Spring St south. Stops (`style:'tram'`, `buildTramStop`, platform on the left, `side:-1`): Flinders Street Station, Docklands, Melbourne Central, State Library, Parliament. Landmarks in `melFlinders`, `melDocklands`, `melLaTrobe`, `melSpring`, `melSkyline`; street fronts in `melBlocks`/`melLot` (keep clear of `MEL_RES`), block interiors and the city beyond the grid in `melTower`/`melFill`; streets, kerbs, rails and markings in `melStreets`; overhead, signals and trees in `melFurniture`; pedestrians in `SC.walkers`. `SC.street` lays the track flush in the road; `SC.amb` lifts the ambient light in the street canyons.
+- melbourne: Melbourne City Circle (route 35), Godot-only, `www/js/melbourne.js`. Real scale on the Hoddle Grid (turned 20°; grid u east along Flinders St from Spencer St, v north; `mw`/`ml` convert, `MR` orients boxes, `melRoad(u,v)` is street level). Clockwise on the outer track: Flinders St west, Harbour Esplanade north, La Trobe St east (over the yards on its bridge), Spring St south. Stops (`style:'tram'`, `buildTramStop`, platform on the left, `side:-1`): Flinders Street Station, Docklands, Melbourne Central, State Library, Parliament. Southern Cross (`melDocklands`): the yards start north of Flinders St's footpath (`inYard`), V/Line and Metro sets stand in them and at the platforms, the dune roof (`yr`, below La Trobe St's level) has a domed vent on each crest and ribs, and La Trobe St's bridge deck is laid in 2 m pieces under the rising road. Landmarks in `melFlinders`, `melDocklands`, `melLaTrobe`, `melSpring`, `melSkyline`; street fronts in `melBlocks`/`melLot` (keep clear of `MEL_RES`), block interiors and the city beyond the grid in `melTower`/`melFill`; streets, kerbs, rails and markings in `melStreets`; overhead, signals and trees in `melFurniture`; pedestrians in `SC.walkers`. `SC.street` lays the track flush in the road; `SC.amb` lifts the ambient light in the street canyons.
 - shinkansen: Tōkaidō Shinkansen, `sceneTokaido`: Tokyo, Kyoto (the one stop halfway, `TK_KYOTO`), Shin-Osaka, by day, with Fuji (`TK_FUJI`, a `far` mesh that is never range-culled; `buildVolcano`, shared with the logging line, has gullies and a ragged snowline).
 
 ## Names and top speeds
@@ -49,8 +49,8 @@ The Godot HUD needs a dial face for each dial range; the `ui` export makes them 
   | A set "Waratah" | 4 | suburban electric |
 
 - Tram liveries (trams.js `TRAM_ATLAS`, built fresh on each call: never cache it, the atlas must be made after the export hook): W8 925 in City Circle green and cream with gold lining, the round City Circle emblem on the dash, `925`, a green destination box and the `35` box on a roof post; Z3 and G class in the PTV livery (white, the geometric green `tri` pattern laid with `texPanel`, yellow (Z3) or yellow-edged black (G) doors). The Z3 has the green behind each cab and along the roof line, black AC pods, an LED route box and a single-arm pantograph (`armPanto`); the G class has the green only on its end sections' upper sides (lower body white) and a white middle section. Side windows use `sideWin` (frame, glass, dark backing).
-- Trams have no wagons (`wagons:0`): each runs as built. Shared tram parts in trams.js: `tramBogie` (axleboxes, springs, brake shoes), `tramDoor`, `tramMirror`, `tramWiper`, `capStrips` (ends closed in horizontal strips so the livery bands stay clean). The G class is three sections (`gclass`, `gmid_gclass`, `rearcab_gclass`, joined with bellows).
-- **For a new train, propose a wagon count from this scale.** Place it against the engines above by tractive power and role. Freight haulers get more, and suburban and older passenger engines get fewer. Never more than `MAX_WAGONS`.
+- Trams have no wagons (`wagons:0`): each runs as built. Shared tram parts in trams.js: `tramBogie` (axleboxes, springs, brake shoes), `tramDoor`, `tramMirror`, `tramWiper`, `capStrips` (ends closed in horizontal strips so the livery bands stay clean). The G class is three sections (`gclass`, `gmid_gclass`, `rearcab_gclass`, joined with bellows): the windscreen is the nose loft's own black glass wrapping round the corners (no flat pane in front), a black lamp band, one continuous black window band split by slim pillars between the doors, and on the end sections the green over the window band and the whole corner behind the cab.
+- **For a new train, propose a wagon count from this scale.** Place it against the engines above by tractive power and role. Freight haulers get more, and suburban and older passenger engines get fewer. Never more than `MAX_WAGONS`, and never more than six on a commuter train.
 - **Ask the user to confirm the count and the category before building the train.** If the category is new, ask which routes it runs.
 
 ## Coal line yard and points
@@ -60,8 +60,8 @@ The Godot HUD needs a dial face for each dial range; the `ui` export makes them 
 - The driver works every set of points on the coal line, and the run-round loop's points on every freight line (`manual_loop()`; `ra.lp.pts`: 0 main, 1 loop). After the turn they lie for the main line: the engine stops `LOOP_STOP` m short until they're set for the loop, and out on the main line it can't reverse back past them until they're set for the main line again.
 - Points are shown without words: a dashed green strip lies on the road they're set for (`_glow_strip`), a lamp board by them lights that road's lamp (`_lamp_board`), and the HUD Points button draws a little track plan with that road in green (`points_diagram`, hud `_draw_pts`).
 
-## Stations take up to 10 wagons
-- Stations, platforms and freight yards must fit `MAX_WAGONS` (10) behind the longest engine of their category.
+## Stations take up to 10 wagons (commuter 6)
+- Stations, platforms and freight yards must fit `MAX_WAGONS` (10) behind the longest engine of their category; commuter trains are capped at six cars (`MAX_CAT`/`maxWagons` in world.js, `MAX_BY_CAT` in check_platforms.py), so commuter platforms are 212 m (the Re 460, six EW IV coaches and its Bt).
 - Platform lengths come from `PLATFORM` in `world.js`. Platforms must stand on solid ground: no bridges or viaducts, and no tunnels except underground stations.
 - After changing a train or a route, re-export and run:
 
@@ -70,7 +70,7 @@ The Godot HUD needs a dial face for each dial range; the `ui` export makes them 
   python3 tools/check_platforms.py
   ```
 
-- If a new train is longer, raise `PLATFORM` for its category and re-export the routes. (Commuter is 322 m for the Re 460 with 10 EW IV coaches and its Bt.)
+- If a new train is longer, raise `PLATFORM` for its category and re-export the routes.
 - Freight turntables have a 31 m deck (`TT_R`, `TT_DECK` in `props.js`; `DECK` in `check_platforms.py`). A freight engine must fit on it, or both need raising.
 
 ## Building props
@@ -112,25 +112,32 @@ The Godot HUD needs a dial face for each dial range; the `ui` export makes them 
 ## HUD
 - Passengers: `Jobs.cap` is what the train holds, from `PAX_CAR` (per coach) and `PAX_OWN` (the engine's own cars: multiple units, driving trailers, trams; seated plus standing for commuter trains and trams). At each stop `pax_swap` lets 20-50% off (everyone at a metro terminus) and the platform's crowd on as far as there is room. The figures on the platform still come from `swap_passengers`.
 - The pause menu: Keep driving, Start again, then the settings two by two (Sound, Graphics, Frame rate, Derailing), then Choose another train.
+- The mission panel (top centre, 300 wide) and the toasts (just under it, small) stay out of the view ahead.
 - A red/green signal beside the map (`Jobs.signal_red`): red once the train is in the right place to stop (a load or unload zone, or the next station) and while it loads, unloads or boards; green when it is clear to go.
 
 ## Headlights and wipers
 - The lit pool ahead (`_lay_pool`) is a strip laid on the track itself from the lamps out to `POOL_LEN` (140 m), so it follows curves and grades; on High a spotlight reaches 240 m. Both get stronger the darker it is (night, tunnel, storm, fog).
 - Headlamps are listed in the model as `v.lamps.push([x, y, z, radius])` beside a dim lens (`e` about .5). The game lights them from the HUD switch.
 - Wipers and the panes rain lands on are set in each cab builder in `godot/scripts/cabs.gd` with `_wiper(...)` and `_pane(...)`. Steam cabs have none.
+- The W class cab's ceiling is a smoke-darkened varnished cream (`0x8c7a56`), its roof lamp dim.
 
 ## Derailing (Godot `derail.gd`)
-- `Derail.setup` works out the main line's curvature (`kap`, over ±9 m). A curve's safe speed is `sqrt(A/κ)` with `A_SAFE` per category (tram 1.3, highspeed 2.4, others 2.0 m/s²). More than `OVER` (1.4) times that under any vehicle derails the train. The driver is told "Sharp curve ahead: slow to N km/h" while there is still room to brake.
-- Points: on a yard road (`Train.route != 0`) or driving the run-round loop, keep to `POINTS_V` (25 km/h); above `POINTS_OFF` (36 km/h) it derails. Hitting a buffer stop above `BUFFER_V` (18 km/h) derails the engine.
-- Off the rails, `_slew` moves the vehicles after physics has placed them: the front ones slide to the outside of the curve, the rest jack-knife less and less, with dust and a camera shake. The run's objective is kept (`saved`, and `Jobs.set_obj` holds new ones back while derailed). "Put the train back on the rails" (`rerail`) puts it back 60 m short.
+- `Derail.setup` works out the main line's curvature (`kap`, over ±9 m). A train comes off where its speed is over `off_v(s) = sqrt(A_OFF/κ)` under any vehicle (`A_OFF`: tram 3.8, highspeed 7.0, others 5.9 m/s²). The driver is told "Sharp curve ahead: N km/h" while there is still room to brake.
+- The HUD's limit sign (hud `_draw_limit`, left side under the Mission button) always shows `limit_info()`: the top speed here (`shown`, a little under `off_v`, in 5 km/h steps, at most the engine's top speed), or a lower one coming up within braking distance with "in N m"; 25 km/h in the points. It flashes when the train is faster.
+- Points: only while a vehicle is actually off the main line (`in_points()`: `Track.lat_of` on the yard roads, the distance from the main line on the run-round loop), keep to `POINTS_V` (25 km/h); above `POINTS_OFF` (45 km/h) it derails. Hitting a buffer stop above `BUFFER_V` (27 km/h) derails the engine.
+- Off the rails (`vst`, one entry per vehicle), the vehicles slew out to the outside of the curve, jack-knife and roll over, more the faster they were going (`sev`); the leading one always rolls. Where the line is up in the air (more than 3 m over the ground: a bridge, a viaduct) a vehicle slewed past the deck edge falls under gravity, turning over, to the ground or into the water. Dust, sparks, crashes and a camera shake. The run's objective is kept (`saved`, and `Jobs.set_obj` holds new ones back while derailed). "Put the train back on the rails" (`rerail`) puts it back 60 m short.
 - The pause menu's Derailing switch (`Settings.derail`, saved) turns it off.
 
 ## Weather
 - `weather.gd` `CHANCE` per route: rain, snow, storm, fog. Fog greys the sky to the fog colour (`fog_sky_affect`), sets a thick haze (`s.fog = 0.045`, a couple of hundred metres), cuts draw ranges (`vis_k` .35), damps surfaces a little and counts as dark for the headlights. No drops are drawn for fog.
 
 ## Underground (world.js `buildTunnels`)
-- Running tunnels: an arched lining (`TUN_W`, `TUN_SP`), sooty low down, a walkway and yellow handrail on the right, cable trays on the left, lamps on the wall every 14 m with green marker lights.
-- Underground stations (`under:true`): a vaulted hall (`STN_R` platform wall, `STN_L` track wall, `stnVault`), cream tiled walls (mode 10, grout fades with distance so it doesn't shimmer) with a darker dado and a coloured band per station (`STN_BAND`), a painted vault with two rows of hanging light strips, columns along the platform, lit poster panels on the track wall, benches; the platform runs to the back wall and the name boards hang on it. End walls close the vault down to the running tunnel.
+- Running tunnels: an arched lining (`TUN_W`, `TUN_SP`) in grey concrete, sooty low down, a walkway and yellow handrail on the right, cable trays on the left, lamps on the wall every 10 m with green marker lights.
+- In a track frame (`fr`, `placeIn`) local +x is the left, so a box at lateral `lat` goes at `placeIn(F,[-lat,...])`.
+- Underground stations (`under:true`): a vaulted hall (`STN_R` platform wall, `STN_L` track wall, `stnVault`), greige tiled walls (mode 10, grout fades with distance so it doesn't shimmer) with a darker dado and a coloured band per station (`STN_BAND`), a painted vault with two rows of hanging light strips, columns along the platform, lit poster panels on the track wall, benches; the platform runs to the back wall and the name boards hang on it. End walls close the vault down to the running tunnel.
+
+## Log barge (props.gd `Barge`, jobs.gd `start_unload`)
+- The crane carries each bundle to a slot on the barge (`Barge.slot`: two rows on the crane's side, three lengths clear of the wheelhouse, three layers; `CAP` 18, then an empty barge): `Crane.aim` works out where to stand on its rails and how far to slew so the hook hangs over the slot, and the bundle is put down where the hook leaves it (`Barge.put`).
 
 ## Ore ship (props.js `buildPort`, props.gd `Conveyor`)
 - The shiploader's spout drops into one open hold (`holdAt`, its covers stacked aside); the ore heaps up in it (`fill`) and the ship settles up to 1.4 m lower as she fills.

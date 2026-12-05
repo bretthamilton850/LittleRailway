@@ -81,6 +81,15 @@ class Crane extends Node3D:
 		var p := phi()
 		return F() * Vector3(sin(p) * Rch, Ht, cos(p) * Rch)
 
+	## where to stand on the rails and how far to slew so the hook hangs over the point P (straight rails)
+	func aim(P: Vector3) -> Vector2:
+		var f := LR.track.fr_s(s, lat, 0)
+		var l := f.affine_inverse() * P
+		var sp := clampf(l.x / Rch, -1.0, 1.0)
+		var cp := -sqrt(1.0 - sp * sp) if l.z < 0.0 else sqrt(1.0 - sp * sp)
+		var s2 := s + (l.z - cp * Rch)
+		return Vector2(s2, atan2(cp, sg * sp))
+
 	func q(t: Dictionary) -> Crane:
 		tasks.append(t)
 		return self
@@ -146,6 +155,34 @@ class Barge extends Node3D:
 		ml = int(a.ml)
 		hull = Props.mi(pack, int(a.mesh))
 		add_child(hull)
+		upd(0)
+
+	## the bundles lie in two rows across the deck (the crane can't reach the far side), three lengths along
+	## (clear of the wheelhouse at the stern) and three layers high; then the barge is towed away and an empty one
+	## takes her place
+	const ALONG := [-14.5, -2.0, 9.5]
+	const CAP := 18
+
+	func slot(n: int, toward: float) -> Vector3:
+		var k := n % CAP
+		var col := k % 2
+		var row := (k / 2) % 3
+		var lay := k / 6
+		return Vector3(toward * (1.7 * col - 0.3), 1.15 + lay * 1.2, ALONG[row])
+
+	func world(local: Vector3) -> Vector3:
+		return F * local
+
+	## a bundle put down where the hook left it (in the barge's frame)
+	func put(p_world: Vector3) -> void:
+		if stacks.size() >= CAP:
+			stacks.clear()
+		var l := F.affine_inverse() * p_world
+		stacks.append(Vector3(l.x, l.y - 1.15, l.z))
+		while bundles.size() < stacks.size():
+			var b := Props.mi(pack, ml)
+			add_child(b)
+			bundles.append(b)
 		upd(0)
 
 	func add(s2: float) -> void:

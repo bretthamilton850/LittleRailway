@@ -33,6 +33,7 @@ var wipe_b: Button   # wipers switch
 var fade_r: ColorRect
 var fade_l: Label
 var pause_m: Control
+var lim_c: Control   # the speed limit sign on the left: the speed that keeps the train on the rails
 var sig: Control      # the signal: red when the train is at the right spot to stop, green when it's clear to go
 var sig_red := false
 var fps_b: Button
@@ -237,36 +238,42 @@ func _build() -> void:
 	add_child(sig)
 	# mission panel
 	mbox = PanelContainer.new()
-	var ms := _panel(Color(1, 1, 1, 0.95), 18)
-	ms.content_margin_left = 18
-	ms.content_margin_right = 18
-	ms.content_margin_top = 6
-	ms.content_margin_bottom = 8
+	var ms := _panel(Color(1, 1, 1, 0.88), 12)
+	ms.content_margin_left = 12
+	ms.content_margin_right = 12
+	ms.content_margin_top = 3
+	ms.content_margin_bottom = 4
 	mbox.add_theme_stylebox_override("panel", ms)
 	mbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 0)
-	m_title = _label(16, Color("#2a6aa8"))
-	m_text = _label(16, Color("#1c2433"))
+	m_title = _label(11, Color("#2a6aa8"))
+	m_text = _label(13, Color("#1c2433"))
 	m_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	m_dist = _label(21, Color("#1c2433"))
+	m_dist = _label(14, Color("#1c2433"))
 	for l in [m_title, m_text, m_dist]:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		vb.add_child(l)
 	mbox.add_child(vb)
-	_place(mbox, [REF.x / 2 - 210, 8, 420, 80], "C", "T")
+	_place(mbox, [REF.x / 2 - 150, 6, 300, 50], "C", "T")
 	mbox.modulate.a = 0
 	add_child(mbox)
+	# speed limit sign
+	lim_c = Control.new()
+	lim_c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lim_c.draw.connect(_draw_limit)
+	_place(lim_c, [12, 60, 56, 62], "L", "T")
+	add_child(lim_c)
 	# toast
 	toast_p = PanelContainer.new()
-	var ts := _panel(Color("#1c2433e8"), 22)
-	ts.content_margin_left = 24
-	ts.content_margin_right = 24
-	ts.content_margin_top = 10
-	ts.content_margin_bottom = 12
+	var ts := _panel(Color("#1c2433c8"), 12)
+	ts.content_margin_left = 12
+	ts.content_margin_right = 12
+	ts.content_margin_top = 4
+	ts.content_margin_bottom = 5
 	toast_p.add_theme_stylebox_override("panel", ts)
 	toast_p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	toast_l = _label(26, Color.WHITE)
+	toast_l = _label(14, Color.WHITE)
 	toast_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	toast_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	toast_p.add_child(toast_l)
@@ -703,14 +710,16 @@ func _hide_mission() -> void:
 func toast(t: String) -> void:
 	toast_l.text = t
 	var vs := get_viewport_rect().size
-	var tw := LR.font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
-	var fits := tw + 4 < vs.x * 0.66
+	var tw := LR.font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+	var fits := tw + 4 < vs.x * 0.42
 	toast_l.autowrap_mode = TextServer.AUTOWRAP_OFF if fits else TextServer.AUTOWRAP_WORD_SMART
-	toast_l.custom_minimum_size.x = 0.0 if fits else vs.x * 0.66
+	toast_l.custom_minimum_size.x = 0.0 if fits else vs.x * 0.42
 	toast_l.size = Vector2.ZERO
 	toast_p.reset_size()
 	toast_p.size = toast_p.get_combined_minimum_size()
-	toast_p.position = Vector2((vs.x - toast_p.size.x) / 2, vs.y * 0.34 - toast_p.size.y / 2)
+	# just under the mission panel, out of the way of the view ahead
+	var k := vs.y / REF.y
+	toast_p.position = Vector2((vs.x - toast_p.size.x) / 2, 62.0 * k)
 	if toast_tw:
 		toast_tw.kill()
 	toast_tw = create_tween()
@@ -737,7 +746,33 @@ func fade(text: String, mid: Callable) -> void:
 	tw.tween_property(fade_r, "modulate:a", 0.0, 0.8)
 	tw.tween_callback(func(): fade_r.mouse_filter = Control.MOUSE_FILTER_IGNORE)
 
+## the speed limit: a round sign, white with a red ring, with the most the train can take here (or, smaller
+## underneath, how far ahead a lower limit starts). It flashes when the train is going faster.
+func _draw_limit() -> void:
+	if LR.derail == null or not Settings.derail:
+		return
+	var li: Array = LR.derail.limit_info()
+	var kmh: int = li[0]
+	var d: float = li[1]
+	var over: bool = absf(LR.game.v) * 3.6 > kmh + 0.5
+	var c := Vector2(lim_c.size.x / 2, 28)
+	var r := 26.0
+	var flash := over and int(Time.get_ticks_msec() / 250) % 2 == 0
+	lim_c.draw_circle(c + Vector2(0, 2), r + 1, Color(0, 0, 0, 0.25))
+	lim_c.draw_circle(c, r, Color("#ffd21a") if flash else Color.WHITE)
+	lim_c.draw_arc(c, r - 3.5, 0, TAU, 40, Color("#d8261c"), 7.0, true)
+	var t := str(kmh)
+	var fs := 20 if kmh < 100 else 17
+	var w := LR.font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	lim_c.draw_string(LR.font, c + Vector2(-w / 2, fs * 0.36), t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("#111"))
+	if d > 1.0:
+		var dt := "in %d m" % int(round(d / 10.0) * 10.0)
+		var dw := LR.font.get_string_size(dt, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+		lim_c.draw_rect(Rect2(c.x - dw / 2 - 4, 55, dw + 8, 15), Color(0.11, 0.14, 0.2, 0.82))
+		lim_c.draw_string(LR.font, Vector2(c.x - dw / 2, 66), dt, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color.WHITE)
+
 func update_hud(force := false) -> void:
+	lim_c.queue_redraw()
 	gauge.queue_redraw()
 	lever.queue_redraw()
 	if act_b.visible:

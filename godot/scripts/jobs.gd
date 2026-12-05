@@ -364,7 +364,8 @@ func _take_from_wagon(C, v) -> void:
 
 func _drop_on_barge(C, B) -> void:
 	C.carry = false
-	B.add(C.s)
+	var tp: Vector3 = C.tip()
+	B.put(Vector3(tp.x, C.hook_y - 1.35, tp.z))
 	LR.sfx.play("bump", 0.5)
 
 func start_unload() -> void:
@@ -381,11 +382,26 @@ func start_unload() -> void:
 		var C: Props.Crane = w.anim("crane")
 		var B: Props.Barge = w.anim("barge")
 		var base := C.F().origin.y
+		# which side of the barge faces the crane
+		var toward := -1.0 if (B.F.affine_inverse() * C.F().origin).x < 0.0 else 1.0
+		var n0: int = B.stacks.size() if B.stacks.size() + wagons().size() <= B.CAP else 0
+		if n0 == 0:
+			B.stacks.clear()
+		var i := 0
 		for v in wagons():
+			var sl: Vector3 = B.slot(n0 + i, toward)
+			var P: Vector3 = B.world(sl)
+			var a: Vector2 = Vector2(0, 0)
+			var keep_s: float = C.s
+			C.s = B.s0 + sl.z   # aim from beside the slot
+			a = C.aim(P)
+			C.s = keep_s
 			C.q({"t": "move", "s": v.sc}).q({"t": "swing", "th": 0.0}).q({"t": "hook", "y": v.global_position.y + 1.55 + 1.4})
-			C.q({"t": "call", "fn": _take_from_wagon.bind(C, v)}).q({"t": "hook", "y": base + C.Ht - 1.5}).q({"t": "swing", "th": PI})
-			C.q({"t": "hook", "y": w.water_y + 1.4 + 1.35 + floor(B.stacks.size() / 3.0) * 1.2})
-			C.q({"t": "call", "fn": _drop_on_barge.bind(C, B)}).q({"t": "hook", "y": base + C.Ht - 1.5})
+			C.q({"t": "call", "fn": _take_from_wagon.bind(C, v)}).q({"t": "hook", "y": base + C.Ht - 1.5})
+			C.q({"t": "move", "s": a.x}).q({"t": "swing", "th": a.y})
+			C.q({"t": "hook", "y": P.y + 1.35})
+			C.q({"t": "call", "fn": _drop_on_barge.bind(C, B)}).q({"t": "hook", "y": base + C.Ht - 1.5}).q({"t": "swing", "th": 0.0})
+			i += 1
 		C.q({"t": "call", "fn": done}).q({"t": "swing", "th": 0.0})
 	else:
 		var list := []
