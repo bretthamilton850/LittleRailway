@@ -36,8 +36,8 @@ function melRoute(){const o=MEL.TO,r=MEL.R,W=MEL.HARB-o,E=1608+o,S=-o,N=804+o;co
   return pts}
 function sceneMelbourne(){const G2=melRoute();const pts=G2.map(([u,v])=>{const[x,z]=mw(u,v);return[x,melRoad(u,v)-.12,z]});
   const tram=(name,u,v,o={})=>{const[x,z]=mw(u,v);return Object.assign({name,at:[x,z],len:platLen('melbourne'),style:'tram',side:-1,ph:.42,pl:[2.1,3.7,1.55],people0:12,sign:'#00653a',signText:'#ffffff'},o)};
-  const stations=[tram('Flinders Street Station',940,-MEL.TO,{people0:18}),tram('Docklands',MEL.HARB-MEL.TO,443),tram('Melbourne Central',848,804+MEL.TO,{people0:16}),
-    tram('State Library',1048,804+MEL.TO),tram('Parliament',1608+MEL.TO,438)];
+  const stations=[tram('Flinders Street Station',940,-MEL.TO,{people0:18}),tram('Market Street',545,-MEL.TO),tram('Docklands',MEL.HARB-MEL.TO,443),tram('Melbourne Central',848,804+MEL.TO,{people0:16}),
+    tram('State Library',1048,804+MEL.TO),tram('Russell Street',1290,804+MEL.TO),tram('Parliament',1608+MEL.TO,438)];
   const park=(u,v)=>{for(const[a,b,c,d]of MEL_PARKS)if(u>a&&u<b&&v>c&&v<d)return 1;return 0};
   return{id:'melbourne',closed:true,cell:12,margin:700,flatW:4,water:0,water3:0x1e4a5a,wshallow:0x3f7f86,grass:true,street:true,amb:1.55,
   sky:{top:0x3c7bd0,hor:0xcfe0ef,sun:[.22,.82,-.52],sunC:0xfff1dc,gnd:0x7d7c70,cloud:.55,exp:.86,fog:1/3400},
@@ -135,6 +135,23 @@ function melTraffic(){const X=melXings();const KB=MEL.KB,LO=8.35;const lanes=[];
         // where it joins the lane round the route: the left turners the far one (against the tram), right turners the tram's way
         const ring=turn==='L'?(dot2(L90(h),x.rt)>0?lanes[0]:lanes[1]):(dot2(R90(h),x.rt)>0?lanes[0]:lanes[1]);const end=g[g.length-1];
         L.join=[ring===lanes[0]?0:1,ring.cum[nearIdx(ring.g,end)]];lanes.push(L)}}}
+  /* the other trams: W and G classes the other way round the City Circle on the inner track, and up and down the
+     tram streets that cross it (William, Elizabeth and Swanston), all obeying the lights and calling at stops */
+  const TO=MEL.TO,tlanes=[];
+  {const pts=melRing(-TO,false),cum=cumG(pts),xs=[];
+    for(const x of X){const tv=[-x.rt[0],-x.rt[1]];const sp=[x.ctr[0]-tv[0]*(KB+4.5)-x.rl[0]*TO,x.ctr[1]-tv[1]*(KB+4.5)-x.rl[1]*TO];xs.push([x.k,cum[nearIdx(pts,sp)],'m',-1,-1])}
+    xs.sort((a,b)=>a[1]-b[1]);
+    // its stops: on the far side of the street from each of the City Circle's own
+    const stops=[[1000,TO],[600,TO],[MEL.HARB+TO,380],[790,804-TO],[990,804-TO],[1350,804-TO],[1608-TO,500]].map(q=>cum[nearIdx(pts,q)]).sort((a,b)=>a-b);
+    tlanes.push({g:pts,cum,xs,loop:true,stops})}
+  const tzone=(x,q)=>{const d=[q[0]-x.trk[0],q[1]-x.trk[1]];return Math.abs(d[0]*x.rl[0]+d[1]*x.rl[1])};
+  for(const[u,v0]of[[402,40],[804,40],[1005,-150]])for(const dir of[1,-1]){
+    const lat=dir>0?-TO:TO,g=[];const a=dir>0?v0:1060,b=dir>0?1060:v0;for(let k=0;k<=Math.round(Math.abs(b-a)/3);k++)g.push([u+lat,lerp(a,b,k/Math.round(Math.abs(b-a)/3))]);
+    const L={g,cum:cumG(g),loop:false,xs:[]};
+    for(const x of X){if(Math.abs(x.ctr[0]-u)>1||(x.leg!=='F'&&x.leg!=='L'))continue;
+      const vs=x.ctr[1]-dir*(KB+4.5);let b0=-1,b1=-1;g.forEach((q,k)=>{if(tzone(x,q)<3.9){if(b0<0)b0=L.cum[k];b1=L.cum[k]}});
+      L.xs.push([x.k,L.cum[nearIdx(g,[u+lat,vs])],'c',b0,b1])}
+    L.xs.sort((p,q)=>p[1]-q[1]);L.stops=[300,660].map(v=>L.cum[nearIdx(g,[u+lat,v])]).sort((p,q)=>p-q);tlanes.push(L)}
   /* the lights: a head on each corner post for each way in, facing it */
   const heads=[];for(const x of X){const c=(a,b)=>[x.ctr[0]+x.rt[0]*a+x.rl[0]*b,x.ctr[1]+x.rt[1]*a+x.rl[1]*b];const q=KB+1.3;
     const add=(pt,f,gp,y=3.0)=>{const[xx,zz]=mw(pt[0],pt[1]);const n=gvec(f[0],f[1]);heads.push({k:x.k,g:gp,p:[xx,melRoad(pt[0],pt[1])+y,zz],n:[n[0],n[2]],gu:pt,f})};
@@ -144,7 +161,7 @@ function melTraffic(){const X=melXings();const KB=MEL.KB,LO=8.35;const lanes=[];
   const toW=L=>{const w=[];for(const q of L.g){const[xx,zz]=mw(q[0],q[1]);w.push(+xx.toFixed(2),+(melRoad(q[0],q[1])+.02).toFixed(2),+zz.toFixed(2))}return w};
   SITES.traffic={cyc:48,green:[0,24],amber:[24,27],cgreen:[29,44],camber:[44,47],
     xings:X.map(x=>({name:x.name+(x.leg==='F'?' & Flinders St':x.leg==='L'?' & La Trobe St':x.leg==='S'?' & Spring St':' & Harbour Esplanade'),s0:x.s0,s1:x.s1,stop:x.stop,sc:x.sc,off:x.off})),
-    lanes:lanes.map(L=>({p:toW(L),loop:L.loop,xs:L.xs,join:L.join||null})),heads:heads.map(h=>({k:h.k,g:h.g,p:h.p.map(v=>+v.toFixed(3)),n:h.n.map(v=>+v.toFixed(4))}))};
+    lanes:lanes.map(L=>({p:toW(L),loop:L.loop,xs:L.xs,join:L.join||null})).concat(tlanes.map(L=>({p:toW(L),loop:L.loop,xs:L.xs,join:null,tram:true,stops:L.stops}))),heads:heads.map(h=>({k:h.k,g:h.g,p:h.p.map(v=>+v.toFixed(3)),n:h.n.map(v=>+v.toFixed(4))}))};
   return{X,lanes,heads}}
 const dot2=(a,b)=>a[0]*b[0]+a[1]*b[1];
 const sgap=(a,b)=>mod(b-a+TR.L/2,TR.L)-TR.L/2;   // signed shortest distance along the loop
@@ -180,7 +197,7 @@ function melStreets(){const rd=new GB(),fp=new GB(),mk=new GB();const{ROAD,FOOT,
      tracks of the streets it crosses (Swanston, Elizabeth and William, Collins and Bourke) */
   const railsAlong=(a,b,lat)=>{const d=[b[0]-a[0],b[1]-a[1]],L=Math.hypot(...d),n=[-d[1]/L,d[0]/L];for(const o of[-.7175,.7175]){const q=lat+o;
       const A=[a[0]+n[0]*q,a[1]+n[1]*q],B=[b[0]+n[0]*q,b[1]+n[1]*q];stripG(mk,A,B,.072,.035,RAIL);const g0=lat+o+(o>0?-.06:.06);stripG(mk,[a[0]+n[0]*g0,a[1]+n[1]*g0],[b[0]+n[0]*g0,b[1]+n[1]*g0],.04,.033,GRV)}};
-  for(const u of[402,804,1005])for(const lat of[-1.75,1.75])railsAlong([u,-KB-4],[u,1060],lat);
+  for(const u of[402,804,1005])for(const lat of[-1.75,1.75])railsAlong([u,u===1005?-150:-KB-4],[u,1060],lat);   // Swanston St's on down to Princes Bridge
   for(const v of[201,402])for(const lat of[-1.75,1.75])railsAlong([0,v],[1608-KB,v],lat);
   /* the inner track round the route, from the tram's own track frames (3.5 m to its right) */
   {const cnt=TR.N+1;for(const o of[-.7175,.7175]){ribSharp(mk,[[3.5+o-.036,.155],[3.5+o+.036,.155]],0,cnt,RAIL);ribSharp(mk,[[3.5+o+(o>0?-.08:.04),.153],[3.5+o+(o>0?-.04:.08),.153]],0,cnt,GRV)}

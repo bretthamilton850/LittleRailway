@@ -1,7 +1,8 @@
 class_name Traffic
 extends Node3D
-## The City Circle's road traffic: cars driving the lanes round the route and across it, the traffic lights they and
-## the tram obey, and what happens when the tram runs a red light into them.
+## The City Circle's road traffic: cars driving the lanes round the route and across it, the other trams (W and G
+## classes the other way round the inner track, and up and down William, Elizabeth and Swanston Streets across the
+## route, calling at their stops), the traffic lights they and the tram obey, and what happens when the tram runs a red light into them.
 ##  - Lanes (exported from melbourne.js) are polylines. The two lanes round the route are loops; the cross-street lanes
 ##    run past one intersection, and a T-junction's turning lanes join a loop when their turn is done.
 ##  - Each intersection cycles: the route's green, amber, all red, then the cross street's green, amber, all red.
@@ -24,6 +25,7 @@ var lanes: Array = []    # {p: PackedVector3Array, cum: PackedFloat32Array, L, l
 var xings: Array = []    # {name, s0, s1, stop, sc, off, ran}
 var cars: Array = []
 var t := 0.0
+var step_dt := 0.016
 var cyc := 48.0
 var meshes := {}         # car key -> [body mesh, glass mesh, length]
 var lamp_mm: Array = []  # MultiMesh per colour: red, amber, green
@@ -52,7 +54,8 @@ func setup(d: Dictionary) -> void:
 		var L: float = cum[cum.size() - 1]
 		if l.loop:
 			L += Vector2(p[0].x - p[p.size() - 1].x, p[0].z - p[p.size() - 1].z).length()
-		lanes.append({"p": p, "cum": cum, "L": L, "loop": bool(l.loop), "xs": l.xs, "join": l.join, "cars": [], "spawn_t": randf() * 6.0})
+		lanes.append({"p": p, "cum": cum, "L": L, "loop": bool(l.loop), "xs": l.xs, "join": l.join, "cars": [], "spawn_t": randf() * 6.0,
+			"tram": bool(l.get("tram", false)), "stops": l.get("stops", [])})
 	_car_meshes()
 	_lamps()
 	ground = StaticBody3D.new()
@@ -167,10 +170,21 @@ func populate() -> void:
 	cars.clear()
 	for L in lanes:
 		L.cars = []
-		var step := 75.0 if L.loop else 46.0
+		if L.tram:
+			# trams: a W or a G every 500-700 m round the inner track, one now and then on the cross streets
+			if L.loop:
+				var d0 := randf() * 300.0
+				while d0 < L.L - 200.0:
+					_spawn_tram(L, d0)
+					d0 += 500.0 + randf() * 200.0
+			elif randf() < 0.7:
+				_spawn_tram(L, 60.0 + randf() * (L.L - 200.0))
+			L.spawn_t = 20.0 + randf() * 40.0
+			continue
+		var step := 55.0 if L.loop else 34.0
 		var d := randf() * step
 		while d < L.L - 8.0:
-			if not L.loop and randf() < 0.45:
+			if not L.loop and randf() < 0.4:
 				d += step
 				continue
 			_spawn(L, d, VMAX * 0.6)
@@ -195,6 +209,62 @@ func _spawn(L: Dictionary, d: float, v: float) -> Dictionary:
 	cars.append(c)
 	_place(c)
 	return c
+
+## a W or a G class tram: its sections (the G's three, joined) follow one another along the lane
+const TRAM_KEYS := [["wclass"], ["gclass", "gmid_gclass", "rearcab_gclass"]]
+const TRAM_GAP := 0.35
+func _spawn_tram(L: Dictionary, d: float) -> Dictionary:
+	var pk := LR.veh_pack
+	var V: Dictionary = pk.meta.vehicles
+	var keys: Array = TRAM_KEYS[randi() % 2]
+	var n := Node3D.new()
+	n.top_level = true
+	var secs: Array = []
+	var tot := 0.0
+	for k in keys:
+		if not V.has(k):
+			continue
+		var v := Train.Veh.new(pk, V[k])
+		v.blob.visible = false
+		n.add_child(v)
+		v.top_level = true
+		secs.append(v)
+		tot += v.len + TRAM_GAP
+	add_child(n)
+	var g: bool = keys[0] == "gclass"
+	var c := {"lane": L, "d": d + tot, "v": 0.0, "len": tot, "node": n, "secs": secs, "tram": true,
+		"vmax": (12.5 if g else 10.0) * (0.9 + randf() * 0.15), "wait": 0.0, "honk": 0.0, "pos": Vector3.ZERO, "fw": Vector3.FORWARD,
+		"dwell": 0.0, "served": -1e9}
+	L.cars.append(c)
+	cars.append(c)
+	_place_tram(c)
+	return c
+
+func _place_tram(c: Dictionary) -> void:
+	var off := 0.0
+	for v in c.secs:
+		var qa := at(c.lane, c.d - off)
+		var qb := at(c.lane, c.d - off - v.len)
+		var a: Vector3 = qa[0]
+		var b: Vector3 = qb[0]
+		var fw := (a - b).normalized() if a.distance_squared_to(b) > 0.01 else Vector3(qa[1])
+		v.global_transform = Transform3D(Basis.looking_at(-fw, Vector3.UP), (a + b) / 2 - Vector3(0, 0.02, 0))
+		off += v.len + TRAM_GAP
+	c.pos = c.secs[0].global_position
+	c.fw = c.secs[0].global_transform.basis.z
+
+## the tram ran into another tram: both stop where they are
+func _crash_tram(c: Dictionary, _v) -> void:
+	var g := LR.game
+	c.v = 0.0
+	g.v *= 0.2
+	g.lock = true
+	g.thr = 0.0
+	LR.hud.set_lever(0)
+	shake = 1.2
+	LR.sfx.play("crash", 1.0)
+	LR.sfx.horn_off()
+	crash = {"t": 0.0, "body": null, "name": _xing_name_near(c.pos), "shown": false}
 
 func _remove(c: Dictionary) -> void:
 	c.lane.cars.erase(c)
@@ -241,6 +311,25 @@ func _place(c: Dictionary) -> void:
 func _limit(c: Dictionary, idx: int) -> float:
 	var L: Dictionary = c.lane
 	var lim := 1e9
+	if c.get("tram", false):
+		if not L.loop:
+			lim = L.L - 0.5 - c.d   # the end of the line
+		# its next stop: pull up at it, wait while the passengers get on and off, then on
+		for sd in L.stops:
+			var dist: float = float(sd) - c.d
+			if L.loop:
+				dist = fposmod(dist + 3.0, L.L) - 3.0
+			if dist > -1.5 and dist < 60.0 and absf(float(sd) - float(c.served)) > 1.0:
+				if dist < 1.0 and c.v < 0.3:
+					c.dwell += step_dt
+					if c.dwell > 14.0:
+						c.served = float(sd)
+						c.dwell = 0.0
+					else:
+						lim = minf(lim, 0.0)
+				else:
+					lim = minf(lim, dist + 0.5)
+				break
 	var cs: Array = L.cars
 	if cs.size() > 1:
 		var ahead: Dictionary = cs[(idx + 1) % cs.size()]
@@ -295,6 +384,7 @@ func _drive(c: Dictionary, idx: int, dt: float) -> void:
 
 func tick(dt: float) -> void:
 	t += dt
+	step_dt = dt
 	_draw_lamps()
 	if crash != null:
 		_crash_step(dt)
@@ -308,6 +398,10 @@ func tick(dt: float) -> void:
 		# off the end of a lane: on round the route after a turn, or gone up the cross street
 		if not L.loop:
 			for c in cs.duplicate():
+				if c.get("tram", false):
+					if c.d > L.L - c.len - 1.0 and c.pos.distance_to(cam) > 160.0:
+						_remove(c)
+					continue
 				if c.d > L.L - 0.5:
 					if L.join != null:
 						var R: Dictionary = lanes[int(L.join[0])]
@@ -318,22 +412,28 @@ func tick(dt: float) -> void:
 						_trim(R, cam)
 					else:
 						_remove(c)
-			# new cars come in at the far end of the cross streets, out of sight
+			# new cars (and trams) come in at the far end of the cross streets, out of sight
 			L.spawn_t -= dt
 			if L.spawn_t <= 0.0:
-				L.spawn_t = 7.0 + randf() * 10.0
+				L.spawn_t = (45.0 + randf() * 50.0) if L.tram else (4.0 + randf() * 6.0)
 				var p0: Vector3 = L.p[0]
 				var free := true
 				for c in L.cars:
-					if c.d < 14.0:
+					if c.d < (40.0 if L.tram else 14.0):
 						free = false
-				if free and cars.size() < 240 and p0.distance_to(cam) > 90.0:
-					_spawn(L, 0.0, VMAX * 0.8)
+				if free and p0.distance_to(cam) > (140.0 if L.tram else 90.0):
+					if L.tram:
+						_spawn_tram(L, 0.0)
+					elif cars.size() < 330:
+						_spawn(L, 0.0, VMAX * 0.8)
 	for c in cars:
 		if c.node.visible != (c.pos.distance_squared_to(cam) < 600.0 * 600.0):
 			c.node.visible = not c.node.visible
 		if c.node.visible:
-			_place(c)
+			if c.get("tram", false):
+				_place_tram(c)
+			else:
+				_place(c)
 		else:
 			var q := at(c.lane, c.d - c.len / 2)
 			c.pos = q[0]
@@ -376,11 +476,19 @@ func _tram_vs_cars(_dt: float) -> void:
 	var tv: Array = LR.game.train.vehs
 	var tf: Vector3 = tv[0].global_position
 	for c in cars:
-		if c.pos.distance_squared_to(tf) > 60.0 * 60.0:
+		if c.pos.distance_squared_to(tf) > 90.0 * 90.0:
 			continue
 		for v in tv:
 			var M: Transform3D = v.global_transform
-			if _obb(M.origin, M.basis.z, v.len, TRAM_W, c.pos + c.fw * 0.0, c.fw, c.len, CAR_W):
+			if c.get("tram", false):
+				if c.lane.loop:
+					continue   # the other track round the route: they pass each other
+				for sec in c.secs:
+					var S: Transform3D = sec.global_transform
+					if _obb(M.origin, M.basis.z, v.len, TRAM_W, S.origin, S.basis.z, sec.len, TRAM_W):
+						_crash_tram(c, v)
+						return
+			elif _obb(M.origin, M.basis.z, v.len, TRAM_W, c.pos + c.fw * 0.0, c.fw, c.len, CAR_W):
 				_crash(c, v)
 				return
 
@@ -498,7 +606,7 @@ func shake_cam(cam: Camera3D) -> void:
 	cam.global_position += Vector3(randf_range(-k, k), randf_range(-k, k) * 0.6, randf_range(-k, k))
 
 func restart() -> void:
-	if crash and is_instance_valid(crash.body):
+	if crash and crash.body != null and is_instance_valid(crash.body):
 		crash.body.queue_free()
 	for n in get_tree().get_nodes_in_group("tram_block"):
 		n.queue_free()

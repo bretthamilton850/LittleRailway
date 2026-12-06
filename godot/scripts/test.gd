@@ -504,3 +504,31 @@ func sx_s() -> Array:
 		var v: float = uv[1]
 		out.append(near_s(u * c - v * sn, -u * sn - v * c))
 	return out
+
+func tram_ai() -> Array:
+	var T: Traffic = LR.traffic
+	var n := 0
+	var nc := 0
+	var ds := []
+	for c in T.cars:
+		if c.get("tram", false):
+			n += 1
+			ds.append([snappedf(c.d, 1), snappedf(c.v, 0.1), c.lane.loop])
+		else:
+			nc += 1
+	return [n, nc, ds]
+
+## look at the i-th other tram (loop: true for the inner track) from the side and ahead
+func look_ai(i: int, loop: bool, side: float, up: float) -> bool:
+	var k := 0
+	for c in LR.traffic.cars:
+		if c.get("tram", false) and c.lane.loop == loop:
+			if k == i:
+				var q: Array = LR.traffic.at(c.lane, c.d - 8.0)
+				var p: Vector3 = q[0]
+				var f: Vector3 = q[1]
+				var r := f.cross(Vector3.UP)
+				g.free_cam = [p + f * 14.0 + r * side + Vector3(0, up, 0), p - f * 6.0 + Vector3(0, 1.8, 0)]
+				return true
+			k += 1
+	return false
