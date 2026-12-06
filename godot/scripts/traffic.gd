@@ -18,6 +18,7 @@ const GAP0 := 2.2
 const HEAD_T := 1.1
 const CAR_W := 1.9
 const TRAM_W := 2.7
+const BOX := 30.0          # an intersection, stop line to the far side
 const KEYS := ["sedan", "hatch", "suv", "ute", "van"]
 
 var T: Dictionary
@@ -55,7 +56,7 @@ func setup(d: Dictionary) -> void:
 		if l.loop:
 			L += Vector2(p[0].x - p[p.size() - 1].x, p[0].z - p[p.size() - 1].z).length()
 		lanes.append({"p": p, "cum": cum, "L": L, "loop": bool(l.loop), "xs": l.xs, "join": l.join, "cars": [], "spawn_t": randf() * 6.0,
-			"tram": bool(l.get("tram", false)), "stops": l.get("stops", [])})
+			"tram": bool(l.get("tram", false)), "stops": l.get("stops", []), "next": l.get("next", null)})
 	_car_meshes()
 	_lamps()
 	ground = StaticBody3D.new()
@@ -177,8 +178,8 @@ func populate() -> void:
 				while d0 < L.L - 200.0:
 					_spawn_tram(L, d0)
 					d0 += 500.0 + randf() * 200.0
-			elif randf() < 0.7:
-				_spawn_tram(L, 60.0 + randf() * (L.L - 200.0))
+			else:
+				_spawn_tram(L, 60.0 + randf() * (L.L - 300.0))
 			L.spawn_t = 20.0 + randf() * 40.0
 			continue
 		var step := 55.0 if L.loop else 34.0
@@ -210,8 +211,8 @@ func _spawn(L: Dictionary, d: float, v: float) -> Dictionary:
 	_place(c)
 	return c
 
-## a W or a G class tram: its sections (the G's three, joined) follow one another along the lane
-const TRAM_KEYS := [["wclass"], ["gclass", "gmid_gclass", "rearcab_gclass"]]
+## a Z or a G class tram: its sections (the G's three, joined) follow one another along the lane
+const TRAM_KEYS := [["zclass"], ["gclass", "gmid_gclass", "rearcab_gclass"]]   # Z3s and G classes (W8s run only on the City Circle itself)
 const TRAM_GAP := 0.35
 func _spawn_tram(L: Dictionary, d: float) -> Dictionary:
 	var pk := LR.veh_pack
@@ -233,8 +234,8 @@ func _spawn_tram(L: Dictionary, d: float) -> Dictionary:
 	add_child(n)
 	var g: bool = keys[0] == "gclass"
 	var c := {"lane": L, "d": d + tot, "v": 0.0, "len": tot, "node": n, "secs": secs, "tram": true,
-		"vmax": (12.5 if g else 10.0) * (0.9 + randf() * 0.15), "wait": 0.0, "honk": 0.0, "pos": Vector3.ZERO, "fw": Vector3.FORWARD,
-		"dwell": 0.0, "served": -1e9}
+		"vmax": (12.5 if g else 11.5) * (0.9 + randf() * 0.15), "wait": 0.0, "honk": 0.0, "pos": Vector3.ZERO, "fw": Vector3.FORWARD,
+		"dwell": 0.0, "served": -1e9, "rev": false, "term": 0.0}
 	L.cars.append(c)
 	cars.append(c)
 	_place_tram(c)
@@ -242,16 +243,44 @@ func _spawn_tram(L: Dictionary, d: float) -> Dictionary:
 
 func _place_tram(c: Dictionary) -> void:
 	var off := 0.0
-	for v in c.secs:
+	var secs: Array = c.secs.duplicate()
+	if c.rev:
+		secs.reverse()   # driven from the other end: the sections in the other order, each turned round
+	for v in secs:
 		var qa := at(c.lane, c.d - off)
 		var qb := at(c.lane, c.d - off - v.len)
 		var a: Vector3 = qa[0]
 		var b: Vector3 = qb[0]
 		var fw := (a - b).normalized() if a.distance_squared_to(b) > 0.01 else Vector3(qa[1])
-		v.global_transform = Transform3D(Basis.looking_at(-fw, Vector3.UP), (a + b) / 2 - Vector3(0, 0.02, 0))
+		v.global_transform = Transform3D(Basis.looking_at(fw if c.rev else -fw, Vector3.UP), (a + b) / 2 - Vector3(0, 0.02, 0))
 		off += v.len + TRAM_GAP
-	c.pos = c.secs[0].global_position
-	c.fw = c.secs[0].global_transform.basis.z
+	c.pos = secs[0].global_position
+	c.fw = secs[0].global_transform.basis.z * (-1.0 if c.rev else 1.0)
+
+## at the end of a cross-street line: the driver changes ends and the tram sets off back down the other track
+## (once it has stood a while, the other track's start is clear, and nobody is close enough to see it hop across)
+func _terminus(c: Dictionary, L: Dictionary, cam: Vector3, dt: float) -> void:
+	if c.d < L.L - 2.5 or c.v > 0.3:
+		c.term = 0.0
+		return
+	c.term += dt
+	if L.next == null or c.term < 20.0:
+		return
+	var N: Dictionary = lanes[int(L.next)]
+	for o in N.cars:
+		if o.d - o.len < c.len + 6.0:
+			return
+	if c.pos.distance_to(cam) < 70.0 and c.term < 120.0:
+		return
+	L.cars.erase(c)
+	c.lane = N
+	c.d = c.len + 0.5
+	c.v = 0.0
+	c.term = 0.0
+	c.served = -1e9
+	c.rev = not c.rev
+	N.cars.append(c)
+	_place_tram(c)
 
 ## the tram ran into another tram: both stop where they are
 func _crash_tram(c: Dictionary, _v) -> void:
@@ -313,14 +342,14 @@ func _limit(c: Dictionary, idx: int) -> float:
 	var lim := 1e9
 	if c.get("tram", false):
 		if not L.loop:
-			lim = L.L - 0.5 - c.d   # the end of the line
+			lim = L.L + GAP0 - 0.5 - c.d   # the end of the line (the following model stops GAP0 short of its limit)
 		# its next stop: pull up at it, wait while the passengers get on and off, then on
 		for sd in L.stops:
 			var dist: float = float(sd) - c.d
 			if L.loop:
 				dist = fposmod(dist + 3.0, L.L) - 3.0
 			if dist > -1.5 and dist < 60.0 and absf(float(sd) - float(c.served)) > 1.0:
-				if dist < 1.0 and c.v < 0.3:
+				if dist < 1.5 and c.v < 0.3:
 					c.dwell += step_dt
 					if c.dwell > 14.0:
 						c.served = float(sd)
@@ -328,9 +357,11 @@ func _limit(c: Dictionary, idx: int) -> float:
 					else:
 						lim = minf(lim, 0.0)
 				else:
-					lim = minf(lim, dist + 0.5)
+					lim = minf(lim, dist + GAP0)
 				break
 	var cs: Array = L.cars
+	var gap_ahead := 1e9
+	var ahead_v := 99.0
 	if cs.size() > 1:
 		var ahead: Dictionary = cs[(idx + 1) % cs.size()]
 		if ahead != c:
@@ -340,6 +371,8 @@ func _limit(c: Dictionary, idx: int) -> float:
 			elif idx + 1 >= cs.size():
 				gap = 1e9
 			lim = minf(lim, gap)
+			gap_ahead = gap
+			ahead_v = ahead.v
 	for x in L.xs:
 		var k := int(x[0])
 		var stop: float = x[1]
@@ -356,6 +389,9 @@ func _limit(c: Dictionary, idx: int) -> float:
 			# a merge onto the lane round the route: wait at the line for a gap
 			if go and L.join != null and dist > -1.0 and dist < 8.0 and not _gap_ok(L.join):
 				lim = minf(lim, dist)
+		# keep the intersection clear: don't go in unless there is room beyond it for the whole vehicle
+		if dist > -1.0 and dist < 40.0 and gap_ahead < 1e8 and gap_ahead < dist + BOX + c.len + 2.0 and ahead_v < 3.0:
+			lim = minf(lim, dist)
 		var b0: float = x[3]
 		if b0 >= 0.0 and c.d < b0 + 0.5 and tram_in(k):
 			lim = minf(lim, b0 - 1.0 - c.d)
@@ -381,6 +417,8 @@ func _drive(c: Dictionary, idx: int, dt: float) -> void:
 		a = minf(a, -v / maxf(dt, 0.01))
 	c.v = maxf(0.0, v + a * dt)
 	c.d += c.v * dt
+	if c.lane.loop and c.d >= c.lane.L:
+		c.d -= c.lane.L   # round the loop again (the lane's order is by position)
 
 func tick(dt: float) -> void:
 	t += dt
@@ -399,8 +437,7 @@ func tick(dt: float) -> void:
 		if not L.loop:
 			for c in cs.duplicate():
 				if c.get("tram", false):
-					if c.d > L.L - c.len - 1.0 and c.pos.distance_to(cam) > 160.0:
-						_remove(c)
+					_terminus(c, L, cam, dt)
 					continue
 				if c.d > L.L - 0.5:
 					if L.join != null:
@@ -421,10 +458,8 @@ func tick(dt: float) -> void:
 				for c in L.cars:
 					if c.d < (40.0 if L.tram else 14.0):
 						free = false
-				if free and p0.distance_to(cam) > (140.0 if L.tram else 90.0):
-					if L.tram:
-						_spawn_tram(L, 0.0)
-					elif cars.size() < 330:
+				if free and not L.tram and p0.distance_to(cam) > 90.0:
+					if cars.size() < 330:
 						_spawn(L, 0.0, VMAX * 0.8)
 	for c in cars:
 		if c.node.visible != (c.pos.distance_squared_to(cam) < 600.0 * 600.0):

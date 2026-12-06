@@ -513,7 +513,7 @@ func tram_ai() -> Array:
 	for c in T.cars:
 		if c.get("tram", false):
 			n += 1
-			ds.append([snappedf(c.d, 1), snappedf(c.v, 0.1), c.lane.loop])
+			ds.append([LR.traffic.lanes.find(c.lane), snappedf(c.d, 1), snappedf(c.v, 0.1), c.secs.size()])
 		else:
 			nc += 1
 	return [n, nc, ds]
@@ -532,3 +532,22 @@ func look_ai(i: int, loop: bool, side: float, up: float) -> bool:
 				return true
 			k += 1
 	return false
+
+func tr_crash() -> Array:
+	var T: Traffic = LR.traffic
+	return [T.crash != null, T.crash.name if T.crash != null else "", LR.game.s, LR.game.v]
+
+func tr_dbg(n: int) -> Array:
+	var T: Traffic = LR.traffic
+	var out := []
+	var k := 0
+	for c in T.cars:
+		if k >= n:
+			break
+		if not c.get("tram", false):
+			continue
+		var L: Dictionary = c.lane
+		var idx: int = L.cars.find(c)
+		out.append([c.get("tram", false), snappedf(c.d, 1), snappedf(c.v, 0.1), snappedf(T._limit(c, idx), 0.1), L.loop, L.cars.size(), snappedf(c.dwell, 0.1), c.served])
+		k += 1
+	return out

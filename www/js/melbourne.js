@@ -141,8 +141,8 @@ function melTraffic(){const X=melXings();const KB=MEL.KB,LO=8.35;const lanes=[];
   {const pts=melRing(-TO,false),cum=cumG(pts),xs=[];
     for(const x of X){const tv=[-x.rt[0],-x.rt[1]];const sp=[x.ctr[0]-tv[0]*(KB+4.5)-x.rl[0]*TO,x.ctr[1]-tv[1]*(KB+4.5)-x.rl[1]*TO];xs.push([x.k,cum[nearIdx(pts,sp)],'m',-1,-1])}
     xs.sort((a,b)=>a[1]-b[1]);
-    // its stops: on the far side of the street from each of the City Circle's own
-    const stops=[[1000,TO],[600,TO],[MEL.HARB+TO,380],[790,804-TO],[990,804-TO],[1350,804-TO],[1608-TO,500]].map(q=>cum[nearIdx(pts,q)]).sort((a,b)=>a-b);
+    // its stops: mid-block, so a tram standing at one never blocks an intersection
+    const stops=[[300,TO],[700,TO],[1105,TO],[MEL.HARB+TO,330],[500,804-TO],[905,804-TO],[1305,804-TO],[1608-TO,300]].map(q=>cum[nearIdx(pts,q)]).sort((a,b)=>a-b);   // mid-block, clear of every intersection
     tlanes.push({g:pts,cum,xs,loop:true,stops})}
   const tzone=(x,q)=>{const d=[q[0]-x.trk[0],q[1]-x.trk[1]];return Math.abs(d[0]*x.rl[0]+d[1]*x.rl[1])};
   for(const[u,v0]of[[402,40],[804,40],[1005,-150]])for(const dir of[1,-1]){
@@ -161,7 +161,8 @@ function melTraffic(){const X=melXings();const KB=MEL.KB,LO=8.35;const lanes=[];
   const toW=L=>{const w=[];for(const q of L.g){const[xx,zz]=mw(q[0],q[1]);w.push(+xx.toFixed(2),+(melRoad(q[0],q[1])+.02).toFixed(2),+zz.toFixed(2))}return w};
   SITES.traffic={cyc:48,green:[0,24],amber:[24,27],cgreen:[29,44],camber:[44,47],
     xings:X.map(x=>({name:x.name+(x.leg==='F'?' & Flinders St':x.leg==='L'?' & La Trobe St':x.leg==='S'?' & Spring St':' & Harbour Esplanade'),s0:x.s0,s1:x.s1,stop:x.stop,sc:x.sc,off:x.off})),
-    lanes:lanes.map(L=>({p:toW(L),loop:L.loop,xs:L.xs,join:L.join||null})).concat(tlanes.map(L=>({p:toW(L),loop:L.loop,xs:L.xs,join:null,tram:true,stops:L.stops}))),heads:heads.map(h=>({k:h.k,g:h.g,p:h.p.map(v=>+v.toFixed(3)),n:h.n.map(v=>+v.toFixed(4))}))};
+    lanes:lanes.map(L=>({p:toW(L),loop:L.loop,xs:L.xs,join:L.join||null})).concat(tlanes.map((L,j)=>({p:toW(L),loop:L.loop,xs:L.xs,join:null,tram:true,stops:L.stops,
+      /* the cross-street lines are shuttles: at each end a tram changes ends onto the other track */next:L.loop?null:lanes.length+(j%2===1?j+1:j-1)}))),heads:heads.map(h=>({k:h.k,g:h.g,p:h.p.map(v=>+v.toFixed(3)),n:h.n.map(v=>+v.toFixed(4))}))};
   return{X,lanes,heads}}
 const dot2=(a,b)=>a[0]*b[0]+a[1]*b[1];
 const sgap=(a,b)=>mod(b-a+TR.L/2,TR.L)-TR.L/2;   // signed shortest distance along the loop
