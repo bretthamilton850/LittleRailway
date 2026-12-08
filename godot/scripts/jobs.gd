@@ -85,6 +85,8 @@ func signal_red() -> bool:
 		return true
 	if LR.traffic != null and LR.traffic.red_ahead():   # the tram: a red traffic light ahead
 		return true
+	if LR.branch and LR.branch.on_branch():
+		return LR.branch.signal_red()
 	if job.kind == "freight":
 		if phase in ["loading", "unloading", "readyLoad", "readyUnload"]:
 			return true
@@ -197,9 +199,13 @@ func start(j: Dictionary) -> void:
 			phase = "toLoad"
 			set_obj('Welcome to %s! Press "%s" to fill the wagons.' % [txt.home, txt.load], null)
 	else:
-		var st: Dictionary = w.stations[0]
+		var i0 := 0   # where the run starts (job.first: a station's name; the first otherwise)
+		for i in w.stations.size():
+			if w.stations[i].name == String(job.get("first", "")):
+				i0 = i
+		var st: Dictionary = w.stations[i0]
 		g.s = st.ps + st.PL - 4
-		next = 0
+		next = i0
 		phase = "run"
 		set_obj("Passengers are boarding at " + st.name, null)
 	g.place()
@@ -817,6 +823,9 @@ func points_fouled() -> bool:
 
 ## the points button: next road
 func switch_points() -> void:
+	if LR.branch and tr.yard.is_empty():
+		LR.branch.switch()
+		return
 	if _loop_pts_active():
 		var R: Dictionary = ra
 		var fouled: bool = (R.stage == "loop" and R.q > R.lp.q3 - LOOP_STOP + 1.0) or \
@@ -848,12 +857,16 @@ func switch_points() -> void:
 	LR.hud.update_hud(true)
 
 func points_label() -> String:
+	if LR.branch and tr.yard.is_empty():
+		return LR.branch.label()
 	if _loop_pts_active():
 		return "Loop line" if int(ra.lp.pts) == 1 else "Main line"
 	return ROAD_NAMES[tr.route]
 
 ## should the points button pulse (the points are set against where the train must go next)?
 func points_urge() -> bool:
+	if LR.branch and tr.yard.is_empty():
+		return false
 	if _loop_pts_active():
 		return (ra.stage == "loop" and int(ra.lp.pts) != 1) or (ra.stage == "main" and int(ra.lp.pts) != 0)
 	return phase == "yardSwitch" or (phase == "toUnload" and tr.route != 0)
@@ -861,6 +874,8 @@ func points_urge() -> bool:
 ## a little track plan for the points button, for drivers who don't read: each road a line (x 0..1 toward the
 ## points on the right, y 0..1 top to bottom), the one the points are set for drawn bright
 func points_diagram() -> Dictionary:
+	if LR.branch and tr.yard.is_empty():
+		return LR.branch.diagram()
 	if _loop_pts_active():
 		var main := [Vector2(0, 0.78), Vector2(1, 0.78)]
 		var loop := [Vector2(0, 0.22), Vector2(0.55, 0.22), Vector2(0.8, 0.78), Vector2(1, 0.78)]
@@ -882,6 +897,8 @@ func manual_loop() -> bool:
 
 ## is the points button wanted now (the train is near the yard)?
 func points_near() -> bool:
+	if LR.branch and tr.yard.is_empty():
+		return LR.branch.near()
 	if _loop_pts_active():
 		return true
 	if tr.yard.is_empty() or ra != null or turn != null or g.auto != null:
@@ -1206,6 +1223,8 @@ func pax_swap() -> Dictionary:
 	return {"na": na, "nb": clampi(nb, 0, room)}
 
 func passenger_update(dt: float) -> void:
+	if LR.branch and LR.branch.on_branch():   # up to the depot and back: the branch runs its own job
+		return
 	if board != null:
 		board.t += dt
 		if board.t > 4.5:

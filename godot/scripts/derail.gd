@@ -17,6 +17,7 @@ const BUFFER_V := 27.0 / 3.6     # hitting the buffer stop harder than this thro
 const G := 9.8
 
 var kap: PackedFloat32Array      # curvature (1/m) along the main line
+var bkap: PackedFloat32Array     # ... and along a branch line (Track.br), every metre
 var a_off := A_OFF_DEF
 var off = null                   # the derailment: {t, kind, kmh, lim, side, shown, v0}
 var vst: Array = []              # per vehicle: where it is going and how it is falling
@@ -44,9 +45,36 @@ func setup() -> void:
 	for i in tr.N:
 		sm[i] = (kap[tr.idx(i - 1)] + kap[i] * 2.0 + kap[tr.idx(i + 1)]) / 4.0
 	kap = sm
+	if not tr.br.is_empty():
+		var n := int(float(tr.br.Lb)) + 1
+		bkap.resize(n)
+		for i in n:
+			var a := tr.br_at(i - 9.0) if i >= 9 else tr.at(float(tr.br.sp) + i - 9.0)
+			var c := tr.br_at(float(i))
+			var b := tr.br_at(i + 9.0)
+			var da := Vector2(c.x - a.x, c.z - a.z).normalized()
+			var db := Vector2(b.x - c.x, b.z - c.z).normalized()
+			bkap[i] = -da.angle_to(db) / 18.0 if da.length() > 0.5 and db.length() > 0.5 else 0.0
 
 func kappa(s: float) -> float:
-	return kap[LR.track.s_i(s)]
+	var tr := LR.track
+	if not tr.br.is_empty() and _road(s) == Track.BR:
+		var sp: float = tr.br.sp
+		if s > sp and s <= sp + float(tr.br.Lb):
+			return bkap[clampi(int(s - sp), 0, bkap.size() - 1)]
+		if s > sp:
+			return kap[tr.s_i(s - float(tr.br.D))]
+	return kap[tr.s_i(s)]
+
+## the road a point at s is on: the train's own, or (looking ahead from the main line) the branch the points are set for
+func _road(s: float) -> int:
+	var g := LR.game
+	if g.train.route == Track.BR:
+		return Track.BR
+	var tr := LR.track
+	if tr.route == Track.BR and s > float(tr.br.sp) and g.s <= float(tr.br.sp) + 1.0:
+		return Track.BR
+	return 0
 
 ## the speed (m/s) above which the train comes off at s
 func off_v(s: float) -> float:
@@ -64,9 +92,15 @@ func off_rails() -> bool:
 func in_points() -> bool:
 	var g := LR.game
 	var j := LR.jobs
+	var tr := LR.track
+	if g.train.route == Track.BR:
+		# through the branch's points (its first 34 m, round the corner off La Trobe St)
+		for v in g.train.vehs:
+			if v.sc > float(tr.br.sp) and v.sc < float(tr.br.sp) + 34.0:
+				return true
+		return false
 	if g.train.route == 0 and (j.ra == null or j.ra.get("auto", false)):
 		return false
-	var tr := LR.track
 	for v in g.train.vehs:
 		if g.train.route != 0:
 			# the yard's roads: only where this road actually leaves the main line (through the points and beyond)

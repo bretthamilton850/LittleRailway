@@ -69,6 +69,11 @@ func start(job: Dictionary) -> void:
 	train = Train.new()
 	add_child(train)
 	train.build(job)
+	LR.branch = null
+	if world.sites.has("branch"):
+		var bl := Branch.new()
+		add_child(bl)
+		bl.setup(world.sites.branch)
 	var dr := Derail.new()
 	add_child(dr)
 	dr.setup()
@@ -197,6 +202,8 @@ func physics(dt: float) -> void:
 			v = 0
 	if LR.jobs:
 		LR.jobs.yard_step(dt)
+	if LR.branch:
+		LR.branch.step(dt)
 	if cutd != null:
 		LR.jobs.cut_step(dt)
 	place()

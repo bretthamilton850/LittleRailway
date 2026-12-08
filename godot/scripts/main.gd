@@ -168,6 +168,7 @@ func _clear() -> void:
 	LR.sfx.stop_all()
 	LR.traffic = null
 	LR.derail = null
+	LR.branch = null
 	if game:
 		game.running = false
 		game.queue_free()

@@ -18,6 +18,11 @@ var ext0 := 0.0   # extra straight track beyond s = 0 (the siding past the home 
 var yard := {}
 var route := 0    # which way the points are set: 0 the main line, k the k-th siding
 var vroute := 0   # the road of the vehicle being placed right now (Train and Jobs set it before they place)
+## a branch line (the Melbourne trams' Nicholson St branch): it leaves the main line at sp and comes back onto it at
+## sm, Lb metres of its own later. A train on it (route BR) keeps one s: up to sp the main line, sp..sp+Lb the branch,
+## beyond that the main line again shifted by D = Lb - (sm - sp). {sp, sm, Lb, D, P, cum}
+const BR := 9
+var br := {}
 var P: PackedVector3Array
 var T: PackedVector3Array
 var Rt: PackedVector3Array
@@ -74,7 +79,7 @@ func at(s: float) -> Vector3:
 
 ## how far a road lies to the side of the main line at s (0 on the main line)
 func lat_of(s: float, r: int) -> float:
-	if r <= 0 or yard.is_empty():
+	if r <= 0 or r == BR or yard.is_empty():
 		return 0.0
 	var sd: Dictionary = yard.sid[r - 1]
 	var u := clampf((float(yard.sp) - s) / float(yard.tl), 0.0, 1.0)
@@ -82,11 +87,17 @@ func lat_of(s: float, r: int) -> float:
 
 ## the far end of a road toward s = 0: a siding's buffer stop, or the line's own end
 func s_min(r: int) -> float:
-	if r <= 0 or yard.is_empty():
+	if r <= 0 or r == BR or yard.is_empty():
 		return -ext0
 	return float(yard.sid[r - 1].end)
 
 func at_r(s: float, r: int) -> Vector3:
+	if r == BR:
+		if br.is_empty() or s <= float(br.sp):
+			return at(s)
+		if s <= float(br.sp) + float(br.Lb):
+			return br_at(s - float(br.sp))
+		return at(s - float(br.D))
 	var p := at(s)
 	var l := lat_of(s, r)
 	if l == 0.0:
@@ -96,6 +107,35 @@ func at_r(s: float, r: int) -> Vector3:
 	var rr := Rt[idx(i)].lerp(Rt[idx(i + 1)], f - i)
 	rr.y = 0
 	return p + rr.normalized() * l
+
+## a point d metres along the branch from its points
+func br_at(d: float) -> Vector3:
+	var P: PackedVector3Array = br.P
+	var cum: PackedFloat32Array = br.cum
+	d = clampf(d, 0.0, float(br.Lb))
+	var lo := 0
+	var hi := cum.size() - 1
+	while hi - lo > 1:
+		var m := (lo + hi) / 2
+		if cum[m] <= d:
+			lo = m
+		else:
+			hi = m
+	var t := (d - cum[lo]) / maxf(cum[hi] - cum[lo], 1e-4)
+	return P[lo].lerp(P[hi], t)
+
+## is s (on road r) on the branch's own track?
+func on_br(s: float, r: int) -> bool:
+	return r == BR and not br.is_empty() and s > float(br.sp) and s <= float(br.sp) + float(br.Lb)
+
+## a frame on road r at s: +z along the line, +x to the left (like fr)
+func fr_r(s: float, r: int, up: float) -> Transform3D:
+	var a := at_r(s - 1.0, r)
+	var b := at_r(s + 1.0, r)
+	var z := Vector3(b.x - a.x, 0, b.z - a.z).normalized()
+	var x := Vector3.UP.cross(z).normalized()
+	var p := at_r(s, r)
+	return Transform3D(Basis(x, Vector3.UP, z), p + Vector3(0, up, 0))
 
 func in_flag(s: float, f: int) -> bool:
 	return (int(flag[s_i(s)]) & f) != 0

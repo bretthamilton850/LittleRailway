@@ -551,3 +551,40 @@ func tr_dbg(n: int) -> Array:
 		out.append([c.get("tram", false), snappedf(c.d, 1), snappedf(c.v, 0.1), snappedf(T._limit(c, idx), 0.1), L.loop, L.cars.size(), snappedf(c.dwell, 0.1), c.served])
 		k += 1
 	return out
+
+func br_state() -> Array:
+	var b: Branch = LR.branch
+	return [snappedf(g.s, 0.1), g.train.route, tr.route, b.phase, snappedf(g.v, 0.1), LR.jobs.obj, b.sp(), snappedf(b.Lb(), 1), LR.derail.limit_info()]
+
+func br_switch() -> bool:
+	LR.branch.switch()
+	return true
+
+func br_go(v: float) -> bool:
+	g.v = v
+	g.thr = 0.5
+	return true
+
+func br_at(d: float, enter: bool) -> bool:
+	var b: Branch = LR.branch
+	tr.route = Track.BR
+	g.train.route = Track.BR
+	g.s = b.sp() + d
+	g.v = 0
+	b.prev_hi = g.s
+	if enter:
+		b._enter()
+	g.place()
+	g.snap = true
+	return true
+
+func br_park_d() -> Array:
+	var b: Branch = LR.branch
+	return [float(b.B.park[0]) - b.sp(), float(b.B.park[1]) - b.sp()]
+
+func look_br(de: float, late: float, upe: float, dt_: float, latt: float, upt: float) -> bool:
+	var b: Branch = LR.branch
+	var Fe := tr.fr_r(b.sp() + de, Track.BR, upe)
+	var Ft := tr.fr_r(b.sp() + dt_, Track.BR, upt)
+	g.free_cam = [Fe.origin - Fe.basis.x * late, Ft.origin - Ft.basis.x * latt]
+	return true

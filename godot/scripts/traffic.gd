@@ -43,7 +43,8 @@ func setup(d: Dictionary) -> void:
 	LR.traffic = self
 	cyc = float(T.cyc)
 	for x in T.xings:
-		xings.append({"name": x.name, "s0": float(x.s0), "s1": float(x.s1), "stop": float(x.stop), "sc": float(x.sc), "off": float(x.off), "ran": false})
+		xings.append({"name": x.name, "s0": float(x.s0), "s1": float(x.s1), "stop": float(x.stop), "sc": float(x.sc), "off": float(x.off), "ran": false,
+			"br": bool(x.get("br", false)), "pseudo": bool(x.get("pseudo", false))})
 	for l in T.lanes:
 		var p := PackedVector3Array()
 		var a: Array = l.p
@@ -114,6 +115,8 @@ func _lamps() -> void:
 # ---------- the lights ----------
 ## 0 green, 1 amber, 2 red, for the route ('m') or the cross street ('c') at intersection k
 func light(k: int, g: String) -> int:
+	if g == "n":
+		return 0   # a give-way place: no lights, only the tram
 	var ph := fposmod(t + float(xings[k].off), cyc)
 	if g == "m":
 		return 0 if ph < T.green[1] else (1 if ph < T.amber[1] else 2)
@@ -141,8 +144,14 @@ func _unwrap(s: float, ref: float) -> float:
 	return ref + fposmod(s - ref + L / 2, L) - L / 2
 
 ## is the tram across intersection k (any part of it between the kerbs)?
+## is the tram on the Nicholson St branch (its s is then the branch's)?
+func _on_br() -> bool:
+	return LR.branch != null and LR.branch.on_branch()
+
 func tram_in(k: int) -> bool:
 	var x: Dictionary = xings[k]
+	if x.br != _on_br():
+		return false
 	var f := _unwrap(LR.game.s, x.sc)
 	var r := f - LR.game.dir * LR.game.train.length
 	return maxf(f, r) > x.s0 - 1.0 and minf(f, r) < x.s1 + 1.0
@@ -151,8 +160,11 @@ func tram_in(k: int) -> bool:
 func light_ahead(d := 80.0) -> Array:
 	var best := []
 	var bd := d
+	var ob := _on_br()
 	for k in xings.size():
 		var x: Dictionary = xings[k]
+		if x.pseudo or x.br != ob:
+			continue
 		var r := fposmod(x.stop - LR.game.s, LR.track.L)
 		if r < bd:
 			bd = r
@@ -387,10 +399,10 @@ func _limit(c: Dictionary, idx: int) -> float:
 			if not go and dist > -1.0:
 				lim = minf(lim, dist)
 			# a merge onto the lane round the route: wait at the line for a gap
-			if go and L.join != null and dist > -1.0 and dist < 8.0 and not _gap_ok(L.join):
+			if go and L.join != null and x == L.xs[L.xs.size() - 1] and dist > -1.0 and dist < 8.0 and not _gap_ok(L.join):
 				lim = minf(lim, dist)
 		# keep the intersection clear: don't go in unless there is room beyond it for the whole vehicle
-		if dist > -1.0 and dist < 40.0 and gap_ahead < 1e8 and gap_ahead < dist + BOX + c.len + 2.0 and ahead_v < 3.0:
+		if x[2] != "n" and dist > -1.0 and dist < 40.0 and gap_ahead < 1e8 and gap_ahead < dist + BOX + c.len + 2.0 and ahead_v < 3.0:
 			lim = minf(lim, dist)
 		var b0: float = x[3]
 		if b0 >= 0.0 and c.d < b0 + 0.5 and tram_in(k):
@@ -487,8 +499,11 @@ func _trim(R: Dictionary, cam: Vector3) -> void:
 # ---------- the tram and the red lights ----------
 func _red_lights() -> void:
 	var g := LR.game
+	var ob := _on_br()
 	for k in xings.size():
 		var x: Dictionary = xings[k]
+		if x.pseudo or x.br != ob:
+			continue
 		var r := fposmod(x.stop - g.s, LR.track.L)
 		# the warning as the tram comes up to a red light
 		if r > 8.0 and r < 55.0 and light(k, "m") == 2 and absf(g.v) > 3.0 and not warned.get(k, false):
@@ -653,6 +668,8 @@ func restart() -> void:
 	var n := LR.world.stations.size()
 	var st: Dictionary = LR.world.stations[last]
 	var g := LR.game
+	if LR.branch:
+		LR.branch.reset()
 	g.s = st.ps + st.PL - 4
 	g.v = 0
 	g.lock = false

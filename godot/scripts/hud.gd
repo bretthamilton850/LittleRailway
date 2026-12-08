@@ -51,6 +51,7 @@ var mis_timer: SceneTreeTimer
 var toast_tw: Tween
 var mini_pts := PackedVector2Array()
 var mini_map := {}
+var mini_br := PackedVector2Array()   # a branch line on the map
 var hud_t := 0
 
 signal to_menu
@@ -791,7 +792,11 @@ func update_hud(force := false) -> void:
 		uc_b.text = "Uncoupled" if free else "Uncouple"
 	else:
 		uc_b.visible = false
-		pts_b.visible = false
+		# the Melbourne trams' points for the Nicholson St branch
+		pts_b.visible = LR.branch != null and LR.jobs != null and LR.jobs.points_near()
+		if pts_b.visible:
+			pts_b.text = LR.jobs.points_label()
+			pts_icon.queue_redraw()
 	# the switches follow the state (it can also change at the start of a run); steam engines have no wipers
 	if lamp_b.button_pressed != Headlights.on:
 		lamp_b.set_pressed_no_signal(Headlights.on)
@@ -828,7 +833,10 @@ func build_mini() -> void:
 	var tr := LR.track
 	var mn := Vector2(1e9, 1e9)
 	var mx := Vector2(-1e9, -1e9)
-	for p in tr.P:
+	var all := tr.P.duplicate()
+	if not tr.br.is_empty():
+		all.append_array(tr.br.P)
+	for p in all:
 		mn = Vector2(minf(mn.x, p.x), minf(mn.y, p.z))
 		mx = Vector2(maxf(mx.x, p.x), maxf(mx.y, p.z))
 	mini_map = {"mn": mn, "sc": 196.0 / maxf(mx.x - mn.x, mx.y - mn.y), "off": Vector2((236 - (mx.x - mn.x) * 196.0 / maxf(mx.x - mn.x, mx.y - mn.y)) / 2, (236 - (mx.y - mn.y) * 196.0 / maxf(mx.x - mn.x, mx.y - mn.y)) / 2)}
@@ -839,6 +847,12 @@ func build_mini() -> void:
 	mini_pts.append(_mm(tr.P[tr.N - 1]))
 	if tr.closed:
 		mini_pts.append(mini_pts[0])
+	mini_br = PackedVector2Array()
+	if not tr.br.is_empty():
+		var bp: PackedVector3Array = tr.br.P
+		for k in range(0, bp.size(), 4):
+			mini_br.append(_mm(bp[k]))
+		mini_br.append(_mm(bp[bp.size() - 1]))
 	mini.queue_redraw()
 
 func _mm(p: Vector3) -> Vector2:
@@ -852,6 +866,9 @@ func _draw_mini() -> void:
 	var k: float = mini.size.x / 236.0
 	mini.draw_polyline(mini_pts, Color("#c9d3de"), 9 * k, true)
 	mini.draw_polyline(mini_pts, Color("#5b6577"), 4 * k, true)
+	if mini_br.size() > 1:   # a branch line (Melbourne's to the depot)
+		mini.draw_polyline(mini_br, Color("#c9d3de"), 7 * k, true)
+		mini.draw_polyline(mini_br, Color("#8a93a3"), 3 * k, true)
 	var tr := LR.track
 	var w := LR.world
 	for zn in [["load", Color("#3cae4a")], ["unload", Color("#2f7fd8")]]:
@@ -882,7 +899,7 @@ func _draw_mini() -> void:
 		var cq := _mm(tr.at((cs.x + cs.y) / 2))
 		mini.draw_circle(cq, 9 * k, Color.WHITE)
 		mini.draw_circle(cq, 7 * k, Color("#8a5a2b"))
-	var q := _mm(tr.at(g.s - g.dir * g.train.length / 2))
+	var q := _mm(tr.at_r(g.s - g.dir * g.train.length / 2, g.train.route))
 	mini.draw_circle(q, 12 * k, Color.WHITE)
 	mini.draw_circle(q, 10 * k, Color("#e5392b"))
 

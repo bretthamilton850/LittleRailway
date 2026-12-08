@@ -44,7 +44,7 @@ const JOBS=[
   blurb:'From Vancouver up through the forests and snowy peaks of the Canadian Rockies to Banff, then back down a different way.'},
  {id:'sydney',cat:'commuter',eng:'electric',name:'T1 North Shore Line',kind:'metro',car:'coach',
   blurb:'Sydney Town Hall to Hornsby over the Harbour Bridge, stopping at 11 stations.'},
- {id:'melbourne',cat:'tram',eng:'wclass',name:'Melbourne City Circle',kind:'loop',car:'coach',godotOnly:true,
+ {id:'melbourne',cat:'tram',eng:'wclass',name:'Melbourne City Circle',kind:'loop',car:'coach',godotOnly:true,first:'Flinders Street Station',
   blurb:'Round Melbourne\'s CBD on the free City Circle: Flinders Street Station, Docklands, Melbourne Central, the State Library and Parliament House. Stop at the red lights, and watch for the traffic crossing your path.'},
  {id:'shinkansen',cat:'highspeed',eng:'shinkansen',name:'Tōkaidō Shinkansen',kind:'metro',car:'coach',
   blurb:'Tokyo to Shin-Osaka by day: past Mount Fuji and over the Sekigahara pass to Kyoto, then along the Yodo river into Osaka.'}];
@@ -100,7 +100,7 @@ function ribSharp(gb,prof,i0,cnt,o){for(let j=0;j<prof.length-1;j++)gb.add(ribP(
 function okPlace(x,z,r){for(const o of occupied)if((o[0]-x)**2+(o[1]-z)**2<(o[2]+r)**2)return false;return x>GX0+20&&z>GZ0+20&&x<GX0+GNX*TST-20&&z<GZ0+GNZ*TST-20}
 
 /* ---------- terrain: rectangular height grid around the route ---------- */
-function buildTerrain(){let mn=[1e9,1e9],mx=[-1e9,-1e9];for(const p of TR.P){mn=[Math.min(mn[0],p[0]),Math.min(mn[1],p[2])];mx=[Math.max(mx[0],p[0]),Math.max(mx[1],p[2])]}
+function buildTerrain(){let mn=[1e9,1e9],mx=[-1e9,-1e9];for(const p of TR.P.concat((SC.extra||[]).map(q=>[q[0],0,q[1]]))){mn=[Math.min(mn[0],p[0]),Math.min(mn[1],p[2])];mx=[Math.max(mx[0],p[0]),Math.max(mx[1],p[2])]}   // SC.extra: more ground to cover (a branch line)
   const M=SC.margin||800;TST=SC.cell||20;GX0=Math.floor((mn[0]-M)/TST)*TST;GZ0=Math.floor((mn[1]-M)/TST)*TST;GNX=Math.ceil((mx[0]-mn[0]+2*M)/TST);GNZ=Math.ceil((mx[1]-mn[1]+2*M)/TST);
   const W=GNX+1,n=W*(GNZ+1);HF=new Float32Array(n);const DT=new Float32Array(n);
   for(let r=0;r<=GNZ;r++)for(let c=0;c<=GNX;c++){const x=GX0+c*TST,z=GZ0+r*TST;let h=SC.nat(x,z);const[d,k]=nearestTrack(x,z);

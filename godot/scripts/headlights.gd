@@ -134,7 +134,7 @@ func _lay_pool() -> void:
 	for k in n + 1:
 		var f := float(k) / n
 		var d := POOL_LEN * f * f * 0.6 + POOL_LEN * f * 0.4   # finer near the train
-		var F := tr.fr_s(s0 + dir * d, 0.0, 0.06)
+		var F := tr.fr_r(s0 + dir * d, LR.game.train.route, 0.06)   # on the train's own road (a siding, the branch)
 		var r := F.basis.x
 		im.surface_set_uv(Vector2(0.0, 1.0 - d / POOL_LEN))
 		im.surface_add_vertex(F.origin - r * POOL_W * 0.5)

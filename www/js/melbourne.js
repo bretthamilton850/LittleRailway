@@ -32,14 +32,36 @@ const inYard=(u,v)=>u>MEL.YARD[0]&&u<MEL.YARD[1]&&v>24&&v<1100;   // north of Fl
 function melRoute(){const o=MEL.TO,r=MEL.R,W=MEL.HARB-o,E=1608+o,S=-o,N=804+o;const pts=[];
   const line=(a,b)=>{const L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.round(L/6));for(let k=0;k<n;k++){const t=k/n;pts.push([lerp(a[0],b[0],t),lerp(a[1],b[1],t)])}};
   const arc=(cu,cv,a0,a1)=>{const n=10;for(let k=0;k<n;k++){const a=lerp(a0,a1,k/n);pts.push([cu+Math.cos(a)*r,cv+Math.sin(a)*r])}};
-  line([1150,S],[W+r,S]);arc(W+r,S+r,-PI/2,-PI);line([W,S+r],[W,N-r]);arc(W+r,N-r,PI,PI/2);line([W+r,N],[E-r,N]);arc(E-r,N-r,PI/2,0);line([E,N-r],[E,S+r]);arc(E-r,S+r,0,-PI/2);line([E-r,S],[1150,S]);
+  // s = 0 on La Trobe St just short of the points for the Nicholson St branch, so the branch's own s (which carries on
+  // from the points) never runs past the end of the loop
+  line([MEL_U0,N],[E-r,N]);arc(E-r,N-r,PI/2,0);line([E,N-r],[E,S+r]);arc(E-r,S+r,0,-PI/2);line([E-r,S],[W+r,S]);arc(W+r,S+r,-PI/2,-PI);line([W,S+r],[W,N-r]);arc(W+r,N-r,PI,PI/2);line([W+r,N],[MEL_U0,N]);
   return pts}
+const MEL_U0=1530;
+/* ---------- the Nicholson St branch and its depot ----------
+   Points on La Trobe St just short of the Spring St corner (J) turn the tram left onto the west track of Spring St,
+   north up Nicholson St (past Victoria Pde, Gertrude St and Johnston St, each with its lights) to the depot, round the
+   balloon loop through the car shed and back down the east track, which runs straight across La Trobe St onto Spring
+   St, joining the City Circle at the end of the corner (M). Grid points every ~2 m, from J to M. */
+const MEL_BR={X:[['Victoria Pde',1040,14.5],['Gertrude St',1300,10.5],['Johnston St',1560,10.5]],VD:1720,UE:1740,R2:14,R3:16,SHED:[1652,1728,1716,1786]};
+function melBranch(){if(SITES.__melBr)return SITES.__melBr;const o=MEL.TO,r=MEL.R,N=804+o,E=1608+o,uW=1608-o,{VD,UE,R2,R3}=MEL_BR;const pts=[];
+  const line=(a,b)=>{const L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.round(L/2));for(let k=0;k<n;k++){const t=k/n;pts.push([lerp(a[0],b[0],t),lerp(a[1],b[1],t)])}};
+  const arc=(cu,cv,rr,a0,a1)=>{const n=Math.max(6,Math.round(Math.abs(a1-a0)*rr/2));for(let k=0;k<n;k++){const a=lerp(a0,a1,k/n);pts.push([cu+Math.cos(a)*rr,cv+Math.sin(a)*rr])}};
+  const J=[uW-r,N];arc(uW-r,N+r,r,-PI/2,0);line([uW,N+r],[uW,VD]);arc(uW+R2,VD,R2,PI,PI/2);line([uW+R2,VD+R2],[UE,VD+R2]);
+  arc(UE,VD+R2+R3,R3,-PI/2,PI/2);line([UE,VD+R2+2*R3],[E+R2,VD+R2+2*R3]);arc(E+R2,VD+R2+2*R3-R2,R2,PI/2,PI);line([E,VD+2*R3],[E,N-r]);pts.push([E,N-r]);
+  const cum=cumG(pts),Lb=cum[cum.length-1];
+  const[jx,jz]=mw(...J),[mx,mz]=mw(E,N-r);const sp=nearestS(jx,jz),sm=nearestS(mx,mz);
+  const dAt=q=>cum[nearIdx(pts,q)];
+  const B={pts,cum,Lb,sp,sm,dAt,uW,E,VD,R2,R3,
+    dN:v=>dAt([uW,v]),dS:v=>dAt([E,v]),
+    shed:[dAt([MEL_BR.SHED[0],VD+R2]),dAt([MEL_BR.SHED[1],VD+R2])]};
+  SITES.__melBr=B;return B}
 function sceneMelbourne(){const G2=melRoute();const pts=G2.map(([u,v])=>{const[x,z]=mw(u,v);return[x,melRoad(u,v)-.12,z]});
   const tram=(name,u,v,o={})=>{const[x,z]=mw(u,v);return Object.assign({name,at:[x,z],len:platLen('melbourne'),style:'tram',side:-1,ph:.42,pl:[2.1,3.7,1.55],people0:12,sign:'#00653a',signText:'#ffffff'},o)};
-  const stations=[tram('Flinders Street Station',940,-MEL.TO,{people0:18}),tram('Market Street',545,-MEL.TO),tram('Docklands',MEL.HARB-MEL.TO,443),tram('Melbourne Central',848,804+MEL.TO,{people0:16}),
-    tram('State Library',1048,804+MEL.TO),tram('Russell Street',1290,804+MEL.TO),tram('Parliament',1608+MEL.TO,438)];
+  const stations=[tram('Parliament',1608+MEL.TO,438),tram('Flinders Street Station',940,-MEL.TO,{people0:18}),tram('Market Street',545,-MEL.TO),tram('Docklands',MEL.HARB-MEL.TO,443),
+    tram('Melbourne Central',848,804+MEL.TO,{people0:16}),tram('State Library',1048,804+MEL.TO),tram('Russell Street',1290,804+MEL.TO)];   // in order round from s = 0
   const park=(u,v)=>{for(const[a,b,c,d]of MEL_PARKS)if(u>a&&u<b&&v>c&&v<d)return 1;return 0};
-  return{id:'melbourne',closed:true,cell:12,margin:700,flatW:4,water:0,water3:0x1e4a5a,wshallow:0x3f7f86,grass:true,street:true,amb:1.55,
+  return{id:'melbourne',closed:true,cell:12,margin:700,extra:[mw(1300,1990),mw(1880,1990),mw(1880,1500)],   // the Nicholson St branch and depot
+  flatW:4,water:0,water3:0x1e4a5a,wshallow:0x3f7f86,grass:true,street:true,amb:1.55,
   sky:{top:0x3c7bd0,hor:0xcfe0ef,sun:[.22,.82,-.52],sunC:0xfff1dc,gnd:0x7d7c70,cloud:.55,exp:.86,fog:1/3400},
   g:{snowL:-999,sandL:.6},tp:{grassA:0x4a6b32,grassB:0x6c8a3c,dry:0x8f8a60,rock:0x8a8478,snow:0xffffff,sand:0x8f8c86,grav:0x8a8780},pts,
   paveF(x,z){const[u,v]=ml(x,z);return park(u,v)?0:.92},grassK(x,z){const[u,v]=ml(x,z);return park(u,v)?1:0},
@@ -56,7 +78,7 @@ function sceneMelbourne(){const G2=melRoute();const pts=G2.map(([u,v])=>{const[x
   decorate(R){buildMelbourne(R)}}}
 SCENES.melbourne=sceneMelbourne;
 /* parks: [u0,u1,v0,v1] */
-const MEL_PARKS=[[268,470,822,1070],[1735,1980,30,330],[1640,1960,840,1180],[1200,1620,-220,-75],[-470,-300,-150,-40],[1770,2000,480,640],[1640,1760,500,640]];
+const MEL_PARKS=[[1300,1580,1060,1285],[268,470,822,1070],[1735,1980,30,330],[1640,1960,840,1180],[1200,1620,-220,-75],[-470,-300,-150,-40],[1770,2000,480,640],[1640,1760,500,640]];
 
 /* ---------- geometry helpers in grid coordinates ---------- */
 const gvec=(du,dv)=>[du*MCs-dv*MSn,0,-du*MSn-dv*MCs];
@@ -158,9 +180,47 @@ function melTraffic(){const X=melXings();const KB=MEL.KB,LO=8.35;const lanes=[];
     add(c(-q,q),[-x.rt[0],-x.rt[1]],'m');add(c(q,q),[-x.rt[0],-x.rt[1]],'m',3.0);add(c(q,-q),x.rt,'m');add(c(-q,-q),x.rt,'m',3.0);
     const sides=x.kind==='X'||x.kind==='X1'?[1,-1]:x.kind[0]==='T'?[dot2({n:[0,1],s:[0,-1],e:[1,0],w:[-1,0]}[x.kind[1]],x.rl)>0?1:-1]:[1,-1];
     for(const sd of sides){if(sd>0)add(c(q,q),x.rl,'c',2.6);else add(c(-q,-q),[-x.rl[0],-x.rl[1]],'c',2.6)}}
+  /* ---- the Nicholson St branch ----
+     Its crossings carry on from the route's (k from X.length) and use the tram's s on the branch (sp + distance from
+     the points, br). Each cross street is met twice, going up the west track and coming down the east track, two
+     crossings sharing one set of lights. Pseudo-crossings (no lights) mark where cars give way to a tram on the
+     branch: through the points at La Trobe St, back across it onto Spring St, and in and out of the depot gate. */
+  const B=melBranch(),BX=[],bk=()=>X.length+BX.length;
+  const bx=(name,d0,d1,stopd,off,pseudo,dr)=>{const x={k:bk(),name,s0:B.sp+d0,s1:B.sp+d1,sc:B.sp+(d0+d1)/2,stop:B.sp+stopd,off,br:true,pseudo:!!pseudo,dr};BX.push(x);return x};
+  const nearTrack=(q,d0,d1,lim)=>{for(let k=0;k<B.pts.length;k++){const d=B.cum[k];if(d<d0||d>d1)continue;if(Math.hypot(B.pts[k][0]-q[0],B.pts[k][1]-q[1])<lim)return true}return false};
+  const brange=(L,d0,d1,lim=3.2)=>{let b0=-1,b1=-1;L.g.forEach((q,k)=>{if(nearTrack(q,d0,d1,lim)){if(b0<0)b0=L.cum[k];b1=L.cum[k]}});return[b0,b1]};
+  const nLanes=[];
+  {const nb=[],sb=[];for(let v=832;v<=1950;v+=3)nb.push([1608-LO,v]);for(let v=1950;v>=782;v-=3)sb.push([1608+LO,v]);
+    nLanes.push({g:nb,cum:cumG(nb),loop:false,xs:[],join:null},{g:sb,cum:cumG(sb),loop:false,xs:[],join:null})}
+  for(const[nm,v,hw]of MEL_BR.X){const off=(bk()*17.3)%48;const dn=B.dN(v),ds=B.dS(v);
+    const xn=bx(nm+' & Nicholson St',dn-hw-2.5,dn+hw+2.5,dn-hw-4.5,off,false,1),xs2=bx(nm+' & Nicholson St',ds-hw-2.5,ds+hw+2.5,ds-hw-4.5,off,false,-1);
+    // the lights: Nicholson St's both ways (on xn's and xs2's k: the same timing), the cross street's both ways
+    const add=(pt,f,gp,k,y=3.0)=>{const[xx,zz]=mw(pt[0],pt[1]);const nv=gvec(f[0],f[1]);heads.push({k,g:gp,p:[xx,melRoad(pt[0],pt[1])+y,zz],n:[nv[0],nv[2]],gu:pt,f})};
+    const q=KB+1.3,qv=hw+1.3;
+    add([1608-q,v-qv],[0,-1],'m',xn.k);add([1608+q,v-qv],[0,-1],'m',xn.k,3.0);add([1608+q,v+qv],[0,1],'m',xs2.k);add([1608-q,v+qv],[0,1],'m',xs2.k,3.0);
+    add([1608-q,v+qv],[-1,0],'c',xn.k,2.6);add([1608+q,v-qv],[1,0],'c',xn.k,2.6);
+    // the cross street's lanes, keeping left, across both tracks
+    for(const h of[[1,0],[-1,0]])for(const lo of hw>12?[5.2,8.4]:[6.8]){const l=L90(h),g=[];for(let y=-170;y<=170;y+=3)g.push([1608+h[0]*y+l[0]*lo,v+h[1]*y+l[1]*lo]);
+      const L={g,cum:cumG(g),loop:false,join:null};let b0=-1,b1=-1;g.forEach((pq,kq)=>{if(Math.abs(pq[0]-1608)<1.75+3.2){if(b0<0)b0=L.cum[kq];b1=L.cum[kq]}});
+      const st=170-KB-3.5;L.xs=[[xn.k,st,'c',b0,b1],[xs2.k,st,'c',b0,b1]];lanes.push(L)}
+    nLanes[0].xs.push([xn.k,nLanes[0].cum[nearIdx(nLanes[0].g,[1608-LO,v-hw-4.5])],'m',-1,-1]);
+    nLanes[1].xs.push([xs2.k,nLanes[1].cum[nearIdx(nLanes[1].g,[1608+LO,v+hw+4.5])],'m',-1,-1])}
+  // the give-way places, and which lanes give way there
+  const gw=(name,d0,d1,Ls)=>{const x=bx(name,d0-2,d1+2,d0-4,0,true,0);for(const L of Ls){const[b0,b1]=brange(L,d0,d1);if(b0>=0)L.xs.push([x.k,b0-2.5,'n',b0,b1])}};
+  gw('Spring St & La Trobe St',0,40,[lanes[0]]);gw('Spring St & La Trobe St',B.Lb-48,B.Lb,[lanes[0]]);
+  gw('the depot gate',B.dN(MEL_BR.VD-10),B.dAt([1636,MEL_BR.VD+MEL_BR.R2]),[nLanes[1]]);gw('the depot gate',B.dAt([1636,MEL_BR.VD+MEL_BR.R2+2*MEL_BR.R3]),B.dS(MEL_BR.VD+2*MEL_BR.R3-10),[nLanes[1]]);
+  // Nicholson St's southbound cars merge onto Spring St's at the end; the last entry is the merge's own gate
+  {const L=nLanes[1],e=L.g[L.g.length-1];const jx=bx('Spring St & La Trobe St',-999,-998,-999,0,true,0);L.xs.push([jx.k,L.cum[L.cum.length-1]-3,'n',-1,-1]);L.join=[0,lanes[0].cum[nearIdx(lanes[0].g,e)]]}
+  for(const L of[...nLanes,lanes[0]])L.xs.sort((a,b)=>a[1]-b[1]);
+  lanes.push(...nLanes);
+  // what the game needs of the branch itself
+  {const sh=B.shed;const PK=(u,v,a)=>{const[x,z]=mw(u,v);const f=gvec(Math.cos(a),Math.sin(a));return{p:[+x.toFixed(2),+(melRoad(u,v)).toFixed(2),+z.toFixed(2)],f:[+f[0].toFixed(4),+f[2].toFixed(4)]}};
+    SITES.branch={sp:B.sp,sm:B.sm,Lb:B.Lb,name:'Nicholson St Depot',pts:B.pts.flatMap(q=>{const[x,z]=mw(q[0],q[1]);return[+x.toFixed(2),+(melRoad(q[0],q[1])-.12).toFixed(2),+z.toFixed(2)]}),
+      park:[B.sp+sh[0]+2,B.sp+sh[1]-2],
+      parked:[Object.assign(PK(1690,1745.5,PI),{k:['gclass','gmid_gclass','rearcab_gclass']}),Object.assign(PK(1668,1755,PI),{k:['zclass']}),Object.assign(PK(1702,1755,PI),{k:['wclass']})]}}
   const toW=L=>{const w=[];for(const q of L.g){const[xx,zz]=mw(q[0],q[1]);w.push(+xx.toFixed(2),+(melRoad(q[0],q[1])+.02).toFixed(2),+zz.toFixed(2))}return w};
   SITES.traffic={cyc:48,green:[0,24],amber:[24,27],cgreen:[29,44],camber:[44,47],
-    xings:X.map(x=>({name:x.name+(x.leg==='F'?' & Flinders St':x.leg==='L'?' & La Trobe St':x.leg==='S'?' & Spring St':' & Harbour Esplanade'),s0:x.s0,s1:x.s1,stop:x.stop,sc:x.sc,off:x.off})),
+    xings:X.map(x=>({name:x.name+(x.leg==='F'?' & Flinders St':x.leg==='L'?' & La Trobe St':x.leg==='S'?' & Spring St':' & Harbour Esplanade'),s0:x.s0,s1:x.s1,stop:x.stop,sc:x.sc,off:x.off})).concat(BX.map(x=>({name:x.name,s0:x.s0,s1:x.s1,stop:x.stop,sc:x.sc,off:x.off,br:true,pseudo:x.pseudo}))),
     lanes:lanes.map(L=>({p:toW(L),loop:L.loop,xs:L.xs,join:L.join||null})).concat(tlanes.map((L,j)=>({p:toW(L),loop:L.loop,xs:L.xs,join:null,tram:true,stops:L.stops,
       /* the cross-street lines are shuttles: at each end a tram changes ends onto the other track */next:L.loop?null:lanes.length+(j%2===1?j+1:j-1)}))),heads:heads.map(h=>({k:h.k,g:h.g,p:h.p.map(v=>+v.toFixed(3)),n:h.n.map(v=>+v.toFixed(4))}))};
   return{X,lanes,heads}}
@@ -176,7 +236,10 @@ function melStreets(){const rd=new GB(),fp=new GB(),mk=new GB();const{ROAD,FOOT,
   /* the east-west streets: Flinders St from the harbour on east past Spring St, La Trobe St from the harbour to Spring St */
   road(HB-KB,-KB,1900,KB);road(HB-KB,804-KB,1640,804+KB);for(const v of[201,402,603])road(-KB,v-KB,1608+KB,v+KB);
   /* the north-south streets between them, and on north past La Trobe St (Spring St becomes Nicholson St) */
-  for(const u of NS){for(let j=0;j<4;j++)road(u-KB,EW[j]+KB,u+KB,EW[j+1]-KB);road(u-KB,804+KB,u+KB,u===1608?1250:1060)}
+  for(const u of NS){for(let j=0;j<4;j++)road(u-KB,EW[j]+KB,u+KB,EW[j+1]-KB);if(u!==1608)road(u-KB,804+KB,u+KB,1060)}
+  /* Spring St on north as Nicholson St, the branch's street, in pieces between its cross streets (which run whole) */
+  {const cuts=[804+KB];for(const[,v,hw]of MEL_BR.X){cuts.push(v-hw,v+hw)}cuts.push(1960);for(let i=0;i<cuts.length;i+=2)road(1608-KB,cuts[i],1608+KB,cuts[i+1]);
+    for(const[,v,hw]of MEL_BR.X)road(1400,v-hw,1830,v+hw)}
   road(1005-KB,-290,1005+KB,-KB);                                              // Swanston St onto Princes Bridge
   road(HB-KB,-60,HB+KB,-KB);road(HB-KB,KB,HB+KB,804-KB);road(HB-KB,804+KB,HB+KB,980);   // Harbour Esplanade
   road(HB+KB,230-7,-235,230+7);                                                // Collins St, Docklands
@@ -189,7 +252,12 @@ function melStreets(){const rd=new GB(),fp=new GB(),mk=new GB();const{ROAD,FOOT,
   /* the outside edges: the north side of La Trobe St, the south side of Flinders St, Spring St's east side, Docklands */
   for(let i=0;i<8;i++)foot(NS[i]+KB,804+KB,NS[i+1]-KB,804+HW+.5);foot(-KB-6,804+KB,-KB,804+HW+.5);
   for(const[a,b]of[[-235,-KB],[KB,1005-KB],[1005+KB,1900]])foot(a,-HW-.5,b,-KB);
-  foot(1608+KB,-KB,1608+HW+.5,804+KB);foot(1608+KB,804+KB,1608+HW+.5,1250);foot(-KB-4.5,-KB,-KB,804-KB);
+  foot(1608+KB,-KB,1608+HW+.5,804+KB);
+  {const cuts=[804+KB];for(const[,v,hw]of MEL_BR.X)cuts.push(v-hw,v+hw);cuts.push(1960);
+    for(let i=0;i<cuts.length;i+=2){foot(1608-KB-4.5,cuts[i],1608-KB,cuts[i+1]);   // Nicholson St's footpaths (the east one gives way to the depot's gate)
+      if(cuts[i+1]>1700)foot(1608+KB,cuts[i],1608+KB+4.5,1706);else foot(1608+KB,cuts[i],1608+KB+4.5,cuts[i+1])}
+    foot(1608+KB,1794,1608+KB+4.5,1960);
+    for(const[,v,hw]of MEL_BR.X)for(const sd of[-1,1]){const a=sd<0?v-hw-4.5:v+hw,b=sd<0?v-hw:v+hw+4.5;foot(1400,a,1608-KB-4.5,b);foot(1608+KB+4.5,a,1830,b)}}foot(-KB-4.5,-KB,-KB,804-KB);
   foot(HB+KB,-50,HB+HW,-KB);foot(HB+KB,KB,HB+HW,230-7);foot(HB+KB,230+7,HB+HW,804-KB);foot(HB+KB,804+KB,HB+HW,980);foot(-470,KB,-235,HW);foot(-470,-HW,-235,-KB);
   foot(-235,804+KB,-KB-6,804+HW);foot(-470,804+KB,-235,804+HW);foot(HB+KB,804-HW,-250,804-KB);
   /* the harbour promenade: timber boards on the sea wall west of Harbour Esplanade */
@@ -200,6 +268,11 @@ function melStreets(){const rd=new GB(),fp=new GB(),mk=new GB();const{ROAD,FOOT,
       const A=[a[0]+n[0]*q,a[1]+n[1]*q],B=[b[0]+n[0]*q,b[1]+n[1]*q];stripG(mk,A,B,.072,.035,RAIL);const g0=lat+o+(o>0?-.06:.06);stripG(mk,[a[0]+n[0]*g0,a[1]+n[1]*g0],[b[0]+n[0]*g0,b[1]+n[1]*g0],.04,.033,GRV)}};
   for(const u of[402,804,1005])for(const lat of[-1.75,1.75])railsAlong([u,u===1005?-150:-KB-4],[u,1060],lat);   // Swanston St's on down to Princes Bridge
   for(const v of[201,402])for(const lat of[-1.75,1.75])railsAlong([0,v],[1608-KB,v],lat);
+  /* the Nicholson St branch: both its tracks (one polyline, up the west track, round the depot's balloon, down the east
+     track), and the depot's two spare roads in the shed */
+  {const B=melBranch();const P=B.pts;for(const o of[-.7175,.7175]){const off=k=>{const a=P[Math.max(0,k-1)],b=P[Math.min(P.length-1,k+1)];const d=[b[0]-a[0],b[1]-a[1]],L=Math.hypot(...d)||1;return[P[k][0]-d[1]/L*o,P[k][1]+d[0]/L*o]};
+      for(let k=0;k+1<P.length;k++){const A=off(k),C=off(k+1);stripG(mk,A,C,.072,.035,RAIL)}}
+    for(const v of[1745.5,1755])railsAlong([1646,v],[1726,v],0)}
   /* the inner track round the route, from the tram's own track frames (3.5 m to its right) */
   {const cnt=TR.N+1;for(const o of[-.7175,.7175]){ribSharp(mk,[[3.5+o-.036,.155],[3.5+o+.036,.155]],0,cnt,RAIL);ribSharp(mk,[[3.5+o+(o>0?-.08:.04),.153],[3.5+o+(o>0?-.04:.08),.153]],0,cnt,GRV)}
     // the tram lanes: a smoother darker asphalt between the yellow lines either side of the tracks
@@ -324,7 +397,9 @@ function melLot(g,sg,A,D,O,W,Dp,kind,R,o={}){const cu=A[0]+D[0]*W/2,cv=A[1]+D[1]
 /* places the landmarks take (grid rectangles u0,u1,v0,v1): the street fronts and the block fill keep clear of them */
 const MEL_RES=[[1018,1112,15,96],[960,992,15,48],[1220,1270,15,62],[412,482,15,64],[1114,1126,15,96],
   [818,992,612,790],[1018,1194,706,790],[214,390,818,1070],[1218,1302,818,905],[1515,1594,306,388],[1525,1594,506,588],
-  [240,300,112,190],[1312,1372,216,272],[1416,1474,138,186],[1500,1594,100,186],[400,452,418,470],[812,860,614,668]];
+  [240,300,112,190],[1312,1372,216,272],[1416,1474,138,186],[1500,1594,100,186],[400,452,418,470],[812,860,614,668],
+  // Nicholson St and its cross streets, the depot, the Royal Exhibition Building in the Carlton Gardens
+  [1608-17,1608+17,820,1960],[1400,1830,1040-22,1040+22],[1400,1830,1300-18,1300+18],[1400,1830,1560-18,1560+18],[1618,1785,1700,1800],[1290,1575,1075,1265]];
 const melFree=(u0,u1,v0,v1)=>{const a=Math.min(u0,u1),b=Math.max(u0,u1),c=Math.min(v0,v1),d=Math.max(v0,v1);return!MEL_RES.some(r=>a<r[1]&&b>r[0]&&c<r[3]&&d>r[2])};
 
 /* a CBD building on the street level: a podium and a shaft, set back towards the top, a crown or plant room, now and
@@ -370,7 +445,7 @@ function melBlocks(R){const g=new GB(),sg=new GB();const NS=MEL.NS.map(a=>a[1]),
   /* the rest of Docklands north of La Trobe St and across the harbour, NewQuay's apartment towers */
   for(const[u,v,w,d,h]of[[-420,880,60,60,38],[-330,900,70,60,52],[-430,980,50,50,70],[-760,980,40,40,95],[-840,1040,45,45,120],[-700,1060,40,40,80],[-900,960,40,40,60],[-980,1100,50,50,88]])
     melBoxOn(g,u,v,w,d,h,{c:[0xd8d4ca,0x9fb4c0,0xc4ccd2,0x7d97a8][(u+v)&3],r:.2,m:.3,mode:9});
-  melFill(g,R,-40,1640,1045,1400,46,14,95,.3);melFill(g,R,1640,2100,-10,1500,44,10,40,.15);melFill(g,R,-470,-250,15,420,44,20,110,.5);melFill(g,R,-1000,-640,880,1300,50,20,120,.5);
+  melFill(g,R,-40,1640,1045,1400,46,14,95,.3);melFill(g,R,1380,1640,1400,1960,34,8,22,.05);melFill(g,R,1640,1900,1500,1960,34,8,20,.05);melFill(g,R,1060,1380,1400,2250,40,8,26,.05);melFill(g,R,1380,2000,1960,2250,36,8,20,.03);melFill(g,R,1900,2150,1180,1960,40,8,22,.04);melFill(g,R,1640,2100,-10,1500,44,10,40,.15);melFill(g,R,-470,-250,15,420,44,20,110,.5);melFill(g,R,-1000,-640,880,1300,50,20,120,.5);
   melFill(g,R,-450,-250,830,1100,40,14,70,.4);melFill(g,R,-700,150,-900,-300,50,12,60,.35);melFill(g,R,1100,1700,-900,-320,50,10,45,.2);
   addStatic(g.mesh());if(!sg.empty)addStatic(sg.mesh({tex:melAtlas().tex,cast:false}))}
 
@@ -666,4 +741,47 @@ function melPedestrians(R){const W=SC.walkers=[];for(let s=0;s<TR.L;s+=7){if(R()
   for(const x of melXings())for(const[a,b]of[[-1,1],[1,1],[-1,-1],[1,-1]])for(let k=0;k<3;k++){if(R()<.4)continue;const q=[x.ctr[0]+x.rt[0]*a*(MEL.KB+2+R()*2)+x.rl[0]*b*(MEL.KB+1+R()*3),x.ctr[1]+x.rt[1]*a*(MEL.KB+2+R()*2)+x.rl[1]*b*(MEL.KB+1+R()*3)];
     const[xx,zz]=mw(q[0],q[1]);W.push([xx,melRoad(q[0],q[1])+.15,zz,R()*2*PI])}}
 /* ---------- the whole city ---------- */
-function buildMelbourne(R){const T=melTraffic();melStreets();melFurniture(R,T.heads);melFlinders(R);melDocklands(R);melLaTrobe(R);melSpring(R);melSkyline(R);melBlocks(R);melPedestrians(R)}
+/* ---------- the depot: a brick car shed (four roads, a sawtooth roof, arched doors at the street end), its yard, the
+   offices; the Royal Exhibition Building across Nicholson St; the branch's poles and wires ---------- */
+function melDepot(R){const g=new GB(),w=new GB(),KB=MEL.KB;const B=melBranch();const[s0,s1,t0,t1]=MEL_BR.SHED;const y0=melRoad(1700,1750);
+  const BRK={c:0x8a3b2a,r:.85,mode:7},DRS={c:0xb9a88a,r:.8,mode:7},RF={c:0x6f7478,r:.55,m:.4},CON={c:0x8d8a84,r:.9,mode:3},GL={c:0x3d5566,r:.15,m:.5};
+  melPatch(g,1618.5,1706,1790,1794,.03,CON,8);                                               // the yard
+  const H=8.5,doors=[1734,1745.5,1755,1766];
+  // the long walls, and the end walls with a door for each road (the far end only where the balloon runs through)
+  for(const v of[t0,t1]){gBox(g,(s0+s1)/2,v,y0,s1-s0,.6,H,BRK);for(let u=s0+6;u<s1-3;u+=8){gBox(g,u,v,y0+3,2.4,.7,3.2,GL);gBox(g,u,v,y0+2.7,2.8,.75,.3,DRS)}}
+  for(const[u,open]of[[s0,doors],[s1,[1734,1766]]]){let a=t0;for(const d of[...open,t1+2.25]){const b=d-2.25;if(b>a)gBox(g,u,(a+b)/2,y0,.7,b-a,H,BRK);
+      if(d<t1){gBox(g,u,d,y0+5.4,.75,4.5,H-5.4,BRK);gBox(g,u,d,y0+5.4,.8,4.9,.4,DRS)}a=d+2.25}
+    gBox(g,u,(t0+t1)/2,y0+H,.8,t1-t0+.6,.6,DRS);gBox(g,u,(t0+t1)/2,y0+H+.6,.6,14,2.4,BRK);gBox(g,u,(t0+t1)/2,y0+H+2.9,.8,15,.5,DRS)}
+  // the sawtooth roof: north lights
+  const n=7,dv=(t1-t0)/n;for(let i=0;i<n;i++){const va=t0+i*dv;const yb=y0+H,yt=y0+H+3.2;
+    g.box(s1-s0+.4,.18,Math.hypot(dv,3.2),{...RF,R:mulR(MR,eul([Math.atan2(3.2,dv),0,0])),at:melP((s0+s1)/2,va+dv/2,(yb+yt)/2)});
+    gBox(g,(s0+s1)/2,va+dv-.1,yb,s1-s0,.2,3.2,GL)}
+  // inside: the inspection pits' edges, lamps
+  for(const v of doors)for(const u of[s0+10,s0+30,s0+50])g.box(.5,.12,.5,{c:0xfff4d8,e:2.2,R:MR,at:melP(u,v,y0+H-.4)});
+  // the offices by the gate, a fence round the yard
+  gBox(g,1772,1712,y0,24,12,9,BRK);for(let u=1764;u<1782;u+=4)gBox(g,u,1705.9,y0+4.5,1.8,.3,2,GL);gBox(g,1772,1712,y0+9,25,13,.4,DRS);
+  for(const[a,b]of[[[1620,1794],[1790,1794]],[[1790,1706],[1790,1794]],[[1636,1706],[1760,1706]]]){const L=Math.hypot(b[0]-a[0],b[1]-a[1]);for(let t=0;t<=L;t+=3){const u=lerp(a[0],b[0],t/L),v=lerp(a[1],b[1],t/L);gBox(g,u,v,y0,.08,.08,2.2,{c:0x3a3c3e,m:.6,r:.5})}
+    gBox(g,(a[0]+b[0])/2,(a[1]+b[1])/2,y0+2.1,Math.abs(b[0]-a[0])+.1,Math.abs(b[1]-a[1])+.1,.06,{c:0x3a3c3e,m:.6,r:.5})}
+  /* the Royal Exhibition Building (1880) in the Carlton Gardens: the great hall, its dome on an octagonal drum, the
+     towers at the corners */
+  {const cu=1430,cv=1170,yb=melRoad(cu,cv)-.5,ST={c:0xd8c8a6,r:.8,mode:7},TR={c:0x8a3b2a,r:.8,mode:7},DM={c:0x9aa6a4,r:.45,m:.5};
+    gBox(g,cu,cv,yb,150,46,18,ST);gBox(g,cu,cv,yb,50,120,20,ST);gBox(g,cu,cv,yb+18,152,47,1.2,TR);gBox(g,cu,cv,yb+20,52,122,1.2,TR);
+    for(const[du,dv]of[[-75,0],[75,0],[0,-60]]){gBox(g,cu+du,cv+dv,yb,16,16,24,ST);gBox(g,cu+du,cv+dv,yb+24,17,17,1,TR)}
+    const dc=melP(cu,cv,yb+28);g.cyl(11,11,10,8,{...ST,at:dc});g.add(sphP(1,20,10),{...DM,s:[11,14,11],at:melP(cu,cv,yb+33)});g.cyl(1.6,1.6,6,8,{...ST,at:melP(cu,cv,yb+49)});g.add(sphP(1,10,6),{...DM,s:[1.8,2.4,1.8],at:melP(cu,cv,yb+53)})}
+  /* Nicholson St's street fronts: two- and three-storey Victorian terraces and shops, verandahs over the footpath
+     (not opposite the Carlton Gardens, the depot, or across the cross streets) */
+  {const COLS=[0xb5654a,0xd8c8a6,0xc9b48c,0x8a5a44,0xe2d6bc,0x9c7a5a,0xcfc0a0,0x7a4a38],TRIM={c:0xeee6d4,r:.7,mode:7},WIN={c:0x2c3640,r:.2,m:.4},VER={c:0x5a6a5a,r:.6,m:.3};
+    for(const sd of[-1,1]){const uf=1608+sd*(KB+4.5);let v=826;while(v<1940){const w=7+R()*7;const vm=v+w/2;
+      const skip=MEL_BR.X.some(([,x,hw])=>vm>x-hw-6&&vm<x+hw+6)||(sd<0&&vm>1058&&vm<1288)||(sd>0&&vm>1696&&vm<1800);
+      if(!skip){const fl=2+(R()<.35?1:0),H=fl*3.6+1.2,d=14,uc=uf+sd*d/2,y=melRoad(uf,vm)-.3;const col={c:COLS[R()*COLS.length|0],r:.85,mode:7};
+        gBox(g,uc,vm,y,d,w-.3,H,col);gBox(g,uf+sd*.15,vm,y+H-.6,.4,w-.2,.8,TRIM);
+        for(let f=0;f<fl;f++)for(let q=-1;q<=1;q+=2)if(w>9||q<0)gBox(g,uf+sd*.02,vm+q*w/4,y+1+f*3.6+(f?0:.4),.12,1.3,2.1,WIN);
+        if(R()<.55){gBox(g,uf-sd*1.6,vm,y+3.2,3.2,w-.2,.12,VER);for(const q of[-w/2+.4,w/2-.4])gBox(g,uf-sd*3.05,vm+q,y,.12,.12,3.2,VER)}}
+      v+=w}}}
+  /* the branch's overhead: a span-wire pole each side every ~30 m up Nicholson St, a wire over each track */
+  const POLE={c:0x3f4d45,r:.55,m:.4},WIRE={c:0x2a2622,r:.5,m:.6};
+  for(let v=840;v<1700;v+=30){if(MEL_BR.X.some(([,x,hw])=>Math.abs(v-x)<hw+4))continue;const ya=melRoad(1608,v);for(const u of[1608-KB-1.5,1608+KB+1.5])g.cyl(.17,.13,7.6,10,{...POLE,at:melP(u,v,ya+3.8)});
+    g.tube(melP(1608-KB-1.5,v,ya+6.6),melP(1608+KB+1.5,v,ya+6.6),.02,.02,WIRE,4)}
+  const P=B.pts;for(let k=0;k+4<P.length;k+=4){const a=P[k],b=P[k+4];w.tube(melP(a[0],a[1],melRoad(...a)+5.68),melP(b[0],b[1],melRoad(...b)+5.68),.014,.014,WIRE,4)}
+  addStatic(g.mesh({cast:true}));addStatic(w.mesh({cast:false}))}
+function buildMelbourne(R){const T=melTraffic();melStreets();melFurniture(R,T.heads);melDepot(R);melFlinders(R);melDocklands(R);melLaTrobe(R);melSpring(R);melSkyline(R);melBlocks(R);melPedestrians(R)}
