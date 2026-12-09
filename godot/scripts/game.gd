@@ -279,7 +279,7 @@ func set_cam(m: int) -> void:
 			# the steam engines keep their boilers, seen through the spectacle glasses
 			if not LR.is_steam():
 				for n in v.shell:
-					n.visible = not inside
+					n.visible = not inside and (n != v.fine or LR.quality >= 1)
 
 ## the cab the driver is in. Changing trains at Hornsby or Central places the whole consist facing the new way
 ## (Train.place lines it up with dir), so the leading cab is always the first vehicle's.
@@ -506,4 +506,8 @@ func _unhandled_input(ev: InputEvent) -> void:
 ## the graphics setting changed while driving
 func apply_quality() -> void:
 	cam.far = Settings.pick(3500.0, 4200.0, 5000.0) * maxf(Weather.vis_k(), 0.6)
+	if train:
+		for v in train.vehs:
+			if v.fine and not (v.cabin and v.cabin.visible and not LR.is_steam()):
+				v.fine.visible = LR.quality >= 1
 	smk_cap = Settings.pick(70, 110, SMK_N)

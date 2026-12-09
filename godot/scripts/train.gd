@@ -20,6 +20,7 @@ class Veh extends Node3D:
 	var shell: Array = []
 	var lamps: Array = []   # headlamps: [x, y, z, radius]   # the outside of the vehicle, hidden from inside a closed cab
 	var blob: MeshInstance3D
+	var fine: GeometryInstance3D   # small parts drawn on Medium and High
 	static var _blob_mat: ShaderMaterial
 	static func blob_mat() -> ShaderMaterial:
 		if _blob_mat == null:
@@ -46,6 +47,13 @@ void fragment(){ vec2 q = abs(UV - .5) * 2.; ALBEDO = vec3(0.); ALPHA = .5 * (1.
 			if n:
 				add_child(n)
 				shell.append(n)
+		# the fine detail (pipes, rivets, valve gear brackets...): Medium and High only
+		var fi := LRData.node(pack, int(d.get("fine", -1)))
+		if fi:
+			fine = fi
+			add_child(fi)
+			shell.append(fi)
+			fi.visible = LR.quality >= 1
 		inter = null   # replaced by the cab interiors in cabs.gd
 		# a soft shadow on the ballast, used when the sun's shadows are switched off (Low and Medium)
 		blob = MeshInstance3D.new()

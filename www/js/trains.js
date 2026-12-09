@@ -6,7 +6,7 @@ function wheelMesh(r,col,spoked){const key=r+'|'+col+'|'+spoked;if(WCACHE[key]&&
     for(let k=0;k<8;k++)g.box(.07,r*1.84,.08,{c:col,r:.45,m:.2,rot:[k*Math.PI/8,0,0]});g.cx(r*.2,.22,{c:col,r:.45,m:.2},12);g.box(.09,r*.42,r*.62,{c:col,r:.45,m:.2,at:[0,-r*.56,0]});g.cx(.07,.34,{c:0x9aa0a6,r:.3,m:.9,at:[0,r*.46,0]},8)}
   else{g.cx(r,.13,{c:0x2e3033,r:.45,m:.7},20);g.cx(r*1.05,.03,{c:0x2e3033,r:.45,m:.7,at:[-.065,0,0]},20);g.cx(r*.32,.26,{c:0x707479,r:.4,m:.8},10);g.cx(r*.86,.135,{c:0x8f949a,r:.3,m:.9},20)}
   const m=g.mesh();WCACHE[key]={m,rl:RL};return m}
-function newV(len,bh){return{g:new GB(),gl:new GB(),it:new GB(),dc:new GB(),atlas:null,parts:[],len,bh,smoke:null,cab:null,lamps:[]}}
+function newV(len,bh){return{g:new GB(),gl:new GB(),it:new GB(),dc:new GB(),fg:new GB(),atlas:null,parts:[],len,bh,smoke:null,cab:null,lamps:[]}}
 function wheels(v,zs,r,col,spoked){for(const z of zs)for(const sx of[-1,1])v.parts.push({m:wheelMesh(r,col,spoked),kind:'wheel',x:sx*.72,y:r,z,r})}
 function bogie(v,z,wb,r,fx=1){const g=v.g;for(const sx of[-1,1]){g.box(.16,.42,wb+1.1,{c:0x2a2c2f,r:.7,m:.3,at:[sx*fx,r+.05,z]});for(const dz of[-wb/2,wb/2])g.cx(.14,.24,{c:0x3a3d40,m:.5,r:.5,at:[sx*(fx+.13),r,z+dz]},10);g.cyl(.12,.12,.34,8,{c:0x555a60,m:.6,r:.4,at:[sx*fx,r+.42,z]})}
   g.box(2.1,.3,.5,{c:0x2a2c2f,r:.7,at:[0,r+.25,z]});wheels(v,[z-wb/2,z+wb/2],r,0,false)}
@@ -58,8 +58,10 @@ function buildCar(id,eng,idx=0){let v;
     bogie(v,4.6,2.0,.46);bogie(v,-4.6,2.0,.46);couplers(v,'buffer')}
   v.kind=id;return v}
 function flipV(v){const fl=gb=>{for(let k=0;k<gb.P.length;k+=3){gb.P[k]*=-1;gb.P[k+2]*=-1;gb.N[k]*=-1;gb.N[k+2]*=-1}};for(const gb of[v.g,v.gl,v.it,v.dc])fl(gb);for(const p of v.parts){p.x=-p.x;p.z=-p.z;p.r=-p.r}v.cab=null;return v}
-function finishV(v){const g=v.g;for(let k=0;k<g.P.length/3;k++){const y=g.P[k*3+1],f=lerp(.7,1,sstep(.35,2.1,y))*(.95+.1*hash2(k,7,7));g.C[k*3]*=f;g.C[k*3+1]*=f;g.C[k*3+2]*=f*.97;if(g.M[k*3]<2&&g.M[k*3+2]<.5)g.M[k*3]+=12}
+/* the fine detail (v.fg): small parts drawn only on Medium and High (exported as `fine`) */
+function finishV(v){for(const g of[v.g,v.fg]){if(!g)continue;for(let k=0;k<g.P.length/3;k++){const y=g.P[k*3+1],f=lerp(.7,1,sstep(.35,2.1,y))*(.95+.1*hash2(k,7,7));g.C[k*3]*=f;g.C[k*3+1]*=f;g.C[k*3+2]*=f*.97;if(g.M[k*3]<2&&g.M[k*3+2]<.5)g.M[k*3]+=12}}
+  const g=v.g;
   if(v.soot){const[sx,sz,sr]=v.soot;for(let k=0;k<g.P.length/3;k++){if(g.P[k*3+1]<3.4)continue;const d=Math.hypot(g.P[k*3]-sx,g.P[k*3+2]-sz);const f=lerp(.45,1,sstep(.3,sr,d));g.C[k*3]*=f;g.C[k*3+1]*=f;g.C[k*3+2]*=f}}
   v.dec=v.dc.empty||!v.atlas?null:v.dc.mesh({tex:v.atlas,cast:false});delete v.dc;
-  v.body=v.g.mesh();v.glass=v.gl.empty?null:v.gl.mesh({alpha:.42,cast:false});v.inter=v.it.empty?null:v.it.mesh({cast:false});v.wa=0;delete v.g;delete v.gl;delete v.it;return v}
+  v.fine=v.fg&&!v.fg.empty?v.fg.mesh():null;delete v.fg;v.body=v.g.mesh();v.glass=v.gl.empty?null:v.gl.mesh({alpha:.42,cast:false});v.inter=v.it.empty?null:v.it.mesh({cast:false});v.wa=0;delete v.g;delete v.gl;delete v.it;return v}
 function buildEngineV(id){return id==='steam'?buildSteam():id==='diesel'?buildDiesel():id==='shinkansen'?shinkansenCar(true,false):id==='bigboy'?buildBigBoy():id==='hst'?hstPowerCar():id==='dda40x'?buildDDA40X():id==='ea'?buildEA(false):id==='qj'?buildQJ():id==='hudson'?buildHudson():id==='re460'?buildRe460():id==='zero'?zeroCar(true,false):id==='wclass'?buildWClass():id==='zclass'?buildZClass():id==='gclass'?buildGClass():buildElectric()}

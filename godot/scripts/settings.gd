@@ -1,6 +1,7 @@
 class_name Settings
 ## Remembers the graphics setting and the frame-rate counter between runs, and applies the graphics setting.
-## Quality: 0 Low, 1 Medium, 2 High. Phones and tablets start on Medium, computers on High.
+## Quality: 0 Low, 1 Medium, 2 High. Everything starts on Low (Medium and High add fine detail to the trains, shadows
+## and more); the setting chosen in the pause menu is kept.
 
 const PATH := "user://settings.cfg"
 const NAMES := ["Low", "Medium", "High"]
@@ -9,17 +10,16 @@ static var derail := true   # trains come off the rails on curves, points and bu
 
 static func load_all() -> void:
 	var c := ConfigFile.new()
-	var mobile := OS.has_feature("mobile")
-	LR.quality = 1 if mobile else 2
+	LR.quality = 0
 	if c.load(PATH) == OK:
-		if int(c.get_value("game", "version", 1)) >= 2:   # earlier saves used a different scale
+		if int(c.get_value("game", "version", 1)) >= 3:   # earlier saves: a different scale, then a Medium/High default
 			LR.quality = int(c.get_value("game", "quality", LR.quality))
 		show_fps = bool(c.get_value("game", "show_fps", false))
 		derail = bool(c.get_value("game", "derail", true))
 
 static func save() -> void:
 	var c := ConfigFile.new()
-	c.set_value("game", "version", 2)
+	c.set_value("game", "version", 3)
 	c.set_value("game", "quality", LR.quality)
 	c.set_value("game", "show_fps", show_fps)
 	c.set_value("game", "derail", derail)

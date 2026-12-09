@@ -87,9 +87,16 @@ The Godot HUD needs a dial face for each dial range; the `ui` export makes them 
 ## Menu pictures
 - Every engine and route needs `godot/data/ui/hero_<id>.pngd` (a 1280x576 game screenshot, HUD hidden, afternoon light) and `icon_<id>.pngd` (tools/make_icons.py).
 
+## Graphics settings and fine detail
+- The game starts on Low (`Settings.load_all`; saves from before settings version 3 start on Low once, then the player's choice is kept). Medium and High add the trains' fine detail, shadows (High) and the rest (`Settings.pick`).
+- A vehicle's fine detail is drawn into `v.fg` (trains.js `newV`), exported as `fine` and shown only on Medium and High (train.gd `Veh.fine`, game.gd `apply_quality` and the cab-view shell toggle). Put small parts there (pipes, rivets, stanchions, brackets, steps), not in `v.g`.
+- The Big Boy's fine detail (`bigBoyFine`, from photos of 4014): the big steam and exhaust pipes along the boiler, handrail stanchions, smokebox rivet rings and door dogs, the bell, class lamps, steps, cut levers and knuckle coupler, cylinder head studs and drain cocks, mechanical lubricators, air reservoirs, sand pipes, brake shoes, truck side frames, the turbo-generator, safety valves, the grey panel on the fireman's side of the firebox; the tender's truck frames, rivet rows, ladder, top handrail and water hatch. The X4014 plate on top of the smokebox is always drawn.
+- Exporting `vehicles` here redraws every vehicle atlas; text in Fredoka (a web font) comes out in a fallback font where fonts.googleapis.com can't be reached, so commit only the atlases of the vehicles you changed.
+
 ## Steam engines
 - Steam engines are listed in `LR.is_steam()` (lr.gd), which picks the steam HUD, the fire glow and lamp in `Cabs.build`, the chuff sounds in sfx.gd (beats per wheel turn and pitch per engine), and turns the engine with its tender (`n_turn`).
 - Every freight engine, steam or diesel, changes direction the same way: uncouple, turn on the turntable, run round the wagons on the loop line, back on (jobs.gd `_make_loop`).
+- The Big Boy's cab (`_bigboy`, from a photo of 4014's): green walls and roof, a gloss-black backhead with red handwheels on black valve bodies (`valve`), red T-handles and the injector lever, the butterfly fire doors and heel plate, two water glasses, the turret under the roof, a red wheel hanging from the roof, grey ribbed vinyl seats, chequer plate down the middle of the floor and timber along the sides; the throttle, brake stand and power reverse (toothed quadrant, red handle) at the engineer's side. Extra small valves and pipes on Medium and High.
 - The QJ's cab has the driver on the left (Chinese practice); `v.cab` x sets the side (negative x is the right).
 - The J-3a Hudson (`buildHudson`, `nycCoach`, cab `_hudson`): the casing is the dome's width (`hoodr` shape) back to just ahead of the cab, where only its lower sides step out to the cab's width (`hstep`), and its back end is closed so the cab windows can't see into it; handrails run its full length and round the dome; the cab stands a little above it so the engineer sees over it; stoker fired, power reverse, Valve Pilot. Its own whistle (`horn_hudson`) and standing air pump (`airpump_hudson`).
 
