@@ -353,7 +353,14 @@ function buildBigBoy(){const v=newV(16.4,4.6),g=v.g,G=v.gl,D=v.dc;
   const dr=.8;const front=[5.0,3.68,2.36,1.04],rear=[-.75,-2.07,-3.39,-4.71];
   for(const[zc]of[[6.55],[.55]])for(const sx of[-1,1]){g.cz(.46,1.4,{...K,at:[sx*1.36,1.2,zc]},26);for(const e of[-1,1])g.lathe([[.48,0],[.46,.06],[0,.1]],{...S,rot:[e*PI/2,0,0],at:[sx*1.36,1.2,zc+e*.7]},20);
     g.box(.06,.06,1.3,{...S,at:[sx*1.36,1.38,zc-1.3]});g.box(.06,.06,1.3,{...S,at:[sx*1.36,1.02,zc-1.3]})}
-  wheels(v,front,dr,0x1c1c1e,true);wheels(v,rear,dr,0x1c1c1e,true);wheels(v,[7.45,6.5],.48,0x1c1c1e,true);wheels(v,[-5.7,-6.65],.55,0x1c1c1e,true);
+  wheels(v,front,dr,0x1c1c1e,true);wheels(v,rear,dr,0x1c1c1e,true);wheels(v,[7.75,6.78],.48,0x1c1c1e,true);
+  /* the four-wheel leading truck, out ahead of the front cylinders as on 4014: outside side frames with a pedestal and
+     journal box at each axle (silver axle caps), a leaf spring over each box, the equaliser between them, and the
+     bolster across under the pilot deck */
+  for(const sx of[-1,1]){const x=sx*.9;g.box(.1,.16,2.1,{...K,at:[x,1.04,7.27]});g.box(.08,.08,1.2,{...K,at:[x,1.16,7.27]});
+    for(const z of[7.75,6.78]){for(const dz of[-.16,.16])g.box(.07,.5,.06,{...K,at:[sx*.86,.75,z+dz]});g.box(.1,.08,.4,{...K,at:[sx*.86,.5,z]});g.cx(.07,.08,{...S,at:[sx*.86,.48,z]},12);
+      for(let k=0;k<3;k++)g.box(.12,.035,.5-k*.12,{...K,at:[x,1.14+k*.04,z]})}}
+  g.box(1.9,.2,.36,{...K,at:[0,1.06,7.27]});g.cyl(.16,.16,.25,12,{...K,at:[0,1.25,7.27]});wheels(v,[-5.7,-6.65],.55,0x1c1c1e,true);
   for(const sx of[-1,1])for(const z of[...front,...rear])g.add(cylP(dr+.005,dr+.005,.04,32,false),{c:WH,r:.5,rot:[0,0,PI/2],at:[sx*.89,dr,z]});
   const mk=(w,h,l,o)=>{const q=new GB();q.box(w,h,l,o);return q.mesh()};
   const crod=mk(.08,.16,4.3,S),conrod=mk(.09,.18,1,S),ecc=mk(.05,.08,1,S);const pg=new GB();pg.box(.06,.06,1.0,{c:0xb8bcc0,r:.2,m:1,at:[0,0,.45]});pg.box(.18,.34,.34,{c:0x6a6e73,r:.4,m:.8});const pist=pg.mesh();
@@ -405,7 +412,7 @@ function bigBoyFine(v,o){const f=v.fg;const{rp,top,br,sy,dr,front,rear,c0,c1,dy,
     // brake shoes and hangers on every driver
     for(const z of[...front,...rear]){f.box(.13,.42,.12,{...K2,rot:[.12,0,0],at:[sx*.72,dr,z-dr-.07]});f.tube([sx*.72,dr+.2,z-dr-.06],[sx*.68,1.15,z-dr+.05],.025,.025,K,5)}
     // leading and trailing truck side frames with journal boxes
-    for(const[z0,z1,y,r]of[[6.5,7.45,.48,.48],[-6.65,-5.7,.55,.55]]){f.box(.1,.22,z1-z0+.8,{...K,at:[sx*.93,y+.05,(z0+z1)/2]});
+    for(const[z0,z1,y,r]of[[-6.65,-5.7,.55,.55]]){f.box(.1,.22,z1-z0+.8,{...K,at:[sx*.93,y+.05,(z0+z1)/2]});
       for(const z of[z0,z1]){f.box(.18,.3,.3,{...K2,at:[sx*.95,y,z]});f.cx(.08,.08,{...S,at:[sx*1.06,y,z]},10)}}
     // steps: at the front of the running board, at the cab, and grab irons beside the cab door
     for(const z of[7.0,c1+.45]){f.box(.4,.04,.25,{...K,at:[sx*1.45,.75,z]});f.tube([sx*1.32,.75,z-.1],[sx*1.42,rp,z-.1],.02,.02,K,5);f.tube([sx*1.32,.75,z+.1],[sx*1.42,rp,z+.1],.02,.02,K,5)}
