@@ -209,7 +209,7 @@ func derail(kind: String, v: float, lim: float, at := 0.0) -> void:
 	g.thr = 0.0
 	g.brk_hold = false
 	LR.hud.set_lever(0)
-	LR.sfx.play("crash", 1.0)
+	LR.sfx.play("derail" if kind != "buffer" else "crash", 1.0)
 	LR.sfx.horn_off()
 	shake = 1.6 if kind != "buffer" else 1.0
 	_dust(g.train.vehs[0].global_position, 10)

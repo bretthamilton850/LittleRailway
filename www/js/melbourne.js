@@ -277,6 +277,11 @@ function melStreets(){const rd=new GB(),fp=new GB(),mk=new GB();const{ROAD,FOOT,
   {const cnt=TR.N+1;for(const o of[-.7175,.7175]){ribSharp(mk,[[3.5+o-.036,.155],[3.5+o+.036,.155]],0,cnt,RAIL);ribSharp(mk,[[3.5+o+(o>0?-.08:.04),.153],[3.5+o+(o>0?-.04:.08),.153]],0,cnt,GRV)}
     // the tram lanes: a smoother darker asphalt between the yellow lines either side of the tracks
     ribSharp(mk,[[-1.85,.14],[5.35,.14]],0,cnt,MEL_M.LANE);for(const l of[-1.95,5.45])ribSharp(mk,[[l-.06,.15],[l+.06,.15]],0,cnt,YL)}
+  /* Harbour Esplanade: the tracks run down the middle of the road on their own reservation, laid in brown clay pavers
+     between low kerbs */
+  {const HB=MEL.HARB,s0=nearestS(...mw(HB-MEL.TO,32)),s1=nearestS(...mw(HB-MEL.TO,775));const i0=sI(s0),n=Math.round(sDist(s0,s1)/TR.ds);
+    const PAV={c:0x86644c,r:.88,mode:10},KC={c:0x8e8c86,r:.8,mode:7};ribSharp(mk,[[-1.95,.148],[5.45,.148]],i0,n,PAV);
+    for(const[a,b]of[[-2.35,-1.95],[5.45,5.85]])ribSharp(mk,[[a,.12],[a,.3],[b,.3],[b,.148]],i0,n,KC)}
   /* stop lines and the two white lines of each pedestrian crossing at the lights */
   for(const x of melXings()){const c=(a,b)=>[x.ctr[0]+x.rt[0]*a+x.rl[0]*b,x.ctr[1]+x.rt[1]*a+x.rl[1]*b];
     for(const s of[-1,1]){for(const a of[KB+.6,KB+3.6])stripG(mk,c(s*a,-KB+.4),c(s*a,KB-.4),.3,.03,WL);stripG(mk,c(s*(KB+4.6),s>0?-KB+.4:.2),c(s*(KB+4.6),s>0?-.2:KB-.4),.45,.03,WL)}}
@@ -304,8 +309,14 @@ function melFurniture(R,heads){const g=new GB(),w=new GB();const POLE={c:0x3f4d4
     w.tube(pa,pb,.012,.012,WIRE,4);for(const l of[0,3.5]){const F=frS(s,l,0);const top=lerp3(pa,pb,(l+9.1)/21.7);w.tube(top,[F.at[0],F.at[1]+5.7,F.at[2]],.01,.01,WIRE,4);
       w.cyl(.05,.05,.18,6,{c:0x6a5a3a,r:.5,at:[top[0],top[1]-.1,top[2]]})}
     // street trees between the poles on the footpaths of the leafy streets (La Trobe, Spring, Harbour Esplanade)
-    const[gu,gv]=ml(...[frS(s,0,0).at[0],frS(s,0,0).at[2]]);const leafy=gv>700||gu>1500||gu<MEL.HARB+60;
-    if(leafy&&!nearStop)for(const lat of[-10.6,13.6]){const F=frS(s+15,lat,0);const[u2,v2]=ml(F.at[0],F.at[2]);if(okPlace(F.at[0],F.at[2],1.5))(SC.extraTrees=SC.extraTrees||[]).push([F.at[0],F.at[2],'round',melRoad(u2,v2)+.15])}}
+    const[gu,gv]=ml(...[frS(s,0,0).at[0],frS(s,0,0).at[2]]);// (Flinders St has its London planes along both footpaths, Harbour Esplanade its Norfolk Island pines)
+    const harb=gu<MEL.HARB+60&&gv>-20,flin=gv<30&&gu>-470&&gu<1000;const leafy=gv>700||gu>1500||harb||flin;
+    if(leafy&&!nearStop)for(const lat of[-10.6,13.6]){const F=frS(s+15,lat,0);const[u2,v2]=ml(F.at[0],F.at[2]);if(okPlace(F.at[0],F.at[2],1.5))(SC.extraTrees=SC.extraTrees||[]).push([F.at[0],F.at[2],harb?'pine':'round',melRoad(u2,v2)+.15])}}
+  /* Harbour Esplanade's waterfront: a row of Norfolk Island pines along the promenade, and the short white bollards
+     along the edge of the sea wall */
+  {const HB=MEL.HARB;for(let v=-30;v<970;v+=19){const[x,z]=mw(HB-24,v);if(okPlace(x,z,2))(SC.extraTrees=SC.extraTrees||[]).push([x,z,'pine',melRoad(HB-24,v)+.18])}
+    for(let v=-55;v<978;v+=3.2)gBox(g,HB-35.8,v,melRoad(HB-35.8,v)+.18,.22,.22,.85,{c:0xe8e8e4,r:.5});
+    for(let v=-50;v<975;v+=30){const p=melP(HB-31,v,melRoad(HB-31,v)+.18);g.cyl(.07,.06,5,8,{c:0x2b2d2f,r:.5,m:.4,at:[p[0],p[1]+2.5,p[2]]});g.box(.5,.15,.3,{c:0x9aa0a6,r:.4,m:.5,R:MR,at:[p[0],p[1]+5,p[2]]})}}
   /* traffic signals: a post at each corner with a head for each way in (the lamps are lit in the game) */
   const posts=new Map();for(const h of heads){const key=h.gu.map(v=>Math.round(v*2)).join(',');if(!posts.has(key)){posts.set(key,1);const[x,z]=mw(h.gu[0],h.gu[1]);const y0=melRoad(h.gu[0],h.gu[1])+.15;
       g.cyl(.09,.08,3.9,10,{...GR,at:[x,y0+1.95,z]});g.cyl(.14,.14,.4,10,{...GR,at:[x,y0+.2,z]});g.box(.16,.22,.12,{c:0xd8c22a,r:.5,at:[x,y0+1.1,z]})}
@@ -467,6 +478,91 @@ function spire(g,c,r,h,o,pin=true){g.cyl(r,0,h,8,{...o,rot:[0,PI/8,0],at:[c[0],c
 function column(g,p,r,h,o,cap=0){g.cyl(r*1.4,r*1.4,.35,12,{...o,at:[p[0],p[1]+.17,p[2]]});g.cyl(r,r*.88,h-.9,14,{...o,at:[p[0],p[1]+.35+(h-.9)/2,p[2]]});
   g.cyl(r*.95,r*(cap?1.6:1.35),.55,12,{...o,at:[p[0],p[1]+h-.27,p[2]]});g.box(r*3,.18,r*3,{...o,at:[p[0],p[1]+h-.05,p[2]]})}
 
+/* ---------- the south side of Flinders St west of the station, and the Flinders St viaduct (1891) ----------
+   West from the station the line runs behind a bluestone retaining wall with an iron palisade on top (Elizabeth to
+   Queen St), over the brick vaults of Banana Alley at Market St, then out on the open viaduct: riveted steel plate
+   girders on rows of red-brick piers with bluestone plinths and caps, lawns and gardens under it, an iron railing
+   along its edges and the overhead masts above. Past William St it swings back behind the apartment towers between
+   King and Spencer St, then curves north over Flinders St on a girder bridge into Southern Cross. */
+const MEL_VIA={v0:-46,v1:-80,R:130};
+const melViaV=u=>lerp(MEL_VIA.v0,MEL_VIA.v1,sstep(270,170,u));
+function melViaPath(YV){const P=[];const yAt=u=>lerp(YV,13.5,sstep(615,430,u));
+  for(let u=630;u>=-5;u-=5)P.push([u,melViaV(u),yAt(u)]);
+  const R=MEL_VIA.R;for(let k=1;k<=40;k++){const a=k/40*PI/2;P.push([-5-Math.sin(a)*R,MEL_VIA.v1+R*(1-Math.cos(a)),13.5])}
+  for(let v=60;v<=215;v+=10)P.push([-135,v,lerp(13.5,3.6,sstep(58,210,v))]);
+  return P}
+function melViaduct(R,YV){const vg=new GB(),gg=new GB(),sg=new GB();const vpath=melViaPath(YV);const HW2=11;
+  const BRK={c:0x9a4a32,r:.88,mode:4},BLUE={c:0x4f5256,r:.85,mode:7},GIRD={c:0x46524f,r:.55,m:.45,mode:6},GIRD2={c:0x3a4442,r:.6,m:.4},
+    SLAB={c:0x625e58,r:.9,mode:3},BAL={c:0x77716a,r:.95,mode:1},IRON={c:0x1f2421,r:.5,m:.5},MAST={c:0x80868a,r:.45,m:.6},LAWN={c:0x5a8a3a,r:.95};
+  const gyAt=(u,v)=>inYard(u,v)?2.25:melRoad(u,v)-.3;
+  const zone=u=>u>560?'wall':u>470?'vault':'open';
+  let run=0,lastPier=-99,lastMast=-99;
+  for(let k=0;k<vpath.length-1;k++){const a=vpath[k],b=vpath[k+1];const m=[(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2];const d=[b[0]-a[0],b[1]-a[1]],L=Math.hypot(...d);const ang=Math.atan2(d[1],d[0]);
+    const Rr=MRy(-ang),deck=melP(m[0],m[1],m[2]);const side=sd=>gvec(-d[1]/L*sd,d[0]/L*sd);const at=(sd,o,y)=>{const e=add3(deck,sc3(side(sd),o));return[e[0],y,e[2]]};
+    const crossesRoad=Math.abs(m[1])<16&&m[0]<-20,onYardEnd=m[0]<-100&&m[1]>40;const z=m[1]<-20&&m[0]>0?zone(m[0]):'open';
+    // the deck: a concrete slab, ballast, girders under it
+    vg.box(L+.5,.7,21,{...SLAB,R:Rr,at:[deck[0],m[2]-.35,deck[2]]});vg.box(L+.5,.2,20,{...BAL,R:Rr,at:[deck[0],m[2]+.05,deck[2]]});
+    for(const o of[-5,0,5]){const e=at(1,o,m[2]-1.35);vg.box(L+.1,1.3,.5,{...GIRD2,R:Rr,at:e})}
+    // the outer plate girders: web, flanges and stiffeners, and the railing on top
+    for(const sd of[-1,1]){const e=at(sd,10.6,m[2]-.75);vg.box(L+.6,1.7,.14,{...GIRD,R:Rr,at:e});
+      for(const y of[m[2]+.1,m[2]-1.6]){vg.box(L+.6,.07,.46,{...GIRD,R:Rr,at:at(sd,10.6,y)})}
+      const ns=Math.max(1,Math.round(L/1.4));for(let q=0;q<ns;q++){const t=(q+.5)/ns-.5;const c=add3(at(sd,10.72,m[2]-.75),sc3(gvec(d[0]/L,d[1]/L),t*L));vg.box(.09,1.62,.16,{...GIRD,R:Rr,at:c})}
+      {const nr=Math.max(1,Math.round(L/2.4));for(let q=0;q<nr;q++){const t=q/nr-.5;const c=add3(at(sd,10.75,m[2]+.7),sc3(gvec(d[0]/L,d[1]/L),t*L));vg.box(.07,1.2,.07,{...IRON,R:Rr,at:c})}
+        for(const y of[m[2]+1.27,m[2]+.65])vg.box(L+.06,.06,.06,{...IRON,R:Rr,at:at(sd,10.75,y)})}}
+    run+=L;const gy=gyAt(m[0],m[1]),clear=m[2]-.7-gy;
+    if(z==='vault'&&clear>.5){// Banana Alley: solid brick vaults, their arches onto the street fitted with shopfronts
+      vg.box(L+.12,clear+.4,19,{...BRK,R:Rr,at:at(1,0,gy+(clear+.4)/2-.4)});
+      const F=melFace(m[0],m[1]+HW2-.4,[0,1],gy+.3);const aw=Math.min(3.4,L*.7),ah=Math.max(1.6,clear-.9);
+      archWin(vg,F,0,ah/2+.1,.02,aw,ah,false,{c:0x8a3e2a,r:.85,mode:4},{c:0x232628,r:.25,m:.3});
+      if(k%2===0){const pc=[0x2f4a3a,0x7a2a26,0x1f3a5a,0xd8c49a][(k>>1)%4];vg.box(aw*.9,.45,.06,{c:pc,r:.6,R:F.R,at:F.P(0,ah*.78,.06)});vg.box(.9,ah*.62,.05,{c:pc,r:.6,R:F.R,at:F.P(aw*.18,ah*.31+.1,.05)})}}
+    else if(z==='wall'&&clear>.3){// the bluestone retaining wall with the iron palisade along its top, and the bank behind
+      const wt=m[2]-.4;const fw=at(1,HW2-.5,0);vg.box(L+.12,wt-gy+.3,1.0,{...BLUE,R:Rr,at:[fw[0],gy+(wt-gy+.3)/2-.3,fw[2]]});vg.box(L+.14,.2,1.15,{c:0x5d6064,r:.8,mode:7,R:Rr,at:[fw[0],wt+.1,fw[2]]});
+      vg.box(L+.1,clear,19,{c:0x6b5a45,r:.95,R:Rr,at:at(1,-1,gy+clear/2)});
+      const nb=Math.max(1,Math.round(L/.22));for(let q=0;q<nb;q++){const t=(q+.5)/nb-.5;const c=add3(at(1,HW2-.5,wt+.95),sc3(gvec(d[0]/L,d[1]/L),t*L));vg.box(.035,1.5,.035,{...IRON,R:Rr,at:c})}
+      for(const y of[wt+.35,wt+1.55])vg.box(L+.06,.06,.05,{...IRON,R:Rr,at:at(1,HW2-.5,y)})}
+    else if(!crossesRoad&&clear>1.6&&run-lastPier>=9.5){lastPier=run;// a row of piers under the deck
+      const p=melP(a[0],a[1],0);const pa=[a[0],a[1]];const ga=gyAt(...pa),h=a[2]-.7-ga;
+      for(const o of onYardEnd?[-6,6]:[-7.2,0,7.2]){const c=add3(p,sc3(side(1),o));const[cu,cv]=ml(c[0],c[2]);if(cu<-20&&Math.abs(cv)<27)continue;const y0=ga-.5;
+        vg.box(2.5,1.4,5.1,{...BLUE,R:Rr,at:[c[0],y0+.7,c[2]]});vg.box(2.0,h-1.2,4.6,{...BRK,R:Rr,at:[c[0],y0+.9+(h-1.2+.5)/2-.25,c[2]]});
+        vg.box(2.35,.45,4.95,{...BLUE,R:Rr,at:[c[0],a[2]-.7-.22,c[2]]});vg.box(2.2,.12,4.8,{c:0x6a6c70,r:.8,mode:7,R:Rr,at:[c[0],y0+1.45,c[2]]})}
+      // cross-girder over the pier row
+      vg.box(1.0,.8,21,{...GIRD2,R:Rr,at:[p[0],a[2]-1.1,p[2]]})}
+    if(crossesRoad)for(const sd of[-1,1]){vg.box(L+.4,1.5,.6,{c:0x3d4f5c,r:.5,m:.5,mode:6,R:Rr,at:at(sd,10.5,m[2]-.9)})}
+    // the overhead: a portal of galvanised masts across the deck every 50 m or so
+    if(run-lastMast>=48){lastMast=run;for(const sd of[-1,1]){const c=at(sd,10.2,m[2]+3.6);vg.box(.32,7.2,.32,{...MAST,R:Rr,at:c});vg.box(.6,.25,.6,{...MAST,R:Rr,at:at(sd,10.2,m[2]+.12)})}
+      vg.box(.35,.55,21,{...MAST,R:Rr,at:at(1,0,m[2]+7.05)});for(const o of[-6,-2,2,6]){vg.box(.06,1.3,.06,{...MAST,R:Rr,at:at(1,o,m[2]+6.2)})}}}
+  // the rails on the viaduct, and the contact wires over them
+  for(const off of[-6,-2,2,6]){for(let k=0;k<vpath.length-1;k++){const[a,b]=[vpath[k],vpath[k+1]];const d=[b[0]-a[0],b[1]-a[1]],L=Math.hypot(...d),n=[-d[1]/L,d[0]/L];
+      for(const r of[-.7175,.7175]){const pa=melP(a[0]+n[0]*(off+r),a[1]+n[1]*(off+r),a[2]+.15),pb=melP(b[0]+n[0]*(off+r),b[1]+n[1]*(off+r),b[2]+.15);vg.seg(pa,pb,.08,MEL_M.RAIL)}
+      const wa=melP(a[0]+n[0]*off,a[1]+n[1]*off,a[2]+5.6),wb=melP(b[0]+n[0]*off,b[1]+n[1]*off,b[2]+5.6);vg.seg(wa,wb,.025,{c:0x3a2e22,r:.5,m:.6})}}
+  addStatic(vg.mesh());
+  /* the footpath: wide in front of the wall and the vaults, then a strip with the lawns and gardens behind it out to
+     the viaduct, then the footpath in front of the towers */
+  const FOOT=MEL_M.FOOT;melPatch(gg,470,-35,632,-MEL.HW,.12,FOOT,10);melPatch(gg,-40,-21.5,470,-MEL.HW,.12,FOOT,10);
+  melWall(gg,[190,-21.5],[470,-21.5],-.1,.28,[0,1],{c:0x5d5e61,r:.8,mode:7});
+  melPatch(gg,190,-64,470,-21.5,.2,LAWN,8);
+  // garden beds of low shrubs along the lawn, and young trees between the pier rows
+  for(let u=200;u<465;u+=14){const v=-25.5;gBox(gg,u,v,melRoad(u,v)+.2,9,2.4,.55,{c:0x3d5e2a,r:.95});gBox(gg,u,v,melRoad(u,v)+.2,9.3,2.7,.25,{c:0x4a3a2c,r:.95})}
+  for(let u=212;u<470;u+=26){const[x,z]=mw(u,-31);(SC.extraTrees=SC.extraTrees||[]).push([x,z,'round',melRoad(u,-31)+.2])}
+  /* the apartment towers between King and Spencer St (the viaduct runs behind them): shops along the street, balconies
+     in white bands up the street face, one with bronze fins */
+  const apt=(u0,u1,v0,v1,h,col,fins)=>{const cu=(u0+u1)/2,cv=(v0+v1)/2,W=u1-u0,D=v0-v1;const y0=Math.max(melRoad(u0,v0),melRoad(u1,v0))+.15;const lo=Math.min(melRoad(u0,v1),melRoad(u1,v1))-1;
+    gBox(gg,cu,cv,lo,W,D,9.5+y0-lo,{c:0x3a3f44,r:.4,m:.2,mode:9});const F=melFace(cu,v0,[0,-1],y0);
+    gg.add(quadP(W-1,3.6),{...MEL_GL,R:F.R,at:F.P(0,2.1,.03)});gg.box(W+.2,.35,2.6,{c:0x2a2c2e,r:.5,m:.3,R:F.R,at:F.P(0,4.3,1.2)});
+    for(let k=0;k<Math.floor(W/7);k++){const A2=melAtlas();const s2=(R()*MEL_SHOPS.length)|0;decal(sg,F.P(-W/2+3.5+k*7,4.75,.06),F.X,[0,1,0],5,.5,A2.R['s'+s2])}
+    gBox(gg,cu,cv-1.5,y0+9.5,W-3,D-3,h-9.5,{c:col,r:.15,m:.35,mode:9});
+    for(let y=12.4;y<h-1;y+=3.1){gg.box(W-2.6,.2,1.3,{c:0xe8e6e0,r:.6,R:F.R,at:F.P(0,y,-.05)});gg.box(W-2.6,.95,.05,{c:0x9fb8c4,r:.1,m:.4,R:F.R,at:F.P(0,y+.58,.58)})}
+    if(fins)for(let a=-W/2+2;a<W/2-1.5;a+=1.6)gg.box(.22,h-10,.5,{c:0x8a5636,r:.55,m:.25,R:F.R,at:F.P(a,9.5+(h-10)/2,1.3)});
+    gBox(gg,cu,cv-1.5,y0+h,W-6,D-8,3,{c:0x8a8f94,r:.5})};
+  apt(-2,58,-21.5,-58,118,0x5f7685,false);apt(64,118,-21.5,-56,96,0x6e8796,true);apt(124,184,-21.5,-54,64,0x8a949a,false);
+  /* west of the rail bridge: a multi-storey car park and offices on the south side, with gums along a gravel strip */
+  {const y0=melRoad(-300,-25)+.15;gBox(gg,-300,-48,y0-1,80,44,19,{c:0x9c9a94,r:.85,mode:3});const F=melFace(-300,-26,[0,-1],y0);
+    for(let y=3.2;y<18;y+=3.1){gg.box(76,1.2,.1,{c:0x1c1e20,r:.4,R:F.R,at:F.P(0,y+.9,.03)});gg.box(80.4,.3,.3,{c:0xb8b6b0,r:.8,R:F.R,at:F.P(0,y-.1,.1)})}
+    gg.box(14,2.2,.15,{c:0x1f4a8a,r:.5,R:F.R,at:F.P(-28,17,.12)});
+    gBox(gg,-205,-50,y0-1,50,46,30,{c:0x7a8a94,r:.15,m:.35,mode:9});gBox(gg,-400,-50,y0-1,50,46,24,{c:0xa8a49c,r:.55,mode:9});
+    for(let u=-455;u<-160;u+=22){const[x,z]=mw(u,-19);(SC.extraTrees=SC.extraTrees||[]).push([x,z,'gum',melRoad(u,-19)+.15])}}
+  addStatic(gg.mesh());addStatic(sg.mesh({tex:melAtlas().tex,cast:false}))}
+
 /* ---------- Flinders Street: the station, the viaduct, Federation Square, St Paul's and its neighbours ---------- */
 function melFlinders(R){const g=new GB(),sg=new GB();const A=melAtlas();
   const OCH={c:0xd9a95a,r:.8,mode:3},RED={c:0xa6472e,r:.82,mode:4},CRM={c:0xeadcb8,r:.8,mode:7},CU={c:0x6c9a80,r:.45,m:.35},SL={c:0x4e535a,r:.7,mode:8};
@@ -499,19 +595,8 @@ function melFlinders(R){const g=new GB(),sg=new GB();const A=melAtlas();
   /* the platforms behind, under their long verandahs, level with the viaduct */
   const YV=9.2;for(let p=0;p<6;p++){const v=-52-p*16;gBox(g,790,v,YV-1.1,330,8,1.1,{c:0x8e8a82,r:.9,mode:3});gBox(g,790,v,YV+4.3,326,9,.25,{c:0x7d8288,r:.6,m:.3,mode:6});
     for(let u=640;u<950;u+=12){gCyl(g,u,v,YV,.12,.12,4.3,8,{c:0x2f4a3a,r:.5,m:.4})}}
-  /* the viaduct west along Flinders St to Southern Cross: brick arches over the street-level vaults (Banana Alley),
-     then round over Flinders St itself and north into Southern Cross station */
-  const vg=new GB();const vpath=[];for(let u=630;u>=-40;u-=10)vpath.push([u,-41,lerp(YV,11.5,sstep(620,0,u))]);for(let k=1;k<=12;k++){const a=k/12*PI/2;vpath.push([-40-Math.sin(a)*95,-41+95*(1-Math.cos(a)),11.5])}
-  for(let v=64;v<=215;v+=10)vpath.push([-135,v,lerp(11.5,3.6,sstep(60,210,v))]);
-  for(let k=0;k<vpath.length-1;k++){const[a,b]=[vpath[k],vpath[k+1]];const m=[(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2];const d=[b[0]-a[0],b[1]-a[1]],L=Math.hypot(...d);const ang=Math.atan2(d[1],d[0]);
-    const Rr=MRy(-ang),gy=Math.min(melRoad(m[0],m[1]),3.0);const deck=melP(m[0],m[1],m[2]);vg.box(L+.2,1.2,22,{c:0x6e6a64,r:.85,mode:3,R:Rr,at:[deck[0],m[2]-.6,deck[2]]});
-    for(const s of[-1,1]){const e=add3(deck,sc3(gvec(-d[1]/L*s,d[0]/L*s),11));vg.box(L+.2,1.1,.35,{c:0x9a4a32,r:.85,mode:4,R:Rr,at:[e[0],m[2]+.55,e[2]]})}
-    const crossesRoad=Math.abs(m[1])<14&&m[0]<-20;if(!crossesRoad&&m[2]-gy>3.5){vg.box(L+.1,m[2]-gy-1.2,20,{c:0x9a4a32,r:.88,mode:4,R:Rr,at:[deck[0],gy+(m[2]-gy-1.2)/2,deck[2]]});
-      if(m[1]<-30){const F=melFace(m[0],-30,[0,1],gy);archWin(vg,F,0,(m[2]-gy)/2-.4,.02,L*.6,m[2]-gy-2.4,false,{c:0x8a3e2a,r:.85,mode:4},{c:0x2a2522,r:.8})}}
-    if(crossesRoad)for(const sd of[-1,1]){const e=add3(deck,sc3(gvec(-d[1]/L*sd,d[0]/L*sd),10.5));vg.box(L+.4,1.5,.6,{c:0x3d4f5c,r:.5,m:.5,mode:6,R:Rr,at:[e[0],m[2]-.9,e[2]]})}}
-  for(const off of[-6,-2,2,6]){for(let k=0;k<vpath.length-1;k++){const[a,b]=[vpath[k],vpath[k+1]];const d=[b[0]-a[0],b[1]-a[1]],L=Math.hypot(...d),n=[-d[1]/L,d[0]/L];
-      for(const r of[-.7175,.7175]){const pa=melP(a[0]+n[0]*(off+r),a[1]+n[1]*(off+r),a[2]+.15),pb=melP(b[0]+n[0]*(off+r),b[1]+n[1]*(off+r),b[2]+.15);vg.seg(pa,pb,.08,MEL_M.RAIL)}}}
-  addStatic(vg.mesh());melPatch(g,-40,-30.4,632,-MEL.HW,.12,MEL_M.FOOT,10);melPatch(g,1185,-26,1900,-MEL.HW,.12,MEL_M.FOOT,10);
+  /* the viaduct to Southern Cross and the south side of Flinders St west of the station (melViaduct) */
+  melViaduct(R,YV);melPatch(g,1185,-26,1900,-MEL.HW,.12,MEL_M.FOOT,10);
   for(let u=1190;u<1900;u+=3)gBox(g,u,-25.5,melRoad(u,-25)+.1,.08,.08,1.2,{c:0x2a2c2e,r:.5,m:.5});melWall(g,[1185,-25.6],[1900,-25.6],1.1,1.25,[0,1],{c:0x2a2c2e,r:.5,m:.5});
   /* St Paul's Cathedral (Butterfield, 1891): Barrabool sandstone over a bluestone base, slate roofs, the west front
      with two towers facing Swanston St and the great central spire over the crossing */

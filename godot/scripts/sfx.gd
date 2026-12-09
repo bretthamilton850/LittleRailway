@@ -73,7 +73,7 @@ func clip(name: String, loop := false) -> AudioStreamWAV:
 const HORN_K := 1.35
 const RUN_K := 0.6
 func vol(name: String, k: float) -> float:
-	var b := HORN_K if name.begins_with("horn_") else (1.0 if name in ["ding", "chime", "bell", "sad", "click", "notch", "thunder0", "thunder1"] else RUN_K)
+	var b := HORN_K if name.begins_with("horn_") else (1.0 if name in ["ding", "chime", "bell", "sad", "click", "notch", "thunder0", "thunder1", "crash", "derail"] else RUN_K)
 	return linear_to_db(maxf(k * b * gains.get(name, 1.0) * MASTER, 0.00001))
 
 var plays := {}
@@ -110,11 +110,11 @@ func horn_on() -> void:
 	if horn_held or not on:
 		return
 	horn_held = true
-	# the Big Boy's deep chime whistle and the bullet train's horn are the others' sounds, pitched
-	var hid: String = {"bigboy": "steam", "shinkansen": "electric", "hst": "diesel", "dda40x": "dda", "ea": "ea", "qj": "qj", "zero": "zero", "hudson": "hudson", "re460": "re460", "wclass": "wclass", "zclass": "zclass", "gclass": "gclass"}.get(LR.eng.id, LR.eng.id)
+	# the bullet train's horn is the others' sound, pitched; the Big Boy has its own deep chime
+	var hid: String = {"bigboy": "bigboy", "shinkansen": "electric", "hst": "diesel", "dda40x": "dda", "ea": "ea", "qj": "qj", "zero": "zero", "hudson": "hudson", "re460": "re460", "wclass": "wclass", "zclass": "zclass", "gclass": "gclass"}.get(LR.eng.id, LR.eng.id)
 	horn_p.stream = clip("horn_" + hid)
-	horn_p.volume_db = vol("horn_" + hid, {"hudson": 1.6, "qj": 1.6}.get(hid, 0.85))
-	horn_p.pitch_scale = {"bigboy": 0.76, "shinkansen": 1.18, "hst": 1.12}.get(LR.eng.id, 1.0)
+	horn_p.volume_db = vol("horn_" + hid, {"hudson": 1.6, "qj": 1.6, "bigboy": 1.8}.get(hid, 0.85))
+	horn_p.pitch_scale = {"shinkansen": 1.18, "hst": 1.12}.get(LR.eng.id, 1.0)
 	horn_fade = 0.0
 	horn_p.play()
 
@@ -192,7 +192,7 @@ func update(dt: float) -> void:
 			horn_p.pitch_scale = 1.0
 	var av := absf(g.v)
 	# while a steam whistle blows, the exhaust and the hiss duck under it so it's heard over the engine
-	duck = lerpf(duck, 0.45 if (horn_p.playing and LR.is_steam()) else 1.0, minf(dt * 10.0, 1.0))
+	duck = lerpf(duck, (0.3 if LR.eng.id == "bigboy" else 0.45) if (horn_p.playing and LR.is_steam()) else 1.0, minf(dt * 10.0, 1.0))
 	var e: String = LR.eng.id
 	var bb := e == "bigboy"
 	var qj := e == "qj"   # the QJ: two big cylinders, 1.5 m drivers, a deep hard bark

@@ -342,19 +342,104 @@ clips['g_hvac'] = save('g_hvac', gh, 0.5)
 sq = sum(a * np.sin(2 * np.pi * f * d0 * (1 + .01 * np.sin(2 * np.pi * r * d0)) + i) for i, (f, a, r) in enumerate([(2650, 1, 3.1), (3980, .5, 4.3), (5300, .25, 2.2)]))
 sq = sq * (1 + .4 * np.sin(2 * np.pi * 7 * d0)) + .2 * fshape(rng.standard_normal(len(d0)), lambda f: band(f, 2000, 7000))
 clips['tram_squeal'] = save('tram_squeal', sq, 0.5)
-# a crash: the thump, crumpling metal, glass bursting
-dc = t_(2.2); cr = np.zeros(len(dc))
-cr += lp(rng.standard_normal(len(dc)), 180) * np.exp(-dc / .09) * 6
-cr += sum(bp(rng.standard_normal(len(dc)), f * .9, f * 1.1) * np.exp(-dc / k) for f, k in [(420, .35), (780, .28), (1350, .2), (2200, .15)]) * 1.6
-for k in range(70):
-    i = int((.03 + rng.random() * 1.2) * SR); n = int(.05 * SR); tt = np.arange(n) / SR
-    if i + n < len(cr): cr[i:i + n] += np.sin(2 * np.pi * (3000 + rng.random() * 5000) * tt) * np.exp(-tt / .012) * (.6 + rng.random()) * np.exp(-i / SR / .6)
-cr += hp(rng.standard_normal(len(dc)), 4000) * np.exp(-dc / .25) * .8
-clips['crash'] = save('crash', cr, 0.95, rms=0.35)
+# a crash (a tram into a car): a heavy body thump, sheet steel buckling and ringing, crumpling and scraping, a little
+# glass, loose bits clattering down. Kept mostly in the 150 Hz - 3 kHz a phone speaker plays, so it isn't a tinkle.
+# Its own random stream, so the clips around it stay the same.
+cr_rng = np.random.default_rng(4401)
+
+def metal_modes(n, f0, decay, rg, spread=(1, 2.32, 3.71, 5.18, 6.93, 8.6)):
+    """a struck steel panel: inharmonic partials, each dying away at its own rate (the high ones faster)"""
+    tt = np.arange(n) / SR; y = np.zeros(n)
+    for k, m in enumerate(spread):
+        f = f0 * m * (1 + 0.03 * rg.standard_normal())
+        if f > 6000: break
+        y += np.sin(2 * np.pi * f * tt + rg.random() * 6) * np.exp(-tt / (decay / (1 + 0.45 * k))) / (1 + 0.5 * k)
+    return y
+
+def impact(n, rg, lo=60, hi=900, tau=0.11, weight=1.0):
+    """the thump of a heavy hit: a low boom and a hollow mid-range thunk"""
+    tt = np.arange(n) / SR; at = 1 - np.exp(-tt / 0.002)
+    boom = lp(rg.standard_normal(n), 140) * np.exp(-tt / (tau * 1.6)) * 9
+    sweep = np.sin(2 * np.pi * np.cumsum(55 + 70 * np.exp(-tt / 0.05)) / SR) * np.exp(-tt / (tau * 2)) * 1.6
+    thunk = bp(rg.standard_normal(n), 180, hi) * np.exp(-tt / tau) * 3.2
+    return (boom + sweep + thunk) * at * weight
+
+def crunch(dur, rg, n_burst, t0, t1, fade, lo=250, hi=2600, ring=0.18):
+    """buckling steel: bursts of filtered noise, each setting a panel ringing"""
+    y = np.zeros(int(dur * SR))
+    for k in range(n_burst):
+        t = t0 + (t1 - t0) * rg.random() ** 1.6; i = int(t * SR); n = int((0.02 + 0.07 * rg.random()) * SR)
+        if i + n >= len(y): continue
+        fc = lo * (hi / lo) ** rg.random(); tt = np.arange(n) / SR
+        y[i:i + n] += bp(rg.standard_normal(n), fc * .7, min(fc * 1.4, SR / 2 - 100)) * np.exp(-tt / (n / SR / 3)) * (1.2 + rg.random()) * np.exp(-t / fade)
+        m = min(len(y) - i, int(ring * 4 * SR))
+        y[i:i + m] += metal_modes(m, 160 + 520 * rg.random(), ring * (0.6 + rg.random()), rg) * (0.35 + 0.4 * rg.random()) * np.exp(-t / fade)
+    return y
+
+def crackle(dur, rg, n, t0, t1, fade, lo=900, hi=4500, amp=0.5):
+    """crumpling and tearing: a dense rattle of tiny ticks"""
+    y = np.zeros(int(dur * SR)); src = bp(rg.standard_normal(len(y)), lo, hi)
+    for k in range(n):
+        t = t0 + (t1 - t0) * rg.random() ** 1.3; i = int(t * SR); m = int((0.003 + 0.01 * rg.random()) * SR)
+        if i + m < len(y): y[i:i + m] += src[i:i + m] * np.exp(-np.arange(m) / m * 3) * amp * np.exp(-t / fade) * (0.5 + rg.random())
+    return y
+
+def debris(dur, rg, times):
+    """bits landing: small clanks and knocks"""
+    y = np.zeros(int(dur * SR))
+    for t, a in times:
+        i = int(t * SR); m = min(len(y) - i, int(0.35 * SR))
+        if m <= 0: continue
+        tt = np.arange(m) / SR
+        y[i:i + m] += (bp(rg.standard_normal(m), 300, 1800) * np.exp(-tt / 0.02) * 1.5 + metal_modes(m, 380 + 900 * rg.random(), 0.07, rg) * 0.7) * a
+    return y
+
+dc = t_(2.4); n = len(dc)
+cr = impact(n, cr_rng, tau=0.12)
+cr += crunch(2.4, cr_rng, 34, 0.0, 0.75, 0.35)
+cr += crackle(2.4, cr_rng, 420, 0.01, 0.9, 0.3)
+# the bodies grinding along each other for a moment
+cr += bp(cr_rng.standard_normal(n), 500, 2200) * (1 + 0.8 * lp(cr_rng.standard_normal(n), 30) * 8) * np.clip(dc / .03, 0, 1) * np.exp(-dc / 0.22) * 0.55
+# a side window bursting: a short hiss of grit and a few chips, well under the metal
+gl = np.zeros(n); i0 = int(0.05 * SR)
+gl[i0:] += bp(cr_rng.standard_normal(n - i0), 2500, 6500) * np.exp(-dc[:n - i0] / 0.09) * 0.35
+for k in range(14):
+    i = int((0.06 + 0.5 * cr_rng.random()) * SR); m = int(0.03 * SR); tt = np.arange(m) / SR
+    gl[i:i + m] += bp(cr_rng.standard_normal(m), 2200, 5000) * np.exp(-tt / 0.006) * 0.25
+cr += gl
+cr += debris(2.4, cr_rng, [(0.55, .7), (0.78, .5), (0.96, .45), (1.25, .35), (1.6, .22)])
+cr = lp(cr, 7000)
+cr *= np.clip((2.4 - dc) / 0.3, 0, 1)
+clips['crash'] = save('crash', cr, 0.95, rms=0.33)
 # a car's horn
 dh = t_(.7); ch = sum(a * np.sin(2 * np.pi * f * h * dh) for f in [415, 498] for h, a in [(1, 1), (2, .6), (3, .45), (4, .3), (5, .2)])
 ch = ch * np.clip(dh / .02, 0, 1) * np.clip((.7 - dh) / .05, 0, 1)
 clips['car_horn'] = save('car_horn', ch, 0.7)
+
+# a derailment: the wheels dropping off the rail and the train ploughing on through the ballast. A heavy hit, then a
+# long roar of steel grinding on sleepers and stones, the wheels screaming, couplings banging, stones spraying, and a
+# final lurch as it stops.
+dr_rng = np.random.default_rng(5502)
+dd = t_(4.2); n = len(dd)
+dr = impact(n, dr_rng, tau=0.16, hi=1100, weight=1.3)
+dr += crunch(4.2, dr_rng, 40, 0.0, 1.0, 0.6, lo=200, hi=2200, ring=0.25)
+plough = np.clip(dd / 0.15, 0, 1) * np.clip((3.6 - dd) / 1.4, 0, 1) ** 1.5
+rough = 1 + 1.4 * np.abs(lp(dr_rng.standard_normal(n), 18)) * 10
+dr += bp(dr_rng.standard_normal(n), 350, 2400) * rough * plough * 0.9                 # steel grinding over the sleepers
+dr += lp(dr_rng.standard_normal(n), 220) * (1 + 0.6 * np.sin(2 * np.pi * 7.5 * dd)) * plough * 3.5   # the rumble underneath
+# the wheels screaming as they slide, wavering in pitch, dying away as it slows
+fs = 1450 * (1 - 0.35 * dd / 4.2) * (1 + 0.025 * lp(dr_rng.standard_normal(n), 6) * 20)
+sq = np.sin(2 * np.pi * np.cumsum(fs) / SR) + 0.45 * np.sin(2 * np.pi * np.cumsum(fs * 1.62) / SR)
+dr += sq * plough * np.clip((dd - 0.15) / 0.3, 0, 1) * (0.5 + 0.5 * np.abs(lp(dr_rng.standard_normal(n), 3) * 12).clip(0, 1)) * 0.28
+dr += crackle(4.2, dr_rng, 900, 0.1, 3.4, 1.6, lo=1200, hi=5000, amp=0.38)          # stones thrown up
+dr += debris(4.2, dr_rng, [(0.45, .9), (0.8, .8), (1.15, .7), (1.5, .75), (1.9, .6), (2.4, .55), (2.9, .5), (3.35, .6)])   # couplings and buffers banging
+last = int(3.45 * SR); dr[last:] += impact(n - last, dr_rng, tau=0.14, weight=0.7)   # the last lurch as it stops
+dr = lp(dr, 7000) * np.clip((4.2 - dd) / 0.5, 0, 1)
+clips['derail'] = save('derail', dr, 0.95, rms=0.33)
+
+# the Big Boy's own whistle: UP's deep six-chime, a rich chord low in pitch, so it is built with strong overtones to
+# carry on a phone speaker (it used to be the A3's chime pitched down, which lost nearly all of it)
+clips['horn_bigboy'] = save('horn_bigboy', steam_whistle([233.1, 277.2, 311.1, 349.2], harm=(1, 0.85, 0.7, 0.52, 0.36, 0.22, 0.12), breath_k=0.5), rms=0.32)
 
 meta_p = os.path.join(OUT, 'sounds.json')
 meta = json.load(open(meta_p))
