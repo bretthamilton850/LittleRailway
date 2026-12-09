@@ -401,6 +401,10 @@ static func _pane(c: Vector3, su: float, sv: float) -> void:
 	panes.append({"c": c, "u": w.u, "v": w.v, "su": su, "sv": sv, "w": wipers.size() - 1})
 
 static func build(id: String, eye: Vector3) -> MeshInstance3D:
+	# the Big Boy's model was moved back 1.1 m (its long front end, shiftV in engines.js): its cab is built where it
+	# was and the whole cab moved back with it
+	var off := -1.1 if id == "bigboy" else 0.0
+	eye.z -= off
 	var mb := MB.new()
 	wipers = []
 	panes = []
@@ -427,6 +431,7 @@ static func build(id: String, eye: Vector3) -> MeshInstance3D:
 	# train under it aren't drawn over again for every lamp. Low and Medium have no lamps at all (the cab's own fill
 	# light in the shader is enough); High adds a warm lamp and, on the footplate, the fire's glow.
 	mi.layers = CAB_LAYER
+	mi.position.z = off
 	if not wipers.is_empty():
 		var rig := WiperRig.new()
 		rig.setup(wipers, panes)

@@ -62,6 +62,8 @@ window.__EXP=function(kind,arg){
   }else{
     const V=v=>{finishV(v);return{body:mesh(v.body),fine:mesh(v.fine),dec:mesh(v.dec),glass:mesh(v.glass),inter:mesh(v.inter),len:v.len,bh:v.bh,cab:v.cab,smoke:v.smoke,lamps:v.lamps||[],rod:v.rod||null,kind:v.kind||'',soot:v.soot||null,
       parts:v.parts.map(p=>({m:mesh(p.m),kind:p.kind,x:p.x,y:p.y,z:p.z,r:p.r||0,side:p.side||1,scale:p.scale||0,dz:p.dz||0,ph:p.ph||0}))}};
+    /* wheels built before the export hook (the game's own first train) have no CPU copy: build them again */
+    for(const k in WCACHE)delete WCACHE[k];
     const vs={};
     vs['steam']=V(buildEngineV('steam'));vs['tender']=V(buildTender());vs['diesel']=V(buildEngineV('diesel'));
     vs['electric']=V(waratahCar(true,false));vs['rearcab']=V(flipV(waratahCar(true,false)));
