@@ -617,7 +617,7 @@ static func _bigboy(mb: MB, e: Vector3) -> void:
 	var sd := signf(e.x)         # the engineer's side (the right, -x)
 	var wc := 0x3b7552           # cab walls and roof: UP's cab green
 	var gb := 0x1e2124           # gloss black
-	var RD := 0xc0211a           # valve red
+	var RD := 0x84372f           # valve red, a little worn and faded
 	var zc := (zf + zb) / 2
 	var fine := LR.quality >= 1
 	# the floor: chequer plate down the middle, timber boards along each side

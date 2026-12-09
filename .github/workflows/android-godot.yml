@@ -3,7 +3,7 @@ name: Build Android APK (Godot)
 on:
   push:
     branches: [main]
-    paths: ['godot/**', '.github/workflows/android-godot.yml']
+    paths: ['godot/**', '.github/workflows/android-godot.yml', '.github/signing/**']
   workflow_dispatch:
 
 permissions:
@@ -33,10 +33,13 @@ jobs:
           unzip -q Godot_v${GODOT_VERSION}-stable_export_templates.tpz 'templates/android_*' -d tpl
           mv tpl/templates/* ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable/
 
-      - name: Debug signing key and editor settings
+      # every build is signed with the same key (.github/signing/debug.keystore, kept in the repo) and gets a higher version
+      # code, so a new APK installs over the old one as an update and the game's saved settings are kept
+      - name: Signing key, version and editor settings
         run: |
-          keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android -keystore debug.keystore -storepass android \
-            -dname "CN=Android Debug,O=Android,C=US" -validity 9999 -deststoretype pkcs12
+          cp .github/signing/debug.keystore debug.keystore
+          sed -i "s/^version\/code=.*/version\/code=$((100 + GITHUB_RUN_NUMBER))/; s/^version\/name=.*/version\/name=\"0.1.${GITHUB_RUN_NUMBER}\"/" godot/export_presets.cfg
+          grep -E "^version/(code|name)" godot/export_presets.cfg
           mkdir -p ~/.config/godot
           cat > ~/.config/godot/editor_settings-${GODOT_VERSION}.tres <<EOT
           [gd_resource type="EditorSettings" format=3]
@@ -66,4 +69,4 @@ jobs:
         run: |
           gh release delete godot-latest --yes --cleanup-tag || true
           gh release create godot-latest LittleRailway-Godot.apk --title "Trains, Godot version (latest build)" \
-            --notes "Built from ${GITHUB_SHA::7}. Installs alongside the web version as a separate app." --prerelease
+            --notes "Built from ${GITHUB_SHA::7} (version 0.1.${GITHUB_RUN_NUMBER}). Installs over the previous build as an update; separate from the web version." --prerelease

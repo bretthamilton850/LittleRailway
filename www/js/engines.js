@@ -311,13 +311,32 @@ function buildBigBoy(){const v=newV(16.4,4.6),g=v.g,G=v.gl,D=v.dc;
   v.atlas=A.tex;const rp=1.78,top=4.45,br=1.16;
   // frames, running boards, pilot deck
   for(const sx of[-1,1]){g.box(.06,1.0,15.2,{...K,at:[sx*.62,1.05,.4]});g.box(.5,.06,12.2,{...K,at:[sx*1.3,rp,.6]});g.box(.05,.22,12.2,{...K,at:[sx*1.55,rp-.11,.6]})}
-  g.box(1.2,.32,15.2,{...K,at:[0,.84,.4]});g.box(3.0,.1,1.6,{...K,at:[0,1.55,7.55]});
-  // pilot: a steel footboard pilot with the coupler, and the buffer beam
-  g.box(3.0,.55,.18,{c:BK,r:.45,m:.35,at:[0,1.15,8.2]});for(let k=0;k<6;k++)g.box(3.0-k*.25,.05,.35,{...K,rot:[.5,0,0],at:[0,.55+k*.09,8.35+k*.05]});g.box(.35,.3,.55,{...S,at:[0,1.0,8.45]});
+  g.box(1.2,.32,15.2,{...K,at:[0,.84,.4]});
+  /* the front end, as on 4014: a high pilot deck over the front cylinders with a lip round its edge, the two
+     cross-compound air pumps standing on it either side of the smokebox door, handrails from the deck corners up to the
+     smokebox; under it the end beam, the knuckle coupler, and the cast pilot sloping down in front of the leading truck,
+     its horizontal bars between solid end plates, with footboards at the corners */
+  const dy=1.78,dz0=6.85,dz1=8.3;g.box(3.1,.08,dz1-dz0,{...K,at:[0,dy-.04,(dz0+dz1)/2]});g.box(3.14,.14,.06,{...K,at:[0,dy-.02,dz1]});
+  for(const sx of[-1,1])g.box(.06,.14,dz1-dz0,{...K,at:[sx*1.57,dy-.02,(dz0+dz1)/2]});
+  g.box(3.1,.62,.24,{...K,at:[0,dy-.4,dz1-.08]});g.box(2.6,.06,.04,{c:0x2a2b2d,r:.4,m:.4,at:[0,dy-.2,dz1+.05]});
+  g.box(.42,.32,.42,{c:0x222326,r:.45,m:.4,at:[0,1.0,dz1+.22]});g.box(.3,.26,.14,{c:0x222326,r:.45,m:.4,at:[-.06,1.0,dz1+.48]});g.box(.16,.3,.16,{c:0x222326,r:.45,m:.4,at:[.12,1.0,dz1+.5]});
+  {const pl=(y,z)=>[y,z];const top0=pl(1.1,dz1+.02),bot0=pl(.22,dz1+.72);for(let k=0;k<8;k++){const t=(k+.5)/8,y=lerp(top0[0],bot0[0],t),z=lerp(top0[1],bot0[1],t),w=lerp(2.9,2.3,t);g.box(w,.07,.1,{...K,rot:[-.9,0,0],at:[0,y,z]})}
+    for(const sx of[-1,1]){g.box(.08,.92,.72,{...K,rot:[-.9,0,0],at:[sx*lerp(1.45,1.15,.5),.66,dz1+.37]});g.box(.55,.05,.3,{...K,at:[sx*1.25,.45,dz1+.55]})}
+    g.box(.5,.9,.1,{...K,rot:[-.9,0,0],at:[0,.66,dz1+.38]})}
+  for(const sx of[-1,1]){const ap=[sx*.92,0,7.95];// the air pumps: steam cylinder over air cylinder, a valve chest between, caps and bands
+    g.cyl(.2,.2,.55,16,{...K,at:[ap[0],dy+.32,ap[2]]});g.cyl(.17,.17,.5,16,{...K,at:[ap[0],dy+.98,ap[2]]});g.box(.3,.22,.3,{...K,at:[ap[0],dy+.66,ap[2]]});
+    g.cyl(.22,.22,.05,16,{...K,at:[ap[0],dy+.6,ap[2]]});g.cyl(.19,.19,.06,16,{...K,at:[ap[0],dy+1.25,ap[2]]});g.cyl(.22,.22,.06,16,{...K,at:[ap[0],dy+.06,ap[2]]});
+    g.tube([sx*1.45,dy,dz1-.02],[sx*1.45,dy+1.05,dz1-.02],.025,.025,S,6);g.tube([sx*1.45,dy+1.05,dz1-.02],[sx*.98,top-br+.72,7.25],.025,.025,S,6)}
+  g.tube([-1.45,dy+.95,dz1-.02],[1.45,dy+.95,dz1-.02],.022,.022,S,6);
   // smokebox (graphite), door, headlight, number boards, double stack
   const sy=top-br;g.cz(br+.02,2.2,{...Gp,at:[0,sy,6.55]},40);g.lathe([[br-.02,0],[br-.04,.05],[.95,.1],[.5,.14],[0,.16]],{...Gp,rot:[PI/2,0,0],at:[0,sy,7.64]},40);
-  g.cz(.34,.4,{...K,at:[0,sy+.15,7.85]},20);g.cz(.28,.05,{c:0xfff6d8,e:.6,r:.1,at:[0,sy+.15,8.06]},20);v.lamps.push([0,sy+.15,8.1,.26]);decal(D,[0,sy+.85,7.72],[1,0,0],[0,1,0],.5,.2,A.R.board);
-  for(const sx of[-1,1])decal(D,[sx*.72,sy+.62,7.6],[Math.cos(sx*.6),0,-Math.sin(sx*.6)],[0,1,0],.42,.17,A.R.board);decal(D,[0,sy-.35,7.8],[1,0,0],[0,1,0],.5,.5,A.R.plate);
+  // the smokebox door: a flat ring round a domed door, two hinge straps, the round number plate; the big headlight high
+  // on the front on its bracket, with the lit number boards angled either side of it
+  g.cz(1.0,.06,{...Gp,at:[0,sy,7.7]},36);for(const y of[.38,-.38])g.box(1.5,.09,.05,{c:0x3e4144,r:.45,m:.5,at:[0,sy+y,7.76]});g.cz(.1,.1,{...S,at:[0,sy,7.8]},12);
+  const hy=sy+.82;g.box(.5,.08,.4,{...K,at:[0,hy-.34,7.75]});g.cz(.33,.46,{...K,at:[0,hy,7.92]},22);g.cz(.36,.06,{...K,at:[0,hy,8.16]},22);g.cz(.29,.03,{c:0xfff6d8,e:.6,r:.1,at:[0,hy,8.17]},22);
+  g.box(.75,.06,.3,{...K,at:[0,hy+.38,8.02]});v.lamps.push([0,hy,8.2,.28]);
+  for(const sx of[-1,1]){const bx=[sx*.56,hy-.02,7.84];g.box(.48,.22,.08,{...K,rot:[0,sx*.55,0],at:bx});decal(D,[bx[0]+sx*.02,bx[1],bx[2]+.045],[Math.cos(sx*.55),0,-Math.sin(sx*.55)],[0,1,0],.42,.17,A.R.board)}
+  decal(D,[0,sy-.1,7.765],[1,0,0],[0,1,0],.5,.5,A.R.plate);
   for(const dz of[-.42,.42])g.lathe([[.3,0],[.27,.06],[.25,.3],[.27,.36],[.3,.42],[.26,.44]],{...K,at:[0,top-.05,6.4+dz]},20);g.box(.66,.22,1.5,{...K,at:[0,top+.03,6.4]});
   // the boiler: long, fat, black, with sand and steam domes, a whistle, handrails, and the wide firebox at the back
   const bring=(z,r)=>({z,w:r*2,bot:top-2*r,top,shape:'round',round:1});const bl=lin(BK);
@@ -328,7 +347,7 @@ function buildBigBoy(){const v=newV(16.4,4.6),g=v.g,G=v.gl,D=v.dc;
   for(const sx of[-1,1])railP(g,[[sx*.95,top-.35,5.3],[sx*.95,top-.38,-4.2]],.02,S);
   const fb=z=>({z,w:3.0,bot:2.05,top:top-.04,shape:'round',round:.65});g.add(profLoftP([fb(-6.0),fb(-4.5)],48,()=>[lin(GR),.5,.45,0],false,false));
   // air pumps on the pilot deck, piping, feedwater heater over the smokebox
-  for(const sx of[-1,1]){g.cyl(.24,.24,1.2,14,{...K,at:[sx*1.0,2.25,7.45]});g.cyl(.18,.18,.5,12,{...S,at:[sx*1.0,2.95,7.45]})}g.box(1.1,.35,.6,{...K,at:[0,top+.08,5.1]});
+  g.box(1.1,.35,.6,{...K,at:[0,top+.08,5.1]});
   for(const sx of[-1,1])g.tube([sx*1.32,2.0,6.6],[sx*1.32,2.0,-4],.05,.05,K,6);
   // two engine units: cylinders, eight drivers each (white-walled), Walschaerts motion on both
   const dr=.8;const front=[5.0,3.68,2.36,1.04],rear=[-.75,-2.07,-3.39,-4.71];
@@ -349,14 +368,14 @@ function buildBigBoy(){const v=newV(16.4,4.6),g=v.g,G=v.gl,D=v.dc;
   g.add(loftP([{z:c0+.15,w:3.4,h:.46,yc:4.18,e:2.6},{z:c1-.3,w:3.4,h:.46,yc:4.18,e:2.6}],44,()=>[lin(BK),.45,.35,0],true,true));
   // cab interior (the generic steam cab is built in the game; this backhead shows through the windows)
   const it=v.it;const bz=c0-.06;it.cz(1.1,.06,{c:0x2a2826,r:.55,m:.6,at:[0,top-1.15,bz]},28);it.box(.6,.42,.05,{c:0x231d19,r:.5,m:.5,at:[0,2.3,bz-.06]});it.box(.5,.3,.04,{c:0xff7a20,e:6,r:.6,at:[0,2.3,bz-.09]});
-  bigBoyFine(v,{rp,top,br,sy,dr,front,rear,c0,c1});g.box(.82,.24,.05,{c:0x141516,r:.5,m:.3,at:[0,top+.14,7.42]});decal(D,[0,top+.14,7.447],[1,0,0],[0,1,0],.78,.21,A.R.xnum);
+  bigBoyFine(v,{rp,top,br,sy,dr,front,rear,c0,c1,dy,dz1});g.box(.82,.24,.05,{c:0x141516,r:.5,m:.3,at:[0,top+.14,7.42]});decal(D,[0,top+.14,7.447],[1,0,0],[0,1,0],.78,.21,A.R.xnum);
   v.cab=[-1.0,3.6,-6.15];v.smoke=[0,top+.45,6.4];v.kind='bigboy';return v}
 /* the Big Boy's fine detail, drawn on Medium and High (v.fg): the big steam and exhaust pipes along the boiler,
    handrail stanchions, rivet rings and door dogs on the smokebox, the bell, class lamps and front steps, cut levers
    and the knuckle coupler, cylinder head studs and drain cocks, mechanical lubricators, air reservoirs under the
    running boards, sand pipes to the rails, brake shoes on every driver, truck side frames, the turbo-generator, safety
    valves, the grey panel on the fireman's side of the firebox, grab irons and steps at the cab */
-function bigBoyFine(v,o){const f=v.fg;const{rp,top,br,sy,dr,front,rear,c0,c1}=o;
+function bigBoyFine(v,o){const f=v.fg;const{rp,top,br,sy,dr,front,rear,c0,c1,dy,dz1}=o;
   const K={c:0x17181a,r:.4,m:.35},K2={c:0x1f2022,r:.55,m:.3},S={c:0x8d9297,r:.28,m:.9},GY={c:0x8b8f92,r:.45,m:.5},BR={c:0x3a3226,r:.6,m:.5};
   const path=(pts,r,mat)=>{for(let k=0;k<pts.length-1;k++){f.tube(pts[k],pts[k+1],r,r,mat,10);if(k)f.add(sphP(r,10,6),{...mat,at:pts[k]})}};
   for(const sx of[-1,1]){
@@ -392,16 +411,16 @@ function bigBoyFine(v,o){const f=v.fg;const{rp,top,br,sy,dr,front,rear,c0,c1}=o;
     for(const z of[7.0,c1+.45]){f.box(.4,.04,.25,{...K,at:[sx*1.45,.75,z]});f.tube([sx*1.32,.75,z-.1],[sx*1.42,rp,z-.1],.02,.02,K,5);f.tube([sx*1.32,.75,z+.1],[sx*1.42,rp,z+.1],.02,.02,K,5)}
     for(const z of[c1+.12,c0-.12])f.tube([sx*1.62,2.2,z],[sx*1.62,3.6,z],.018,.018,S,5);
     // class lamps on the pilot deck corners
-    f.box(.16,.22,.16,{...K,at:[sx*1.35,1.72,7.9]});f.box(.1,.1,.02,{c:0x2a6a3a,r:.2,e:.3,at:[sx*1.35,1.74,7.99]})}
+    f.box(.16,.22,.16,{...K,at:[sx*1.35,dy+.11,8.15]});f.box(.1,.1,.02,{c:0x2a6a3a,r:.2,e:.3,at:[sx*1.35,dy+.13,8.24]})}
   // the front: rivet rings and door dogs on the smokebox, the handrail across the door, the bell, the cut levers and
   // the knuckle coupler, the air pumps' banding and piping
   for(const z of[5.55,7.5])for(let k=0;k<40;k++){const a=k/40*2*PI;f.cz(.025,.04,{...K,at:[Math.cos(a)*(br+.03),sy+Math.sin(a)*(br+.03),z]},5)}
-  for(let k=0;k<12;k++){const a=k/12*2*PI+.26;f.box(.06,.12,.08,{...K,rot:[0,0,a],at:[Math.cos(a)*.98,sy+Math.sin(a)*.98,7.66]})}
-  path([[-.62,sy+.45,7.7],[-.62,sy+.62,7.78],[.62,sy+.62,7.78],[.62,sy+.45,7.7]],.018,S);
-  f.lathe([[.2,0],[.19,.05],[.14,.18],[.1,.28],[0,.3]],{c:0x2a2b2d,r:.35,m:.6,rot:[PI,0,0],at:[0,2.1,8.0]},16);f.box(.5,.05,.05,{...K,at:[0,2.12,8.0]});for(const sx of[-1,1])f.box(.04,.3,.04,{...K,at:[sx*.24,1.97,8.0]});
-  path([[-1.3,1.25,8.35],[-.2,1.25,8.35],[-.2,1.15,8.55]],.018,S);path([[1.3,1.25,8.35],[.2,1.25,8.35],[.2,1.15,8.55]],.018,S);
-  f.box(.28,.22,.24,{...K2,at:[0,1.0,8.82]});f.box(.12,.28,.1,{...K2,at:[.1,1.0,8.98]});f.tube([-.5,.8,8.4],[.0,.85,8.7],.03,.03,K,6);
-  for(const sx of[-1,1]){for(const y of[1.85,2.5])f.cyl(.255,.255,.04,14,{...S,at:[sx*1.0,y,7.45]});path([[sx*1.0,2.0,7.2],[sx*.8,1.75,6.9],[sx*.6,1.75,6.2]],.045,K)}
+  for(let k=0;k<12;k++){const a=k/12*2*PI+.26;f.box(.06,.12,.08,{...K,rot:[0,0,a],at:[Math.cos(a)*1.02,sy+Math.sin(a)*1.02,7.72]})}
+  // the bell on its yoke on the deck between the pumps, the cut levers along the end beam, the brake and signal hoses
+  f.lathe([[.19,0],[.18,.05],[.13,.18],[.09,.27],[0,.29]],{c:0x2a2b2d,r:.35,m:.6,rot:[PI,0,0],at:[0,dy+.62,8.0]},16);f.box(.48,.05,.05,{...K,at:[0,dy+.64,8.0]});for(const sx of[-1,1])f.box(.04,.6,.04,{...K,at:[sx*.23,dy+.33,8.0]});
+  path([[-1.35,1.5,dz1+.06],[-.25,1.5,dz1+.06],[-.2,1.2,dz1+.28]],.018,S);path([[1.35,1.5,dz1+.06],[.25,1.5,dz1+.06],[.2,1.2,dz1+.28]],.018,S);
+  for(const sx of[-1,1]){path([[sx*.5,1.3,dz1+.05],[sx*.55,1.05,dz1+.3],[sx*.6,.95,dz1+.42]],.03,K);f.box(.08,.08,.1,{...S,at:[sx*.6,.95,dz1+.45]})}
+  for(const sx of[-1,1]){for(const y of[dy+.12,dy+.86])f.cyl(.215,.215,.03,14,{...S,at:[sx*.92,y,7.95]});path([[sx*.92,dy+1.05,7.78],[sx*.85,dy+1.2,7.4],[sx*.7,sy+.2,7.2]],.04,K);path([[sx*.78,dy+.3,7.8],[sx*.6,dy+.1,7.5],[sx*.6,dy+.05,6.95]],.04,K)}
   // on top: the turbo-generator behind the stack, safety valves ahead of the cab, a steam turret
   f.cx(.15,.55,{...K,at:[.42,top+.12,5.45]},14);f.tube([.7,top+.12,5.45],[.75,top+.45,5.4],.04,.04,K,6);
   for(const x of[-.3,-.1,.1,.3])f.lathe([[.08,0],[.08,.18],[.11,.2],[.07,.3],[0,.32]],{...BR,at:[x,top-.12,-4.3]},10);
