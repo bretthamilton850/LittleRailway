@@ -484,7 +484,12 @@ static func build(id: String, eye: Vector3) -> MeshInstance3D:
 			mi.add_child(fire)
 	return mi
 
-## LNER A3: open-backed cab behind the boiler, spectacle windows either side of the firebox, brass fittings
+## LNER A3 60103, from a photo of the preserved engine's cab: green sides with varnished window frames, a cream roof;
+## the black backhead with the big oval fire door, copper pipes bending down either side of it, two brass injector
+## wheels, the sight-feed lubricators, the gauges in a row up under the roof on the driver's side (the speedometer
+## among them) and two on the fireman's; the white vacuum brake valve and the screw reverser at the driver's side;
+## tall green seat backs on green pedestals with leather cushions at the back corners; a chequer-plate steel box on
+## the floor, the fireman's bucket and brush, the AWS isolation box.
 static func _steam(mb: MB, e: Vector3) -> void:
 	var fl := e.y - 1.65
 	var ro := e.y + 0.55
@@ -492,15 +497,19 @@ static func _steam(mb: MB, e: Vector3) -> void:
 	var zb := e.z - 1.55    # open back toward the tender
 	var W := 1.38
 	var sd := signf(e.x)    # the driver's side
-	var green := 0x3f7a45
-	var cream := 0xcfc09a
+	var green := 0x2e5a36
+	var cream := 0xd8cfb4
+	var VARN := 0x4a3626     # varnished window frames
+	var CU := 0x8e6a4e       # the copper pipes, dulled
+	var gb := 0x1c1d1f
 	var zc := (zf + zb) / 2
-	# floor: boards with a steel fall plate at the back
+	var fine := LR.quality >= 1
+	# floor: dark boards, a steel fall plate at the back
 	for k in 9:
 		var x := -W + (k + 0.5) * (2 * W / 9.0)
-		mb.box(Vector3(x, fl - 0.04, zc + 0.2), Vector3(2 * W / 9.0 - 0.012, 0.08, zf - zb - 0.4), 0x5a4632 if k % 2 else 0x634d36, 0.92, 2)
+		mb.box(Vector3(x, fl - 0.04, zc + 0.2), Vector3(2 * W / 9.0 - 0.012, 0.08, zf - zb - 0.4), 0x3a2e22 if k % 2 else 0x42342a, 0.92, 2)
 	mb.box(Vector3(0, fl - 0.03, zb + 0.18), Vector3(1.4, 0.04, 0.5), 0x50545a, 0.45, 3, 0, 0.6)
-	# roof: arched, lined with cream, a ventilator and a lamp
+	# roof: arched and cream, a ventilator and a lamp
 	for k in 8:
 		var a0 := -0.55 + k * 0.1375
 		var a1 := a0 + 0.1375
@@ -512,69 +521,108 @@ static func _steam(mb: MB, e: Vector3) -> void:
 		mb.box(m, Vector3(Vector2(x1 - x0, y1 - y0).length() + 0.01, 0.05, zf - zb + 0.3), cream, 0.75, 0, 0, 0, Basis(Vector3(0, 0, 1), atan2(y1 - y0, x1 - x0)))
 	mb.box(Vector3(0, ro + 0.02, zc - 0.2), Vector3(0.5, 0.06, 0.6), 0x8a8478, 0.7)
 	for sx in [-1, 1]:
-		mb.box(Vector3(sx * 0.6, ro - 0.02, zc), Vector3(0.05, 0.08, zf - zb), WOOD, 0.6, 2)
+		mb.box(Vector3(sx * 0.6, ro - 0.02, zc), Vector3(0.05, 0.08, zf - zb), gb, 0.5)
 	mb.cyl(Vector3(0, ro - 0.02, zc + 0.4), Vector3(0, ro - 0.12, zc + 0.4), 0.07, 0xfff0c8, 0.3, 0.0, 10, 1.6)
-	# cab sides: solid below the waist, a window at the front, open cut-out behind, wooden arm rests
+	# cab sides: green, a window at the front in a varnished frame, the open cut-out behind, arm rests
 	for sx in [-1, 1]:
-		wall(mb, "x", sx * W, zb, zf, fl, ro, [[zb + 0.15, zf - 0.75, fl + 1.05, ro - 0.12], [zf - 0.62, zf - 0.12, fl + 1.2, ro - 0.25]], green, 0.55, 6, 0.06, 0x3a2a1a)
-		mb.box(Vector3(sx * (W - 0.06), fl + 1.02, zc), Vector3(0.14, 0.07, zf - zb), WOOD, 0.55, 2)
+		wall(mb, "x", sx * W, zb, zf, fl, ro, [[zb + 0.15, zf - 0.75, fl + 1.05, ro - 0.12], [zf - 0.62, zf - 0.12, fl + 1.2, ro - 0.25]], green, 0.4, 6, 0.08, VARN)
+		mb.box(Vector3(sx * (W - 0.06), fl + 1.02, zc), Vector3(0.14, 0.07, zf - zb), VARN, 0.45, 2)
 		rivets(mb, Vector3(sx * (W - 0.035), fl + 0.15, zb + 0.1), Vector3(sx * (W - 0.035), fl + 0.15, zf - 0.1), 14, Vector3(-sx, 0, 0), green)
 		mb.cyl(Vector3(sx * (W - 0.1), fl + 0.3, zb + 0.05), Vector3(sx * (W - 0.1), fl + 1.7, zb + 0.05), 0.016, BRASS, 0.25, 0.9, 8)   # grab rails
-		mb.box(Vector3(sx * 1.0, fl + 0.62, zb + 0.55), Vector3(0.48, 0.07, 0.42), WOOD, 0.7, 2)   # tip-up seats
-		mb.box(Vector3(sx * 1.0, fl + 0.67, zb + 0.55), Vector3(0.44, 0.04, 0.38), 0x3a2418, 0.9)
-		mb.cyl(Vector3(sx * 1.2, fl + 0.6, zb + 0.55), Vector3(sx * 1.36, fl + 0.6, zb + 0.55), 0.03, BLACK, 0.5, 0.3)
-	# spectacle plate around the firebox, with round-cornered windows
-	wall(mb, "z", zf, -W, W, fl, ro, [[0.55, 1.15, fl + 1.55, fl + 2.05], [-1.15, -0.55, fl + 1.55, fl + 2.05]], green, 0.6, 6, 0.06, BRASS)
-	# backhead: the round-topped firebox end, black, with the fittings on it
+		# the seat: a green pedestal, a green leather cushion, the tall rounded green back with brass rivets
+		var sp := Vector3(sx * (W - 0.33), fl, zb + 0.55)
+		mb.box(sp + Vector3(0, 0.42, 0), Vector3(0.5, 0.84, 0.55), green, 0.35, 6)
+		mb.box(sp + Vector3(0, 0.82, 0), Vector3(0.52, 0.03, 0.57), 0x24442a, 0.4, 6)
+		mb.box(sp + Vector3(-sx * 0.02, 0.9, 0.0), Vector3(0.46, 0.1, 0.46), 0x3f5a44, 0.55)
+		mb.cyl(sp + Vector3(sx * 0.08, 0.95, -0.1), sp + Vector3(sx * 0.08, 1.95, -0.1), 0.3, green, 0.3, 0.1, 16)
+		mb.box(sp + Vector3(-sx * 0.12, 1.45, -0.1), Vector3(0.32, 1.0, 0.62), green, 0.3, 6)
+		for k in 6:
+			mb.cyl(sp + Vector3(-sx * 0.28, 1.0 + k * 0.17, 0.2), sp + Vector3(-sx * 0.3, 1.0 + k * 0.17, 0.2), 0.008, BRASS, 0.3, 0.9, 5)
+	# spectacle plate around the firebox, round-cornered windows in varnished frames
+	wall(mb, "z", zf, -W, W, fl, ro, [[0.55, 1.15, fl + 1.55, fl + 2.05], [-1.15, -0.55, fl + 1.55, fl + 2.05]], green, 0.4, 6, 0.08, VARN)
+	# the backhead: black, round-topped
 	var bz := zf - 0.34
-	mb.box(Vector3(0, fl + 0.85, bz), Vector3(1.6, 1.7, 0.6), 0x2a2a2a, 0.55, 6, 0, 0.2)
-	mb.cyl(Vector3(0, fl + 1.7, bz - 0.3), Vector3(0, fl + 1.7, bz + 0.3), 0.8, 0x2a2a2a, 0.55, 0.2, 24)
-	mb.box(Vector3(0, fl + 1.98, bz + 0.2), Vector3(1.7, 0.6, 0.4), 0x2a2a2a, 0.55, 6, 0, 0.2)
+	mb.box(Vector3(0, fl + 0.85, bz), Vector3(1.6, 1.7, 0.6), gb, 0.35, 6, 0, 0.25)
+	mb.cyl(Vector3(0, fl + 1.7, bz - 0.3), Vector3(0, fl + 1.7, bz + 0.3), 0.8, gb, 0.35, 0.25, 24)
+	mb.box(Vector3(0, fl + 1.98, bz + 0.2), Vector3(1.7, 0.6, 0.4), gb, 0.35, 6, 0, 0.25)
 	var bf := bz - 0.305   # front face of the backhead, toward the crew
-	# firehole: a ring, two sliding doors open a crack, the fire behind
-	mb.box(Vector3(0, fl + 0.78, bf + 0.01), Vector3(0.62, 0.46, 0.02), 0xff7a1a, 0.5, 0, 4.0)
-	mb.box(Vector3(0, fl + 0.78, bf + 0.03), Vector3(0.48, 0.3, 0.01), 0xffc060, 0.5, 0, 5.0)
-	for sx in [-1, 1]:
-		mb.box(Vector3(sx * 0.2, fl + 0.78, bf - 0.03), Vector3(0.26, 0.5, 0.04), 0x2a2a2a, 0.4, 0, 0, 0.6)
-		mb.box(Vector3(sx * 0.3, fl + 0.78, bf - 0.06), Vector3(0.04, 0.06, 0.06), BRASS, 0.3, 0, 0, 0.9)
-	mb.box(Vector3(0, fl + 1.07, bf - 0.03), Vector3(0.8, 0.06, 0.05), STEEL, 0.4, 0, 0, 0.8)
-	mb.box(Vector3(0, fl + 0.49, bf - 0.03), Vector3(0.8, 0.06, 0.05), STEEL, 0.4, 0, 0, 0.8)
+	for k in 4:   # the plates it is built of, and their bolt heads
+		mb.box(Vector3(-0.6 + k * 0.4, fl + 0.85, bf - 0.004), Vector3(0.01, 1.6, 0.01), 0x0a0a0b, 0.4)
+		for j in 5:
+			mb.cyl(Vector3(-0.6 + k * 0.4, fl + 0.2 + j * 0.32, bf), Vector3(-0.6 + k * 0.4, fl + 0.2 + j * 0.32, bf - 0.02), 0.016, gb, 0.35, 0.3, 6)
+	# the fire door: a big black oval, its frame and latch bar, the fire glowing round its edge; a shelf over it
+	var fd := Vector3(0, fl + 0.82, bf)
+	for k in 16:   # the frame: an oval ring of short pieces
+		var a := k / 16.0 * TAU
+		var a2 := (k + 1) / 16.0 * TAU
+		var p0 := fd + Vector3(cos(a) * 0.36, sin(a) * 0.27, -0.03)
+		var p1 := fd + Vector3(cos(a2) * 0.36, sin(a2) * 0.27, -0.03)
+		mb.cyl(p0, p1, 0.035, 0x262729, 0.5, 0.3, 6)
+	mb.cyl(fd + Vector3(0, 0, 0.005), fd + Vector3(0, 0, -0.01), 0.33, 0xff7a1a, 0.5, 0.0, 20, 3.0)
+	mb.box(fd + Vector3(0, 0, -0.04), Vector3(0.6, 0.44, 0.05), 0x232426, 0.55, 0, 0, 0.3)
+	mb.box(fd + Vector3(0, 0, -0.07), Vector3(0.46, 0.3, 0.02), 0x2a2b2d, 0.55, 0, 0, 0.3)
+	mb.box(fd + Vector3(0, 0.0, -0.1), Vector3(0.52, 0.035, 0.04), 0x3a3c3e, 0.45, 0, 0, 0.6)   # the latch bar
+	mb.box(fd + Vector3(0.0, 0.02, -0.12), Vector3(0.05, 0.12, 0.04), 0x3a3c3e, 0.45, 0, 0, 0.6)
+	mb.box(fd + Vector3(0, 0.5, -0.12), Vector3(0.95, 0.04, 0.24), 0x26272a, 0.5, 0, 0, 0.4)   # the shelf
+	mb.box(fd + Vector3(0.1, 0.54, -0.14), Vector3(0.24, 0.05, 0.16), 0x8a8e94, 0.95)               # a rag on it
 	mb.box(Vector3(0, fl + 0.3, bf - 0.1), Vector3(0.9, 0.06, 0.2), STEEL, 0.5, 0, 0, 0.7)   # firing step
-	# gauges: boiler pressure in the middle, vacuum brake and steam heat on the driver's side
-	mb.gauge(Vector3(0, fl + 2.08, bf - 0.03), Vector3(0, 0, -1), 0.13, A_PRESS, 1.5)
-	mb.gauge(Vector3(sd * 0.42, fl + 1.86, bf - 0.03), Vector3(-sd * 0.25, 0, -1), 0.1, A_VAC, 0.2)
-	mb.gauge(Vector3(-sd * 0.42, fl + 1.86, bf - 0.03), Vector3(sd * 0.25, 0, -1), 0.08, A_PRESS, -0.6)
-	mb.quad(Vector3(0, fl + 1.48, bf - 0.012), Vector3(0.16, 0, 0), Vector3(0, 0.045, 0), A_PLATE, 0.0, 0.3)
-	# water gauge glasses with brass frames and shut-off cocks, either side of the firehole
+	# copper pipes: pairs running down either side of the fire door from the top, bending at the shelf
 	for sx in [-1, 1]:
-		var gx: float = sx * 0.6
-		mb.box(Vector3(gx, fl + 1.3, bf - 0.04), Vector3(0.11, 0.55, 0.05), BRASS, 0.3, 0, 0, 0.9)
-		mb.box(Vector3(gx, fl + 1.3, bf - 0.07), Vector3(0.05, 0.46, 0.02), 0xd8e8f0, 0.05, 0, 0.12)
-		mb.box(Vector3(gx, fl + 1.22, bf - 0.075), Vector3(0.04, 0.3, 0.015), 0x6a8a9a, 0.05, 0, 0.1)   # the water level
-		for yy in [fl + 1.58, fl + 1.02]:
-			mb.cyl(Vector3(gx, yy, bf - 0.03), Vector3(gx, yy, bf - 0.12), 0.025, BRASS, 0.3, 0.9, 8)
-			mb.lever(Vector3(gx, yy, bf - 0.12), Vector3(sx, 0, 0), 0.09, BRASS, BLACK, 0.008)
-	# the steam fountain on top: a manifold with a row of valve hand wheels for injectors, blower, ejector
-	var fy := fl + 2.32
-	mb.cyl(Vector3(-0.42, fy, bf + 0.05), Vector3(0.42, fy, bf + 0.05), 0.06, BRASS, 0.28, 0.9, 12)
-	for k in 5:
-		var x := -0.36 + k * 0.18
-		mb.cyl(Vector3(x, fy, bf + 0.05), Vector3(x, fy, bf - 0.12), 0.022, BRASS, 0.3, 0.9, 8)
-		mb.wheel(Vector3(x, fy, bf - 0.14), Vector3(0, 0, -1), 0.055, 0x8a2a1a if k % 2 else 0x2a2a2a, 4, 0.008)
-	# copper and brass pipe runs over the backhead and down the sides
+		for j in 2:
+			var x0: float = sx * (0.34 + j * 0.07)
+			var x1: float = sx * (0.42 + j * 0.07)
+			mb.cyl(Vector3(x0, fl + 1.95, bf - 0.04), Vector3(x0, fl + 1.35, bf - 0.04), 0.022, CU, 0.3, 0.9, 8)
+			mb.cyl(Vector3(x0, fl + 1.35, bf - 0.04), Vector3(x1, fl + 1.15, bf - 0.05), 0.022, CU, 0.3, 0.9, 8)
+			mb.cyl(Vector3(x1, fl + 1.15, bf - 0.05), Vector3(x1, fl + 0.05, bf - 0.05), 0.022, CU, 0.3, 0.9, 8)
+		mb.cyl(Vector3(sx * 0.5, fl + 1.05, bf - 0.05), Vector3(sx * 0.75, fl + 1.05, bf - 0.04), 0.012, CU, 0.3, 0.9, 6)
+	mb.cyl(Vector3(-0.5, fl + 1.32, bf - 0.03), Vector3(0.5, fl + 1.32, bf - 0.03), 0.016, CU, 0.3, 0.9, 8)
+	# the two injector steam valves: brass handwheels on black bodies, with their little T-handled cocks above
 	for sx in [-1, 1]:
-		mb.cyl(Vector3(sx * 0.42, fy, bf + 0.02), Vector3(sx * 0.5, fl + 2.0, bf - 0.015), 0.016, COPPER, 0.35, 0.9, 8)
-		mb.cyl(Vector3(sx * 0.5, fl + 2.0, bf - 0.015), Vector3(sx * 0.5, fl + 1.62, bf - 0.015), 0.016, COPPER, 0.35, 0.9, 8)
-		mb.cyl(Vector3(sx * 0.74, fl + 1.0, bf + 0.02), Vector3(sx * 0.74, fl + 0.1, bf), 0.022, COPPER, 0.35, 0.9, 8)
-	mb.cyl(Vector3(-0.5, fl + 1.66, bf - 0.03), Vector3(0.5, fl + 1.66, bf - 0.03), 0.018, COPPER, 0.35, 0.9, 8)
-	# regulator: a long brass handle pivoting on the backhead, reaching across to the driver
-	var rp := Vector3(0.0, fl + 1.95, bf - 0.08)
+		var ic := Vector3(sx * 0.32, fl + 1.62, bf - 0.08)
+		mb.box(ic + Vector3(0, -0.06, 0.03), Vector3(0.12, 0.2, 0.1), 0x232426, 0.4, 0, 0, 0.4)
+		mb.cyl(ic, ic + Vector3(0, 0, -0.06), 0.015, BRASS, 0.3, 0.9, 6)
+		mb.wheel(ic + Vector3(0, 0, -0.07), Vector3(0, 0, -1), 0.085, BRASS, 4, 0.012)
+		mb.lever(ic + Vector3(sx * 0.06, 0.16, 0.0), Vector3(sx * 0.6, 1, -0.3), 0.14, STEEL, STEEL, 0.009)
+		mb.cyl(Vector3(sx * 0.32, fl + 1.5, bf - 0.06), Vector3(sx * 0.38, fl + 1.1, bf - 0.06), 0.02, CU, 0.3, 0.9, 6)
+	# the sight-feed lubricators: two glass columns in brass at the top, the maker's plates between
+	for sx in [-1, 1]:
+		var lc := Vector3(sx * 0.13, fl + 1.78, bf - 0.06)
+		mb.box(lc, Vector3(0.06, 0.26, 0.05), BRASS, 0.25, 0, 0, 0.9)
+		mb.box(lc + Vector3(0, 0, -0.027), Vector3(0.035, 0.2, 0.008), 0xe8d68a, 0.08, 0, 0.25)
+	mb.cyl(Vector3(0, fl + 1.62, bf - 0.02), Vector3(0, fl + 1.62, bf - 0.04), 0.05, BRASS, 0.3, 0.9, 14)
+	mb.quad(Vector3(0, fl + 1.52, bf - 0.012), Vector3(0.09, 0, 0), Vector3(0, 0.025, 0), A_PLATE, 0.0, 0.3)
+	# gauges: a row up under the roof on the driver's side (the speedometer the biggest), two on the fireman's
+	var gy := fl + 2.05
+	mb.gauge(Vector3(sd * 0.5, gy + 0.08, bf - 0.03), Vector3(-sd * 0.2, -0.25, -1), 0.12, A_SPEED, -0.3, BRASS)
+	mb.gauge(Vector3(sd * 0.75, gy + 0.02, bf - 0.03), Vector3(-sd * 0.35, -0.25, -1), 0.09, A_VAC, 0.2, BRASS)
+	mb.gauge(Vector3(sd * 0.93, gy - 0.08, bf - 0.03), Vector3(-sd * 0.45, -0.25, -1), 0.075, A_PRESS, -0.4, BRASS)
+	mb.gauge(Vector3(sd * 1.07, gy - 0.2, bf - 0.03), Vector3(-sd * 0.55, -0.25, -1), 0.065, A_VAC, 0.6, BRASS)
+	mb.gauge(Vector3(sd * 0.3, gy + 0.12, bf - 0.03), Vector3(-sd * 0.1, -0.25, -1), 0.08, A_PRESS, 1.2, BRASS)
+	mb.gauge(Vector3(-sd * 0.42, gy + 0.1, bf - 0.03), Vector3(sd * 0.15, -0.25, -1), 0.12, A_PRESS, 1.5, BRASS)   # boiler pressure
+	mb.gauge(Vector3(-sd * 0.64, gy + 0.02, bf - 0.03), Vector3(sd * 0.3, -0.25, -1), 0.075, A_PRESS, -0.6, BRASS)
+	for k in 5:   # the copper gauge pipes curling down
+		var x: float = sd * (0.3 + k * 0.19)
+		mb.cyl(Vector3(x, gy - 0.05, bf - 0.03), Vector3(x * 0.9, gy - 0.35, bf - 0.03), 0.008, CU, 0.3, 0.9, 5)
+	# the water gauge glass with its protector, on the driver's side, and the gauge cocks
+	var wgx: float = sd * 0.62
+	mb.box(Vector3(wgx, fl + 1.42, bf - 0.05), Vector3(0.16, 0.36, 0.06), BRASS, 0.3, 0, 0, 0.9)
+	mb.box(Vector3(wgx, fl + 1.42, bf - 0.085), Vector3(0.11, 0.3, 0.01), 0xd8e8f0, 0.05, 0, 0.14)
+	mb.box(Vector3(wgx, fl + 1.38, bf - 0.09), Vector3(0.03, 0.2, 0.01), 0x6a8a9a, 0.05, 0, 0.1)
+	for yy in [fl + 1.64, fl + 1.2]:
+		mb.cyl(Vector3(wgx, yy, bf - 0.03), Vector3(wgx, yy, bf - 0.1), 0.022, BRASS, 0.3, 0.9, 8)
+		mb.lever(Vector3(wgx, yy, bf - 0.1), Vector3(sd, 0, 0), 0.08, BRASS, BLACK, 0.008)
+	# regulator: a long brass handle across the top of the backhead, reaching to the driver
+	var rp := Vector3(0.0, fl + 1.98, bf - 0.08)
 	mb.cyl(rp, rp + Vector3(0, 0, 0.08), 0.05, BRASS, 0.25, 0.9, 12)
 	mb.lever(rp, Vector3(sd * 0.7, -0.75, -0.12), 0.42, BRASS, BLACK, 0.017)
-	# driver's side: vacuum brake handle, screw reverser on its pedestal with the cut-off scale, sanding lever
+	# the driver's side: the white vacuum brake valve on its column, the screw reverser and its cut-off scale, sander
 	var dx := sd * 0.95
-	mb.box(Vector3(dx, fl + 1.42, bf - 0.08), Vector3(0.16, 0.22, 0.14), 0x2a2a2a, 0.45, 0, 0, 0.6)
-	mb.lever(Vector3(dx, fl + 1.48, bf - 0.15), Vector3(-sd * 0.3, 0.2, -1.0), 0.24, STEEL, 0x7a1a12, 0.012)
+	var vb := Vector3(sd * 0.86, fl + 0.98, bf - 0.16)
+	mb.cyl(Vector3(vb.x, fl, vb.z), vb - Vector3(0, 0.12, 0), 0.045, gb, 0.4, 0.3, 10)
+	mb.box(vb, Vector3(0.2, 0.22, 0.22), 0xd8dad8, 0.45, 0, 0, 0.2)
+	mb.cyl(vb + Vector3(0, 0.11, 0), vb + Vector3(0, 0.22, 0), 0.09, 0xd8dad8, 0.45, 0.2, 14)
+	mb.cyl(vb + Vector3(-sd * 0.1, -0.02, 0), vb + Vector3(-sd * 0.18, -0.02, 0), 0.05, 0xd8dad8, 0.45, 0.2, 10)
+	mb.lever(vb + Vector3(0, 0.22, 0), Vector3(-sd * 0.3, 0.15, -1.0), 0.26, STEEL, 0x2a2a2a, 0.012)
 	var rz := zf - 0.82
 	mb.box(Vector3(dx + sd * 0.05, fl + 0.5, rz), Vector3(0.18, 1.0, 0.2), 0x23262a, 0.5, 6, 0, 0.4)
 	mb.box(Vector3(dx + sd * 0.05, fl + 1.02, rz), Vector3(0.24, 0.08, 0.26), BRASS, 0.3, 0, 0, 0.9)
@@ -582,16 +630,39 @@ static func _steam(mb: MB, e: Vector3) -> void:
 	mb.cyl(Vector3(dx + sd * 0.05, fl + 1.12, rz - 0.18), Vector3(dx + sd * 0.05, fl + 1.12, rz + 0.3), 0.022, STEEL, 0.3, 0.8, 8)
 	mb.quad(Vector3(dx - sd * 0.06, fl + 1.07, rz), Vector3(0, 0, 0.1), Vector3(0, 0.035, 0), A_PLATE, 0.0, 0.3)
 	mb.lever(Vector3(dx, fl + 0.05, rz + 0.25), Vector3(0, 1, -0.15), 0.6, STEEL, BLACK, 0.012)   # sander
-	# whistle handle and the fireman's injector levers on the other side
-	mb.lever(Vector3(sd * 0.3, fl + 2.42, bf - 0.05), Vector3(sd * 0.2, -0.3, -1), 0.2, BRASS, 0xe8e0c8, 0.01)
+	mb.lever(Vector3(sd * 0.3, fl + 2.42, bf - 0.05), Vector3(sd * 0.2, -0.3, -1), 0.2, BRASS, 0xe8e0c8, 0.01)   # whistle
+	# the fireman's side: injector water levers, the AWS isolation box under the window, the bucket and brush
 	for k in 2:
-		mb.lever(Vector3(-sd * (0.95 - k * 0.12), fl + 0.6, bf - 0.05), Vector3(0, 0.6, -1), 0.3, STEEL, 0x7a1a12, 0.011)
-	# tender front beyond the fall plate: shovelling plate, coal doors, tool boxes, the coal
+		mb.lever(Vector3(-sd * (0.95 - k * 0.12), fl + 0.6, bf - 0.05), Vector3(0, 0.6, -1), 0.3, STEEL, 0x2a2a2a, 0.011)
+	var ab := Vector3(-sd * (W - 0.12), fl + 0.85, zc + 0.35)
+	mb.box(ab, Vector3(0.14, 0.4, 0.5), gb, 0.4, 0, 0, 0.3)
+	mb.box(ab + Vector3(sd * 0.075, 0.1, 0.0), Vector3(0.01, 0.06, 0.3), 0xe8e0c8, 0.5)
+	for dz2 in [-0.15, 0.15]:
+		mb.cyl(ab + Vector3(sd * 0.07, -0.08, dz2), ab + Vector3(sd * 0.1, -0.08, dz2), 0.025, BRASS, 0.3, 0.9, 8)
+	var bk := Vector3(-sd * 0.78, fl, zf - 0.75)
+	mb.cyl(bk, bk + Vector3(0, 0.34, 0), 0.17, 0xb4b8bc, 0.3, 0.85, 16)
+	mb.cyl(bk + Vector3(0, 0.3, 0), bk + Vector3(0, 0.34, 0), 0.185, 0x9aa0a6, 0.3, 0.85, 16)
+	mb.box(bk + Vector3(sd * 0.25, 0.12, 0.2), Vector3(0.06, 0.04, 0.4), 0x5a3a20, 0.7, 0, 0, 0, Basis(Vector3(0, 0, 1), 0.6))
+	mb.box(bk + Vector3(sd * 0.32, 0.06, 0.38), Vector3(0.1, 0.06, 0.14), 0x3a2a1a, 0.95)
+	# the chequer-plate steel box on the floor in front of the fire door
+	var tb := Vector3(0, fl + 0.28, bf - 0.5)
+	mb.box(tb, Vector3(0.9, 0.52, 0.45), 0xa4a8ac, 0.35, 3, 0, 0.75)
+	mb.box(tb + Vector3(0, 0.27, 0), Vector3(0.94, 0.03, 0.49), 0xb8bcc0, 0.3, 3, 0, 0.8)
+	mb.box(tb + Vector3(0, 0.12, -0.23), Vector3(0.08, 0.12, 0.02), 0x4a4c4e, 0.4, 0, 0, 0.6)
+	if fine:   # more pipework and small fittings on Medium and High
+		for sx in [-1, 1]:
+			for k in 3:
+				mb.cyl(Vector3(sx * (0.62 + k * 0.08), fl + 1.0, bf - 0.03), Vector3(sx * (0.62 + k * 0.08), fl + 0.15, bf - 0.03), 0.01, CU, 0.3, 0.9, 5)
+			mb.wheel(Vector3(sx * 0.7, fl + 0.85, bf - 0.08), Vector3(0, 0, -1), 0.05, BRASS, 3, 0.008)
+			mb.box(Vector3(sx * 0.55, fl + 0.55, bf - 0.05), Vector3(0.1, 0.1, 0.06), 0x2a2b2d, 0.4, 0, 0, 0.4)
+		for k in 5:
+			mb.wheel(Vector3(-0.3 + k * 0.15, fl + 2.3, bf + 0.0), Vector3(0, 0, -1), 0.04, BRASS, 3, 0.007)
+	# tender front beyond the fall plate: shovelling plate, coal doors, lockers, the coal
 	var tz := zb - 0.35
-	mb.box(Vector3(0, fl + 0.5, tz - 0.15), Vector3(2 * W - 0.1, 1.0, 0.08), green, 0.55, 6)
+	mb.box(Vector3(0, fl + 0.5, tz - 0.15), Vector3(2 * W - 0.1, 1.0, 0.08), green, 0.4, 6)
 	mb.box(Vector3(0, fl + 0.6, tz - 0.05), Vector3(0.7, 0.5, 0.05), 0x50545a, 0.45, 3, 0, 0.6)
 	for sx in [-1, 1]:
-		mb.box(Vector3(sx * 0.95, fl + 1.2, tz - 0.25), Vector3(0.6, 0.9, 0.3), green, 0.55, 6)
+		mb.box(Vector3(sx * 0.95, fl + 1.2, tz - 0.25), Vector3(0.6, 0.9, 0.3), green, 0.4, 6)
 		mb.box(Vector3(sx * 0.95, fl + 1.66, tz - 0.25), Vector3(0.62, 0.04, 0.32), BLACK, 0.5)
 	var R := RandomNumberGenerator.new()
 	R.seed = 7
@@ -600,8 +671,7 @@ static func _steam(mb: MB, e: Vector3) -> void:
 		var c := Vector3(R.randf_range(-0.62, 0.62), fl + 1.3 + R.randf() * 0.25, tz - 0.3 - R.randf() * 0.6)
 		var s := 0.05 + R.randf() * 0.07
 		mb.box(c, Vector3(s, s * 0.8, s * 1.1), 0x0e0e10 if k % 2 else 0x222226, 0.3 + R.randf() * 0.3, 0, 0, 0.2, Basis.from_euler(Vector3(R.randf() * 3, R.randf() * 3, R.randf() * 3)))
-	# the shovel, leaning on the tender
-	mb.cyl(Vector3(-sd * 0.55, fl + 0.05, tz + 0.05), Vector3(-sd * 0.5, fl + 1.0, tz - 0.05), 0.016, WOOD, 0.6, 0.0, 6)
+	mb.cyl(Vector3(-sd * 0.55, fl + 0.05, tz + 0.05), Vector3(-sd * 0.5, fl + 1.0, tz - 0.05), 0.016, WOOD, 0.6, 0.0, 6)   # the shovel
 	mb.box(Vector3(-sd * 0.56, fl + 0.12, tz + 0.06), Vector3(0.26, 0.3, 0.03), 0x3a3c3e, 0.4, 0, 0, 0.7, Basis(Vector3(1, 0, 0), 0.08))
 
 ## Union Pacific 4014: a big all-weather cab. The backhead fills the front, with the brass water glass high in the

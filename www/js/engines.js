@@ -58,19 +58,31 @@ function profLoftP(rings,N,colF,capS,capE){const p=[],c=[],m=[],i=[];const cache
   const cap=(k,front)=>{const rg=rings[k];const b=p.length/3;push([0,rg.bot+.45*(rg.top-rg.bot),rg.z],rg);for(let j=0;j<N;j++)push(pt(rg,j),rg);for(let j=0;j<N;j++){const x=b+1+j,y=b+1+(j+1)%N;if(front)i.push(b,x,y);else i.push(b,y,x)}};
   if(capS)cap(0,false);if(capE)cap(rings.length-1,true);return{p,n:computeNormals(p,i),c,m,i}}
 const LNER_LINE=(x,w,h)=>{x.fillStyle='#f4f2ea';x.fillRect(0,0,w,h);x.fillStyle='#111';x.fillRect(0,h*.22,w,h*.56)};
+/* BR express passenger lining: orange, black, orange */
+const BR_LINE=(x,w,h)=>{x.fillStyle='#e0892c';x.fillRect(0,0,w,h);x.fillStyle='#111';x.fillRect(0,h*.22,w,h*.56)};
+/* the later BR emblem: a lion over a wheel, between two red and cream panels */
+function brCrest(x,w,h,bg){x.fillStyle=bg;x.fillRect(0,0,w,h);const cx=w/2,cy=h*.56,r=h*.3;
+  x.fillStyle='#b8231c';x.fillRect(w*.06,cy-h*.09,w*.88,h*.18);x.strokeStyle='#efe2b0';x.lineWidth=3;x.strokeRect(w*.06,cy-h*.09,w*.88,h*.18);
+  x.fillStyle='#efe2b0';x.beginPath();x.arc(cx,cy,r,0,7);x.fill();x.fillStyle='#b8231c';x.beginPath();x.arc(cx,cy,r*.82,0,7);x.fill();
+  x.strokeStyle='#efe2b0';x.lineWidth=4;for(let k=0;k<8;k++){const a=k/8*Math.PI*2;x.beginPath();x.moveTo(cx,cy);x.lineTo(cx+Math.cos(a)*r*.82,cy+Math.sin(a)*r*.82);x.stroke()}
+  x.fillStyle='#e6b84a';x.beginPath();x.ellipse(cx,cy-r*1.05,r*.62,r*.34,0,0,7);x.fill();x.beginPath();x.arc(cx+r*.55,cy-r*1.32,r*.26,0,7);x.fill();
+  x.fillRect(cx-r*.55,cy-r*.95,r*.14,r*.4);x.fillRect(cx+r*.3,cy-r*.95,r*.14,r*.4);x.beginPath();x.moveTo(cx-r*.6,cy-r*1.15);x.quadraticCurveTo(cx-r*1.1,cy-r*1.7,cx-r*.75,cy-r*1.75);x.lineWidth=5;x.strokeStyle='#e6b84a';x.stroke()}
 function goldText(x,w,h,bg,txt,size,font){x.fillStyle=bg;x.fillRect(0,0,w,h);x.font=`700 ${size}px ${font||'Georgia, "Times New Roman", serif'}`;x.textAlign='center';x.textBaseline='middle';
   x.fillStyle='#7a1a14';x.fillText(txt,w/2+size*.05,h/2+size*.08);x.fillStyle=brassFill(x,w,h);x.fillText(txt,w/2,h/2)}
 
-/* ---------- LNER A3 4472 Flying Scotsman (4-6-2) ---------- */
+/* ---------- LNER A3 Flying Scotsman (4-6-2), as BR No. 60103 ---------- */
 function buildSteam(){const v=newV(13.4,4.1),g=v.g,G=v.gl,D=v.dc;
-  const AG=0x4f7f38,BK=0x151617,RD=0x9a2318,ST=0x8d9297,BR=0xb8923a,CU=0xb4683a;
+  /* as preserved and photographed: BR No. 60103 in Brunswick green with orange and black lining, German-style smoke
+     deflectors and the double Kylchap chimney */
+  const AG=0x2f5e38,BK=0x151617,RD=0x9a2318,ST=0x8d9297,BR=0xb8923a,CU=0xb4683a;
   const P={c:AG,r:.26,m:.25},K={c:BK,r:.5,m:.35},S={c:ST,r:.28,m:.9},B={c:BR,r:.22,m:.95},C={c:CU,r:.28,m:.95},RM={c:RD,r:.4,m:.2},W={c:0xf2f0e8,r:.4,m:.1};
   const A=atlas({
     name:[640,90,(x,w,h)=>{x.fillStyle=brassFill(x,w,h);x.fillRect(0,0,w,h);x.fillStyle='#141414';x.fillRect(8,8,w-16,h-16);x.fillStyle=brassFill(x,w,h);x.font='700 50px Georgia, "Times New Roman", serif';x.textAlign='center';x.textBaseline='middle';x.fillText('FLYING SCOTSMAN',w/2,h/2+3)}],
-    line:[32,32,LNER_LINE],
-    num:[256,110,(x,w,h)=>goldText(x,w,h,'#4f7f38','4472',92)],
-    beam:[256,64,(x,w,h)=>goldText(x,w,h,'#9a2318','No 4472',46)],
-    plate:[200,90,(x,w,h)=>{x.fillStyle='#111';x.fillRect(0,0,w,h);x.strokeStyle='#d8d4c8';x.lineWidth=5;x.strokeRect(5,5,w-10,h-10);x.fillStyle='#e8e4d8';x.font='700 58px Arial, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('4472',w/2,h/2+3)}],
+    line:[32,32,BR_LINE],
+    num:[256,110,(x,w,h)=>{x.fillStyle='#2f5e38';x.fillRect(0,0,w,h);x.fillStyle='#efe6c8';x.font='700 84px Arial, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('60103',w/2,h/2+4)}],
+    beam:[128,64,(x,w,h)=>{x.fillStyle='#9a2318';x.fillRect(0,0,w,h);x.fillStyle='#f2eee4';x.font='700 40px Arial, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('A3',w/2,h/2+2)}],
+    plate:[220,90,(x,w,h)=>{x.fillStyle='#111';x.fillRect(0,0,w,h);x.strokeStyle='#d8d4c8';x.lineWidth=5;x.strokeRect(5,5,w-10,h-10);x.fillStyle='#e8e4d8';x.font='700 56px Arial, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('60103',w/2,h/2+3)}],
+    shed:[64,40,(x,w,h)=>{x.fillStyle='#111';x.fillRect(0,0,w,h);x.fillStyle='#e8e4d8';x.font='700 24px Arial, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('34A',w/2,h/2+2)}],
     hole:[64,40,(x,w,h)=>{x.fillStyle='#151617';x.fillRect(0,0,w,h);x.fillStyle='#050505';x.beginPath();x.ellipse(w/2,h/2,w*.4,h*.32,0,0,7);x.fill()}]});
   v.atlas=A.tex;const rp=1.66,top=3.76;
   /* frames and running plate (dips down in front over the cylinders) */
@@ -81,14 +93,14 @@ function buildSteam(){const v=newV(13.4,4.1),g=v.g,G=v.gl,D=v.dc;
     for(const sx of[-1,1])g.box(.05,.24,L+.02,{...K,rot:[-Math.atan2(yb-ya,b-a),0,0],at:[sx*1.37,(ya+yb)/2-.12,(a+b)/2]})}
   for(const sx of[-1,1])g.box(.05,.24,7.9,{...K,at:[sx*1.37,rp-.12,0]});
   /* buffer beam, buffers, coupling, lamps */
-  g.box(2.76,.52,.16,{...RM,at:[0,1.12,6.6]});decal(D,[0,1.12,6.68],[1,0,0],[0,1,0],1.1,.27,A.R.beam);
+  g.box(2.76,.52,.16,{...RM,at:[0,1.12,6.6]});decal(D,[-1.0,1.12,6.685],[1,0,0],[0,1,0],.32,.16,A.R.beam);
   for(const x of[-.88,.88])g.lathe([[0,0],[.1,0],[.1,.24],[.065,.26],[.065,.46],[.21,.47],[.22,.52],[.17,.54],[0,.55]],{...K,rot:[PI/2,0,0],at:[x,1.12,6.68]},16);
   g.box(.08,.28,.3,{...S,at:[0,1.05,6.8]});for(let k=0;k<3;k++)g.add(torP(.06,.015,10,5),{...S,rot:[0,0,k%2?PI/2:0],at:[0,.85-k*.1,6.93]});
   for(const x of[-.8,0,.8]){const y=x?1.42:2.05,z=x?6.35:5.55;g.lathe([[.13,0],[.13,.26],[.09,.3],[.02,.34],[0,.36]],{...W,at:[x,y,z]},14);g.cz(.075,.03,{c:0xfff3c4,e:.5,r:.1,at:[x,y+.13,z+.13]},12);if(x)v.lamps.push([x,y+.13,z+.16,.08])}
   /* smokebox, door, chimney */
   const sy=top-.9;g.cz(.9,1.75,{...K,r:.65,at:[0,sy,4.45]},40);g.box(1.3,1.0,1.5,{...K,r:.7,at:[0,1.7,4.6]});
   g.lathe([[.84,0],[.82,.05],[.7,.1],[.38,.135],[0,.145]],{...K,r:.6,rot:[PI/2,0,0],at:[0,sy,5.32]},40);
-  for(const dy of[.34,-.34])g.box(1.25,.05,.03,{...S,at:[0,sy+dy,5.42]});decal(D,[0,sy+.47,5.47],[1,0,0],[0,1,0],.42,.19,A.R.plate);g.cz(.03,.26,{...S,at:[0,sy,5.52]},8);g.box(.34,.04,.04,{...S,at:[0,sy,5.62]});
+  for(const dy of[.34,-.34])g.box(1.25,.05,.03,{...S,at:[0,sy+dy,5.42]});decal(D,[0,sy+.47,5.47],[1,0,0],[0,1,0],.46,.19,A.R.plate);decal(D,[0,sy-.62,5.43],[1,0,0],[0,1,0],.16,.1,A.R.shed);g.cz(.03,.26,{...S,at:[0,sy,5.52]},8);g.box(.34,.04,.04,{...S,at:[0,sy,5.62]});
   for(const sx of[-1,1])railP(g,[[sx*.6,sy+.58,5.3],[sx*.25,sy+.78,5.35],[-sx*.0,sy+.8,5.36]],.016,S);
   /* double Kylchap chimney: two liners in one oval casing, lipped top */
   for(const dz of[-.24,.24])g.lathe([[.3,0],[.26,.05],[.23,.14],[.22,.3],[.24,.36],[.29,.4],[.3,.44],[.26,.46],[.2,.465]],{...K,r:.55,at:[0,top-.06,4.55+dz]},24);
@@ -101,7 +113,7 @@ function buildSteam(){const v=newV(13.4,4.1),g=v.g,G=v.gl,D=v.dc;
   const pl=lin(AG);const bring=(z,r)=>({z,w:r*2,bot:top-2*r,top,shape:'round',round:1});
   const bodyR=[bring(-2.05,.98),bring(.6,.96),bring(3.58,.88)];const rr=z=>z<.6?.98-(.02*(z+2.05)/2.65):.96-(.08*(z-.6)/2.98);
   g.add(profLoftP(bodyR,48,()=>[pl,.26,.25,0],false,false));
-  for(const z of[-1.5,-.2,1.1,2.4]){const r=rr(z);const yc=top-r;g.add(cylP(r+.012,r+.012,.07,40,false),{...K,rot:[PI/2,0,0],at:[0,yc,z]});for(const dz of[-.045,.045])g.add(cylP(r+.014,r+.014,.012,40,false),{...W,rot:[PI/2,0,0],at:[0,yc,z+dz]})}
+  for(const z of[-1.5,-.2,1.1,2.4]){const r=rr(z);const yc=top-r;g.add(cylP(r+.012,r+.012,.07,40,false),{...K,rot:[PI/2,0,0],at:[0,yc,z]});for(const dz of[-.045,.045])g.add(cylP(r+.014,r+.014,.012,40,false),{c:0xe0892c,r:.4,rot:[PI/2,0,0],at:[0,yc,z+dz]})}
   g.lathe([[.5,0],[.48,.06],[.42,.15],[.3,.23],[0,.26]],{...P,s:[1,1,2.4],at:[0,top-.08,1.0]},28);
   for(const sx of[-1,1]){const hx=sx*.76,hy=top-.36;railP(g,[[hx,hy,3.3],[hx,hy-.04,-1.9]],.018,S);for(const z of[3.1,1.8,.5,-.8,-1.8])g.tube([sx*.62,hy-.08,z],[hx,hy,z],.013,.013,S,5);
     railP(g,[[sx*.9,1.95,-3.5],[sx*.97,2.3,-2.0],[sx*.93,2.25,2.9],[sx*.7,2.0,3.7]],.035,C)}
@@ -122,7 +134,7 @@ function buildSteam(){const v=newV(13.4,4.1),g=v.g,G=v.gl,D=v.dc;
   for(const sx of[-1,1]){g.box(.06,1.25,cl,{...P,at:[sx*1.37,rp+.63,cc]});g.box(.06,1.0,.25,{...P,at:[sx*1.37,3.45,c0-.12]});g.box(.06,1.0,.12,{...P,at:[sx*1.37,3.45,c0-.95]});g.box(.06,1.0,.2,{...P,at:[sx*1.37,3.45,c1+.1]});
     g.box(.06,.2,cl,{...P,at:[sx*1.37,4.03,cc]});G.box(.02,.75,.68,{c:0x203038,r:.05,m:.2,at:[sx*1.37,3.4,c0-.55]});
     for(const yy of[2.97,3.82])g.box(.07,.04,.72,{...K,at:[sx*1.37,yy,c0-.55]});
-    panelLines(D,1.37+.026,rp+.6,cc,cl-.3,1.0,A.R.line);decal(D,[sx*1.397,rp+.55,cc],[0,0,-sx],[0,1,0],1.1,.47,A.R.num);
+    panelLines(D,1.37+.026,rp+.6,cc,cl-.3,1.0,A.R.line);decal(D,[sx*1.397,rp+.55,cc],[0,0,-sx],[0,1,0],1.1,.47,A.R.num,{r:.26,m:.25});
     g.tube([sx*1.42,1.75,c1+.05],[sx*1.42,3.2,c1+.05],.02,.02,B,6);g.box(.5,.04,.25,{...K,at:[sx*1.2,1.05,c1+.2]});g.box(.5,.04,.25,{...K,at:[sx*1.2,.62,c1+.2]})}
   for(const sx of[-1,1]){g.box(.12,2.45,.06,{...P,at:[sx*1.31,2.9,c0]});G.box(.68,.48,.02,{c:0x203038,r:.05,m:.2,at:[sx*.9,3.68,c0]});g.box(.72,.05,.07,{...K,at:[sx*.9,3.94,c0]})}
   g.box(1.1,.62,.06,{...P,at:[0,3.85,c0]});g.box(2.7,1.7,.06,{...P,at:[0,rp+.85,c0]});g.box(2.7,.18,.06,{...P,at:[0,4.05,c0]});
@@ -140,14 +152,57 @@ function buildSteam(){const v=newV(13.4,4.1),g=v.g,G=v.gl,D=v.dc;
   it.tube([.15,3.45,bz-.1],[.3,3.52,bz-.3],.025,.025,B);it.box(.04,.05,.18,{...B,at:[.33,3.53,bz-.36]});
   for(const x of[-.7,.7])it.tube([x,2.4,bz-.08],[x,3.4,bz-.08],.035,.035,C);it.tube([-.7,3.4,bz-.08],[.7,3.4,bz-.08],.03,.03,C);
   it.box(.5,.08,.5,{c:0x6b4a2f,r:.8,mode:2,at:[.85,2.35,cc-.3]});it.box(2.6,.04,2.5,{c:0x3a3530,r:.8,at:[0,4.05,cc]});
-  v.cab=[.9,3.72,-4.85];v.smoke=[0,top+.45,4.55];v.kind='steam';return v}
+  a3Fine(v,{rp,top,sy,dr,dz,c0,c1});v.cab=[.9,3.72,-4.85];v.smoke=[0,top+.45,4.55];v.kind='steam';return v}
 
+/* the A3's fine detail, drawn on Medium and High (v.fg), from photos of 60103: rivet rings and lamp irons on the
+   smokebox, the reversing reach rod along the driver's side, lubricators and sandbox fillers on the running plate,
+   sand pipes, brake shoes and hangers on the drivers, cylinder bands and drain cocks, clack valves and washout plugs,
+   the injector and its pipes under the cab, front steps, the vacuum standpipe and screw coupling, the AWS battery box */
+function a3Fine(v,o){const f=v.fg,{rp,top,sy,dr,dz,c0,c1}=o;const K={c:0x151617,r:.5,m:.35},K2={c:0x202123,r:.55,m:.3},S={c:0x8d9297,r:.28,m:.9},B={c:0xb8923a,r:.22,m:.95},CU={c:0xb4683a,r:.28,m:.95};
+  for(const z of[3.66,5.24])for(let k=0;k<36;k++){const a=k/36*2*PI;f.cz(.022,.04,{...K,at:[Math.cos(a)*.915,sy+Math.sin(a)*.915,z]},5)}
+  for(const[x,y,z]of[[0,top+.02,5.25],[-.75,1.82,6.5],[.75,1.82,6.5],[0,1.82,6.55]])f.box(.06,.14,.05,{...K,at:[x,y,z]});
+  for(const sx of[-1,1]){
+    // brake shoes and hangers on the coupled wheels
+    for(const z of dz){f.box(.12,.4,.11,{...K2,rot:[.15,0,0],at:[sx*.72,dr*.95,z-dr-.06]});f.tube([sx*.72,dr+.2,z-dr-.05],[sx*.66,1.45,z-dr+.1],.022,.022,K,5)}
+    // sand pipes ahead of the leading and middle drivers, sandbox fillers on the running plate
+    for(const z of[dz[0],dz[1]]){f.tube([sx*.98,rp-.05,z+dr+.35],[sx*.8,.25,z+dr+.1],.016,.016,K,5);f.cyl(.05,.05,.06,8,{...K,at:[sx*1.1,rp+.06,z+dr+.35]})}
+    // cylinder cladding bands, drain cocks
+    for(const d of[-.4,.4])f.cz(.445,.04,{...K,at:[sx*1.26,1.1,4.55+d]},26);for(const d of[-.45,.45])f.tube([sx*1.26,.68,4.55+d],[sx*1.3,.42,4.62+d],.016,.016,S,5);
+    // clack valves on the boiler and washout plugs on the firebox
+    f.cyl(.06,.07,.14,10,{...B,at:[sx*.62,top-.14,3.1]});f.tube([sx*.62,top-.2,3.1],[sx*.86,2.3,3.0],.02,.02,CU,6);
+    for(const z of[-3.8,-3.2,-2.6])for(const y of[2.5,3.1])f.cx(.035,.05,{...B,at:[sx*1.11,y,z]},8);
+    // front steps under the smokebox and the cab steps' stirrups
+    f.box(.36,.04,.24,{...K,at:[sx*1.25,.75,5.9]});f.tube([sx*1.32,.75,5.8],[sx*1.36,rp-.3,5.8],.018,.018,K,5);
+    for(const y of[.62,1.05])f.tube([sx*1.42,y,c1+.06],[sx*1.42,y,c1+.34],.015,.015,K,5)}
+  // the reversing reach rod: from the cab along the driver's side above the running plate to the reversing arm
+  f.tube([1.3,2.05,c0-.1],[1.3,1.95,-1.2],.022,.022,K,6);f.tube([1.3,1.95,-1.2],[1.28,1.6,.3],.022,.022,K,6);f.box(.06,.3,.06,{...K,at:[1.28,1.48,.35]});
+  // mechanical lubricators on the running plate in front of the splashers, the AWS battery box ahead of the cab
+  for(const sx of[-1,1]){f.box(.26,.3,.42,{...K,at:[sx*1.14,rp+.18,3.35]});f.box(.27,.03,.43,{...S,at:[sx*1.14,rp+.34,3.35]});f.tube([sx*1.2,rp+.1,3.1],[sx*1.24,1.25,4.0],.012,.012,S,5)}
+  f.box(.45,.35,.55,{...K,at:[-1.1,rp+.2,-3.55]});f.box(.47,.03,.57,{...K2,at:[-1.1,rp+.38,-3.55]});
+  // the injector and its pipes under the cab on the fireman's side
+  f.cz(.08,.35,{...B,at:[-1.0,1.0,-4.2]},10);f.tube([-1.0,1.0,-4.0],[-.95,1.4,-2.2],.03,.03,CU,6);f.tube([-1.0,1.0,-4.4],[-1.0,.7,-5.3],.03,.03,K,6);
+  // the buffer beam: vacuum standpipe with its hose, the screw coupling's links, lamp brackets
+  f.tube([.38,1.0,6.7],[.38,1.5,6.72],.035,.035,K,6);f.tube([.38,1.5,6.72],[.3,.85,6.95],.04,.04,K2,6);f.cyl(.06,.06,.05,8,{...S,at:[.3,.83,6.96]});
+  f.box(.34,.07,.07,{...S,at:[0,.96,6.86]});for(const x of[-.82,.82])f.box(.07,.16,.05,{...K,at:[x,1.42,6.48]});
+  // the cab: roof ventilator runners and a gutter, sunshade rails over the side windows
+  for(const sx of[-1,1]){f.box(.05,.05,c0-c1,{...K,at:[sx*1.47,4.08,(c0+c1)/2]});f.box(.04,.04,.75,{...K,at:[sx*1.41,3.86,c0-.55]})}
+  f.box(.06,.04,1.2,{...K,at:[-.28,4.36,(c0+c1)/2]});f.box(.06,.04,1.2,{...K,at:[.28,4.36,(c0+c1)/2]})}
+/* the tender's fine detail: rivet rows, the ladder and grab rails at the back, steps, the water filler, coal rails,
+   lamp irons, the vacuum hose, spring hangers on the axleboxes */
+function a3TenderFine(v){const f=v.fg,K={c:0x151617,r:.5,m:.35},K2={c:0x202123,r:.55,m:.3},S={c:0x8d9297,r:.28,m:.9},B={c:0xb8923a,r:.22,m:.95};
+  for(const sx of[-1,1]){for(const y of[1.42,3.2])for(let k=0;k<38;k++)f.cx(.016,.018,{...K2,at:[sx*1.36,y,-3.75+k*.2]},5);
+    for(const z of[-3.8,3.6])for(let y=1.5;y<3.2;y+=.26)f.cx(.016,.018,{...K2,at:[sx*1.36,y,z]},5);
+    f.box(.36,.04,.24,{...K,at:[sx*1.22,.78,3.55]});f.box(.36,.04,.24,{...K,at:[sx*1.22,.78,-3.65]});
+    f.tube([sx*1.3,3.55,3.4],[sx*1.3,3.55,-3.4],.016,.016,K,5)}
+  for(let k=0;k<6;k++)f.box(.42,.03,.03,{...S,at:[.95,1.55+k*.3,-3.97]});for(const x of[.75,1.15])f.tube([x,1.45,-3.97],[x,3.35,-3.97],.016,.016,S,5);
+  f.cyl(.24,.24,.18,16,{...K,at:[0,3.5,-3.2]});f.cyl(.27,.27,.04,16,{...K2,at:[0,3.6,-3.2]});
+  for(const x of[-.85,0,.85])f.box(.06,.14,.05,{...K,at:[x,1.45,-4.05]});f.tube([.38,1.0,-4.02],[.3,.85,-4.25],.04,.04,K2,6)}
 /* LNER corridor tender: eight wheels, gangway at the back, lined panels and gold "L N E R" */
-function buildTender(){const v=newV(8.0,2.85),g=v.g,G=v.gl,D=v.dc;const AG=0x4f7f38,BK=0x151617,RD=0x9a2318;const P={c:AG,r:.26,m:.25},K={c:BK,r:.5,m:.35},W={c:0xf2f0e8,r:.4};
-  const A=atlas({line:[32,32,LNER_LINE],let:[640,120,(x,w,h)=>goldText(x,w,h,'#4f7f38','L   N   E   R',86)]});v.atlas=A.tex;
+function buildTender(){const v=newV(8.0,2.85),g=v.g,G=v.gl,D=v.dc;const AG=0x2f5e38,BK=0x151617,RD=0x9a2318;const P={c:AG,r:.26,m:.25},K={c:BK,r:.5,m:.35},W={c:0xf2f0e8,r:.4};
+  const A=atlas({line:[32,32,BR_LINE],crest:[256,200,(x,w,h)=>brCrest(x,w,h,'#2f5e38')]});v.atlas=A.tex;
   for(const sx of[-1,1]){g.box(.08,.55,7.6,{...K,at:[sx*1.02,.92,0]});for(const z of[-2.85,-.95,.95,2.85]){g.box(.24,.34,.38,{...K,at:[sx*1.08,.63,z]});g.box(.12,.09,1.2,{...K,at:[sx*1.08,.9,z]});for(const dz of[-.52,.52])g.box(.05,.3,.05,{...K,at:[sx*1.08,1.02,z+dz]})}}
   g.box(2.1,.16,7.6,{...K,at:[0,1.26,0]});g.box(2.7,1.9,7.5,{...P,at:[0,2.3,-.1]});
-  for(const sx of[-1,1]){g.box(.05,.42,7.5,{...P,rot:[0,0,sx*-.3],at:[sx*1.38,3.42,-.1]});panelLines(D,1.35+.026,2.25,-.1,7.1,1.55,A.R.line);decal(D,[sx*1.376,2.4,-.1],[0,0,-sx],[0,1,0],4.6,.6,A.R.let)}
+  for(const sx of[-1,1]){g.box(.05,.42,7.5,{...P,rot:[0,0,sx*-.3],at:[sx*1.38,3.42,-.1]});panelLines(D,1.35+.026,2.25,-.1,7.1,1.55,A.R.line);decal(D,[sx*1.376,2.35,-.1],[0,0,-sx],[0,1,0],1.15,.9,A.R.crest,{r:.26,m:.25})}
   const R=rng(5);g.add(sphP(1,14,8),{c:0x141416,r:.55,m:.15,s:[1.22,.42,1.75],at:[0,3.25,2.0]});g.box(2.5,.3,3.4,{c:0x18181a,r:.7,at:[0,3.25,2.0]});
   for(let k=0;k<170;k++){const a=R()*6.283,rr=Math.sqrt(R());const x=Math.cos(a)*rr*1.12,z=2.0+Math.sin(a)*rr*1.6;const y=3.25+.42*Math.sqrt(Math.max(0,1-rr*rr));const sz=.07+R()*.1;
     g.box(sz,sz*.8,sz*1.1,{c:R()<.5?0x0d0d0f:0x202024,r:.25+R()*.3,m:.25,rot:[R()*3,R()*3,R()*3],at:[x,y,z]})}
@@ -155,7 +210,7 @@ function buildTender(){const v=newV(8.0,2.85),g=v.g,G=v.gl,D=v.dc;const AG=0x4f7
   g.box(2.76,.52,.16,{...RM_(RD),at:[0,1.12,-3.95]});for(const x of[-.88,.88])g.lathe([[0,0],[.1,0],[.1,.24],[.065,.26],[.065,.46],[.21,.47],[.22,.52],[.17,.54],[0,.55]],{...K,rot:[-PI/2,0,0],at:[x,1.12,-4.02]},16);
   for(const x of[.55,.9])g.lathe([[.13,0],[.13,.26],[.09,.3],[.02,.34],[0,.36]],{...W,at:[x,3.1,-3.88]},14);
   for(const sx of[-1,1])g.tube([sx*1.38,1.4,-3.75],[sx*1.38,3.2,-3.75],.02,.02,{c:0xb8923a,r:.22,m:.95},6);
-  wheels(v,[-2.85,-.95,.95,2.85],.635,AG,true);v.kind='tender';return v}
+  wheels(v,[-2.85,-.95,.95,2.85],.635,AG,true);a3TenderFine(v);v.kind='tender';return v}
 function RM_(c){return{c,r:.4,m:.2}}
 
 /* ---------- EMD FT 103 A-unit (1939 demonstrator, Pullman green and imitation gold) ---------- */

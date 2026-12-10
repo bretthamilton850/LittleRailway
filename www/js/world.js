@@ -1,7 +1,7 @@
 'use strict';
 /* ---------- engines and jobs ----------
    Every engine and every route has a category; a route is worked by the engines of its category.
-     passenger: country, mountain       freight: logging, mining
+     passenger: country, mountain, highlands       freight: logging, mining
      electric:  sydney                  bullet:  shinkansen
    An engine's `wagons` is how many coaches or wagons it hauls (power cars, tenders and rear driving cars aren't counted).
    A route's `car` is the kind of wagon it uses: coaches, log cars or ore hoppers.
@@ -16,7 +16,7 @@ const CATS={passenger:'Passenger',freight:'Freight',commuter:'Commuter',highspee
 const PLATFORM={passenger:272,commuter:212,highspeed:314,tram:36};   // a tram stop: the G class (about 25 m) and room to stop
 function platLen(jobId){return PLATFORM[JOBS.find(j=>j.id===jobId).cat]}
 const ENGINES=[
- {id:'steam',cat:'passenger',wagons:4,name:'LNER A3 – "Flying Scotsman"',type:'Steam engine',blurb:'LNER A3 No. 4472 in apple green. Top speed 145 km/h.',vmax:40.28,acc:.5,brk:1.1,dial:160,sp:48,pw:70},
+ {id:'steam',cat:'passenger',wagons:4,name:'LNER A3 – "Flying Scotsman"',type:'Steam engine',blurb:'LNER A3 Flying Scotsman as BR No. 60103: Brunswick green, smoke deflectors and a double chimney. Top speed 145 km/h.',vmax:40.28,acc:.5,brk:1.1,dial:160,sp:48,pw:70},
  {id:'diesel',cat:'freight',wagons:8,name:'EMD FT103',type:'Diesel engine',blurb:'EMD\'s 1939 bulldog-nose freight diesel in Pullman green and gold. Top speed 105 km/h.',vmax:29.17,acc:.75,brk:1.3,dial:120,sp:35,pw:95},
  {id:'electric',cat:'commuter',wagons:4,name:'Downer/CRRC A set – "Waratah"',type:'Electric train',blurb:'Sydney\'s silver and yellow double-decker. Top speed 115 km/h.',vmax:31.94,acc:1.7,brk:1.5,dial:140,sp:38,pw:85},
  {id:'bigboy',cat:'freight',wagons:10,name:'ALCO 4000 class – "Big Boy"',type:'Steam engine',blurb:'Union Pacific 4014: a 4-8-8-4 articulated giant, the biggest steam engine ever built. Top speed 110 km/h.',vmax:30.56,acc:.5,brk:1.1,dial:120,sp:37,pw:100},
@@ -42,6 +42,8 @@ const JOBS=[
   blurb:'Steam-era Newcastle: pick up the empties in the yard by the harbour, climb up the Hunter Valley to the colliery, fill up under the bin and bring the coal back down to the yard hopper.'},
  {id:'mountain',cat:'passenger',eng:'hst',name:'Rocky Mountaineer',kind:'loop',car:'coach',
   blurb:'From Vancouver up through the forests and snowy peaks of the Canadian Rockies to Banff, then back down a different way.'},
+ {id:'highlands',cat:'passenger',eng:'steam',name:'Scottish Highlands',kind:'terminus',car:'coach',godotOnly:true,
+  blurb:'Fort William to Mallaig: along Loch Eil, over the curved Glenfinnan Viaduct and past the lochs to the harbour. By day, leaving in the morning and arriving after sunset, or as the night sleeper, arriving at dawn. Turn the engine at the end.'},
  {id:'sydney',cat:'commuter',eng:'electric',name:'T1 North Shore Line',kind:'metro',car:'coach',
   blurb:'Sydney Town Hall to Hornsby over the Harbour Bridge, stopping at 11 stations.'},
  {id:'melbourne',cat:'tram',eng:'wclass',name:'Melbourne City Circle',kind:'loop',car:'coach',godotOnly:true,first:'Flinders Street Station',
@@ -111,7 +113,7 @@ function buildTerrain(){let mn=[1e9,1e9],mx=[-1e9,-1e9];for(const p of TR.P.conc
   for(let r=0;r<=GNZ;r++)for(let cc=0;cc<=GNX;cc++){const k=r*W+cc,x=GX0+cc*TST,z=GZ0+r*TST,h=HF[k];p.set([x,h,z],k*3);
     const N=nrm3([H(r,cc-1)-H(r,cc+1),2*TST,H(r-1,cc)-H(r+1,cc)]);nn.set(N,k*3);const nz=fbm(x/45,z/45,2,99),slope=1-N[1];
     const kt=DT[k]<60?nearestTrack(x,z)[1]:-1;const tun=kt>=0&&(TR.flag[kt]&F_TUN)&&h>TR.P[kt][1]+4;
-    let wgv=tun?0:1-sstep(2.6,6.5,DT[k]+nz*1.5);let wr=sstep(.2,.42,slope+nz*.05);
+    let wgv=tun?0:1-sstep(2.6,6.5,DT[k]+nz*1.5);let wr=sstep(.2,.42,slope+nz*.05)*(SC.rockK||1);
     let ws=G.snowL>-900?sstep(G.snowL-10,G.snowL+10,h+nz*30)*(1-sstep(.35,.55,slope)):0;if(SC.snow)ws=Math.max(ws,(1-sstep(.28,.5,slope))*.95);
     let wsa=G.sandL>-900?1-sstep(G.sandL-.5,G.sandL+.9,h-nz*1.2):0;if(h<SC.water+.2)wsa=1;if(SC.sandF)wsa=Math.max(wsa,SC.sandF(x,z,h,nz));
     if(SC.paveF&&!tun)wgv=Math.max(wgv,SC.paveF(x,z));let rem=1-wgv;wr*=rem;rem-=wr;ws*=rem;rem-=ws;wsa*=rem;const wg=Math.max(rem-wsa,0);

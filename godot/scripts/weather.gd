@@ -11,6 +11,7 @@ const CHANCE := {
 	"country": [["rain", 0.35], ["snow", 0.05], ["fog", 0.15]],   # England
 	"mining": [["storm", 0.05], ["fog", 0.02]],   # the Pilbara: dry, now and then a summer thunderstorm
 	"coal": [["rain", 0.18], ["storm", 0.12], ["fog", 0.10]],   # the Hunter: hot, summer storms, valley fog at dawn
+	"highlands": [["rain", 0.40], ["fog", 0.15], ["snow", 0.05], ["storm", 0.05]],   # the West Highlands: wet, mist on the hills
 	"sydney": [["rain", 0.20], ["storm", 0.05], ["fog", 0.05]],
 	"shinkansen": [["rain", 0.25], ["storm", 0.10], ["snow", 0.05], ["fog", 0.05]],   # the Tōkaidō: snow at Sekigahara some winters
 	"melbourne": [["rain", 0.30], ["storm", 0.05], ["fog", 0.10]],   # Melbourne: four seasons in one day

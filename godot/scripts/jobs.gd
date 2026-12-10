@@ -4,6 +4,9 @@ extends Node
 ##  freight: load at the camp/mine -> haul -> unload at the dock/port -> turntable -> haul back -> turntable -> load again
 ##  loop:    stop at every station round a loop, passengers step off and new ones board
 ##  metro:   Sydney Town Hall -> Hornsby stopping at every station, then switch to the train back
+##  terminus: Fort William -> Mallaig stopping at every station; at the end everyone gets off, the steam engine is
+##           uncoupled, turned on the turntable and runs round its coaches (others change ends), and the train goes
+##           back the other way as the other kind of run (day or night sleeper)
 
 const TXT := {
 	"logs": {"load": "Load the logs", "unload": "Unload the logs", "home": "the logging camp", "away": "the dock", "slow": "Slow down! The dock is coming up.",
@@ -38,9 +41,12 @@ var loops := {}       # turntable end -> loop line route {R, Q, a3, side}
 var yard_told := 0.0  # the coal yard: when the last "set the points" reminder was given
 const ROAD_NAMES := ["Hopper road", "Wagon siding", "Engine siding"]
 ## which side of the main line the run-around loop is on, at the home and far ends (+ = track right)
-const LOOP_SIDE := {"logging": [1, -1], "mining": [-1, -1], "coal": [1, 1]}
+const LOOP_SIDE := {"logging": [1, -1], "mining": [-1, -1], "coal": [1, 1], "highlands": [-1, -1]}
 const LOOP_OFF := 6.5
 var next := 0
+var leg_start := false   # terminus: the train stands at the start of a leg; its first stop is for boarding only
+var arr_i := -1          # terminus: the station the last leg ended at
+const DayCycle := preload("res://scripts/daycycle.gd")
 
 var g: GameCtl:
 	get: return LR.game
@@ -96,6 +102,8 @@ func signal_red() -> bool:
 			return g.dir == 1 and wagons_in(w.sites.load)
 		if phase == "toUnload":
 			return wagons_in(w.sites.unload)
+		return false
+	if job.kind == "terminus" and phase in ["toTT", "readyTT", "turning", "switch"]:
 		return false
 	if next < 0 or next >= w.stations.size():
 		return false
@@ -199,6 +207,13 @@ func start(j: Dictionary) -> void:
 			phase = "toLoad"
 			set_obj('Welcome to %s! Press "%s" to fill the wagons.' % [txt.home, txt.load], null)
 	else:
+		Train.coach_cut = job.kind == "terminus"
+		if job.kind == "terminus":
+			g.train.set_propel(false)
+			tr.ext0 = 0.0
+			if LR.is_steam():   # the steam engine turns at each end and runs round its coaches on the loop line
+				for t in w.turntables():
+					loops[t.end] = _make_loop(t)
 		var i0 := 0   # where the run starts (job.first: a station's name; the first otherwise)
 		for i in w.stations.size():
 			if w.stations[i].name == String(job.get("first", "")):
@@ -207,7 +222,11 @@ func start(j: Dictionary) -> void:
 		g.s = st.ps + st.PL - 4
 		next = i0
 		phase = "run"
-		set_obj("Passengers are boarding at " + st.name, null)
+		leg_start = job.kind == "terminus"
+		if job.kind == "terminus":
+			set_obj("Passengers are boarding at %s for %s" % [st.name, _leg_name()], null)
+		else:
+			set_obj("Passengers are boarding at " + st.name, null)
 	g.place()
 	g.snap = true
 	g.ts = null
@@ -240,6 +259,8 @@ func update(dt: float) -> void:
 		return
 	if job.kind == "freight":
 		freight_update()
+	elif job.kind == "terminus" and phase in ["toTT", "readyTT"]:
+		_tt_phase()
 	else:
 		passenger_update(dt)
 
@@ -291,9 +312,9 @@ func freight_update() -> void:
 ## why the engine can't be turned yet ("" when it can): the driver must have uncoupled and left the wagons where the move can work
 func _tt_block(t) -> String:
 	if cut == null:
-		return "Uncouple the wagons before you turn the engine"
+		return "Uncouple the %s before you turn the engine" % _cars()
 	if absf(cut.cv) > 0.05:
-		return "Wait for the wagons to stop rolling"
+		return "Wait for the %s to stop rolling" % _cars()
 	var out: int = g.dir
 	var d_f: float = absf(t.end - t.s)
 	var near := 1e9
@@ -304,10 +325,10 @@ func _tt_block(t) -> String:
 		far = maxf(far, a + v.len / 2)
 	var beyond := far < 0.0   # all the wagons are past the turntable, on the siding beyond it
 	if beyond or near < -0.5:
-		return "Leave the wagons behind the engine, then drive onto the turntable"
+		return "Leave the %s behind the engine, then drive onto the turntable" % _cars()
 	var shift := maxf(0.0, d_f + 0.8 - near)
 	if far + shift > loops[t.end].a2 - 1.0:
-		return "Uncouple nearer the turntable, so the loop line can get round the wagons"
+		return "Uncouple nearer the turntable, so the loop line can get round the %s" % _cars()
 	return ""
 
 func _hold(cargo_yaw: float, d: float) -> void:
@@ -481,7 +502,7 @@ func finish_turn() -> void:
 		set_obj("Set the points for the loop line, then drive round past the wagons", null)
 		LR.hud.toast("Tap Points to set them for the loop line")
 	else:
-		set_obj("Drive forward along the loop line, past the wagons, onto the main line", null)
+		set_obj("Drive forward along the loop line, past the %s, onto the main line" % _cars(), null)
 		LR.hud.toast("Drive forward round the loop line")
 
 ## a point beside the main line: lat metres to the track's right
@@ -725,7 +746,7 @@ func ra_update(dt: float) -> void:
 		else:
 			R.told -= dt
 			if not R.auto and absf(g.v) < 0.1 and g.gear > 0 and R.told <= 0 and a_front - R.len_g > R.lp.a3 + 2 and not (manual_loop() and int(R.lp.pts) != 0):
-				LR.hud.toast("Change to reverse (the R button) and back onto the wagons")
+				LR.hud.toast("Change to reverse (the R button) and back onto the %s" % _cars())
 				R.told = 6.0
 
 func _couple() -> void:
@@ -754,6 +775,9 @@ func _couple() -> void:
 	LR.sfx.play("chime")
 	LR.hud.toast("Coupled up! Ready to go")
 	LR.hud.update_hud(true)
+	if job.kind == "terminus":
+		_next_leg(w.stations[arr_i])
+		return
 	if t.end > 0 and job.get("loadFar", false):
 		phase = "toUnload"
 		set_obj("Take the coal down to the yard. Set the points for the hopper road on the way in", zone_front(w.sites.unload), txt.slow_home)
@@ -1075,7 +1099,8 @@ func _lamp_board(F: Transform3D, lats: Array, face: int) -> Array:
 
 # ---------- uncoupling: the driver can leave the wagons anywhere, even on the move ----------
 func can_uncouple() -> bool:
-	return job.get("kind", "") == "freight" and cut == null and ra == null and turn == null and g.auto == null \
+	var k: String = job.get("kind", "")
+	return (k == "freight" or (k == "terminus" and phase in ["toTT", "readyTT"])) and cut == null and ra == null and turn == null and g.auto == null \
 		and not phase in ["loading", "unloading", "turning"]
 
 func uncouple() -> void:
@@ -1216,10 +1241,14 @@ func _recouple() -> void:
 ## how many get off and on: a share of those aboard step off (everyone at a terminus), and the platform's crowd,
 ## a share of the train's size, gets on as far as there is room
 func pax_swap() -> Dictionary:
-	var term: bool = job.kind == "metro" and (next == 0 or next == w.stations.size() - 1) and pax > 0
+	var term: bool = job.kind in ["metro", "terminus"] and (next == 0 or next == w.stations.size() - 1) and pax > 0 and not leg_start
 	var na := pax if term else int(round(pax * randf_range(0.2, 0.5)))
 	var room := cap - (pax - na)
 	var nb := int(round(cap * (randf_range(0.45, 0.8) if pax == 0 else randf_range(0.15, 0.45))))
+	if job.kind == "terminus" and not leg_start and next == (w.stations.size() - 1 if g.dir > 0 else 0):
+		return {"na": pax, "nb": 0}   # the end of the line: everyone off, nobody on until the train goes back
+	if job.kind == "terminus" and leg_start:
+		nb = int(round(cap * randf_range(0.55, 0.85)))
 	return {"na": na, "nb": clampi(nb, 0, room)}
 
 func passenger_update(dt: float) -> void:
@@ -1256,7 +1285,7 @@ func passenger_update(dt: float) -> void:
 
 func advance() -> void:
 	var n := w.stations.size()
-	if job.kind == "metro":
+	if job.kind == "metro" or job.kind == "terminus":
 		next = clampi(next + g.dir, 0, n - 1)
 	else:
 		next = (next + 1) % n
@@ -1270,11 +1299,24 @@ func next_obj() -> void:
 	if job.kind == "metro":
 		var e: Dictionary = w.stations[w.stations.size() - 1] if g.dir > 0 else w.stations[0]
 		t = "Next stop: %s  ·  to %s" % [st.name, e.name]
+	elif job.kind == "terminus":
+		t = "Next stop: %s  ·  %s" % [st.name, _leg_name()]
 	set_obj(t, st_front(st), "Slow down for %s!" % st.name)
 
 func after_stop(st: Dictionary) -> void:
 	if LR.traffic != null:
 		LR.traffic.last = w.stations.find(st)
+	if job.kind == "terminus":
+		if leg_start:   # everyone is aboard: away down the line
+			leg_start = false
+			LR.hud.toast("Doors closed: right away!")
+			LR.sfx.horn_soon()
+			advance()
+			return
+		var last := w.stations.size() - 1 if g.dir > 0 else 0
+		if w.stations.find(st) == last:
+			_terminus_arrive(st)
+			return
 	if job.kind == "metro":
 		var last := w.stations.size() - 1 if g.dir > 0 else 0
 		if w.stations.find(st) == last:
@@ -1294,6 +1336,64 @@ func after_stop(st: Dictionary) -> void:
 					LR.hud.toast("Doors closing, please stand clear")))
 			return
 	advance()
+
+# ---------- the Highlands line: the end of a leg ----------
+## "the day train to Mallaig" / "the night sleeper to Fort William"
+func _leg_name() -> String:
+	var e: Dictionary = w.stations[w.stations.size() - 1] if g.dir > 0 else w.stations[0]
+	if DayCycle.is_night_leg():
+		return "the night sleeper to " + e.name
+	return "the day train to " + e.name
+
+func _cars() -> String:
+	return "coaches" if job.get("kind", "") == "terminus" else "wagons"
+
+## everyone is off at the end of the line: turn the steam engine and run it round, or change ends
+func _terminus_arrive(st: Dictionary) -> void:
+	arr_i = w.stations.find(st)
+	LR.sfx.play("chime")
+	var when := "at dawn" if DayCycle.is_night_leg() else "after dark"
+	if LR.is_steam() and not loops.is_empty():
+		phase = "toTT"
+		set_obj("Everyone's off at %s %s! Pull forward to the turntable, uncouple the coaches and drive the engine onto it" % [st.name, when],
+			tr.L - 0.5 if g.dir > 0 else 0.5, null)
+		return
+	phase = "switch"
+	set_obj("End of the line at %s %s." % [st.name, when], null)
+	show_action("Change ends", func():
+		LR.hud.fade("Walking to the cab at the other end…", func():
+			g.dir = -g.dir
+			g.s = st_front(st)
+			g.v = 0
+			g.place()
+			g.snap = true
+			_next_leg(st)))
+
+## the next leg: the other kind of run (day or sleeper) back the other way, boarding first at this station
+func _next_leg(st: Dictionary) -> void:
+	if w.daycycle:
+		w.daycycle.next_leg(w, g.s)
+	Headlights.on = DayCycle.is_night_leg()
+	phase = "run"
+	next = w.stations.find(st)
+	leg_start = true
+	set_obj("Pull into the platform at %s: passengers are waiting for %s" % [st.name, _leg_name()], st_front(st), null)
+
+## the turntable at the end of the Highlands line (the freight lines' toTT, for the coaches)
+func _tt_phase() -> void:
+	var P := phase
+	var t = on_tt()
+	var why := _tt_block(t) if t else ""
+	if t and why == "" and P == "toTT":
+		phase = "readyTT"
+		show_action("Turn around", func(): start_turn(t))
+	elif (not t or why != "") and P == "readyTT":
+		phase = "toTT"
+		hide_action()
+	if t and why != "" and is_stopped() and hint <= 0:
+		LR.hud.toast(why)
+		LR.hud.show_mission(4)
+		hint = 5
 
 ## objective text for the HUD panel and distance readout
 func hud_text() -> Array:

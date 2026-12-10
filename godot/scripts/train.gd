@@ -207,14 +207,14 @@ func place(s: float, dir: int, turn = null) -> void:
 	if propel:
 		var fo := 0.5
 		for v in vehs:
-			if v.vkind == "logcar" or v.vkind == "ore":
+			if _cut_kind(v):
 				var c: float = s + dir * (fo + v.len / 2)
 				v.transform = tr.veh_xform(c + dir * v.bh, c - dir * v.bh)
 				v.sc = c
 				fo += v.len + 0.5
 	for k in vehs.size():
 		var v: Veh = vehs[k]
-		if propel and (v.vkind == "logcar" or v.vkind == "ore"):
+		if propel and _cut_kind(v):
 			continue
 		if turn and k == turn.n:
 			off += turn.gap
@@ -258,5 +258,10 @@ func offset_of(v) -> float:
 		off += q.len + 0.5
 	return 0.0
 
+static var coach_cut := false   # a passenger train whose coaches are uncoupled at the end of the line (the Highlands)
+
 func wagons() -> Array:
-	return vehs.filter(func(v): return v.vkind == "logcar" or v.vkind == "ore")
+	return vehs.filter(func(v): return _cut_kind(v))
+
+func _cut_kind(v) -> bool:
+	return v.vkind == "logcar" or v.vkind == "ore" or (coach_cut and v.vkind == "coach")

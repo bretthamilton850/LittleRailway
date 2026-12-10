@@ -238,7 +238,18 @@ for x in (36,44,52,60): circ(d,x,50,2.4,col=A)
 line(d,[(2,88),(94,88)],2.4,col=A); line(d,[(2,93),(94,93)],2.4,col=A)
 save(im,'melbourne')
 
-o=Image.new('RGBA',(96*22+100,110),(13,17,22,255))
-for i,n in enumerate(['logging','mining','country','mountain','sydney','steam','diesel','electric','shinkansen','bigboy','hst','dda40x','ea','qj','zero','hudson','coal','re460','wclass','zclass','gclass','melbourne']):
+# highlands: a curved viaduct of tall arches over a glen, the moon over the hills (day train or sleeper)
+im,d=new()
+d.polygon([(2*S,60*S),(22*S,34*S),(36*S,46*S),(56*S,24*S),(78*S,44*S),(94*S,36*S),(94*S,60*S)],fill=(243,245,248,120))
+circ(d,76,16,9,col=A); circ(d,81,13,8,col=T)
+rr(d,(4,50,92,57),1.5); d.rectangle([5*S,57*S,91*S,88*S],fill=C)
+for k in range(7):
+    x0=8+k*12.6+2.2; x1=x0+8.2
+    d.ellipse([x0*S,62*S,x1*S,(62+x1-x0)*S],fill=T); d.rectangle([x0*S,(62+(x1-x0)/2)*S,x1*S,88*S],fill=T)
+line(d,[(2,90),(94,90)],2.4)
+save(im,'highlands')
+
+o=Image.new('RGBA',(106*23+10,110),(13,17,22,255))
+for i,n in enumerate(['logging','mining','country','mountain','sydney','steam','diesel','electric','shinkansen','bigboy','hst','dda40x','ea','qj','zero','hudson','coal','re460','wclass','zclass','gclass','melbourne','highlands']):
     o.alpha_composite(Image.open(f'/home/claude/littlerailway/godot/data/ui/icon_{n}.pngd'),(i*106,7))
 o.resize((o.width*2,o.height*2)).save('/tmp/icons.png')

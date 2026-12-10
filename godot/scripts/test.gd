@@ -588,3 +588,8 @@ func look_br(de: float, late: float, upe: float, dt_: float, latt: float, upt: f
 	var Ft := tr.fr_r(b.sp() + dt_, Track.BR, upt)
 	g.free_cam = [Fe.origin - Fe.basis.x * late, Ft.origin - Ft.basis.x * latt]
 	return true
+
+## set a terrain shader parameter (to see which layer is which)
+func tmat(k: String, v) -> bool:
+	Mats.terrain_mat.set_shader_parameter(k, v)
+	return true

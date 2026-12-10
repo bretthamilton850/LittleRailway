@@ -1,30 +1,39 @@
 extends Node
-## Time of day that moves with the journey (the Shinkansen line). Half the runs leave in the late afternoon: the sun
-## sets over the farmland, it is night through the valley and along the river, and dawn breaks as the train crosses
-## the bridge. The other half leave before dawn: the sun rises over the farmland and sets again at the bridge.
-## The hour follows the train's place on the line, so the same place always shows the same light on a run.
+## Time of day that moves with the journey. On the Highlands line (the one route with it now) a run either leaves
+## Fort William in the morning and reaches Mallaig after sunset, or is the night sleeper: away in the evening, through
+## the night, arriving at dawn. Which one is picked at random; the run back after turning the engine is the other
+## (a day run out comes back overnight, and the sleeper's engine works the day train home).
+## The hour follows the train's place on the line, so the same place always shows the same light on a leg.
 
-static var mode := ""        # "afternoon" or "night"; "" = no day cycle on this line
+static var mode := ""        # "day" or "night"; "" = no day cycle on this line
+static var route_id := ""
 static var force := ""        # tests can pin it
 static var night_now := 0.0   # 0 by day .. 1 at night, for the headlights
 
-const ROUTES: Array[String] = []   # the Tōkaidō runs by day now: no route has the moving day cycle
-# progress along the line (0 at the first station, 1 at the last) -> hour of day (past 24 = next morning)
+const ROUTES: Array[String] = ["highlands"]
+# progress along the leg (0 at the first station, 1 at the last) -> hour of day (past 24 = next morning)
 const KEYS := {
-	"afternoon": [[0.0, 17.2], [0.12, 18.3], [0.3, 19.2], [0.45, 22.5], [0.66, 26.8], [0.873, 30.15], [1.0, 31.0]],
-	"night": [[0.0, 4.8], [0.12, 5.7], [0.3, 7.0], [0.45, 10.0], [0.66, 14.5], [0.873, 18.85], [1.0, 19.6]],
+	"highlands": {
+		"day": [[0.0, 7.2], [0.25, 10.0], [0.5, 13.5], [0.8, 17.6], [1.0, 19.9]],
+		"night": [[0.0, 19.6], [0.15, 20.8], [0.4, 24.0], [0.75, 28.2], [1.0, 30.25]],
+	},
 }
 const RISE := 6.0
 const SET := 19.0
 
 static func roll(route: String) -> void:
 	mode = ""
+	route_id = route
 	if not route in ROUTES:
 		return
-	mode = force if force != "" else ("afternoon" if randf() < 0.5 else "night")
+	var k: Dictionary = KEYS[route]
+	mode = force if k.has(force) else ("day" if randf() < 0.5 else "night")
 
 static func active() -> bool:
 	return mode != ""
+
+static func is_night_leg() -> bool:
+	return mode == "night"
 
 var base := {}   # the route's own fine-day colours
 var hour := 12.0
@@ -45,7 +54,7 @@ func setup(world: Node) -> void:
 	apply(world, p0)
 
 static func _hour_at(f: float) -> float:
-	var k: Array = KEYS[mode]
+	var k: Array = KEYS[route_id][mode]
 	f = clampf(f, 0.0, 1.0)
 	for i in k.size() - 1:
 		if f <= k[i + 1][0]:
@@ -61,10 +70,20 @@ static func _elev(h: float) -> float:
 	var n := (h - SET) if h > SET else (h + 24.0 - SET)
 	return -sin(PI * n / (24.0 - (SET - RISE)))
 
+## the next leg, back the other way: the other kind of run, the clock running from the other end of the line
+func next_leg(world: Node, s: float) -> void:
+	if not active():
+		return
+	mode = "night" if mode == "day" else "day"
+	var t := p0
+	p0 = p1
+	p1 = t
+	apply(world, s)
+
 func apply(world: Node, s: float) -> void:
 	if not active():
 		return
-	var f := (s - p0) / maxf(p1 - p0, 1.0)
+	var f := (s - p0) / (p1 - p0) if absf(p1 - p0) > 1.0 else 0.0   # (p1 < p0 on a leg run back down the line)
 	hour = _hour_at(f)
 	var e := _elev(hour)
 	var morning := fmod(hour, 24.0) < 12.0

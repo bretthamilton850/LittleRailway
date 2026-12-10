@@ -10,7 +10,9 @@ function shed(g,F,w,d,h,o={}){const P=lp=>placeIn(F,lp);g.box(w,h,d,{c:o.c||0x8a
 /* the freight turntables take the longest engines whole: a 31 m deck, long enough for the DDA40X's 25 m wheelbase and
    the Big Boy with its tender, so the deck's centre stands 15.6 m from the end of the line */
 const TT_R=15.6,TT_DECK=31.0;
-function ttFlags(){flagRange(0,2*TT_R+.2,F_TT);flagRange(TR.L-2*TT_R-.2,TR.L,F_TT);for(const s of[TT_R,TR.L-TT_R]){const F=frS(s,0,0);flatSpot(F,TT_R+2.2,F.at[1]-.6)}
+/* a scene can have bigger turntables (SC.ttR): the Highlands line's take the Hudson and its tender, 34 m, whole */
+const ttR=()=>(SC&&SC.ttR)||TT_R,ttDeck=()=>2*ttR()-.2;
+function ttFlags(){const TT_R=ttR();flagRange(0,2*TT_R+.2,F_TT);flagRange(TR.L-2*TT_R-.2,TR.L,F_TT);for(const s of[TT_R,TR.L-TT_R]){const F=frS(s,0,0);flatSpot(F,TT_R+2.2,F.at[1]-.6)}
   /* level ground for the short siding beyond the home turntable (the steam engine pushes its wagons onto it) */
   const p0=trackAt(0),t0=tanAt(0);for(const d of[6,16,26,36,46,54])flatSpot({at:[p0[0]-t0[0]*d,0,p0[2]-t0[2]*d]},8,p0[1]-.6)}
 function flatSpot(F,r,y){(SC.flatSpots=SC.flatSpots||[]).push([F.at[0],F.at[2],r,y])}
@@ -20,7 +22,7 @@ function addBoats(n,R,area,col){const bg=new GB();bg.box(2.2,.9,6,{c:col||0xf7f7
   let k=0;for(let t=0;t<400&&k<n;t++){const x=area[0]+R()*(area[2]-area[0]),z=area[1]+R()*(area[3]-area[1]);if(heightAt(x,z)<SC.water-3){BOATS.push({m:bm,x,z,yaw:R()*6.28,ph:R()*6.28});k++}}}
 
 /* ---------- turntable: pit, rotating deck; the engine turns with it ---------- */
-function buildTurntable(atEnd){const s=atEnd?TR.L-TT_R:TT_R;const F=frS(s,0,0);const C=trackAt(s);const g=new GB();const H=TT_DECK/2;
+function buildTurntable(atEnd){const TT_R=ttR(),TT_DECK=ttDeck();const s=atEnd?TR.L-TT_R:TT_R;const F=frS(s,0,0);const C=trackAt(s);const g=new GB();const H=TT_DECK/2;
   g.cyl(TT_R+.3,TT_R+.3,.5,56,{c:0x9a958c,r:.9,mode:3,at:[C[0],C[1]-.55,C[2]]});g.add(torP(TT_R+.1,.25,56,6),{c:0x8d8a84,r:.9,mode:7,at:[C[0],C[1]-.3,C[2]]});
   g.add(torP(H-.6,.09,56,4),{c:0x7a7a7a,m:.8,r:.4,at:[C[0],C[1]-.28,C[2]]});addStatic(g.mesh({cast:false}));
   const d=new GB();for(const x of[-1.25,1.25])d.box(.35,.75,TT_DECK,{c:0x2c2a28,r:.6,m:.4,at:[x,-.5,0]});for(let z=-H+.4;z<=H-.4;z+=.65)d.box(2.6,.13,.26,{c:0x4a3c30,r:.9,mode:2,at:[0,-.1,z]});
@@ -1311,7 +1313,7 @@ function buildTkNoiseWalls(){const g=new GB();for(let k=0;k<TR.N;){const p=TR.P[
     for(const sx of[-1,1])ribSharp(g,sx<0?[[-6.2,-.4],[-6.2,2.2],[-6.4,2.2],[-6.4,-.4]]:[[6.4,-.4],[6.4,2.2],[6.2,2.2],[6.2,-.4]],k,e-k,{c:0xb8bcc0,r:.7,mode:3});k=e}else k++}
   addStatic(g.mesh())}
 
-const SCENES={logging:sceneLogging,country:sceneCountry,mining:sceneMining,mountain:sceneMountain,sydney:sceneSydney,shinkansen:sceneTokaido,coal:sceneCoal};
+const SCENES={logging:sceneLogging,country:sceneCountry,mining:sceneMining,mountain:sceneMountain,sydney:sceneSydney,shinkansen:sceneTokaido,coal:sceneCoal,highlands:()=>sceneHighlands()};
 
 /* ---------- detailed logging camp and timber wharf ---------- */
 const CORR=11;   /* shader mode: corrugated iron (ridges, galvanised mottling, rust streaks) */

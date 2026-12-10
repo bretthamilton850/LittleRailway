@@ -20,10 +20,10 @@ const CAT_BLURB := {"freight": "Haul logs, iron ore and coal. Load up, turn the 
 	"commuter": "Electric commuter and InterCity trains under the wires: city stations, tunnels and the Harbour Bridge.",
 	"highspeed": "Japan's Shinkansen at up to 300 km/h, stopping at the big city stations.",
 	"tram": "Trams in the street with the traffic: ring the bell, stop at the red lights and pick up passengers round the city."}
-const ORDER := ["logging", "mining", "coal", "country", "mountain", "sydney", "shinkansen", "melbourne"]
-const SHORT := {"logging": "Pacific Northwest Logging", "mining": "Pilbara Iron Ore", "coal": "Hunter Valley Coal", "country": "English Countryside", "mountain": "Rocky Mountaineer", "sydney": "T1 North Shore Line", "shinkansen": "Tōkaidō Shinkansen", "melbourne": "Melbourne City Circle"}
+const ORDER := ["logging", "mining", "coal", "country", "mountain", "highlands", "sydney", "shinkansen", "melbourne"]
+const SHORT := {"logging": "Pacific Northwest Logging", "mining": "Pilbara Iron Ore", "coal": "Hunter Valley Coal", "country": "English Countryside", "mountain": "Rocky Mountaineer", "highlands": "Scottish Highlands", "sydney": "T1 North Shore Line", "shinkansen": "Tōkaidō Shinkansen", "melbourne": "Melbourne City Circle"}
 const WHERE := {"logging": "Cascade foothills → Puget Sound dock", "mining": "Pilbara mine → Port Hedland", "coal": "Newcastle yard → Hunter Valley colliery", "country": "Villages, hedgerows and churches",
-	"mountain": "Vancouver → Banff", "sydney": "Town Hall → Hornsby · 11 stations", "shinkansen": "Tokyo → Kyoto → Shin-Osaka", "melbourne": "Flinders St → Docklands → La Trobe St → Parliament"}
+	"mountain": "Vancouver → Banff", "highlands": "Fort William → Mallaig · day or sleeper", "sydney": "Town Hall → Hornsby · 11 stations", "shinkansen": "Tokyo → Kyoto → Shin-Osaka", "melbourne": "Flinders St → Docklands → La Trobe St → Parliament"}
 
 var step := 0
 var cat_id := "freight"
