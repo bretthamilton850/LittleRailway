@@ -35,7 +35,7 @@ func _ready() -> void:
 	rate = int(meta.rate)
 	for k in meta.clips:
 		gains[k] = float(meta.clips[k].gain)
-	for k in ["w_motor", "w_comp", "z_chop", "z_motor", "g_inv", "g_motor", "g_hvac", "tram_squeal", "wind", "hiss", "brake_rub", "squeal", "steam_work", "steam_hiss", "diesel_idle", "diesel_mid", "diesel_full", "dda_idle", "dda_mid", "dda_full", "ea_idle", "ea_mid", "ea_full", "zero_motor", "zero_blower", "airpump_hudson", "re460_hum", "re460_conv", "re460_motor", "re460_fan", "elec_motor", "elec_inverter", "rumble", "rain"]:
+	for k in ["w_motor", "w_comp", "z_chop", "z_motor", "g_inv", "g_motor", "g_hvac", "tram_squeal", "wind", "hiss", "brake_rub", "squeal", "steam_work", "steam_hiss", "diesel_idle", "diesel_mid", "diesel_full", "dda_idle", "dda_mid", "dda_full", "ea_idle", "ea_mid", "ea_full", "zero_motor", "zero_blower", "airpump_hudson", "re460_hum", "re460_conv", "re460_motor", "re460_fan", "elec_motor", "elec_inverter", "rumble", "rain", "cc_cable", "cc_grip", "cc_roll", "cc_brake"]:
 		var p := AudioStreamPlayer.new()
 		p.stream = clip(k, true)
 		p.volume_db = -80
@@ -120,7 +120,7 @@ func horn_on() -> void:
 
 func horn_off() -> void:
 	horn_held = false
-	horn_fade = 0.4 if LR.is_steam() else 0.25
+	horn_fade = 0.4 if LR.is_steam() else (0.7 if LR.is_cable() else 0.25)   # the cable car's bell rings on a moment
 
 func horn_tap() -> void:
 	horn_on()
@@ -138,6 +138,10 @@ func pour(_dt: float) -> void:
 
 func notch() -> void:
 	play("notch")
+
+## the cable car's grip lever: pulled back onto the cable, or thrown forward to let go (the brakes then drop on)
+func grip(on: bool) -> void:
+	play("cc_grip_on" if on else "cc_grip_off", 0.9)
 
 ## the brake valve sounds come in three kinds: steam, diesel and electric
 func _brake_kind() -> String:
@@ -291,7 +295,18 @@ func update(dt: float) -> void:
 			_mix(k, 0)
 	# the trams: the W's DC motors and compressor, the Z3's chopper, the G's inverters and fans; flanges squealing round
 	# the street corners
-	var tram: bool = LR.eng.id in ["wclass", "zclass", "gclass"]
+	# the cable car: no motor at all. The cable always whirs in its slot under the street; gripping it, the jaws rasp
+	# and the splices thump through the car; the small wheels rumble on the street rails; letting go, the wheel brakes
+	# and the wooden track-brake blocks groan the car to a stand
+	if LR.is_cable():
+		_mix("cc_cable", 0.32 + 0.08 * ss.call(0.5, 4.0, av), 1.0)
+		_mix("cc_grip", thr * (0.25 + 0.25 * ss.call(0.0, 3.0, av)), 0.95 + av / 40.0)
+		_mix("cc_roll", ss.call(0.2, 2.0, av) * 0.42, 0.8 + av / 4.17 * 0.35)
+		_mix("cc_brake", g.brk * ss.call(0.1, 1.2, av) * 0.45, 0.9 + av / 20.0)
+	else:
+		for k in ["cc_cable", "cc_grip", "cc_roll", "cc_brake"]:
+			_mix(k, 0)
+	var tram: bool = LR.eng.id in ["wclass", "zclass", "gclass", "cablecar"]
 	if tram:
 		var id: String = LR.eng.id
 		var pull: float = thr * ss.call(0.0, 1.5, av + thr)
@@ -316,7 +331,7 @@ func update(dt: float) -> void:
 	else:
 		for k in ["w_motor", "w_comp", "z_chop", "z_motor", "g_inv", "g_motor", "g_hvac", "tram_squeal"]:
 			_mix(k, 0)
-	_mix("hiss", 0.008 * g.brk)
+	_mix("hiss", 0.0 if LR.is_cable() else 0.008 * g.brk)   # the cable car has no air brakes
 	_mix("brake_rub", g.brk * minf(1, av / 12) * 0.2)
 	var sq := exp(-pow((av - 2.2) / 2.0, 2)) * g.brk * (0.6 + 0.4 * sin(t * 2.3 + sin(t * 5.1))) if av > 0.2 else 0.0
 	_mix("squeal", sq * 0.05, (2800 + 380 * sin(t * 1.7) + av * 60) / 3000.0)
@@ -333,7 +348,7 @@ func update(dt: float) -> void:
 	if jn != joint:
 		joint = jn
 		if av > 1.0:
-			var base := minf(1.0, 0.35 + av / 14.0) * (0.45 if LR.eng.id in ["wclass", "zclass", "gclass"] else 0.95)
+			var base := minf(1.0, 0.35 + av / 14.0) * (0.45 if LR.eng.id in ["wclass", "zclass", "gclass", "cablecar"] else 0.95)
 			for ax in axles:
 				pending.append([ax[0] / av, base * ax[1]])
 	var keep := []

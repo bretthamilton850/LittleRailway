@@ -282,12 +282,6 @@ func engines_for(id: String) -> Array:
 		return LR.engines.filter(func(e): return e.cat == cat and only.has(e.id)).map(func(e): return e.id)
 	return LR.engines.filter(func(e): return e.cat == cat).map(func(e): return e.id)
 
-## a line whose own engines aren't built yet (the Powell-Hyde cable car) can still be looked round: it runs with a
-## stand-in from its category, not offered as one of its engines
-const PREVIEW := {"sanfrancisco": "wclass"}
-func _preview(id: String) -> bool:
-	return engines_for(id).is_empty() and PREVIEW.has(id)
-
 func _order() -> Array:
 	var o: Array = ORDER.filter(func(id): return LR.job_list.any(func(j): return j.id == id))
 	for j in LR.job_list:
@@ -313,8 +307,6 @@ func _next() -> void:
 	elif step == 1:
 		var ok: Array = engines_for(job_id)
 		if ok.is_empty():
-			if _preview(job_id):
-				start_job.emit(job_id, PREVIEW[job_id])
 			return
 		if not ok.has(eng_id):
 			eng_id = ok[0]
@@ -500,9 +492,6 @@ func _details() -> void:
 		d_blurb.text = J.blurb
 		back_b.visible = true
 		go_b.text = "Choose engine  →"
-		if engines_for(job_id).is_empty():
-			go_b.text = "Preview the line  →"
-			d_blurb.text = J.blurb + " Its cable car isn't built yet: the preview runs with a stand-in."
 	else:
 		_style_rows(eng_id)
 		var E := _eng(eng_id)

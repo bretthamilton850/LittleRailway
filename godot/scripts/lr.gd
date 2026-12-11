@@ -24,6 +24,14 @@ static var ui_font_base: Font   # Inter (variable), for the menu and in-game tex
 static func is_steam() -> bool:
 	return eng.get("id", "") in ["steam", "bigboy", "qj", "hudson"]
 
+## the cable car: no motor, the grip lever clamps it onto the cable; driven from its open front section
+static func is_cable() -> bool:
+	return eng.get("id", "") == "cablecar"
+
+## a cab you stand in the open (a steam footplate, the cable car's grip section) keeps the vehicle's own outside round you
+static func open_cab() -> bool:
+	return is_steam() or is_cable()
+
 static func xform(R: Array, at: Array) -> Transform3D:
 	return Transform3D(Basis(Vector3(R[0], R[1], R[2]), Vector3(R[3], R[4], R[5]), Vector3(R[6], R[7], R[8])), Vector3(at[0], at[1], at[2]))
 
