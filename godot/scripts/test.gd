@@ -619,3 +619,9 @@ func cc_state() -> Array:
 func set_next(i: int) -> bool:
 	LR.jobs.next = i
 	return true
+
+## switch the graphics setting from a test script (["do", "quality(2)"])
+func quality(n: int) -> bool:
+	LR.quality = n
+	Settings.apply(get_viewport())
+	return true
