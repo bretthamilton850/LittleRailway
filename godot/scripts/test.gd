@@ -611,3 +611,9 @@ func wx(k: String, instant: bool) -> bool:
 		w.sky_t = 0.0
 		w.weather_changed()
 	return true
+
+## switch the graphics setting from a test script (["do", "quality(2)"])
+func quality(n: int) -> bool:
+	LR.quality = n
+	Settings.apply(get_viewport())
+	return true
