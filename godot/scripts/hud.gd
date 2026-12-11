@@ -10,6 +10,8 @@ var tex := {}
 
 var gauge: Control
 var lever: Control
+var grip_c: Control   # the cable car's grip lever: tap to grip the cable, tap again to let go
+var grip_a := 0.0     # how far the drawn lever is pulled back (0 released, 1 gripped)
 var brake_c: Control
 var horn: Control
 var mini: Control
@@ -195,6 +197,16 @@ func _build() -> void:
 	lever.draw.connect(_draw_lever)
 	lever.gui_input.connect(_lever_input)
 	add_child(lever)
+	grip_c = Control.new()
+	grip_c.mouse_filter = Control.MOUSE_FILTER_STOP
+	grip_c.draw.connect(_draw_grip)
+	grip_c.gui_input.connect(func(e):
+		e = _touch_as_mouse(e)
+		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and e.pressed:
+			toggle_grip())
+	grip_c.visible = false
+	_place(grip_c, [712, 196, 196, 210], "R", "B")
+	add_child(grip_c)
 	brake_c = Control.new()
 	brake_c.mouse_filter = Control.MOUSE_FILTER_STOP
 	brake_c.draw.connect(func(): brake_c.draw_texture_rect(tex[("brake_on_" if brake_on else "brake_") + theme_id], Rect2(Vector2(0, 3 if brake_on else 0), brake_c.size), false))
@@ -473,11 +485,19 @@ func apply_theme(id: String) -> void:
 	_place(act_b, [REF.x / 2 - 150, g[1] - 70, 300, 56], "C", "B")
 	act_b.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	cams[3].visible = id == "steam"
+	# the cable car has no power lever, brake or reverser: only the grip lever, its own little speedometer and the bell
+	var cc := LR.is_cable()
+	grip_c.visible = cc
+	lever.visible = not cc
+	brake_c.visible = not cc
+	dir_b.visible = not cc
+	if cc:
+		_place(gauge, [552, 276, 124, 124], "R", "B")
 	set_cam(0)
 	queue_redraw_all()
 
 func queue_redraw_all() -> void:
-	for c in [gauge, lever, brake_c, horn, mini]:
+	for c in [gauge, lever, brake_c, horn, mini, grip_c]:
 		c.queue_redraw()
 
 # ---------- gauge ----------
@@ -486,6 +506,9 @@ func _ga(v: float, mx: float) -> float:
 
 func _draw_gauge() -> void:
 	if LR.game == null:
+		return
+	if LR.is_cable():
+		_draw_cable_gauge()
 		return
 	var g := LR.game
 	var kmh := absf(g.v) * 3.6
@@ -567,7 +590,7 @@ func _touch_as_mouse(e: InputEvent) -> InputEvent:
 func is_over_control(p: Vector2) -> bool:
 	if pause_m.visible or fade_r.modulate.a > 0.05:
 		return true
-	var list: Array = cams + [dir_b, pause_b, mis_b, lever, brake_c, horn, uc_b, lamp_b, wipe_b]
+	var list: Array = cams + [dir_b, pause_b, mis_b, lever, brake_c, horn, uc_b, lamp_b, wipe_b, grip_c]
 	if act_b.visible:
 		list.append(act_b)
 	for c in list:
@@ -590,6 +613,9 @@ func set_lever(val: float) -> void:
 	var g := LR.game
 	if g == null:
 		return
+	if LR.is_cable():
+		set_grip(val > 0.5)
+		return
 	var n := notches()
 	var t = round(clampf(val, 0, 1) * n) / n
 	if t != g.thr:
@@ -597,10 +623,100 @@ func set_lever(val: float) -> void:
 	g.thr = t
 	lever.queue_redraw()
 
+# ---------- the cable car's grip ----------
+## one tap grips the cable and the car moves off at the cable's speed; the next lets go, and the brakes come on by
+## themselves until the car is stopped and held (there is no brake handle to work)
+func toggle_grip() -> void:
+	if LR.game:
+		set_grip(LR.game.thr <= 0)
+
+func set_grip(on: bool) -> void:
+	var g := LR.game
+	if g == null:
+		return
+	var was: bool = g.thr > 0
+	g.thr = 1.0 if on else 0.0
+	g.brk_hold = not on
+	if on != was:
+		LR.sfx.grip(on)
+	grip_c.queue_redraw()
+
+## the grip lever seen from the side, the car heading right: let go it leans forward, gripping it is pulled back toward
+## the gripman, its pawl in the toothed quadrant
+func _draw_grip() -> void:
+	var S := grip_c.size
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color(0.09, 0.1, 0.12, 0.78)
+	bg.set_corner_radius_all(18)
+	grip_c.draw_style_box(bg, Rect2(Vector2.ZERO, S))
+	var on: bool = LR.game != null and LR.game.thr > 0
+	var piv := Vector2(S.x * 0.5, S.y * 0.86)
+	var L := S.y * 0.66
+	# the quadrant: a toothed arc on its plate, the slot in the floor
+	grip_c.draw_rect(Rect2(S.x * 0.12, S.y * 0.86, S.x * 0.76, 8), Color("#4a3a2a"))
+	grip_c.draw_rect(Rect2(S.x * 0.47, S.y * 0.86, S.x * 0.06, 8), Color("#0c0c0c"))
+	var a0 := -PI / 2 - 0.55
+	var a1 := -PI / 2 + 0.45
+	grip_c.draw_arc(piv, L * 0.5, a0, a1, 24, Color("#2a2c2e"), 16)
+	for k in 13:
+		var a := lerpf(a0, a1, k / 12.0)
+		var d := Vector2(cos(a), sin(a))
+		grip_c.draw_line(piv + d * L * 0.43, piv + d * L * 0.5, Color("#8a8e90"), 2)
+	# the lever: steel shaft, the latch rod beside it, a wooden handle
+	var ang := lerpf(0.4, -0.5, grip_a)   # forward (right) when let go, back (left) when gripping
+	var dir := Vector2(sin(ang), -cos(ang))
+	var top := piv + dir * L
+	grip_c.draw_line(piv, top, Color("#b9bec2"), 9)
+	grip_c.draw_line(piv + dir * L * 0.1 + dir.orthogonal() * 7, top - dir * 20 + dir.orthogonal() * 7, Color("#6e7275"), 3)
+	grip_c.draw_line(top - dir * 22, top + dir * 10, Color("#8a5a2c"), 16)
+	grip_c.draw_circle(top + dir * 10, 8, Color("#8a5a2c"))
+	grip_c.draw_circle(piv, 11, Color("#3a3c3e"))
+	grip_c.draw_circle(piv, 5, Color("#8a8e90"))
+	# the word for what it is doing
+	var txt := "GRIP" if on else "RELEASED"
+	var col := Color("#6dff9a") if on else Color("#ffd27a")
+	var fs := 19
+	var tw := LR.font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	grip_c.draw_string(LR.font, Vector2((S.x - tw) / 2, 26), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
+	var hint := "tap to let go" if on else "tap to grip"
+	var hs := 12
+	var hw := LR.font.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, hs).x
+	grip_c.draw_string(LR.font, Vector2((S.x - hw) / 2, 44), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, hs, Color(1, 1, 1, 0.6))
+
+## a plain round speedometer for the cable car: brass rim, cream face, 0-20 km/h, the cable's speed marked in red
+func _draw_cable_gauge() -> void:
+	var S := gauge.size
+	var c := S / 2
+	var R := minf(S.x, S.y) / 2 - 2
+	gauge.draw_circle(c, R, Color("#8a6a2a"))
+	gauge.draw_circle(c, R - 5, Color("#c9a24a"))
+	gauge.draw_circle(c, R - 9, Color("#f2ead2"))
+	var mx := 20.0
+	var at := func(v: float) -> float: return deg_to_rad(_ga(v, mx) - 90.0)
+	gauge.draw_arc(c, R - 16, at.call(15.0), at.call(20.0), 12, Color("#c0392b"), 5)
+	for k in 21:
+		var a: float = at.call(float(k))
+		var d := Vector2(cos(a), sin(a))
+		var big := k % 5 == 0
+		gauge.draw_line(c + d * (R - 12), c + d * (R - (24 if big else 18)), Color("#1c1c1c"), 2.5 if big else 1.5)
+		if big:
+			var s := str(k)
+			var fs := 14
+			var w := LR.font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+			gauge.draw_string(LR.font, c + d * (R - 36) + Vector2(-w / 2, fs * 0.36), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("#1c1c1c"))
+	var u := "km/h"
+	var uw := LR.font.get_string_size(u, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+	gauge.draw_string(LR.font, c + Vector2(-uw / 2, R * 0.45), u, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("#5a4a2a"))
+	var kmh := absf(LR.game.v) * 3.6
+	var na: float = at.call(minf(kmh, 20.6))
+	var nd := Vector2(cos(na), sin(na))
+	gauge.draw_line(c - nd * 10, c + nd * (R - 20), Color("#8a1a12"), 3.5)
+	gauge.draw_circle(c, 7, Color("#2a2a2a"))
+
 # ---------- brake ----------
 func brake(on: bool) -> void:
 	var g := LR.game
-	if g == null:
+	if g == null or LR.is_cable():   # the cable car brakes by itself when the grip lets go
 		return
 	if on and not g.brk_hold:
 		LR.sfx.brake_apply()
@@ -776,6 +892,11 @@ func update_hud(force := false) -> void:
 	lim_c.queue_redraw()
 	gauge.queue_redraw()
 	lever.queue_redraw()
+	if grip_c.visible and LR.game:
+		var ga := move_toward(grip_a, 1.0 if LR.game.thr > 0 else 0.0, get_process_delta_time() * 5.0)
+		if ga != grip_a:
+			grip_a = ga
+			grip_c.queue_redraw()
 	if act_b.visible:
 		act_b.scale = Vector2.ONE * (1.0 + 0.04 * sin(Time.get_ticks_msec() / 220.0))
 	if LR.jobs and LR.job.get("kind", "") == "freight":
@@ -804,7 +925,7 @@ func update_hud(force := false) -> void:
 	if wipe_b.button_pressed != WiperRig.on:
 		wipe_b.set_pressed_no_signal(WiperRig.on)
 		wipe_b.queue_redraw()
-	wipe_b.visible = not LR.is_steam()
+	wipe_b.visible = not LR.open_cab()
 	sig.visible = LR.jobs != null and LR.job.has("kind")
 	var red: bool = LR.jobs != null and LR.jobs.signal_red()
 	if red != sig_red:

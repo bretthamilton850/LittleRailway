@@ -275,7 +275,7 @@ func set_cam(m: int) -> void:
 	snap = true
 	ts = null
 	cy = 0
-	cp = -0.12 if m != 3 else -0.04
+	cp = (-0.3 if LR.is_cable() else -0.12) if m != 3 else -0.04   # the cable car: looking down a little, at the grip lever
 	ly = 0
 	lp = 0
 	for v in train.vehs:
@@ -284,7 +284,7 @@ func set_cam(m: int) -> void:
 			v.cabin.visible = inside
 			# a closed cab (diesel, electric) hides its own outside, which would otherwise poke into the cab;
 			# the steam engines keep their boilers, seen through the spectacle glasses
-			if not LR.is_steam():
+			if not LR.open_cab():
 				for n in v.shell:
 					n.visible = not inside and (n != v.fine or LR.quality >= 1)
 
@@ -434,6 +434,9 @@ func _clear(a: Vector3, b: Vector3) -> bool:
 func sim_step(dt: float) -> void:
 	time += dt
 	physics(dt)
+	if train.grip:   # the cable car's grip lever follows the grip: pulled back onto the cable, thrown forward to let go
+		var lv: Node3D = train.grip.get_node("lever")
+		lv.rotation.x = move_toward(lv.rotation.x, Cabs.CC_LEAN_ON if thr > 0 else Cabs.CC_LEAN_OFF, dt * 3.0)
 	LR.jobs.update(dt)
 	if LR.jobs.turn:
 		place()
@@ -515,6 +518,6 @@ func apply_quality() -> void:
 	cam.far = Settings.pick(3500.0, 4200.0, 5000.0) * maxf(Weather.vis_k(), 0.6)
 	if train:
 		for v in train.vehs:
-			if v.fine and not (v.cabin and v.cabin.visible and not LR.is_steam()):
+			if v.fine and not (v.cabin and v.cabin.visible and not LR.open_cab()):
 				v.fine.visible = LR.quality >= 1
 	smk_cap = Settings.pick(70, 110, SMK_N)

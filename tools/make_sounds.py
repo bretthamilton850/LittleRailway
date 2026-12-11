@@ -441,6 +441,55 @@ clips['derail'] = save('derail', dr, 0.95, rms=0.33)
 # carry on a phone speaker (it used to be the A3's chime pitched down, which lost nearly all of it)
 clips['horn_bigboy'] = save('horn_bigboy', steam_whistle([233.1, 277.2, 311.1, 349.2], harm=(1, 0.85, 0.7, 0.52, 0.36, 0.22, 0.12), breath_k=0.5), rms=0.32)
 
+# ---------- the San Francisco cable car (added at the end so the other clips stay the same) ----------
+cc_rng = np.random.default_rng(1873)
+# the bell: a cast brass bell under the roof over the gripman, rung with a rope in the syncopated rhythms the gripmen
+# are known for; a bright clang with strong inharmonic partials that cut through the street (and a phone speaker)
+cc_one = bell_strike(1180, [(1, 1, 1), (1.19, .5, .8), (1.5, .35, .6), (2.0, .55, .5), (2.52, .3, .35), (3.06, .22, .25), (4.1, .12, .18)], 1.3, .42, 1.6)
+cc_rhythm = [0, .17, .52, .69, .86, 1.24, 1.41, 1.76, 1.93, 2.10, 2.45, 2.80, 2.97, 3.32, 3.49, 3.66]
+clips['horn_cablecar'] = save('horn_cablecar', strikes([(t0, [1, .8, .95, .75, .85][k % 5]) for k, t0 in enumerate(cc_rhythm)], 4.2, cc_one), rms=0.28)
+d4 = t_(4.0); n4 = len(d4)
+def ticks(n, times, lo, hi, tau, amps):
+    x = np.zeros(n)
+    for tt, a in zip(times, amps):
+        i = int(tt * SR) % n; m = int(.04 * SR); k = np.arange(m)
+        x[(i + k) % n] += a * bp(cc_rng.standard_normal(m), lo, hi) * np.exp(-k / SR / tau)
+    return x
+# the cable running in its conduit under the slot, always moving at 9.5 mph: the whirr of the steel rope over the sheaves,
+# a low singing hum, the sheaves' bearings ticking past (heard whether the car moves or not)
+cab = fshape(cc_rng.standard_normal(n4), lambda f: band(f, 250, 1400) * reson(f, 520, 3, 2.5) * reson(f, 880, 5, 1.2))
+cab = cab / np.std(cab) * (1 + .18 * np.sin(2 * np.pi * .5 * d4))
+cab += sum(a * np.sin(2 * np.pi * f * d4 + i) for i, (f, a) in enumerate([(165, .5), (330, .45), (495, .3), (660, .18)]))
+cab += ticks(n4, np.arange(0, 4.0, 0.4) + cc_rng.uniform(0, .05, 10), 700, 3200, .008, cc_rng.uniform(.6, 1.4, 10)) * 2.5
+clips['cc_cable'] = save('cc_cable', cab, 0.6)
+# gripping: the jaws clamped on the moving rope, a gritty rasp and groan through the car, the splices thumping past
+gr = fshape(cc_rng.standard_normal(n4), lambda f: band(f, 400, 2600) * reson(f, 1100, 4, 2))
+gr = gr / np.std(gr) * (1 + .35 * np.sin(2 * np.pi * 11 * d4))
+gr += sum(a * np.sin(2 * np.pi * f * d4 + i) for i, (f, a) in enumerate([(260, .6), (520, .4), (780, .25), (1300, .12)]))
+gr += ticks(n4, [0.3, 1.3, 2.3, 3.3], 200, 1200, .03, [1.2, 1, 1.1, .9]) * 3
+clips['cc_grip'] = save('cc_grip', gr, 0.55)
+# small iron wheels rolling on the street rails, the body rattling on its trucks
+d2 = t_(2.0); n2 = len(d2)
+ro = fshape(cc_rng.standard_normal(n2), lambda f: band(f, 180, 1500) * reson(f, 380, 2, 2) * reson(f, 1200, 6, 1))
+ro = ro / np.std(ro) * (1 + .3 * np.abs(np.sin(2 * np.pi * 3 * d2)))
+ro += ticks(n2, cc_rng.uniform(0, 2.0, 14), 1500, 4000, .005, cc_rng.uniform(.3, 1, 14)) * 1.5
+clips['cc_roll'] = save('cc_roll', ro, 0.55)
+# the brakes: iron shoes on the wheels and the pine track-brake blocks pressed onto the rails, groaning and creaking
+bk = fshape(cc_rng.standard_normal(n2), lambda f: band(f, 300, 2200) * reson(f, 700, 4, 3) * reson(f, 1450, 6, 1.5))
+bk = bk / np.std(bk) * (1 + .5 * np.sin(2 * np.pi * 7 * d2) ** 2)
+bk += .6 * np.sin(2 * np.pi * 420 * d2 + 3 * np.sin(2 * np.pi * 2 * d2)) * (1 + .5 * np.sin(2 * np.pi * 5 * d2))
+clips['cc_brake'] = save('cc_brake', bk, 0.5)
+# the grip lever pulled back: the pawl clicking over the quadrant's teeth, the jaws biting the rope, a short squeal
+dg = t_(1.0); ng = len(dg)
+go = ticks(ng, [0, .07, .14, .21], 900, 3500, .006, [1, .9, .9, .8]) * 2
+i0 = int(.26 * SR); k = np.arange(ng - i0); go[i0:] += (impact(ng - i0, cc_rng, lo=90, hi=900, tau=.05, weight=.8) + .7 * np.sin(2 * np.pi * 1150 * k / SR) * np.exp(-k / SR / .18) * np.clip(k / SR / .02, 0, 1))
+clips['cc_grip_on'] = save('cc_grip_on', go, 0.8, rms=0.3)
+# let go: the lever thrown forward over the teeth, the jaws opening with a clunk, the brake blocks dropping on the rails
+gf = ticks(ng, [0, .06, .12, .18], 900, 3500, .006, [.9, .9, .8, .8]) * 2
+i0 = int(.22 * SR); gf[i0:] += impact(ng - i0, cc_rng, lo=70, hi=700, tau=.07, weight=.9)
+i1 = int(.42 * SR); gf[i1:] += ticks(ng - i1, [0, .05], 300, 1800, .03, [1.3, .8]) * 2
+clips['cc_grip_off'] = save('cc_grip_off', gf, 0.8, rms=0.3)
+
 meta_p = os.path.join(OUT, 'sounds.json')
 meta = json.load(open(meta_p))
 for k in clips:

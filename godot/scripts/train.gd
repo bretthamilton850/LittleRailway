@@ -134,6 +134,8 @@ func set_propel(on: bool) -> void:
 ## trains with a driving cab at the far end too: a power car, a second end car or the Re 460's Bt driving trailer
 const PUSH_PULL := ["shinkansen", "hst", "zero", "re460"]
 
+var grip: Node3D = null   # the cable car's grip lever (Cabs.cc_grip)
+
 func build(job: Dictionary) -> void:
 	var pk := LR.veh_pack
 	var V: Dictionary = pk.meta.vehicles
@@ -173,6 +175,9 @@ func build(job: Dictionary) -> void:
 		e.cabin = Cabs.build(id, e.cab)
 		e.cabin.visible = false
 		e.add_child(e.cabin)
+	if id == "cablecar":   # the grip lever moves, so it is drawn here rather than in the exported model
+		grip = Cabs.cc_grip()
+		e.add_child(grip)
 	if id == "electric" or id in PUSH_PULL:   # the cab at the other end, used after changing direction at Hornsby
 		var r: Veh = vehs[vehs.size() - 1]
 		# the same distance in from its end as the engine's cab: the far car may be longer (the Re 460's Bt)

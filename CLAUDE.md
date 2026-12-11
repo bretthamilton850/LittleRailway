@@ -9,9 +9,9 @@ Every engine and every route (job) has a category, set in `www/js/world.js` (`EN
 | freight   | logging, mining, coal | EMD FT103 (diesel), ALCO 4000 class "Big Boy" (bigboy), EMD DDA40X "Centennial" (dda40x), Datong QJ "Qianjin" (qj) |
 | commuter  | sydney             | Downer/CRRC A set "Waratah" (electric), SBB/SLM/ABB Re 460 (re460) |
 | highspeed | shinkansen         | Hitachi/Kawasaki Shinkansen 500 Series (shinkansen), Hitachi/Kawasaki et al. 0 Series "Dango-bana" (zero) |
-| tram      | melbourne, sanfrancisco | MMTB W class W8 (wclass), Comeng Z class Z3 (zclass), Alstom Flexity 2 "G class" (gclass); sanfrancisco takes none of them (`engs:[]`, its cable car is still to be built) |
+| tram      | melbourne, sanfrancisco | MMTB W class W8 (wclass), Comeng Z class Z3 (zclass), Alstom Flexity 2 "G class" (gclass) on melbourne (`engs`); San Francisco cable car, Powell-Hyde (cablecar) alone on sanfrancisco |
 
-A job with an `engs` list is worked only by those engines (world.js `enginesFor`, menu.gd `engines_for`, check_platforms.py). With none built yet, the menu's track page offers "Preview the line" with a stand-in (menu.gd `PREVIEW`), not listed as one of its engines.
+A job with an `engs` list is worked only by those engines (world.js `enginesFor`, menu.gd `engines_for`, check_platforms.py). There is no preview mode: a track with no engine of its own isn't offered.
 
 ## Routes and their settings
 Route names live in `JOBS` (world.js) and the menu's `SHORT`/`WHERE` (menu.gd); weather odds per route in `weather.gd` `CHANCE`. Re-export `vehicles` after renaming (it carries the job names). To change only the jobs (a new route) without redrawing every vehicle atlas, `python3 tools/patch_jobs.py` copies `ENGINES`/`JOBS` into `vehicles.json`.
@@ -46,7 +46,7 @@ Route names live in `JOBS` (world.js) and the menu's `SHORT`/`WHERE` (menu.gd); 
 
 ## Names and top speeds
 Use the full name in `name` and the real top speed in `vmax` (m/s), with a speedometer `dial` a little above it:
-EMD FT103 105 km/h, Class 43 HST 200 km/h, A3 145 km/h, Big Boy 110 km/h, 500 Series 300 km/h, Waratah 115 km/h, DDA40X 110 km/h, EMC EA 145 km/h, QJ 80 km/h, 0 Series 220 km/h, J-3a Hudson 150 km/h, Re 460 200 km/h, W8 40 km/h (the City Circle limit), Z3 70 km/h, G class 80 km/h. The trams use the electric (digital) HUD.
+EMD FT103 105 km/h, Class 43 HST 200 km/h, A3 145 km/h, Big Boy 110 km/h, 500 Series 300 km/h, Waratah 115 km/h, DDA40X 110 km/h, EMC EA 145 km/h, QJ 80 km/h, 0 Series 220 km/h, J-3a Hudson 150 km/h, Re 460 200 km/h, W8 40 km/h (the City Circle limit), Z3 70 km/h, G class 80 km/h, cable car 15 km/h (the cable's speed). The trams use the electric (digital) HUD; the cable car has its own (below).
 The Godot HUD needs a dial face for each dial range; the `ui` export makes them (`gauge_<look>_<dial>`).
 
 ## Wagons
@@ -124,6 +124,12 @@ The Godot HUD needs a dial face for each dial range; the `ui` export makes them 
 - The Big Boy's cab (`_bigboy`, from a photo of 4014's): green walls and roof, a gloss-black backhead with faded red handwheels on black valve bodies (`valve`), red T-handles and the injector lever, the butterfly fire doors and heel plate, two water glasses, the turret under the roof, a red wheel hanging from the roof, grey ribbed vinyl seats, chequer plate down the middle of the floor and timber along the sides; the throttle, brake stand and power reverse (toothed quadrant, red handle) at the engineer's side. Extra small valves and pipes on Medium and High.
 - The QJ's cab has the driver on the left (Chinese practice); `v.cab` x sets the side (negative x is the right).
 - The J-3a Hudson (`buildHudson`, `nycCoach`, cab `_hudson`): the casing is the dome's width (`hoodr` shape) back to just ahead of the cab, where only its lower sides step out to the cab's width (`hstep`), and its back end is closed so the cab windows can't see into it; handrails run its full length and round the dome; the cab stands a little above it so the engineer sees over it; stoker fired, power reverse, Valve Pilot. Its own whistle (`horn_hudson`) and standing air pump (`airpump_hudson`).
+
+## San Francisco cable car
+- `buildCableCar` (trams.js, `CC` colours, `CC_ATLAS`, `ccTruck`), from photos of Powell-Hyde cars 1, 19 and 21: maroon, cream and pale blue with gold lining, the open grip section ahead (outward benches, white posts and stanchions, running boards, the dash with three windows), the closed cabin behind with arched windows, a clerestory roof, the "POWELL & HYDE Sts." letterboard, the route plaques and "SAN FRANCISCO MUNICIPAL RAILWAY" on the sill, number 19, the brass bell on the roof, 3'6" trucks with wooden track-brake shoes, the grip shank down into the slot. `vmax` 4.17 (15 km/h), `wagons:0`.
+- The cab view (cabs.gd `_cablecar`; `LR.is_cable`, `LR.open_cab` keeps the shell drawn like a steam cab) stands in the open section: tread boards, slot plate, wheel brake pedal, track brake and emergency levers, the bell rope. The grip lever is its own node (`Cabs.cc_grip`, `Train.grip`) leaning forward when gripped (game.gd, `CC_LEAN_ON`/`CC_LEAN_OFF`).
+- HUD (hud.gd `grip_c`, `_draw_grip`, `_draw_cable_gauge`): a brass 0-20 km/h dial and the grip lever; no throttle, brake or reverser. One tap grips the cable (thr 1, the car runs up to 15 km/h), the next lets go and the brakes go on by themselves (`set_grip`).
+- Sounds: `horn_cablecar` (the bell, rung in the gripman's rhythm), `cc_cable` (the cable humming in the slot, always on), `cc_grip`, `cc_roll`, `cc_brake` (the wooden track brakes), `cc_grip_on`/`cc_grip_off` (sfx.gd `grip`).
 
 ## Re 460
 - `buildRe460`, `ewCoach(idx, cab)` (the Bt when cab), cab `_re460` (driver in the middle). The body is red all over with `lowerSkin`/`topSkin` laid on for the black band, roof and windscreen frames (clean edges), and a `topSkin` patch for each windscreen.

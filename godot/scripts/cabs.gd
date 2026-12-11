@@ -440,6 +440,7 @@ static func build(id: String, eye: Vector3) -> MeshInstance3D:
 		"wclass": _tram_w(mb, eye)
 		"zclass": _tram_z(mb, eye)
 		"gclass": _tram_g(mb, eye)
+		"cablecar": _cablecar(mb, eye)
 		_: _electric(mb, eye)
 	var mi := MeshInstance3D.new()
 	mi.mesh = mb.mesh()
@@ -2574,3 +2575,88 @@ static func _tram_g(mb: MB, e: Vector3) -> void:
 	mb.box(sp + Vector3(0.34, 0.8, 0.3), Vector3(0.12, 0.08, 0.14), 0x1a1a1a, 0.5)
 	mb.cyl(sp + Vector3(0.34, 0.84, 0.3), sp + Vector3(0.34, 0.98, 0.34), 0.016, 0x2a2a2a, 0.4, 0.4, 8)
 	mb.cyl(sp + Vector3(0.34, 0.98, 0.34), sp + Vector3(0.34, 1.03, 0.35), 0.03, 0x78be20, 0.5, 0.0, 10)
+
+## The San Francisco cable car's grip section, round the gripman standing in the aisle between the outward-facing
+## benches (the car's own outside stays drawn round him: LR.open_cab). What he works besides the grip lever (cc_grip,
+## drawn with the car so it is seen from outside too): the wheel-brake pedal, the tall track-brake lever at his right
+## with its wooden handle, the red emergency (slot) brake lever, the sand lever, the bell rope; the slot plate in the
+## floor, the worn tread boards of the aisle, the back of the front dash with its lamp switch and fare box.
+const CC_FL := 0.82
+const CC_GRIP_Z := 2.95
+static func _cablecar(mb: MB, e: Vector3) -> void:
+	var fl := CC_FL
+	var zf := 4.16
+	var wood := 0x7a4a24
+	var steel := 0x8a8e90
+	# the aisle: tread boards running fore and aft, the slot plate the grip works through
+	for k in 7:
+		mb.box(Vector3(-0.42 + k * 0.14, fl + 0.06, 2.1), Vector3(0.12, 0.02, 3.4), 0x5e3c20 if k % 2 else 0x664226, 0.85, 2)
+	mb.box(Vector3(0, fl + 0.075, CC_GRIP_Z), Vector3(0.36, 0.015, 0.9), 0x3a3c3e, 0.5, 0, 0, 0.6)
+	mb.box(Vector3(0, fl + 0.083, CC_GRIP_Z), Vector3(0.05, 0.005, 0.8), 0x080808, 0.9)
+	# the wheel-brake foot pedal and its ratchet, ahead of the gripman's right foot
+	var pd := Vector3(-0.28, fl + 0.12, e.z + 0.35)
+	mb.box(pd, Vector3(0.12, 0.03, 0.22), steel, 0.4, 0, 0, 0.8, Basis(Vector3(1, 0, 0), -0.35))
+	mb.box(pd + Vector3(0, -0.04, 0.12), Vector3(0.04, 0.08, 0.04), 0x2a2a2a, 0.5)
+	# the track-brake lever at his right: a long steel bar up from its quadrant, a varnished wooden handle
+	var tb := Vector3(-0.52, fl + 0.08, e.z + 0.55)
+	mb.box(tb + Vector3(0, 0.12, 0), Vector3(0.1, 0.24, 0.42), 0x2a2c2e, 0.5, 0, 0, 0.4)
+	for k in 9:
+		var a := lerpf(-0.5, 0.5, k / 8.0)
+		mb.box(tb + Vector3(0, 0.25 + cos(a) * 0.05, sin(a) * 0.2), Vector3(0.11, 0.025, 0.025), steel, 0.4, 0, 0, 0.7)
+	var tt := tb + Vector3(0, 1.1, 0.18)
+	mb.cyl(tb + Vector3(0, 0.15, 0), tt, 0.022, steel, 0.35, 0.8, 8)
+	mb.cyl(tt, tt + Vector3(0, 0.22, 0.04), 0.035, wood, 0.45, 0.0, 10)
+	# the red emergency brake lever and the sand lever at his left
+	var eb := Vector3(0.48, fl + 0.08, e.z + 0.75)
+	mb.box(eb, Vector3(0.08, 0.1, 0.16), 0x2a2c2e, 0.5)
+	mb.cyl(eb, eb + Vector3(0, 0.75, 0.12), 0.018, 0xb01a12, 0.35, 0.1, 8)
+	mb.cyl(eb + Vector3(0, 0.75, 0.12), eb + Vector3(0, 0.82, 0.13), 0.03, 0x1a1a1a, 0.5, 0.0, 8)
+	var sl := Vector3(0.36, fl + 0.08, e.z + 0.2)
+	mb.cyl(sl, sl + Vector3(0, 0.55, 0.06), 0.014, steel, 0.4, 0.8, 6)
+	mb.box(sl + Vector3(0, 0.56, 0.06), Vector3(0.1, 0.03, 0.03), 0x1a1a1a, 0.5)
+	# the bell rope down from the bell under the roof, a wooden toggle on its end
+	mb.cyl(Vector3(0, 2.62, 3.9), Vector3(0.55, 2.6, 3.2), 0.006, 0xd8d0b8, 0.9, 0.0, 4)
+	mb.cyl(Vector3(0.55, 2.6, 3.2), Vector3(0.55, 2.05, 3.2), 0.006, 0xd8d0b8, 0.9, 0.0, 4)
+	mb.cyl(Vector3(0.55, 2.05, 3.2), Vector3(0.55, 1.95, 3.2), 0.022, wood, 0.5, 0.0, 8)
+	# the back of the front dash: varnished boards, the headlamp switch, the fare box and a grab rail
+	mb.box(Vector3(0, fl + 0.5, zf - 0.05), Vector3(2.3, 0.9, 0.03), 0x5e3c22, 0.6, 2)
+	for k in 6:
+		mb.box(Vector3(0, fl + 0.12 + k * 0.15, zf - 0.065), Vector3(2.3, 0.01, 0.01), 0x5a3418, 0.6)
+	mb.box(Vector3(-0.6, fl + 0.75, zf - 0.09), Vector3(0.12, 0.16, 0.06), 0x2a2a2a, 0.5)
+	mb.cyl(Vector3(-0.6, fl + 0.78, zf - 0.12), Vector3(-0.6, fl + 0.78, zf - 0.15), 0.012, 0xc9a24a, 0.3, 0.8, 6)
+	mb.cyl(Vector3(-0.9, fl + 0.95, zf - 0.12), Vector3(0.9, fl + 0.95, zf - 0.12), 0.018, 0xc9a24a, 0.25, 0.9, 8)
+	for x in [-0.9, 0.9]:
+		mb.cyl(Vector3(x, fl + 0.95, zf - 0.12), Vector3(x, fl + 0.95, zf - 0.06), 0.015, 0xc9a24a, 0.25, 0.9, 6)
+
+## the grip lever, drawn with the car (seen from outside and from the grip section): the toothed quadrant on its stand
+## over the slot, and the lever itself, a child named "lever" pivoting about x: leaning forward when let go, pulled
+## back toward the gripman when gripping (game.gd turns it)
+const CC_LEAN_OFF := 0.38
+const CC_LEAN_ON := -0.32
+static func cc_grip() -> Node3D:
+	var root := Node3D.new()
+	root.name = "grip"
+	root.position = Vector3(0, CC_FL + 0.08, CC_GRIP_Z)
+	var steel := 0x8a8e90
+	var base := MB.new()
+	base.box(Vector3(0, 0.1, 0), Vector3(0.16, 0.2, 0.5), 0x2a2c2e, 0.5, 0, 0, 0.4)
+	for sx in [-1, 1]:   # the quadrant plates either side of the lever, their teeth along the top
+		for k in 15:
+			var a := lerpf(-0.6, 0.6, k / 14.0)
+			base.box(Vector3(sx * 0.05, 0.2 + cos(a) * 0.32 - 0.32 + 0.3, sin(a) * 0.32), Vector3(0.02, 0.05, 0.03), steel, 0.35, 0, 0, 0.8, Basis(Vector3(1, 0, 0), a))
+		base.box(Vector3(sx * 0.05, 0.25, 0), Vector3(0.02, 0.14, 0.42), 0x3a3c3e, 0.45, 0, 0, 0.5)
+	var bm := MeshInstance3D.new()
+	bm.mesh = base.mesh_outdoor()
+	root.add_child(bm)
+	var lv := MB.new()
+	lv.cyl(Vector3(0, -0.05, 0), Vector3(0, 1.05, 0), 0.028, steel, 0.3, 0.85, 10)          # the shaft
+	lv.cyl(Vector3(0, 0.1, 0.045), Vector3(0, 0.95, 0.045), 0.009, 0x6e7275, 0.4, 0.8, 6)   # the latch rod
+	lv.box(Vector3(0, 0.33, 0.035), Vector3(0.05, 0.08, 0.05), 0x3a3c3e, 0.5, 0, 0, 0.5)    # the pawl
+	lv.cyl(Vector3(0, 1.0, 0), Vector3(0, 1.24, 0), 0.04, 0x8a5a2c, 0.45, 0.0, 12)           # the wooden handle
+	lv.box(Vector3(0, 0.95, 0.05), Vector3(0.03, 0.12, 0.05), steel, 0.35, 0, 0, 0.8)         # the latch grip
+	var lm := MeshInstance3D.new()
+	lm.name = "lever"
+	lm.mesh = lv.mesh_outdoor()
+	lm.rotation.x = CC_LEAN_OFF
+	root.add_child(lm)
+	return root

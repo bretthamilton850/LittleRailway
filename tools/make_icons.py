@@ -262,7 +262,19 @@ line(d,[(2,74),(94,94)],2.6,col=C)
 line(d,[(2,82),(78,99)],2.0,col=A)
 save(im,'sanfrancisco')
 
-o=Image.new('RGBA',(106*24+10,110),(13,17,22,255))
-for i,n in enumerate(['logging','mining','country','mountain','sydney','steam','diesel','electric','shinkansen','bigboy','hst','dda40x','ea','qj','zero','hudson','coal','re460','wclass','zclass','gclass','melbourne','highlands','sanfrancisco']):
+# cablecar: the open end with its posts and benches, the closed cabin, the clerestory roof, the grip down to the slot
+im,d=new(); rails(d)
+rr(d,(6,24,90,31),2.4); rr(d,(16,19,80,25),1.6)
+rr(d,(42,31,88,66),1.6)
+for x in (50,62,74): rr(d,(x-4,36,x+4,48),1.2,col=T)
+for x in (8,20,32): line(d,[(x,31),(x,66)],2.2)
+rr(d,(6,50,40,56),1); rr(d,(4,64,92,70),1.6)
+line(d,[(40,56),(40,82)],2.0,col=A); line(d,[(34,50),(40,58)],2.4,col=A)
+line(d,[(4,56),(92,56)],1.6,col=A)
+wheels(d,[18,30],77,4.4); wheels(d,[66,78],77,4.4)
+save(im,'cablecar')
+
+o=Image.new('RGBA',(106*25+10,110),(13,17,22,255))
+for i,n in enumerate(['logging','mining','country','mountain','sydney','steam','diesel','electric','shinkansen','bigboy','hst','dda40x','ea','qj','zero','hudson','coal','re460','wclass','zclass','gclass','melbourne','highlands','sanfrancisco','cablecar']):
     o.alpha_composite(Image.open(f'/home/claude/littlerailway/godot/data/ui/icon_{n}.pngd'),(i*106,7))
 o.resize((o.width*2,o.height*2)).save('/tmp/icons.png')
