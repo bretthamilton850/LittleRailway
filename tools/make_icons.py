@@ -249,7 +249,20 @@ for k in range(7):
 line(d,[(2,90),(94,90)],2.4)
 save(im,'highlands')
 
-o=Image.new('RGBA',(106*23+10,110),(13,17,22,255))
-for i,n in enumerate(['logging','mining','country','mountain','sydney','steam','diesel','electric','shinkansen','bigboy','hst','dda40x','ea','qj','zero','hudson','coal','re460','wclass','zclass','gclass','melbourne','highlands']):
+# sanfrancisco: a steep street down to the bay, stepped houses with bay windows along it, a Golden Gate tower
+im,d=new()
+rr(d,(66,10,70,58),0,col=A); rr(d,(78,10,82,58),0,col=A); rr(d,(64,20,84,23),0,col=A); rr(d,(64,34,84,37),0,col=A)
+line(d,[(40,44),(68,10),(82,10),(96,40)],1.6,col=A)
+d.polygon([(2*S,92*S),(2*S,40*S),(94*S,74*S),(94*S,92*S)],fill=T)
+for k in range(4):
+    x=4+k*20; y=36+k*8.4
+    rr(d,(x,y,x+17,y+30),1.2)
+    for wy in (y+6,y+16): rr(d,(x+4,wy,x+13,wy+6),0.8,col=T)
+line(d,[(2,74),(94,94)],2.6,col=C)
+line(d,[(2,82),(78,99)],2.0,col=A)
+save(im,'sanfrancisco')
+
+o=Image.new('RGBA',(106*24+10,110),(13,17,22,255))
+for i,n in enumerate(['logging','mining','country','mountain','sydney','steam','diesel','electric','shinkansen','bigboy','hst','dda40x','ea','qj','zero','hudson','coal','re460','wclass','zclass','gclass','melbourne','highlands','sanfrancisco']):
     o.alpha_composite(Image.open(f'/home/claude/littlerailway/godot/data/ui/icon_{n}.pngd'),(i*106,7))
 o.resize((o.width*2,o.height*2)).save('/tmp/icons.png')

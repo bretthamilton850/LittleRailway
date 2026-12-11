@@ -37,11 +37,13 @@ var shake := 0.0
 var last := 0            # the last stop the tram served
 var warned := {}
 var ground: StaticBody3D
+var pitch := false       # hill streets (San Francisco): the cars tilt with the road
 
 func setup(d: Dictionary) -> void:
 	T = d
 	LR.traffic = self
 	cyc = float(T.cyc)
+	pitch = bool(T.get("pitch", false))
 	for x in T.xings:
 		xings.append({"name": x.name, "s0": float(x.s0), "s1": float(x.s1), "stop": float(x.stop), "sc": float(x.sc), "off": float(x.off), "ran": false,
 			"br": bool(x.get("br", false)), "pseudo": bool(x.get("pseudo", false))})
@@ -155,6 +157,12 @@ func tram_in(k: int) -> bool:
 	var f := _unwrap(LR.game.s, x.sc)
 	var r := f - LR.game.dir * LR.game.train.length
 	return maxf(f, r) > x.s0 - 1.0 and minf(f, r) < x.s1 + 1.0
+
+## is the cable car coming up to give-way place k (within 35 m of it)? The cars at the stop signs let it by.
+func tram_near(k: int) -> bool:
+	var x: Dictionary = xings[k]
+	var f := _unwrap(LR.game.s, x.sc)
+	return f > x.s0 - 35.0 and f < x.s1 + 1.0 and absf(LR.game.v) > 0.3
 
 ## the next light ahead of the tram within d metres: [k, distance to its stop line] or []
 func light_ahead(d := 80.0) -> Array:
@@ -284,7 +292,7 @@ func _terminus(c: Dictionary, L: Dictionary, cam: Vector3, dt: float) -> void:
 			return
 	if c.pos.distance_to(cam) < 70.0 and c.term < 120.0:
 		return
-	L.cars.erase(c)
+	_drop(L.cars, c)
 	c.lane = N
 	c.d = c.len + 0.5
 	c.v = 0.0
@@ -308,8 +316,8 @@ func _crash_tram(c: Dictionary, _v) -> void:
 	crash = {"t": 0.0, "body": null, "name": _xing_name_near(c.pos), "shown": false}
 
 func _remove(c: Dictionary) -> void:
-	c.lane.cars.erase(c)
-	cars.erase(c)
+	_drop(c.lane.cars, c)
+	_drop(cars, c)
 	if c.node:
 		c.node.queue_free()
 
@@ -342,7 +350,8 @@ func _place(c: Dictionary) -> void:
 	var q := at(c.lane, c.d - c.len / 2)
 	var pos: Vector3 = q[0]
 	var fw: Vector3 = q[1]
-	fw.y = 0
+	if not pitch:
+		fw.y = 0
 	fw = fw.normalized()
 	c.pos = pos
 	c.fw = fw
@@ -405,7 +414,7 @@ func _limit(c: Dictionary, idx: int) -> float:
 		if x[2] != "n" and dist > -1.0 and dist < 40.0 and gap_ahead < 1e8 and gap_ahead < dist + BOX + c.len + 2.0 and ahead_v < 3.0:
 			lim = minf(lim, dist)
 		var b0: float = x[3]
-		if b0 >= 0.0 and c.d < b0 + 0.5 and tram_in(k):
+		if b0 >= 0.0 and c.d < b0 + 0.5 and (tram_in(k) or (x[2] == "n" and pitch and tram_near(k))):
 			lim = minf(lim, b0 - 1.0 - c.d)
 	return lim
 
@@ -454,7 +463,7 @@ func tick(dt: float) -> void:
 				if c.d > L.L - 0.5:
 					if L.join != null:
 						var R: Dictionary = lanes[int(L.join[0])]
-						L.cars.erase(c)
+						_drop(L.cars, c)
 						c.lane = R
 						c.d = float(L.join[1]) + (c.d - L.L) + 0.5
 						R.cars.append(c)
@@ -624,8 +633,8 @@ func _crash(c: Dictionary, v) -> void:
 		add_child(sb)
 		sb.global_transform = tv.global_transform
 		sb.add_to_group("tram_block")
-	c.lane.cars.erase(c)
-	cars.erase(c)
+	_drop(c.lane.cars, c)
+	_drop(cars, c)
 	c.node = null
 	g.v *= 0.35
 	g.lock = true
@@ -644,7 +653,10 @@ func _crash_step(dt: float) -> void:
 	if crash.t > 1.8 and not crash.shown:
 		crash.shown = true
 		var st: Dictionary = LR.world.stations[last]
-		LR.jobs.set_obj("Crash! The tram ran the red light at %s." % crash.name, null)
+		if LR.job.get("id", "") == "sanfrancisco":
+			LR.jobs.set_obj("Crash! The cable car hit a car at %s." % crash.name, null)
+		else:
+			LR.jobs.set_obj("Crash! The tram ran the red light at %s." % crash.name, null)
 		LR.hud.show_mission(30)
 		LR.jobs.show_action("Start again from " + st.name, func(): LR.hud.fade("Back to %s…" % st.name, restart))
 
@@ -686,3 +698,11 @@ func restart() -> void:
 	warned.clear()
 	j.next_obj()
 	LR.hud.toast("Watch the lights this time!")
+
+## take a car out of a list by identity (Array.erase compares dictionaries deeply, and a car holds its lane, which
+## holds the car: the comparison recurses until it gives up)
+static func _drop(a: Array, c: Dictionary) -> void:
+	for i in a.size():
+		if is_same(a[i], c):
+			a.remove_at(i)
+			return

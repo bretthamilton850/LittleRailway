@@ -260,6 +260,7 @@ var fog_raw := 0.0
 const Weather := preload("res://scripts/weather.gd")
 const DayCycle := preload("res://scripts/daycycle.gd")
 var daycycle: Node
+var was_dark := false
 var sun_dir_now := Vector3.UP
 var day_t := 0.0
 var weather: Node
@@ -939,6 +940,10 @@ func tick(dt: float, cam: Vector3, time: float) -> void:
 	if weather:
 		weather.tick(dt, self, LR.game != null and LR.game.cam_mode == 1)
 	if daycycle and DayCycle.active() and LR.game:
+		DayCycle.tick(dt)
+		if DayCycle.mode == "clock" and DayCycle.dark() != was_dark:   # lamps on at dusk, off in the morning
+			was_dark = DayCycle.dark()
+			Headlights.on = was_dark
 		day_t -= dt
 		if day_t <= 0.0:
 			day_t = 0.1

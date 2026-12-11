@@ -46,6 +46,7 @@ const LOOP_OFF := 6.5
 var next := 0
 var leg_start := false   # terminus: the train stands at the start of a leg; its first stop is for boarding only
 var arr_i := -1          # terminus: the station the last leg ended at
+var turns: Array = []     # loop lines that turn back on themselves at a turntable (the cable car): [{name, c, end}]
 const DayCycle := preload("res://scripts/daycycle.gd")
 
 var g: GameCtl:
@@ -104,6 +105,8 @@ func signal_red() -> bool:
 			return wagons_in(w.sites.unload)
 		return false
 	if job.kind == "terminus" and phase in ["toTT", "readyTT", "turning", "switch"]:
+		return false
+	if phase == "toTurn" or phase == "turning":
 		return false
 	if next < 0 or next >= w.stations.size():
 		return false
@@ -214,6 +217,7 @@ func start(j: Dictionary) -> void:
 			if LR.is_steam():   # the steam engine turns at each end and runs round its coaches on the loop line
 				for t in w.turntables():
 					loops[t.end] = _make_loop(t)
+		_setup_turns()
 		var i0 := 0   # where the run starts (job.first: a station's name; the first otherwise)
 		for i in w.stations.size():
 			if w.stations[i].name == String(job.get("first", "")):
@@ -261,6 +265,8 @@ func update(dt: float) -> void:
 		freight_update()
 	elif job.kind == "terminus" and phase in ["toTT", "readyTT"]:
 		_tt_phase()
+	elif phase == "toTurn":
+		_turn_phase()
 	else:
 		passenger_update(dt)
 
@@ -1249,6 +1255,8 @@ func pax_swap() -> Dictionary:
 		return {"na": pax, "nb": 0}   # the end of the line: everyone off, nobody on until the train goes back
 	if job.kind == "terminus" and leg_start:
 		nb = int(round(cap * randf_range(0.55, 0.85)))
+	if _turn_of(next) != null:
+		return {"na": pax, "nb": 0}   # the cable car's last stop before the turntable: everyone off
 	return {"na": na, "nb": clampi(nb, 0, room)}
 
 func passenger_update(dt: float) -> void:
@@ -1264,7 +1272,7 @@ func passenger_update(dt: float) -> void:
 			g.lock = false
 			after_stop(st)
 		return
-	if phase == "switch":
+	if phase == "switch" or phase == "turning":
 		return
 	if next < 0 or next >= w.stations.size():
 		return
@@ -1281,6 +1289,10 @@ func passenger_update(dt: float) -> void:
 	var past: float = tr.s_dist(st.ps + st.PL, g.s) if tr.closed else (g.s - st_front(st)) * g.dir
 	if absf(g.v) > 2 and past > 60 and past < 400:
 		LR.hud.toast("Oops, you missed %s!" % st.name)
+		if _turn_of(next) != null:   # the passengers get down at the turntable instead
+			pax = 0
+			_to_turn(st)
+			return
 		advance()
 
 func advance() -> void:
@@ -1305,7 +1317,7 @@ func next_obj() -> void:
 
 func after_stop(st: Dictionary) -> void:
 	if LR.traffic != null:
-		LR.traffic.last = w.stations.find(st)
+		LR.traffic.last = _st_i(st)
 	if job.kind == "terminus":
 		if leg_start:   # everyone is aboard: away down the line
 			leg_start = false
@@ -1314,12 +1326,15 @@ func after_stop(st: Dictionary) -> void:
 			advance()
 			return
 		var last := w.stations.size() - 1 if g.dir > 0 else 0
-		if w.stations.find(st) == last:
+		if _st_i(st) == last:
 			_terminus_arrive(st)
 			return
+	if _turn_of(_st_i(st)) != null:
+		_to_turn(st)
+		return
 	if job.kind == "metro":
 		var last := w.stations.size() - 1 if g.dir > 0 else 0
-		if w.stations.find(st) == last:
+		if _st_i(st) == last:
 			phase = "switch"
 			set_obj("End of the line at %s." % st.name, null)
 			var other: String = (w.stations[0] if g.dir > 0 else w.stations[w.stations.size() - 1]).name
@@ -1331,7 +1346,7 @@ func after_stop(st: Dictionary) -> void:
 					g.place()
 					g.snap = true
 					phase = "run"
-					next = w.stations.find(st) + g.dir
+					next = _st_i(st) + g.dir
 					next_obj()
 					LR.hud.toast("Doors closing, please stand clear")))
 			return
@@ -1350,7 +1365,7 @@ func _cars() -> String:
 
 ## everyone is off at the end of the line: turn the steam engine and run it round, or change ends
 func _terminus_arrive(st: Dictionary) -> void:
-	arr_i = w.stations.find(st)
+	arr_i = _st_i(st)
 	LR.sfx.play("chime")
 	var when := "at dawn" if DayCycle.is_night_leg() else "after dark"
 	if LR.is_steam() and not loops.is_empty():
@@ -1375,7 +1390,7 @@ func _next_leg(st: Dictionary) -> void:
 		w.daycycle.next_leg(w, g.s)
 	Headlights.on = DayCycle.is_night_leg()
 	phase = "run"
-	next = w.stations.find(st)
+	next = _st_i(st)
 	leg_start = true
 	set_obj("Pull into the platform at %s: passengers are waiting for %s" % [st.name, _leg_name()], st_front(st), null)
 
@@ -1412,3 +1427,82 @@ func hud_text() -> Array:
 		if r < -15 and job.kind != "loop":
 			d += " behind"
 	return [t, d]
+
+# ---------- the cable car: turning on the turntables at the ends of the line ----------
+## The Powell-Hyde line is one closed loop that turns back on itself over each turntable (SITES.turns, `c` the far
+## edge of the table). The car may not run past that edge; it stops on the table, the crew push it round, and it
+## stands on the same spot facing back down the other track: s is mirrored about c.
+func _setup_turns() -> void:
+	turns = []
+	if job.kind != "loop" or not tr.closed:
+		return
+	for t in w.sites.get("turns", []):
+		var c := float(t.c)
+		# the last stop before the table: everyone gets off there
+		var best := -1
+		var bd := 1e9
+		for i in w.stations.size():
+			var d := tr.s_dist(float(w.stations[i].ps) + float(w.stations[i].PL), c)
+			if d < bd:
+				bd = d
+				best = i
+		if best >= 0 and bd < 250:
+			turns.append({"name": String(t.name), "c": c, "end": best})
+
+func _turn_of(i: int):
+	for t in turns:
+		if int(t.end) == i:
+			return t
+	return null
+
+func _to_turn(st: Dictionary) -> void:
+	var t = _turn_of(_st_i(st))
+	phase = "toTurn"
+	set_obj("Everyone off! Run on to the %s turntable" % t.name, float(t.c) - 1.0, "Slow down for the turntable!")
+
+## how far the car's front is short of the turntable's edge (negative once on it)
+func _turn_gap(t) -> float:
+	return wrapf(float(t.c) - g.s, -tr.L / 2, tr.L / 2)
+
+func _turn_phase() -> void:
+	var t = _turn_of(next)
+	if t == null:
+		phase = "run"
+		return
+	var on := is_stopped() and _turn_gap(t) < 7.0 and _turn_gap(t) > -1.0
+	if on and act == null:
+		show_action("Turn the cable car", _do_turn.bind(t))
+	elif not on and act != null:
+		hide_action()
+
+func _do_turn(t) -> void:
+	phase = "turning"
+	hide_action()
+	LR.hud.fade("The crew push the car round on the turntable…", func():
+		var c := float(t.c)
+		g.s = fposmod(2.0 * c - g.s + g.train.length, tr.L)   # the same spot, facing back down the other track
+		g.v = 0
+		g.place()
+		g.snap = true
+		phase = "run"
+		hide_action()
+		next = (int(t.end) + 1) % w.stations.size()
+		LR.hud.toast("Turned! Ding ding: next stop %s" % w.stations[next].name)
+		next_obj())
+
+## the car may not straddle a turntable's edge: it stops there (game.gd physics)
+func cusp_fix(s: float, v: float, L: float) -> float:
+	for t in turns:
+		var df := wrapf(s - float(t.c), -tr.L / 2, tr.L / 2)
+		var db := df - L
+		if df > 0.05 and db < -0.05:
+			return -df if v >= 0 else -db
+	return 0.0
+
+## a station's index (by name and place: comparing the station dictionaries deeply walks their whole crowds)
+func _st_i(st: Dictionary) -> int:
+	for i in w.stations.size():
+		var o: Dictionary = w.stations[i]
+		if o.name == st.name and is_equal_approx(float(o.ps), float(st.ps)):
+			return i
+	return -1

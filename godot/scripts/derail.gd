@@ -45,6 +45,9 @@ func setup() -> void:
 	for i in tr.N:
 		sm[i] = (kap[tr.idx(i - 1)] + kap[i] * 2.0 + kap[tr.idx(i + 1)]) / 4.0
 	kap = sm
+	for t in LR.world.sites.get("turns", []):   # the cable car's turntables: the line folds back on itself there
+		for d in range(-16, 17):
+			kap[tr.s_i(float(t.c) + d)] = 0.0
 	if not tr.br.is_empty():
 		var n := int(float(tr.br.Lb)) + 1
 		bkap.resize(n)

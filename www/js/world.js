@@ -48,11 +48,13 @@ const JOBS=[
   blurb:'Sydney Town Hall to Hornsby over the Harbour Bridge, stopping at 11 stations.'},
  {id:'melbourne',cat:'tram',eng:'wclass',name:'Melbourne City Circle',kind:'loop',car:'coach',godotOnly:true,first:'Flinders Street Station',
   blurb:'Round Melbourne\'s CBD on the free City Circle: Flinders Street Station, Docklands, Melbourne Central, the State Library and Parliament House. Stop at the red lights, and watch for the traffic crossing your path.'},
+ {id:'sanfrancisco',cat:'tram',eng:'',engs:[],name:'Powell-Hyde Cable Car',kind:'loop',car:'coach',godotOnly:true,first:'Powell & Market',
+  blurb:'San Francisco\'s cable car from Powell & Market: up Powell St past Union Square and over Nob Hill, past the Cable Car Barn, up Hyde St over Russian Hill and down past Lombard Street to Fisherman\'s Wharf and Aquatic Park. Turn the car on the turntable and ride back.'},
  {id:'shinkansen',cat:'highspeed',eng:'shinkansen',name:'Tōkaidō Shinkansen',kind:'metro',car:'coach',
   blurb:'Tokyo to Shin-Osaka by day: past Mount Fuji and over the Sekigahara pass to Kyoto, then along the Yodo river into Osaka.'}];
 
 /* the engines that can work a route, and the wagons a run with one of them hauls */
-function enginesFor(job){return ENGINES.filter(e=>e.cat===job.cat)}
+function enginesFor(job){return ENGINES.filter(e=>e.cat===job.cat&&(!job.engs||job.engs.includes(e.id)))}   // job.engs: only these engines (the cable car line takes none of the trams)
 function consist(job,eng){return Array(eng.wagons).fill(job.car)}
 
 /* ---------- world state ---------- */
@@ -126,8 +128,13 @@ function clearGrassDisc(x,z,r){const W=GNX+1;const c0=Math.max(0,Math.floor((x-r
 
 /* ---------- track bed, buffer stops, bridges, tunnels ---------- */
 function buildTrackBed(){if(SC.street){   // tram track in the street: grooved rail set flush in the road, no ballast or sleepers
-    for(let c0=0;c0<TR.N;c0+=100){const c1=Math.min(c0+100,TR.N);const g=new GB();for(const o of[-.7175,.7175]){ribSharp(g,[[o-.036,.155],[o+.036,.155]],c0,c1-c0+1,{c:0xc2c6cc,r:.22,m:.95});
-      ribSharp(g,[[o+(o>0?-.08:.04),.153],[o+(o>0?-.04:.08),.153]],c0,c1-c0+1,{c:0x18191a,r:.9})}addStatic(g.mesh({cast:false}))}return}
+    /* SC.gauge (m, standard 1.435), SC.slot: a cable car's slot between the rails; SC.railSkip(s): where the line runs
+       over its own track again (San Francisco's turntable stubs, drawn once) */
+    const G=(SC.gauge||1.435)/2,skip=SC.railSkip||(()=>false);const runs=[];let a=-1;for(let k=0;k<=TR.N;k++){const ok=k<TR.N&&!skip(k*TR.ds);if(ok&&a<0)a=k;if(!ok&&a>=0){runs.push([a,k]);a=-1}}
+    for(const[r0,r1]of runs)for(let c0=r0;c0<r1;c0+=100){const c1=Math.min(c0+100,r1);const g=new GB();for(const o of[-G,G]){ribSharp(g,[[o-.036,.155],[o+.036,.155]],c0,c1-c0+1,{c:0xc2c6cc,r:.22,m:.95});
+      ribSharp(g,[[o+(o>0?-.08:.04),.153],[o+(o>0?-.04:.08),.153]],c0,c1-c0+1,{c:0x18191a,r:.9})}
+      if(SC.slot){for(const o of[-.03,.03])ribSharp(g,[[o-.025,.154],[o+.025,.154]],c0,c1-c0+1,{c:0xb4b8be,r:.3,m:.9});ribSharp(g,[[-.009,.156],[.009,.156]],c0,c1-c0+1,{c:0x0e0f10,r:.9})}
+      addStatic(g.mesh({cast:false}))}return}
   const CH=100,ballast=[[-2.4,-.68],[-1.55,-.17],[1.55,-.17],[2.4,-.68]];const rail=o=>[[o-.04,-.17],[o-.04,.12],[o+.04,.12],[o+.04,-.17]];
   const runs=[];let a=-1;for(let k=0;k<TR.N;k++){const ok=!(TR.flag[k]&F_TT);if(ok&&a<0)a=k;if((!ok||k===TR.N-1)&&a>=0){runs.push([a,ok?k:k-1]);a=-1}}
   for(const[r0,r1]of runs)for(let c0=r0;c0<r1;c0+=CH){const c1=Math.min(c0+CH,r1)+(TR.closed&&r1===TR.N-1?1:0);const cnt=c1-c0+1;if(cnt<2)continue;const g=new GB();
@@ -202,6 +209,7 @@ function buildWires(){const g=new GB();const step=25;let prev=null;const last=TR
 /* station: {name,s,len,style,under,people}; platform is on the right of the track (+lat) */
 function buildStation(st){const n=Math.round(st.len/TR.ds),i0=sI(st.s-st.len/2),ic=sI(st.s);const g=new GB(),sg=new GB();const sty=st.style;
   if(sty==='tram'){st.i0=i0;st.n=n;st.ps=i0*TR.ds;st.PL=n*TR.ds;st.ic=ic;buildTramStop(st,i0,n);STN.push(st);return}
+  if(sty==='cable'){st.i0=i0;st.n=n;st.ps=i0*TR.ds;st.PL=n*TR.ds;st.ic=ic;buildCableStop(st,i0,n);STN.push(st);return}
   if(sty==='country'){ // old brick platform wall, sandstone coping, gravel-and-tar top, a white safety line
     ribSharp(g,[[1.72,-.7],[1.72,.82]],i0,n+1,{c:0x9a5a40,r:.88,mode:4});ribSharp(g,[[1.66,.82],[1.66,1.02],[2.3,1.02]],i0,n+1,{c:0xcfc4aa,r:.8,mode:7});
     ribSharp(g,[[2.3,1.0],[5.8,1.0],[5.8,-.9]],i0,n+1,{c:0x8a847a,r:.9,mode:1});ribSharp(g,[[2.32,1.026],[2.5,1.026]],i0,n+1,{c:0xeeeae0,r:.6})}
