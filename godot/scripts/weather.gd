@@ -48,7 +48,7 @@ const ZONES := {
 }
 # what tends to follow what
 const AFF := {
-	"fine": {"fine": 0.25, "rain": 1.0, "snow": 1.0, "storm": 0.7, "fog": 1.0, "thick": 0.0},
+	"fine": {"fine": 0.8, "rain": 1.0, "snow": 1.0, "storm": 0.7, "fog": 1.0, "thick": 0.0},
 	"rain": {"fine": 1.0, "rain": 0.3, "snow": 0.6, "storm": 1.0, "fog": 0.7, "thick": 0.15},
 	"snow": {"fine": 0.8, "rain": 0.5, "snow": 0.3, "storm": 0.0, "fog": 0.8, "thick": 0.3},
 	"storm": {"fine": 0.6, "rain": 1.6, "snow": 0.0, "storm": 0.1, "fog": 0.2, "thick": 0.0},
