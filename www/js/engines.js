@@ -219,51 +219,86 @@ function blomberg(v,z,r){const g=v.g,K={c:0x26282a,r:.65,m:.35},wb=2.74;for(cons
     for(const dz of[-.32,.32])for(const k of[0,1])g.cyl(.09,.09,.42,10,{c:0x3d4044,m:.5,r:.45,at:[sx*1.14,.88,z+dz+k*.14-.07]});
     g.box(.16,.1,1.6,{...K,at:[sx*1.2,.7,z]});g.lathe([[.15,0],[.15,.32],[0,.34]],{...K,rot:[0,0,sx*PI/2],at:[sx*1.2,1.02,z+.95]},10)}
   g.box(2.3,.36,.8,{...K,at:[0,1.05,z]});wheels(v,[z-wb/2,z+wb/2],r,0,false)}
-function buildDiesel(){const v=newV(14.8,4.35),g=v.g,G=v.gl,D=v.dc;const GN=0x2e4a37,GD=0xc9a13b,DG=0x2a2c2e,BK=0x18181a;const Gm={c:GN,r:.32,m:.2},Dm={c:DG,r:.6,m:.35};
+/* ---------- EMD FT 103 (1939): the four-unit FT demonstrator that toured the US and sold the diesel to the freight
+   railroads, as preserved: dark blue-black with a broad yellow band split by a black stripe, "ELECTRO-MOTIVE" on the
+   side, the yellow wings sweeping up the bulldog nose to the GM shield, the round headlight on top of the nose, the
+   number boards beside it, chrome bars round the bottom of the nose, portholes and louvres along the upper side. */
+function buildDiesel(){const v=newV(14.8,4.35),g=v.g,G=v.gl,D=v.dc,F=v.fg;const NV=0x1b1f2c,YL=0xe2ad35,DG=0x16181f,BK=0x111216;const Nm={c:NV,r:.32,m:.2},Dm={c:DG,r:.6,m:.35},CH={c:0xd4d8dc,r:.18,m:.9};
+  const nvs='#1b1f2c',yls='#e2ad35';
   const A=atlas({
-    stripe:[512,64,(x,w,h)=>{x.fillStyle='#25352a';x.fillRect(0,0,w,h);x.fillStyle='#c9a13b';for(const y of[.18,.5,.82])x.fillRect(0,h*y-3,w,6)}],
-    grille:[256,96,(x,w,h)=>louvres(x,w,h,'#25352a','#0d130f',8)],
-    fan:[128,128,(x,w,h)=>{x.fillStyle='#1d2420';x.fillRect(0,0,w,h);x.strokeStyle='#56605a';x.lineWidth=3;for(let r=10;r<62;r+=8){x.beginPath();x.arc(64,64,r,0,6.3);x.stroke()}for(let a=0;a<6.28;a+=.52){x.beginPath();x.moveTo(64,64);x.lineTo(64+Math.cos(a)*62,64+Math.sin(a)*62);x.stroke()}}],
-    port:[128,128,(x,w,h)=>{x.fillStyle='#25352a';x.fillRect(0,0,w,h);x.fillStyle='#b9bdc0';x.beginPath();x.arc(64,64,58,0,6.3);x.fill();x.fillStyle='#121a20';x.beginPath();x.arc(64,64,48,0,6.3);x.fill();x.fillStyle='rgba(255,255,255,.25)';x.beginPath();x.ellipse(48,46,18,10,-.6,0,6.3);x.fill()}],
-    cabwin:[192,128,(x,w,h)=>{x.fillStyle='#25352a';x.fillRect(0,0,w,h);x.fillStyle='#a9adb0';x.fillRect(8,10,w-16,h-20);x.fillStyle='#121a20';x.fillRect(16,18,w/2-22,h-36);x.fillRect(w/2+6,18,w/2-22,h-36)}],
-    num:[256,96,(x,w,h)=>goldText(x,w,h,'#25352a','103',80,'Arial Black, Arial, sans-serif')],
-    nb:[192,64,(x,w,h)=>plateText(x,w,h,'#f1eee2','#151515','103',44)]});v.atlas=A.tex;
-  const BOT=1.3,TOP=4.55,W=3.2,gl_=lin(0x0f171d),gn=lin(GN),gd=lin(GD),dk=lin(0x1c1f20);
+    side:[1024,96,(x,w,h)=>{x.fillStyle=nvs;x.fillRect(0,0,w,h);const Y=yy=>(2.95-yy)/1.05*h;x.fillStyle=yls;x.fillRect(0,Y(2.92),w,Y(2.42)-Y(2.92));x.fillRect(0,Y(2.30),w,Y(2.0)-Y(2.30));
+      x.fillStyle='#111216';x.font=`700 ${Math.round(h*.34)}px Georgia, "Times New Roman", serif`;x.textAlign='center';x.textBaseline='middle';
+      const txt='ELECTRO-MOTIVE',cx=w*.47,cy=(Y(2.92)+Y(2.42))/2+1;const sp=h*.06;let tw=0;for(const ch of txt)tw+=x.measureText(ch).width+sp;let px=cx-tw/2;x.textAlign='left';for(const ch of txt){x.fillText(ch,px,cy);px+=x.measureText(ch).width+sp}}],
+    line:[256,8,(x,w,h)=>{x.fillStyle=yls;x.fillRect(0,0,w,h)}],
+    grille:[256,96,(x,w,h)=>louvres(x,w,h,nvs,'#07080c',8)],
+    fan:[128,128,(x,w,h)=>{x.fillStyle='#14161c';x.fillRect(0,0,w,h);x.strokeStyle='#4a4f58';x.lineWidth=3;for(let r=10;r<62;r+=8){x.beginPath();x.arc(64,64,r,0,6.3);x.stroke()}for(let a=0;a<6.28;a+=.52){x.beginPath();x.moveTo(64,64);x.lineTo(64+Math.cos(a)*62,64+Math.sin(a)*62);x.stroke()}}],
+    port:[128,128,(x,w,h)=>{x.fillStyle=nvs;x.fillRect(0,0,w,h);x.fillStyle='#9ca2a8';x.beginPath();x.arc(64,64,58,0,6.3);x.fill();x.fillStyle='#0c1014';x.beginPath();x.arc(64,64,47,0,6.3);x.fill();x.fillStyle='rgba(255,255,255,.22)';x.beginPath();x.ellipse(48,46,18,10,-.6,0,6.3);x.fill()}],
+    cabwin:[192,128,(x,w,h)=>{x.fillStyle=nvs;x.fillRect(0,0,w,h);x.fillStyle='#b4b8bc';x.fillRect(8,10,w-16,h-20);x.fillStyle='#0f1418';x.fillRect(16,18,w/2-22,h-36);x.fillRect(w/2+6,18,w/2-22,h-36)}],
+    gm:[128,144,(x,w,h)=>{x.fillStyle=yls;x.fillRect(0,0,w,h);const sh=()=>{x.beginPath();x.moveTo(10,8);x.lineTo(w-10,8);x.lineTo(w-10,h*.62);x.quadraticCurveTo(w-14,h*.84,w/2,h-6);x.quadraticCurveTo(14,h*.84,10,h*.62);x.closePath()};
+      sh();x.fillStyle=yls;x.fill();x.lineWidth=7;x.strokeStyle='#111216';x.stroke();x.lineWidth=2.5;x.strokeStyle=yls;sh();x.save();x.translate(w/2,h/2);x.scale(.86,.88);x.translate(-w/2,-h/2);x.stroke();x.restore();
+      x.fillStyle='#111216';x.font='900 70px Georgia, "Times New Roman", serif';x.textAlign='center';x.textBaseline='middle';x.save();x.translate(w/2,h*.46);x.scale(.72,1);x.fillText('GM',0,0);x.restore()}],
+    nb:[192,64,(x,w,h)=>plateText(x,w,h,'#101114','#f4f4f0','103',44)]});v.atlas=A.tex;
+  const BOT=1.3,TOP=4.55,W=3.2,gl_=lin(0x0f171d),nv=lin(NV),yl=lin(YL),dk=lin(0x111216);
   const rings=[];for(const z of[-7.3,-7.0,0,4.75])rings.push({z,w:W,bot:BOT,top:TOP,shape:'carbody',round:z<-7.1?.25:0,t:-1});
   for(let k=1;k<=8;k++){const t=k/8;rings.push({z:4.75+t*.75,w:W*(1-.03*t),bot:BOT,top:TOP-(TOP-3.5)*t,shape:'carbody',round:.15*t,t:0,ws:t})}
-  for(let k=1;k<=26;k++){const t=k/26;rings.push({z:5.5+t*1.65,w:W*(.97-.36*Math.pow(t,2.4)),bot:BOT-.18*t,top:3.5-1.25*Math.pow(t,1.9),shape:'carbody',round:.15+.85*t,t})}
+  for(let k=1;k<=90;k++){const t=k/90;rings.push({z:5.5+t*1.65,w:W*(.97-.36*Math.pow(t,2.4)),bot:BOT-.18*t,top:3.5-1.25*Math.pow(t,1.9),shape:'carbody',round:.15+.85*t,t})}
+  /* the paint: the yellow band and its black stripe along the side; on the nose they sweep up toward the middle,
+     the yellow "wings" that meet under the GM shield */
   const colF=(q,rg)=>{const hw=rg.w/2,xr=Math.abs(q[0])/hw;
     if(rg.ws!==undefined&&rg.ws>.08&&rg.ws<.96&&q[1]>3.62&&xr<.82&&Math.abs(q[0])>.05)return[gl_,.04,.3,0];
-    if(q[1]<BOT+.12)return[dk,.6,.2,0];
-    if(rg.t>0){const by=2.5-1.2*rg.t*(1-Math.min(1,xr*1.1));if(Math.abs(q[1]-by)<.11)return[gd,.3,.5,0]}
-    else if(Math.abs(q[1]-2.5)<.09&&xr>.9)return[gd,.3,.5,0];
-    return[gn,.32,.2,0]};
-  g.add(profLoftP(rings,120,colF,true,true));
-  /* side details */
-  for(const sx of[1,-1]){decal(D,[sx*1.6,2.5,-1.6],[0,0,-sx],[0,1,0],11.0,.26,A.R.stripe);for(const z of[-5.7,-3.2,-.7])decal(D,[sx*1.6,3.25,z],[0,0,-sx],[0,1,0],.72,.72,A.R.port);
-    for(const z of[-6.3,-4.45,-1.95,.6,2.5])decal(D,[sx*1.6,3.95,z],[0,0,-sx],[0,1,0],1.5,.5,A.R.grille);
-    decal(D,[sx*1.6,3.6,4.1],[0,0,-sx],[0,1,0],1.05,.7,A.R.cabwin);decal(D,[sx*1.6,2.0,4.1],[0,0,-sx],[0,1,0],.9,.34,A.R.num);
-    g.tube([sx*1.62,1.4,5.0],[sx*1.62,2.8,5.0],.02,.02,{c:0xb8bcc0,r:.3,m:.8},6)}
-  /* roof: fans, exhaust stacks, horn, number boards */
+    if(q[1]<BOT+.1)return[dk,.6,.2,0];
+    const o=rg.t>0?1.05*Math.pow(rg.t,1.1)*Math.max(0,1-xr*1.12):0,y=q[1]-o;
+    if(y>2.42&&y<2.92||y>2.0&&y<2.30)return[yl,.32,.2,0];
+    if(rg.t<=0&&q[1]>4.22&&q[1]<4.28&&xr>.9)return[yl,.32,.2,0];
+    return[nv,.32,.2,0]};
+  g.add(profLoftP(rings,300,colF,true,true));
+  /* the sides: the band with its lettering, the thin yellow line along the top, portholes, louvres, cab window */
+  for(const sx of[1,-1]){decal(D,[sx*1.6,2.475,-1.2],[0,0,-sx],[0,1,0],11.9,1.05,A.R.side,{r:.32,m:.2});decal(D,[sx*1.6,4.25,-1.1],[0,0,-sx],[0,1,0],12.2,.05,A.R.line,{r:.32,m:.2});
+    for(const z of[-6.1,-4.9,-3.7,-2.5])decal(D,[sx*1.6,3.35,z],[0,0,-sx],[0,1,0],.66,.66,A.R.port,{r:.32,m:.2});
+    for(const z of[-6.3,-4.45,-1.95,.6,2.5])decal(D,[sx*1.6,3.95,z],[0,0,-sx],[0,1,0],1.5,.42,A.R.grille,{r:.32,m:.2});
+    decal(D,[sx*1.6,3.6,4.1],[0,0,-sx],[0,1,0],1.05,.7,A.R.cabwin,{r:.32,m:.2});
+    g.tube([sx*1.62,1.4,5.0],[sx*1.62,2.8,5.0],.02,.02,CH,6)}
+  /* roof: fans, exhaust stacks, horn */
   for(const z of[-5.8,-4.3,-1.0]){g.lathe([[.56,0],[.56,.1],[.5,.12]],{...Dm,at:[0,TOP-.06,z]},28);decal(D,[0,TOP+.065,z],[1,0,0],[0,0,-1],1.02,1.02,A.R.fan)}
   for(const z of[-2.9,-2.3])g.lathe([[.14,0],[.14,.22],[.12,.24],[0,.24]],{c:BK,r:.6,s:[1.8,1,1],at:[0,TOP-.04,z]},14);
   g.lathe([[.03,0],[.03,.3],[.1,.46],[.06,.46],[0,.43]],{c:0x9a9c9e,m:.8,r:.3,rot:[PI/2,0,0],at:[.0,TOP+.05,3.9]},10);
-  for(const sx of[-1,1]){g.box(.35,.22,.08,{c:BK,rot:[0,sx*.55,0],at:[sx*1.0,3.2,5.75]});decal(D,[sx*1.0,3.2,5.75],[Math.cos(sx*.55),0,-Math.sin(sx*.55)],[0,1,0],.3,.17,A.R.nb)}
-  /* bulldog-nose headlight, pilot, coupler */
-  g.lathe([[.24,0],[.24,.12],[.19,.16]],{c:0x9ea2a6,m:.8,r:.25,rot:[PI/2-.75,0,0],at:[0,2.58,6.86]},20);g.lathe([[.18,0],[.17,.05],[0,.08]],{c:0xfffbe6,e:.6,r:.1,rot:[PI/2-.75,0,0],at:[0,2.68,6.95]},20);v.lamps.push([0,2.72,7.02,.18]);
-  g.box(2.6,.8,.12,{...Dm,rot:[-.45,0,0],at:[0,.78,7.12]});for(let k=-5;k<=5;k++)g.box(.04,.78,.05,{c:0x111111,rot:[-.45,0,0],at:[k*.22,.78,7.19]});
+  /* the round headlight on top of the nose, in its drum with a chrome rim; the number boards and marker lamps beside it */
+  g.lathe([[.34,-.12],[.36,0],[.36,.3],[.33,.34]],{...Nm,rot:[PI/2-.12,0,0],at:[0,3.43,5.78]},28);g.lathe([[.34,0],[.35,.03],[.3,.05]],{...CH,rot:[PI/2-.12,0,0],at:[0,3.47,6.12]},28);
+  g.lathe([[.3,0],[.28,.04],[0,.07]],{c:0xfffbe6,e:.6,r:.1,rot:[PI/2-.12,0,0],at:[0,3.47,6.13]},28);v.lamps.push([0,3.48,6.2,.24]);
+  for(const sx of[-1,1]){const ry=sx*.62;g.box(.42,.2,.08,{c:BK,rot:[0,ry,0],at:[sx*1.12,3.28,5.72]});decal(D,[sx*1.12,3.28,5.72],[Math.cos(ry),0,-Math.sin(ry)],[0,1,0],.38,.15,A.R.nb);
+    g.lathe([[.07,0],[.07,.06],[.05,.08]],{...Nm,rot:[PI/2,ry,0],at:[sx*1.34,3.28,5.92]},12);g.lathe([[.05,0],[0,.03]],{c:0xf2f0e6,e:.3,r:.1,rot:[PI/2,ry,0],at:[sx*1.37,3.28,5.97]},12)}
+  /* the GM shield on the nose, where the yellow wings meet */
+  {const th=.66,vv=[0,Math.cos(th),-Math.sin(th)],nn=[0,Math.sin(th),Math.cos(th)],c=[0,2.66,6.86];decal(D,add3(c,sc3(nn,.035)),[1,0,0],vv,.6,.68,A.R.gm,{r:.32,m:.2})}
+  /* chrome bars round the bottom of the nose */
+  {const pts=[];for(let k=0;k<=12;k++){const t=.42+.58*k/12;pts.push([W*(.97-.36*Math.pow(t,2.4))/2+.02,5.5+t*1.65])}
+    for(const y of[1.5,1.62,1.74])for(const sx of[-1,1]){const P=pts.map(([x,z])=>[sx*x*(y<1.55?.96:1),y,z+.03]);railP(g,P,.032,CH)}
+    for(const y of[1.5,1.62,1.74]){const xe=pts[12][0];g.tube([-xe,y,7.18],[xe,y,7.18],.032,.032,CH,8)}}
+  /* pilot, coupler */
+  g.box(2.6,.8,.12,{...Dm,rot:[-.45,0,0],at:[0,.78,7.12]});for(let k=-5;k<=5;k++)g.box(.04,.78,.05,{c:0x0c0c0e,rot:[-.45,0,0],at:[k*.22,.78,7.19]});
   g.box(.34,.26,.5,{...Dm,at:[0,.98,7.2]});g.box(.4,.3,.14,{...Dm,at:[0,.98,7.48]});
   /* rear end with diaphragm (couples to the B unit), underframe, Blomberg trucks */
-  g.box(1.3,2.4,.3,{c:0x111111,r:.9,at:[0,2.6,-7.42]});g.box(2.9,.3,.25,{...Dm,at:[0,1.15,-7.35]});
+  g.box(1.3,2.4,.3,{c:0x0c0c0e,r:.9,at:[0,2.6,-7.42]});g.box(2.9,.3,.25,{...Dm,at:[0,1.15,-7.35]});
   g.box(3.0,.3,14.2,{c:BK,r:.6,m:.3,at:[0,1.2,0]});const fd=lin(DG);g.add(loftP([{z:-2.4,w:2.2,h:.95,yc:.95,e:3},{z:1.9,w:2.2,h:.95,yc:.95,e:3}],32,()=>[fd,.6,.35,0],true,true));
   for(const sx of[-1,1]){g.cz(.2,3.6,{...Dm,at:[sx*1.25,.95,-.25]},14);for(const z of[-6.9,6.4])for(const yy of[.95,.6])g.box(.6,.05,.32,{...Dm,at:[sx*1.15,yy,z]})}
   blomberg(v,4.25,.51);blomberg(v,-4.25,.51);
+  /* fine detail (Medium and High): grab irons by the cab doors, rain gutters, wipers, the step wells, the
+     engine-room doors and their handles, sand fillers, MU and air hoses, cut levers, fuel fillers, tank straps */
+  for(const sx of[-1,1]){const X=sx*1.615;
+    for(const y of[2.0,2.6,3.2])F.tube([X,y,4.45],[X+sx*.06,y,4.45],.015,.015,CH,5),F.tube([X+sx*.06,y,4.45],[X+sx*.06,y+.4,4.45],.015,.015,CH,5);
+    F.tube([X,4.05,3.5],[X,4.05,4.75],.018,.018,Nm,6);
+    for(const z of[-3.2,1.2])for(const[y0,y1]of[[1.45,3.0]]){F.box(.02,y1-y0,.03,{...Nm,at:[X,(y0+y1)/2,z-.45]});F.box(.02,y1-y0,.03,{...Nm,at:[X,(y0+y1)/2,z+.45]});F.box(.02,.03,.9,{...Nm,at:[X,y1,z]});F.cz(.025,.06,{...CH,rot:[0,0,PI/2],at:[X+sx*.03,2.3,z+.3]},8)}
+    for(const y of[.95,1.2])F.box(.5,.04,.25,{...Dm,at:[sx*1.25,y,5.25]});F.tube([sx*1.5,.85,5.05],[sx*1.5,1.45,5.05],.015,.015,CH,5);
+    for(const z of[-6.6,3.0])F.cz(.06,.05,{...Dm,at:[sx*1.45,TOP-.25,z]},10);
+    F.cz(.07,.08,{...Dm,rot:[0,0,PI/2],at:[sx*1.12,1.0,-.25]},10);for(const z of[-1.4,.9])F.box(.03,.42,.08,{...Dm,at:[sx*1.4,.95,z]});
+    F.tube([sx*.35,.95,7.3],[sx*.55,.6,7.4],.03,.03,{c:0x111111,r:.8},6);F.tube([sx*.6,1.12,7.3],[sx*1.1,1.12,7.3],.012,.012,{c:0x8a8c8e,m:.7,r:.35},5);
+    F.tube([sx*.35,.95,-7.45],[sx*.5,.6,-7.5],.03,.03,{c:0x111111,r:.8},6)}
+  for(const sx of[-1,1]){F.tube([sx*.08,3.98,5.62],[sx*.55,3.75,5.66],.012,.012,{c:0x111111,r:.6},5)}
   /* cab interior (engineer on the right) */
-  const it=v.it;it.box(2.8,.3,.6,{c:0x3a3d42,r:.6,m:.2,rot:[-.4,0,0],at:[0,3.3,4.85]});it.box(2.8,1.4,.1,{c:0x2c2f33,r:.7,at:[0,2.55,5.05]});
+  const it=v.it;it.box(2.8,.3,.6,{c:0x8c968a,r:.6,m:.2,rot:[-.4,0,0],at:[0,3.3,4.85]});it.box(2.8,1.4,.1,{c:0x9aa294,r:.7,at:[0,2.55,5.05]});
   for(const x of[-.4,-.8,-1.1])it.cz(.1,.05,{c:0xf2f2f2,e:.25,r:.3,rot:[PI/2-.4,0,0],at:[x,3.48,4.9]},16);it.box(.06,.35,.06,{c:0xdddddd,m:.8,r:.3,at:[-.4,3.6,4.6],rot:[-.4,0,0]});
-  it.box(.6,.1,.6,{c:0x40444a,at:[-.75,2.65,3.4]});it.box(.6,.7,.1,{c:0x40444a,at:[-.75,3.0,3.1]});it.box(3.0,.06,2.0,{c:0x4a4d52,r:.8,at:[0,2.3,3.9]});it.box(3.0,.06,1.6,{c:0xd8d6c8,r:.8,at:[0,4.45,3.9]});
-  for(const sx of[-1,1]){it.box(.08,1.0,1.6,{c:0x6a7064,r:.8,at:[sx*1.5,2.85,3.9]});it.box(.08,.35,1.6,{c:0x6a7064,r:.8,at:[sx*1.5,4.3,3.9]});it.box(.08,.8,.25,{c:0x6a7064,r:.8,at:[sx*1.5,3.75,4.6]});it.box(.08,.8,.25,{c:0x6a7064,r:.8,at:[sx*1.5,3.75,3.2]});it.seg([sx*1.38,3.6,5.38],[sx*1.42,4.45,4.8],.1,{c:0x2a3029})}
-  it.box(2.8,.14,.14,{c:0x2a3029,at:[0,4.42,4.8]});it.box(2.8,.16,.16,{c:0x2a3029,at:[0,3.56,5.4]});it.seg([0,3.58,5.4],[0,4.42,4.8],.06,{c:0x2a3029});
+  it.box(.6,.1,.6,{c:0xb4442a,at:[-.75,2.65,3.4]});it.box(.6,.7,.1,{c:0xb4442a,at:[-.75,3.0,3.1]});it.box(3.0,.06,2.0,{c:0x6a3a2a,r:.8,at:[0,2.3,3.9]});it.box(3.0,.06,1.6,{c:0xd8dad2,r:.8,at:[0,4.45,3.9]});
+  for(const sx of[-1,1]){it.box(.08,1.0,1.6,{c:0xaab3a4,r:.8,at:[sx*1.5,2.85,3.9]});it.box(.08,.35,1.6,{c:0xaab3a4,r:.8,at:[sx*1.5,4.3,3.9]});it.box(.08,.8,.25,{c:0xaab3a4,r:.8,at:[sx*1.5,3.75,4.6]});it.box(.08,.8,.25,{c:0xaab3a4,r:.8,at:[sx*1.5,3.75,3.2]});it.seg([sx*1.38,3.6,5.38],[sx*1.42,4.45,4.8],.1,{c:0x1b1f2c})}
+  it.box(2.8,.14,.14,{c:0x1b1f2c,at:[0,4.42,4.8]});it.box(2.8,.16,.16,{c:0x1b1f2c,at:[0,3.56,5.4]});it.seg([0,3.58,5.4],[0,4.42,4.8],.06,{c:0x1b1f2c});
   v.cab=[-.75,4.0,4.25];v.smoke=[0,TOP+.3,-2.6];v.soot=[0,-2.6,2.4];v.kind='diesel';return v}
 
 /* ---------- Sydney Trains A set "Waratah" double-deck cars ---------- */

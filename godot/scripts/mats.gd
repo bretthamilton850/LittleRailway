@@ -277,7 +277,7 @@ void fragment(){
 
 const SKY := """
 shader_type sky;
-uniform vec3 top; uniform vec3 hor; uniform vec3 gnd; uniform vec3 sun_dir; uniform vec3 sun_col; uniform float cloud; uniform float night = 0.0; uniform float sun_vis = 1.0;
+uniform vec3 top; uniform vec3 hor; uniform vec3 gnd; uniform vec3 sun_dir; uniform vec3 sun_col; uniform float cloud; uniform float night = 0.0; uniform float sun_vis = 1.0; uniform float haze = 0.0; uniform vec3 haze_col = vec3(.7);
 float hash(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
 global uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 float vn(vec2 p){return texture(noise_tex, p*(1./256.)).r;}   // value noise from a 256x256 texture: one fetch instead of four hashes
@@ -290,11 +290,12 @@ void sky(){
   {
   vec3 c=skyc(d);
   if(!AT_CUBEMAP_PASS) c+=sun_col*smoothstep(.99955,.9998,mu)*6.*sun_vis;
-  if(night>0.&&d.y>0.){vec3 q3=floor(d*420.);float st=hash(q3.xy+q3.z*7.31);c+=vec3(.9,.92,1.)*step(.9975,st)*night*(.6+.4*hash(q3.zy))*smoothstep(0.,.15,d.y);}
+  if(night>0.&&d.y>0.){vec3 q3=floor(d*420.);float st=hash(q3.xy+q3.z*7.31);c+=vec3(.9,.92,1.)*step(.9975,st)*night*(1.-smoothstep(.6,1.,cloud))*(.6+.4*hash(q3.zy))*smoothstep(0.,.15,d.y);}
   if(d.y>0.&&cloud>0.){vec2 q=d.xz/(d.y+.08)*.75;float n=fb(q);float n2=fb(q+sun_dir.xz*.04);
     float cov=smoothstep(.47,.75,n)*smoothstep(0.,.18,d.y)*cloud;float lit=clamp(.55+(n-n2)*6.,.25,1.2);
     vec3 cc=(sun_col*.32*lit+top*.35+hor*.35)*(1.+pow(mu,8.)*1.5*(1.-cov));c=mix(c,cc,cov*.94);}
   c=mix(c,skyc(normalize(vec3(d.x,.015,d.z))),pow(clamp(1.-d.y*6.,0.,1.),2.)*.5);
+  c=mix(c,haze_col,haze);   // mist and fog: the sky goes the colour of the fog
   COLOR=c;
   }
 }

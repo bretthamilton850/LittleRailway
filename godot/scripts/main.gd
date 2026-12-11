@@ -97,7 +97,7 @@ func start(job_id: String, eng_id := "") -> void:
 	hud.visible = true
 	var W := preload("res://scripts/weather.gd")
 	if W.is_bad():
-		hud.toast("%s today: visibility is reduced" % W.NAMES[W.kind])
+		hud.toast("%s at the moment: visibility is reduced" % W.NAMES[W.kind])
 	loading.visible = false
 	get_tree().create_timer(2.5).timeout.connect(func(): if hud.visible: hud.toast("Push the lever up to get going!"))
 

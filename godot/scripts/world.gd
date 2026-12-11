@@ -35,13 +35,6 @@ func build(job_id: String) -> void:
 	pack = LRData.load_pack(job_id)
 	var m: Dictionary = pack.meta
 	sc = m.sc.duplicate(true)
-	Weather.adjust_sky(sc)
-	if Weather.is_bad():
-		# under cloud: a weak sun, the light coming mostly from the grey sky all round
-		sun_energy *= 0.32
-		amb_base *= 1.3 if Weather.kind == "storm" else (1.4 if Weather.kind == "fog" else 1.18)
-		sat_base *= 0.85
-		exp_k *= 1.12
 	tr = Track.new(pack)
 	LR.track = tr
 	water_y = sc.get("water", -100.0)
@@ -108,6 +101,73 @@ func build(job_id: String) -> void:
 	daycycle = DayCycle.new()
 	add_child(daycycle)
 	daycycle.setup(self)
+	# the fine day's light, kept so the weather (and the time of day) can be laid over it as they change
+	var s: Dictionary = sc.sky
+	base0 = {"top": LRData.lin(s.top), "hor": LRData.lin(s.hor), "gnd": LRData.lin(s.gnd), "sunC": LRData.lin(s.sunC),
+		"sun_e": sun_energy, "fill_e": fill_energy, "amb": amb_base, "sat": sat_base, "exp": env.tonemap_exposure,
+		"fog": fog_raw, "cloud": float(s.get("cloud", 0.5)), "fogc": fog_col}
+	sky_update()
+
+var base0 := {}
+var vis_now := 1.0
+var sky_t := 0.0
+
+## the weather moved on: the sky, the light and the haze follow (a few times a second), and how far is drawn
+func weather_changed() -> void:
+	sky_t -= get_process_delta_time()
+	if sky_t > 0.0:
+		return
+	sky_t = 0.2
+	sky_update()
+
+func sky_update() -> void:
+	if base0.is_empty():
+		return
+	var c := Weather.tint(base0)
+	env.adjustment_saturation = c.sat
+	env.tonemap_exposure = c.exp
+	psm.set_shader_parameter("cloud", c.cloud)
+	fog_raw = c.fog
+	fog_base = c.fog * lerpf(_fog_k(), 1.0, smoothstep(0.0, 0.6, float(Weather.cur.fog))) # (Low's extra haze is for a fine day's far edge)
+	env.fog_sky_affect = c.fog_sky
+	if daycycle and DayCycle.active():
+		daycycle.base = {"top": c.top, "hor": c.hor, "gnd": c.gnd, "sunC": c.sunC, "sun_e": c.sun_e, "fill_e": c.fill_e, "amb": c.amb, "fog": base0.fogc}
+		daycycle.apply(self, LR.game.s if LR.game else daycycle.p0)
+	else:
+		sun_energy = c.sun_e
+		amb_base = c.amb
+		sun.light_color = c.sunC.linear_to_srgb()
+		amb_col = (c.top * 0.55 + c.hor * 0.45).linear_to_srgb()
+		fog_col = c.hor.linear_to_srgb() if c.dull > 0.05 else base0.fogc
+		psm.set_shader_parameter("top", Mats.v(c.top))
+		psm.set_shader_parameter("hor", Mats.v(c.hor))
+		psm.set_shader_parameter("sun_col", Mats.v(c.sunC) * 3.1 * lerpf(1.0, 0.5, c.dull))
+		var sd: Vector3 = LR.v3(sc.sky.sun).normalized()
+		var others: Array = Mats.water_mats.duplicate()
+		if smoke_mat:
+			others.append(smoke_mat)
+		for m in others:
+			if is_instance_valid(m):
+				m.set_shader_parameter("sky_top", Mats.v(c.top))
+				m.set_shader_parameter("sky_hor", Mats.v(c.hor))
+				m.set_shader_parameter("sun_col", Mats.v(c.sunC) * 3.1 * lerpf(1.0, 0.4, c.dull))
+		Mats.set_env(Mats.v(c.top), Mats.v(c.hor), sd, Mats.v(c.sunC) * 3.1 * lerpf(1.0, 0.4, c.dull))
+		set_tunnel(tunnel_k)
+	# draw ranges follow how far you can see, in steps (each change touches every tile)
+	var v := Weather.vis_k()
+	if absf(v - vis_now) > 0.06 or (v == 1.0 and vis_now != 1.0):
+		vis_now = v
+		apply_ranges()
+
+func apply_ranges() -> void:
+	for n in far_chunks:
+		if is_instance_valid(n):
+			n.visibility_range_end = chunk_range()
+	for n in far_trees:
+		if is_instance_valid(n):
+			n.visibility_range_end = tree_range()
+	if LR.game and LR.game.cam:
+		LR.game.cam.far = Settings.pick(3500.0, 4200.0, 5000.0) * maxf(Weather.vis_k(), 0.6)
 
 func anim(k: String):
 	if sites.has(k) and sites[k] is Dictionary and sites[k].has("anim"):
@@ -159,7 +219,7 @@ func _environment() -> void:
 	fog_col = LRData.col(int(s.hor))
 	env.fog_light_color = fog_col
 	env.fog_density = fog_base
-	env.fog_sky_affect = 0.85 if Weather.kind == "fog" else 0.0
+	env.fog_sky_affect = 0.0
 	env.fog_aerial_perspective = 0.0
 	var we := WorldEnvironment.new()
 	we.environment = env
@@ -236,6 +296,7 @@ func apply_quality() -> void:
 			n.visibility_range_end = tree_range()
 	fog_base = fog_raw * _fog_k()
 	env.fog_density = fog_base
+	sky_update()
 	if psm:
 		psm.set_shader_parameter("oct", Settings.pick(3, 4, 6))
 
@@ -262,6 +323,9 @@ func set_tunnel(k: float) -> void:
 	RenderingServer.global_shader_parameter_set("env_k", 1.0 - 0.85 * k)
 	env.fog_density = fog_base * (1.0 + k * 2.0)
 	env.fog_light_color = fog_col.lerp(Color(0.12, 0.12, 0.13), k)
+	if psm:
+		psm.set_shader_parameter("haze", env.fog_sky_affect)
+		psm.set_shader_parameter("haze_col", Mats.v(env.fog_light_color.srgb_to_linear()) * 1.4)   # (the sky comes out darker than fogged ground in the same colour)
 	if smoke_mat:
 		smoke_mat.set_shader_parameter("dark", 1.0 - 0.8 * k)
 

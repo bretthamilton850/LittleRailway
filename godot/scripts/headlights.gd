@@ -97,7 +97,7 @@ static func darkness() -> float:
 	var night: float = preload("res://scripts/daycycle.gd").night_now
 	var tun: float = LR.world.tunnel_k if LR.world else 0.0
 	var W := preload("res://scripts/weather.gd")
-	var storm := 0.45 if W.kind == "storm" else (0.4 if W.kind == "fog" else (0.25 if W.kind in ["rain", "snow"] else 0.0))
+	var storm: float = W.gloom()
 	return clampf(maxf(maxf(night, tun), storm), 0.0, 1.0)
 
 func _process(dt: float) -> void:

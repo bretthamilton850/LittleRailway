@@ -11,6 +11,7 @@ static var force := ""        # tests can pin it
 static var night_now := 0.0   # 0 by day .. 1 at night, for the headlights
 
 const ROUTES: Array[String] = ["highlands"]
+const Weather := preload("res://scripts/weather.gd")
 # progress along the leg (0 at the first station, 1 at the last) -> hour of day (past 24 = next morning)
 const KEYS := {
 	"highlands": {
@@ -92,8 +93,9 @@ func apply(world: Node, s: float) -> void:
 	var el := maxf(e, -0.25) * 1.15
 	var d := Vector3(cos(az) * cos(el), sin(el), -sin(az) * cos(el) * 0.6 + 0.35).normalized()
 	# colours: day, golden hour, dusk, night
-	var gold := clampf(1.0 - absf(e) / 0.28, 0.0, 1.0) if e > -0.05 else 0.0
-	var dusk := clampf(1.0 - absf(e + 0.06) / 0.14, 0.0, 1.0)
+	var dull := maxf(float(Weather.cur.cloud), float(Weather.cur.fog))   # under cloud there's no golden hour, a dim grey dusk
+	var gold := (clampf(1.0 - absf(e) / 0.28, 0.0, 1.0) if e > -0.05 else 0.0) * (1.0 - 0.85 * dull)
+	var dusk := clampf(1.0 - absf(e + 0.06) / 0.14, 0.0, 1.0) * (1.0 - 0.5 * dull)
 	var night := clampf((-e - 0.04) / 0.16, 0.0, 1.0)
 	var top: Color = base.top.lerp(Color(0.18, 0.26, 0.48), gold * 0.6).lerp(Color(0.1, 0.12, 0.3), dusk).lerp(Color(0.012, 0.018, 0.045), night)
 	var hor: Color = base.hor.lerp(Color(1.0, 0.55, 0.28), gold * 0.85).lerp(Color(0.55, 0.32, 0.4), dusk).lerp(Color(0.03, 0.045, 0.09), night)
@@ -108,7 +110,7 @@ func apply(world: Node, s: float) -> void:
 	world.sun_energy = base.sun_e * (sun_k * (1.0 - 0.35 * gold) + moon * 0.12)
 	world.fill_energy = base.fill_e * (1.0 - 0.75 * night)
 	world.amb_base = base.amb * (1.0 - 0.72 * night - 0.2 * dusk)
-	world.fog_col = (hor * 0.9).linear_to_srgb()
+	world.fog_col = (hor * lerpf(0.9, 1.0, dull)).linear_to_srgb()
 	world.amb_col = (top * 0.55 + hor * 0.45).linear_to_srgb()
 	world.set_tunnel(world.tunnel_k)   # pushes the energies, ambient and haze colour
 	for m in [world.psm]:
@@ -116,7 +118,7 @@ func apply(world: Node, s: float) -> void:
 		m.set_shader_parameter("hor", Mats.v(hor))
 		m.set_shader_parameter("gnd", Mats.v(gnd))
 		m.set_shader_parameter("sun_dir", d)
-		m.set_shader_parameter("sun_col", Mats.v(sunc) * 3.1 * (0.25 + 0.75 * sun_k))
+		m.set_shader_parameter("sun_col", Mats.v(sunc) * 3.1 * (0.25 + 0.75 * sun_k) * (1.0 - 0.5 * dull))
 		m.set_shader_parameter("night", night)
 		m.set_shader_parameter("sun_vis", clampf((e + 0.03) / 0.05, 0.0, 1.0))
 	var others: Array = Mats.water_mats.duplicate()

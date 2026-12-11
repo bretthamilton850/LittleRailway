@@ -123,11 +123,12 @@ func _process(dt: float) -> void:
 			w.bins = bins
 		if absf(w.ang - a1) < 0.04 and absf(prev - a1) >= 0.04 and LR.sfx:
 			LR.sfx.play("notch", 0.12, 0.7)
-	var wet := Wx.kind in ["rain", "storm"]
+	var rain: float = Wx.cur.rain * (0.7 + 0.3 * Wx.cur.storm)
+	var snow: float = Wx.cur.snow * 0.6
 	for p in panes:
 		var m: ShaderMaterial = p.m
 		m.set_shader_parameter("now", t)
-		m.set_shader_parameter("rain", (1.0 if Wx.kind == "storm" else 0.7) if wet else 0.0)
-		m.set_shader_parameter("snow", 0.6 if Wx.kind == "snow" else 0.0)
+		m.set_shader_parameter("rain", rain)
+		m.set_shader_parameter("snow", snow)
 		m.set_shader_parameter("wipe", ws[p.w].bins)
-		p.mi.visible = wet or Wx.kind == "snow"
+		p.mi.visible = rain > 0.02 or snow > 0.02

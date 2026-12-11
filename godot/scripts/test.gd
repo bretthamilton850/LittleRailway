@@ -593,3 +593,21 @@ func look_br(de: float, late: float, upe: float, dt_: float, latt: float, upt: f
 func tmat(k: String, v) -> bool:
 	Mats.terrain_mat.set_shader_parameter(k, v)
 	return true
+
+## change the weather now (instant) or start blending across to it
+func wx(k: String, instant: bool) -> bool:
+	var W := preload("res://scripts/weather.gd")
+	var n = w.weather
+	n.from = W.cur.duplicate()
+	W.kind = k
+	n.blend = 1.0 if instant else 0.0
+	n.blend_t = 20.0
+	if instant:
+		W.cur = W.MIX[k].duplicate()
+		W.wet_now = W._wet_target()
+		W.snow_now = W.cur.snow * 0.85
+		n._globals()
+		n._draw_drops()
+		w.sky_t = 0.0
+		w.weather_changed()
+	return true
