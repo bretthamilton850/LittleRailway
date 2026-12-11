@@ -611,3 +611,11 @@ func wx(k: String, instant: bool) -> bool:
 		w.sky_t = 0.0
 		w.weather_changed()
 	return true
+
+## the cable car: where it is, its job phase, its next stop and whether the action button is up
+func cc_state() -> Array:
+	return [snappedf(g.s, 0.1), snappedf(g.v, 0.1), g.train.length, g.train.ahead, LR.jobs.phase, LR.jobs.next, LR.jobs.act != null, LR.jobs.obj, LR.jobs.turns]
+
+func set_next(i: int) -> bool:
+	LR.jobs.next = i
+	return true

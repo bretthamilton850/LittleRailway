@@ -93,8 +93,10 @@ def main():
     bad = 0
     print('%-11s %-11s %-12s %8s %9s' % ('route', 'category', 'engine', 'usual', 'most cars'))
     for j in J:
-        engs = [e for e in E if e['cat'] == j['cat']]
-        if not engs:
+        engs = [e for e in E if e['cat'] == j['cat'] and ('engs' not in j or e['id'] in j['engs'])]
+        if not engs and 'engs' in j:   # its own engines aren't built yet (the cable car): check the ground only
+            print('%-11s %-11s (its own engine is not built yet)' % (j['id'], j['cat']))
+        elif not engs:
             print('!! %s (%s) has no engines' % (j['id'], j['cat'])); bad += 1; continue
         need = 0
         for e in engs:

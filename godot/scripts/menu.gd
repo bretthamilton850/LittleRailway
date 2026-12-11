@@ -19,11 +19,11 @@ const CAT_BLURB := {"freight": "Haul logs, iron ore and coal. Load up, turn the 
 	"passenger": "Express trains through the countryside and over the mountains. Stop at each platform, let the passengers on and keep to time.",
 	"commuter": "Electric commuter and InterCity trains under the wires: city stations, tunnels and the Harbour Bridge.",
 	"highspeed": "Japan's Shinkansen at up to 300 km/h, stopping at the big city stations.",
-	"tram": "Trams in the street with the traffic: ring the bell, stop at the red lights and pick up passengers round the city."}
-const ORDER := ["logging", "mining", "coal", "country", "mountain", "highlands", "sydney", "shinkansen", "melbourne"]
-const SHORT := {"logging": "Pacific Northwest Logging", "mining": "Pilbara Iron Ore", "coal": "Hunter Valley Coal", "country": "English Countryside", "mountain": "Rocky Mountaineer", "highlands": "Scottish Highlands", "sydney": "T1 North Shore Line", "shinkansen": "Tōkaidō Shinkansen", "melbourne": "Melbourne City Circle"}
+	"tram": "Melbourne's trams and San Francisco's cable cars in the street with the traffic: ring the bell, stop at the red lights and pick up passengers round the city."}
+const ORDER := ["logging", "mining", "coal", "country", "mountain", "highlands", "sydney", "shinkansen", "melbourne", "sanfrancisco"]
+const SHORT := {"logging": "Pacific Northwest Logging", "mining": "Pilbara Iron Ore", "coal": "Hunter Valley Coal", "country": "English Countryside", "mountain": "Rocky Mountaineer", "highlands": "Scottish Highlands", "sydney": "T1 North Shore Line", "shinkansen": "Tōkaidō Shinkansen", "melbourne": "Melbourne City Circle", "sanfrancisco": "Powell-Hyde Cable Car"}
 const WHERE := {"logging": "Cascade foothills → Puget Sound dock", "mining": "Pilbara mine → Port Hedland", "coal": "Newcastle yard → Hunter Valley colliery", "country": "Villages, hedgerows and churches",
-	"mountain": "Vancouver → Banff", "highlands": "Fort William → Mallaig · day or sleeper", "sydney": "Town Hall → Hornsby · 11 stations", "shinkansen": "Tokyo → Kyoto → Shin-Osaka", "melbourne": "Flinders St → Docklands → La Trobe St → Parliament"}
+	"mountain": "Vancouver → Banff", "highlands": "Fort William → Mallaig · day or sleeper", "sydney": "Town Hall → Hornsby · 11 stations", "shinkansen": "Tokyo → Kyoto → Shin-Osaka", "melbourne": "Flinders St → Docklands → La Trobe St → Parliament", "sanfrancisco": "Union Square → Nob Hill → Fisherman's Wharf"}
 
 var step := 0
 var cat_id := "freight"
@@ -275,8 +275,18 @@ func _button(t: String, primary: bool) -> Button:
 
 ## the engines that work a job: every engine of the job's category (passenger, freight, commuter, high-speed, tram)
 func engines_for(id: String) -> Array:
-	var cat: String = _job(id).cat
+	var J := _job(id)
+	var cat: String = J.cat
+	var only: Array = J.get("engs", [])   # a line with its own list of engines (the cable cars) takes only those
+	if J.has("engs"):
+		return LR.engines.filter(func(e): return e.cat == cat and only.has(e.id)).map(func(e): return e.id)
 	return LR.engines.filter(func(e): return e.cat == cat).map(func(e): return e.id)
+
+## a line whose own engines aren't built yet (the Powell-Hyde cable car) can still be looked round: it runs with a
+## stand-in from its category, not offered as one of its engines
+const PREVIEW := {"sanfrancisco": "wclass"}
+func _preview(id: String) -> bool:
+	return engines_for(id).is_empty() and PREVIEW.has(id)
 
 func _order() -> Array:
 	var o: Array = ORDER.filter(func(id): return LR.job_list.any(func(j): return j.id == id))
@@ -302,6 +312,10 @@ func _next() -> void:
 		render()
 	elif step == 1:
 		var ok: Array = engines_for(job_id)
+		if ok.is_empty():
+			if _preview(job_id):
+				start_job.emit(job_id, PREVIEW[job_id])
+			return
 		if not ok.has(eng_id):
 			eng_id = ok[0]
 		step = 2
@@ -486,6 +500,9 @@ func _details() -> void:
 		d_blurb.text = J.blurb
 		back_b.visible = true
 		go_b.text = "Choose engine  →"
+		if engines_for(job_id).is_empty():
+			go_b.text = "Preview the line  →"
+			d_blurb.text = J.blurb + " Its cable car isn't built yet: the preview runs with a stand-in."
 	else:
 		_style_rows(eng_id)
 		var E := _eng(eng_id)

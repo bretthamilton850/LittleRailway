@@ -39,6 +39,9 @@ const CLIMATE := {
 	"shinkansen": {"w": {"fine": 0.55, "rain": 0.25, "storm": 0.06, "snow": 0.06, "fog": 0.05, "thick": 0.03}, "dur": [150, 330]},
 	# Melbourne: four seasons in one day; short spells
 	"melbourne": {"w": {"fine": 0.48, "rain": 0.28, "storm": 0.05, "fog": 0.12, "thick": 0.07}, "dur": [90, 240]},
+	# San Francisco: the fog rolling in through the Golden Gate (mist and thick fog, likelier at night and in the
+	# morning), winter rain, hardly ever a storm, never snow
+	"sanfrancisco": {"w": {"fine": 0.42, "fog": 0.26, "thick": 0.16, "rain": 0.14, "storm": 0.02}, "dur": [150, 360], "night_fog": 1.7},
 }
 # along some lines the climate changes: [from, to] as a share of the way along, and what to multiply the odds by
 const ZONES := {

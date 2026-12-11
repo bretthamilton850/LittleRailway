@@ -58,7 +58,7 @@ func start(job: Dictionary) -> void:
 	add_child(world)
 	Weather.roll(String(job.get("route", job.id)))
 	preload("res://scripts/daycycle.gd").roll(job.id)
-	Headlights.on = preload("res://scripts/daycycle.gd").mode == "night"   # night departures start with the lights on
+	Headlights.on = preload("res://scripts/daycycle.gd").dark()   # night departures start with the lights on
 	WiperRig.on = false
 	world.build(job.id)
 	LR.traffic = null
@@ -180,6 +180,13 @@ func physics(dt: float) -> void:
 	s += v * dir * dt
 	if tr.closed:
 		s = fposmod(s, tr.L)
+		var cf: float = LR.jobs.cusp_fix(s, v * dir, train.length) if LR.jobs and not LR.jobs.turns.is_empty() else 0.0
+		if cf != 0.0:   # the cable car's turntable: the line turns back on itself at its far edge
+			s = fposmod(s + cf, tr.L)
+			if absf(v) > 1.5:
+				LR.sfx.bump(absf(v))
+				LR.hud.toast("Bump! Stop on the turntable")
+			v = 0
 	else:
 		var lo := tr.s_min(train.route) + 0.3   # the buffer stop: the line's end, or the end of the siding the train is in
 		var hi := tr.L - 0.3

@@ -9,8 +9,14 @@ static var mode := ""        # "day" or "night"; "" = no day cycle on this line
 static var route_id := ""
 static var force := ""        # tests can pin it
 static var night_now := 0.0   # 0 by day .. 1 at night, for the headlights
+static var clock := 12.0      # "clock" lines: the hour now
 
 const ROUTES: Array[String] = ["highlands"]
+## lines on a running clock (the cable car goes round and round, no legs): a run starts at a random hour (morning,
+## midday, afternoon, golden hour, dusk or night) and the clock runs on at CLOCK_RATE times real time
+const CLOCK := ["sanfrancisco"]
+const CLOCK_RATE := 12.0
+const CLOCK_STARTS := [[7.4, 1.0], [10.0, 1.2], [13.0, 1.2], [15.5, 1.2], [17.9, 1.0], [19.4, 0.8], [21.5, 0.8]]
 const Weather := preload("res://scripts/weather.gd")
 # progress along the leg (0 at the first station, 1 at the last) -> hour of day (past 24 = next morning)
 const KEYS := {
@@ -25,6 +31,21 @@ const SET := 19.0
 static func roll(route: String) -> void:
 	mode = ""
 	route_id = route
+	if route in CLOCK:
+		mode = "clock"
+		if force.begins_with("h"):   # tests: "h17.5" starts at half past five
+			clock = force.substr(1).to_float()
+			return
+		var tot := 0.0
+		for c in CLOCK_STARTS:
+			tot += float(c[1])
+		var r := randf() * tot
+		for c in CLOCK_STARTS:
+			r -= float(c[1])
+			if r <= 0.0:
+				clock = float(c[0]) + randf_range(-0.3, 0.3)
+				break
+		return
 	if not route in ROUTES:
 		return
 	var k: Dictionary = KEYS[route]
@@ -35,6 +56,15 @@ static func active() -> bool:
 
 static func is_night_leg() -> bool:
 	return mode == "night"
+
+## is it dark now (headlights on)?
+static func dark() -> bool:
+	return mode == "night" or (mode == "clock" and _elev(clock) < 0.03)
+
+## the clock lines' clock runs on with the game
+static func tick(dt: float) -> void:
+	if mode == "clock":
+		clock = fmod(clock + dt * CLOCK_RATE / 3600.0, 24.0)
 
 var base := {}   # the route's own fine-day colours
 var hour := 12.0
@@ -55,6 +85,8 @@ func setup(world: Node) -> void:
 	apply(world, p0)
 
 static func _hour_at(f: float) -> float:
+	if mode == "clock":
+		return clock
 	var k: Array = KEYS[route_id][mode]
 	f = clampf(f, 0.0, 1.0)
 	for i in k.size() - 1:
@@ -85,13 +117,16 @@ func apply(world: Node, s: float) -> void:
 	if not active():
 		return
 	var f := (s - p0) / (p1 - p0) if absf(p1 - p0) > 1.0 else 0.0   # (p1 < p0 on a leg run back down the line)
-	hour = _hour_at(f)
+	hour = clock if mode == "clock" else _hour_at(f)
 	var e := _elev(hour)
 	var morning := fmod(hour, 24.0) < 12.0
 	# the low sun sits ahead of the train, to the right, whether rising or setting; it climbs high to the south by day
 	var az := lerpf(0.55, 2.4, clampf(e, 0.0, 1.0)) * (1.0 if morning else 1.0)
 	var el := maxf(e, -0.25) * 1.15
 	var d := Vector3(cos(az) * cos(el), sin(el), -sin(az) * cos(el) * 0.6 + 0.35).normalized()
+	if mode == "clock":   # the real sun: rising in the east, south at noon, setting in the west (x east, z south)
+		var th := (fmod(hour, 24.0) - 6.0) / 12.0 * PI
+		d = Vector3(cos(th) * cos(el), sin(el), sin(th) * cos(el) * 0.8 + 0.25).normalized()
 	# colours: day, golden hour, dusk, night
 	var dull := maxf(float(Weather.cur.cloud), float(Weather.cur.fog))   # under cloud there's no golden hour, a dim grey dusk
 	var gold := (clampf(1.0 - absf(e) / 0.28, 0.0, 1.0) if e > -0.05 else 0.0) * (1.0 - 0.85 * dull)
@@ -109,7 +144,8 @@ func apply(world: Node, s: float) -> void:
 	world.sun.light_color = sunc.linear_to_srgb() if e > -0.02 else Color(0.62, 0.7, 0.95)
 	world.sun_energy = base.sun_e * (sun_k * (1.0 - 0.35 * gold) + moon * 0.12)
 	world.fill_energy = base.fill_e * (1.0 - 0.75 * night)
-	world.amb_base = base.amb * (1.0 - 0.72 * night - 0.2 * dusk)
+	var glow := 0.3 if mode == "clock" else 0.0   # a city's own light: the streets never go fully dark
+	world.amb_base = base.amb * (1.0 - (0.72 - glow) * night - 0.2 * dusk)
 	world.fog_col = (hor * lerpf(0.9, 1.0, dull)).linear_to_srgb()
 	world.amb_col = (top * 0.55 + hor * 0.45).linear_to_srgb()
 	world.set_tunnel(world.tunnel_k)   # pushes the energies, ambient and haze colour
