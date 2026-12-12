@@ -68,5 +68,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete godot-latest --yes --cleanup-tag || true
-          gh release create godot-latest LittleRailway-Godot.apk --title "Trains, Godot version (latest build)" \
-            --notes "Built from ${GITHUB_SHA::7} (version 0.1.${GITHUB_RUN_NUMBER}). Installs over the previous build as an update; separate from the web version." --prerelease
+          gh release create godot-latest LittleRailway-Godot.apk --title "Trains (latest build)" \
+            --notes "Built from ${GITHUB_SHA::7} (version 0.1.${GITHUB_RUN_NUMBER}). Installs over the previous build as an update." --prerelease

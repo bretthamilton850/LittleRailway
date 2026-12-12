@@ -1,5 +1,5 @@
 class_name Mats
-## Shaders ported from www/js/shaders.js. Vertex data:
+## Shaders ported from the old web version's shaders.js (now models/shaders.js). Vertex data:
 ##   COLOR.rgb = sqrt(linear albedo), COLOR.a = metalness   (terrain: sqrt(grass,rock,snow), a = ao)
 ##   UV2 = (mode*2 + roughness, emissive)                    (terrain: sand, gravel)
 ## Procedural material modes: 1 gravel 2 wood 3 concrete 4 brick 5 asphalt 6 paint 7 stone 8 roof 9 windows 10 tiles

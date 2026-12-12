@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Trains: model export</title>
+<!-- Loaded only by tools/export_godot.py and tools/patch_jobs.py in headless Chromium.
+     The scripts build every engine, wagon, route, prop and texture in code; the exporter bakes them into godot/data/.
+     Fredoka draws the lettering on the vehicle atlases; offline it falls back to another font. -->
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>html,body{margin:0;background:#000}canvas{display:block;width:915px;height:412px}</style>
+</head>
+<body>
+<canvas id="c" width="915" height="412"></canvas>
+<div id="loadMsg"></div>
+<script src="shaders.js"></script>
+<script src="core.js"></script>
+<script src="world.js"></script>
+<script src="props.js"></script>
+<script src="trains.js"></script>
+<script src="engines.js"></script>
+<script src="trams.js"></script>
+<script src="melbourne.js"></script>
+<script src="sf_dem.js"></script>
+<script src="sanfrancisco.js"></script>
+<script src="highlands.js"></script>
+</body>
+</html>

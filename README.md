@@ -1,85 +1,77 @@
 # Trains
 
-A kid-friendly 3D train driving game for Android phones and tablets.
+A kid-friendly 3D train driving game for Android phones and tablets, made in [Godot 4.3](https://godotengine.org).
 
-Pick a train, then pick its job:
+Pick a job type, then a route, then an engine, and drive it: load and unload, stop at stations, work the points and turntables, and watch from outside, from the cab or from the trackside. The weather and the time of day change as you go, and a train taken too fast round a curve comes off the rails (this can be turned off in the pause menu).
 
-| Train | Job | What you do |
+## Jobs, routes and engines
+
+| Job type | Routes | Engines |
 | --- | --- | --- |
-| LNER A3 4472 *Flying Scotsman* (steam) | **Logging train** | Load three log wagons at the forest camp (watch the log loader), steam through the forest to the seaside dock, unload onto a barge with the dock crane, turn on the turntable and head back |
-| | **Country passenger train** | A loop through hilly farmland, stopping at four town stations to let passengers off and on |
-| EMD *FT 103* (diesel) | **Iron ore train** | Fill three bottom-dump hoppers under the mine's loading bin, cross the Australian desert, drop the ore onto the conveyor to the ship, then turn and go back |
-| | **Mountain express** | Leave the big city terminal, climb to the Alpine Chalet at the end of the line, then return to the city by a different route |
-| Sydney Trains *Waratah* A set (electric) | **T1 North Shore Line** | Central to Hornsby stopping at all 20 stations, through the city tunnels and over the Harbour Bridge; at Hornsby switch to the train back to Central |
+| **Freight** | Pacific Northwest Logging Line, Pilbara Iron Ore Mine, Hunter Valley Coal Line | EMD FT103, Big Boy, DDA40X "Centennial", Datong QJ |
+| **Passenger** | English Countryside Loop, Rocky Mountaineer (Vancouver to Banff), Scottish Highlands (Fort William to Mallaig) | A3 "Flying Scotsman", HST "InterCity 125", EMC EA/EB, J-3a "Dreyfuss Hudson" |
+| **Commuter** | Sydney T1 North Shore Line | Waratah A set, SBB Re 460 |
+| **High-Speed** | Tōkaidō Shinkansen (Tokyo to Shin-Osaka) | 500 Series, 0 Series |
+| **Tram** | Melbourne City Circle, San Francisco Powell-Hyde cable car | W8, Z3 and G class trams in Melbourne; the cable car in San Francisco |
 
-A message warns you to slow down in time for each stop, and a big button pops up when you're in the right place to load, unload or turn around. You can drive from outside the train, from inside the cab, or watch from the trackside.
-
-The Sydney line follows the real station order and spacing, shrunk to about half size so the trip takes a few minutes.
-
-## Two versions
-
-- **Web version** (`www/`): the original, plain HTML and JavaScript with its own WebGL 2 renderer, wrapped as an Android app with Capacitor.
-- **Godot version** (`godot/`): the same game ported to [Godot 4.3](https://godotengine.org) for smoother running on phones. It installs as a separate app called *Trains* with the id `com.littlerailway.godot`, so you can keep both.
-
-The Godot version doesn't rebuild the worlds itself yet. `tools/export_godot.py` runs the web version in a headless browser and bakes every engine, carriage, route, prop, HUD picture and sound into `godot/data/`. If you change a route or a model in `www/`, run it again:
-
-```bash
-pip install playwright numpy pillow && playwright install chromium
-python3 tools/export_godot.py            # or name parts: vehicles logging country mining mountain sydney ui
-```
-
-### Trains, routes and categories
-
-Every engine and route has a category: **passenger** (country, mountain), **freight** (logging, mining), **electric** (Sydney) or **bullet** (Shinkansen). A route is worked by every engine of its category. Each engine sets how many wagons it hauls (`wagons` in `www/js/world.js`), and each route sets what kind they are (coaches, log cars or ore hoppers). Stations and freight yards are built to take 10 wagons behind the longest engine of their category; `python3 tools/check_platforms.py` checks this after an export. See `CLAUDE.md` for the full rules.
-
-The Godot version's engine, rail-joint and horn sounds are synthesised by `tools/make_sounds.py` (numpy + scipy); the `ui` export step runs it for you.
+Freight engines load at one end and unload at the other (logs onto a barge, ore into a ship, coal at the colliery), then turn on the turntable and run round their wagons. Passenger, commuter and high-speed trains stop at every station to let people off and on. The trams stop at the tram stops and give way at the traffic lights.
 
 ## Get it on your phone
 
-Every push to `main` builds an Android app automatically:
+Every push to `main` that changes the game builds a new APK.
 
 1. On your phone, open this repo's **Releases** page.
-2. For the Godot version, tap **Trains, Godot version (latest build)** and download `LittleRailway-Godot.apk`. For the web version, tap **Trains (latest build)** and download `LittleRailway.apk`.
-3. Open the file. Android will ask to allow installs from your browser the first time.
+2. Open **Trains (latest build)** and download `LittleRailway-Godot.apk`.
+3. Open the file. Android asks to allow installs from your browser the first time.
 
-The build is also attached to each run on the **Actions** tab.
+Each build installs over the last as an update and keeps your settings.
 
-## How it's built
+## Graphics settings
 
-The game is plain HTML and JavaScript with its own WebGL 2 renderer. There's no game engine and nothing to install to run it.
+The game starts on **Low**. Medium and High are in the pause menu.
+
+| | Low | Medium | High |
+| --- | --- | --- | --- |
+| 3D render scale | 0.6 | 0.75 | 1.0 |
+| Anti-aliasing (MSAA) | none | none | 4x |
+| Frame cap | 30 fps | 60 fps | 60 fps |
+| Fine detail on trains | no | yes | yes |
+| Sun shadows | blob under each vehicle | blob under each vehicle | yes |
+
+## How it's made
 
 | Path | What it is |
 | --- | --- |
-| `www/index.html` | Page layout: menu, HUD and overlays |
-| `www/js/shaders.js` | All GLSL: lighting, terrain, grass, water, sky and post-processing |
-| `www/js/core.js` | Maths, WebGL setup, shadow maps, HDR render targets and the geometry builder |
-| `www/js/world.js` | Engines and jobs, track, terrain, tunnels, stations, towns, trees and people |
-| `www/js/props.js` | The five routes, plus turntables, cranes, the barge, the mine, the ore port and Sydney landmarks |
-| `www/js/trains.js` | Wagons, wheels, bogies and shared vehicle parts |
-| `www/js/engines.js` | Detailed locomotive models and their painted details |
-| `www/js/game.js` | Driving, cameras, rendering, audio and menus |
-| `www/js/jobs.js` | Gameplay for each job: loading, unloading, turntables, station stops |
-| `www/js/hud.js` | Driving controls themed per engine: gauges, power lever, brake, whistle pull, brake sounds |
-| `capacitor.config.json` | Wraps the web game as an Android app ([Capacitor](https://capacitorjs.com)) |
-| `.github/workflows/android.yml` | Builds the APK on GitHub |
+| `godot/` | The game. `godot/scripts/` holds the code, `godot/data/` everything baked for it |
+| `models/` | JavaScript that builds every engine, wagon, route, prop and texture in code. It isn't run by the game: the exporter bakes it into `godot/data/` |
+| `tools/export_godot.py` | Loads `models/export.html` in headless Chromium and bakes the vehicles and routes |
+| `tools/check_platforms.py` | Checks that every platform and yard fits the longest train. Run it after changing a train or route |
+| `tools/make_sounds.py` | Synthesises the engine, horn and rail sounds |
+| `tools/make_icons.py`, `patch_jobs.py`, `bake_sf_dem.py`, `optimise_pack.py` | Menu icons, a jobs-only update, San Francisco's ground, pack merging |
+| `.github/workflows/android-godot.yml` | Builds and signs the APK on GitHub |
 
-Graphics settings (fast / good / best) are in the pause menu.
+`CLAUDE.md` has the detailed rules for engines, routes, wagon counts, platforms, sounds, menu pictures and quality settings.
 
-### Run it on a computer
+### Changing a train or a route
+
+Edit the model or route in `models/`, then bake it and check the platforms:
 
 ```bash
-npx http-server www -p 8080
+pip install playwright numpy scipy pillow
+playwright install chromium        # or set CHROME=/path/to/chrome to use an installed Chrome
+python3 tools/export_godot.py vehicles <route>
+python3 tools/check_platforms.py
 ```
 
-Then open http://localhost:8080. Opening `www/index.html` directly also works.
+With no names, `export_godot.py` bakes everything. Exporting `vehicles` redraws every vehicle atlas, and the lettering falls back to another font when fonts.googleapis.com can't be reached, so commit only the atlases of the vehicles you changed.
 
-### Build the APK yourself
+### Building the APK yourself
 
-You'll need Node 20, JDK 17 and the Android SDK:
+The normal way is to open a pull request and merge it to `main`; GitHub Actions builds the APK. To build it locally, use Godot 4.3 with its Android export templates, the Android SDK and JDK 17, sign with the key in `.github/signing/debug.keystore` (alias `androiddebugkey`, password `android`), then run:
 
 ```bash
-npm install
-npx cap add android
-npx cap sync android
-cd android && ./gradlew assembleDebug
+godot --headless --path godot --import
+godot --headless --path godot --export-debug "Android" out.apk
 ```
+
+Don't replace the signing key: a new key means uninstalling the app once before updates install again.
