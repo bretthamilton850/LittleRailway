@@ -1,10 +1,12 @@
-"""Bake Little Railway's procedural worlds and vehicles into data files for the Godot version.
+"""Bake the game's engines, wagons and routes into data files for Godot.
 
-The web game (www/) builds every engine, carriage, track, terrain, station and prop in code.
-This script runs it in headless Chromium, captures the geometry it builds, and writes
-godot/data/*.json + *.bin (+ textures as PNG) which the Godot game loads at runtime.
+The scripts in models/ build every engine, carriage, track, terrain, station and prop in code.
+This script loads them (models/export.html) in headless Chromium, captures the geometry they build,
+and writes godot/data/*.json + *.bin (+ textures as PNG), which the Godot game loads at runtime.
 
-Usage:  python3 tools/export_godot.py            (needs: pip install playwright numpy; playwright install chromium)
+Usage:  python3 tools/export_godot.py [vehicles] [route ...]   (no names: everything)
+        needs pip install playwright numpy scipy pillow; playwright install chromium
+        (or set CHROME to an installed Chrome or Chromium)
 """
 import asyncio, base64, json, os, sys, struct, zlib
 import numpy as np
@@ -12,6 +14,7 @@ from playwright.async_api import async_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'godot', 'data')
+PAGE = os.path.join(ROOT, 'models', 'export.html')
 CHUNK = 256.0   # static geometry is cut into CHUNK x CHUNK metre tiles so Godot can cull it
 
 JS = r"""
@@ -221,133 +224,22 @@ def finish(name, js, bin_, world):
     print(name, 'meshes', len(out['meshes']), 'chunks', len(out.get('chunks', [])), 'bin MB', round(W.off / 1e6, 1))
 
 
-AUDIO_JS = r"""
-async()=>{
-  const SR=32000,out={};
-  const enc=buf=>{const d=buf.getChannelData(0);let pk=0;for(const v of d)pk=Math.max(pk,Math.abs(v));const k=pk>1?1/pk:1;const b=new Int16Array(d.length);for(let i=0;i<d.length;i++)b[i]=Math.max(-32767,Math.min(32767,d[i]*k*32767));
-    const u=new Uint8Array(b.buffer);let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return{pcm:btoa(s),gain:pk>1?pk:1}};
-  const keep={ctx:AU.ctx,mst:AU.mst,nb:AU.nb,hn:AU.hn,on:AU.on};const eng=ENG;
-  async function R(name,dur,fn,e){const c=new OfflineAudioContext(1,Math.round(SR*dur),SR);AU.ctx=c;AU.mst=c.createGain();AU.mst.gain.value=1;AU.mst.connect(c.destination);
-    const nb=c.createBuffer(1,SR*2,SR),d=nb.getChannelData(0);let seed=7;for(let i=0;i<d.length;i++){seed=(seed*16807)%2147483647;d[i]=seed/1073741823.5-1}AU.nb=nb;AU.hn=null;if(e)ENG=ENGINES.find(q=>q.id===e);
-    fn(c);out[name]=enc(await c.startRendering())}
-  const osc=(c,type,f,g,dest)=>{const o=c.createOscillator();o.type=type;o.frequency.value=f;const gn=c.createGain();gn.gain.value=g;o.connect(gn);gn.connect(dest);o.start(0);return o};
-  const noiseLoop=(c,f,t)=>{const s=c.createBufferSource();s.buffer=AU.nb;s.loop=true;const fl=c.createBiquadFilter();fl.type=t;fl.frequency.value=f;s.connect(fl);fl.connect(AU.mst);s.start(0)};
-  await R('chuff',.3,()=>AU.burst(1050,'bandpass',.9,.5,.22));
-  await R('click',.08,()=>AU.burst(2600,'highpass',1,.5,.05,.002));
-  await R('ding',1.4,()=>AU.ding());await R('bell',.35,()=>AU.bell());await R('chime',1.0,()=>AU.chime());await R('sad',1.0,()=>AU.sad());
-  await R('notch',.12,()=>AU.notch());
-  for(const e of['steam','diesel','electric']){await R('brake_on_'+e,1.6,()=>AU.brakeApply(),e);await R('brake_off_'+e,1.6,()=>AU.brakeRelease(),e);await R('horn_'+e,4.0,()=>AU.hornOn(),e)}
-  await R('stop_thud',.5,()=>{AU.tone([52],'sine',.18,.05,.005,.3);AU.burst(160,'lowpass',1,.12,.35,.005)});
-  await R('bump',.7,()=>{AU.burst(140,'lowpass',1,.45,.6,.003);AU.burst(2400,'bandpass',3,.15,.25,.002)});
-  await R('pour',.4,()=>AU.burst(480,'lowpass',.8,.3,.35,.01));
-  await R('wind',2,c=>noiseLoop(c,500,'lowpass'));await R('hiss',2,c=>noiseLoop(c,3500,'highpass'));await R('brake_rub',2,c=>noiseLoop(c,240,'lowpass'));
-  await R('diesel_a',2,c=>{const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=260;lp.connect(AU.mst);osc(c,'sawtooth',47,1,lp)});
-  await R('diesel_b',2,c=>{const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=260;lp.connect(AU.mst);osc(c,'square',94,1,lp)});
-  await R('elec_a',2,c=>osc(c,'sine',120,1,AU.mst));await R('elec_b',2,c=>osc(c,'triangle',240,1,AU.mst));
-  await R('squeal',2,c=>{osc(c,'sine',3000,1,AU.mst);osc(c,'triangle',4400,1,AU.mst);const s=c.createBufferSource();s.buffer=AU.nb;s.loop=true;const bp=c.createBiquadFilter();bp.type='bandpass';bp.frequency.value=3200;bp.Q.value=8;s.connect(bp);bp.connect(AU.mst);s.start(0)});
-  Object.assign(AU,keep);ENG=eng;return{rate:SR,clips:out}}
-"""
-
-async def shot(pg, sel, path, hide_css=''):
-    await pg.add_style_tag(content=hide_css) if hide_css else None
-    el = await pg.query_selector(sel)
-    await el.screenshot(path=path, omit_background=True)
-
-async def export_ui(pg):
-    UI = os.path.join(OUT, 'ui'); os.makedirs(UI, exist_ok=True)
-    lay = {}
-    # sounds
-    r = await pg.evaluate(AUDIO_JS)
-    SND = os.path.join(OUT, 'snd'); os.makedirs(SND, exist_ok=True)
-    meta = {'rate': r['rate'], 'clips': {}}
-    for k, v in r['clips'].items():
-        open(os.path.join(SND, k + '.pcm'), 'wb').write(base64.b64decode(v['pcm'])); meta['clips'][k] = {'gain': v['gain']}
-    json.dump(meta, open(os.path.join(SND, 'sounds.json'), 'w'))
-    # engine thumbnails and job pictures for the menu
-    th = await pg.evaluate("Object.fromEntries(ENGINES.map(e=>[e.id,THUMB[e.id]]))")
-    for k, v in th.items(): open(os.path.join(UI, f'thumb_{k}.pngd'), 'wb').write(base64.b64decode(v.split(',', 1)[1]))
-    for j in ['logging', 'country', 'mining', 'mountain', 'sydney']:
-        await pg.evaluate(f"""(()=>{{let d=document.getElementById('__art');if(!d){{d=document.createElement('div');d.id='__art';d.style.cssText='position:fixed;left:0;top:0;width:640px;height:400px;z-index:99';document.body.appendChild(d)}}d.innerHTML=jobArt('{j}');d.firstChild.style.cssText='width:640px;height:400px;display:block'}})()""")
-        await (await pg.query_selector('#__art')).screenshot(path=os.path.join(UI, f'job_{j}.png'))
-    await pg.evaluate("document.getElementById('__art').remove()")
-    # HUD pieces for each engine theme
-    for eng, job in [('steam', 'country'), ('diesel', 'mining'), ('electric', 'sydney')]:
-        await pg.evaluate(f"__LR.toMenu();__LR.SEL.eng=ENGINES.findIndex(e=>e.id==='{eng}');__LR.SEL.job='{job}';__LR.startGame()")
-        for _ in range(90):
-            await pg.wait_for_timeout(1000)
-            if await pg.evaluate("__LR.running"): break
-        await pg.evaluate("paused=true;document.querySelector('#c').style.visibility='hidden';document.querySelector('#mini').style.visibility='hidden';document.body.style.background='transparent';document.documentElement.style.background='transparent';$('#mbox').classList.remove('show');$('#toast').classList.remove('show')")
-        await pg.wait_for_timeout(500)
-        async def css(c):
-            await pg.evaluate("(c)=>{let s=document.getElementById('__hide');if(!s){s=document.createElement('style');s.id='__hide';document.head.appendChild(s)}s.textContent=c}", c)
-            await pg.wait_for_timeout(120)
-        async def cap(sel, name, c=''):
-            await css(c); await (await pg.query_selector(sel)).screenshot(path=os.path.join(UI, name + '.png'), omit_background=True)
-        rect = lambda sel: pg.evaluate(f"(()=>{{const r=document.querySelector('{sel}').getBoundingClientRect();return[r.x,r.y,r.width,r.height]}})()")
-        L = {}
-        if eng != 'electric':
-            await cap('#gauge', f'gauge_{eng}', '#ndl{visibility:hidden}')
-            await pg.evaluate("$('#ndl').setAttribute('transform','rotate(0 100 100)')")
-            await cap('#gauge', f'needle_{eng}', '#gauge,#gauge *{filter:none!important;box-shadow:none!important;background:none!important}'+'#gauge svg *{visibility:hidden} #gauge svg #ndl,#gauge svg #ndl *{visibility:visible}')
-            L['dirtext'] = await rect('#gDir') if eng == 'steam' else None
-            if eng == 'diesel': L['lampF'] = await rect('#gF'); L['lampR'] = await rect('#gR')
-            await css('#gDir{visibility:hidden}' if eng == 'steam' else '#gF,#gR{visibility:hidden}')
-            await cap('#gauge', f'gauge_{eng}', '#ndl{visibility:hidden}' + ('#gDir{visibility:hidden}' if eng == 'steam' else '#gF,#gR{visibility:hidden}'))
-            # a face for each dial range this look is used with (the Big Boy's 120, the InterCity 125's 240, ...)
-            theme_of = {'steam': 'steam', 'bigboy': 'steam', 'diesel': 'diesel', 'hst': 'diesel', 'dda40x': 'diesel', 'ea': 'diesel', 'qj': 'steam', 'hudson': 'steam'}
-            dials = await pg.evaluate("ENGINES.map(e=>[e.id,e.dial])")
-            for eid, dial in dials:
-                if theme_of.get(eid) == eng:
-                    await pg.evaluate(f"ENG.dial={dial};buildGauge()")
-                    await cap('#gauge', f'gauge_{eng}_{int(dial)}', '#ndl{visibility:hidden}' + ('#gDir{visibility:hidden}' if eng == 'steam' else '#gF,#gR{visibility:hidden}'))
-        else:
-            L['lim'] = await rect('#dgLim')
-            await pg.evaluate("$('#dgNum').textContent='';$('#dgDir').textContent='';$('#dgPw').textContent='';$('#dgBr').textContent='';$('#dgLim').style.visibility='hidden';$('#dgBar').querySelectorAll('i').forEach(b=>b.className='')")
-            L['num'] = await rect('#dgNum'); L['dir'] = await rect('#dgDir'); L['pw'] = await rect('#dgPw'); L['br'] = await rect('#dgBr')
-            L['bars'] = await pg.evaluate("[...$('#dgBar').querySelectorAll('i')].map(b=>{const r=b.getBoundingClientRect();return[r.x,r.y,r.width,r.height]})")
-            await cap('#gauge', f'gauge_{eng}')
-        L['gauge'] = await rect('#gauge')
-        await cap('#lever', f'lever_{eng}', '#lvH{visibility:hidden}')
-        await cap('#lvH', f'handle_{eng}', '#lever>*:not(#lvH){visibility:hidden}#lever{background:none!important;border-color:transparent!important;box-shadow:none!important}')
-        L['lever'] = await rect('#lever'); L['handle'] = await rect('#lvH')
-        await cap('#brake', f'brake_{eng}'); await pg.evaluate("$('#brake').classList.add('on')"); await cap('#brake', f'brake_on_{eng}'); await pg.evaluate("$('#brake').classList.remove('on')")
-        L['brake'] = await rect('#brake')
-        await cap('#hornW', f'cord_{eng}', '#hornH{visibility:hidden}'); await cap('#hornH', f'hornh_{eng}')
-        L['hornW'] = await rect('#hornW'); L['hornH'] = await rect('#hornH')
-        lay[eng] = L
-    await css('')
-    # theme-independent buttons
-    for m in range(3):
-        await pg.evaluate(f"setCam({m})")
-        for k in range(3): await cap(f'#camCol .cb[data-cam="{k}"]', f'cam{k}_{"on" if k == m else "off"}')
-    lay['cam'] = [await rect(f'#camCol .cb[data-cam="{k}"]') for k in range(3)]
-    await cap('#dirB', 'dir_fwd'); await pg.evaluate("G.gear=-1;updHUD(true)"); await cap('#dirB', 'dir_rev'); await pg.evaluate("G.gear=1;updHUD(true)")
-    lay['dirB'] = await rect('#dirB')
-    await cap('#pause', 'pause'); await cap('#misB', 'mission'); lay['pause'] = await rect('#pause'); lay['misB'] = await rect('#misB'); lay['pax'] = await rect('#pax'); lay['mini'] = await rect('#mini')
-    lay['viewport'] = [915, 412]
-    json.dump(lay, open(os.path.join(UI, 'layout.json'), 'w'), indent=1)
-    from PIL import Image
-    for e in ('steam', 'diesel'):
-        fn = os.path.join(UI, f'needle_{e}.png'); im = Image.open(fn).convert('RGBA'); a = np.array(im); a[a[:, :, 3] < 90] = 0; Image.fromarray(a).save(fn)
-    for f in os.listdir(UI):
-        if f.endswith('.png'): os.replace(os.path.join(UI, f), os.path.join(UI, f[:-4] + '.pngd'))
-    print('ui', len(os.listdir(UI)), 'files; sounds', len(meta['clips']))
-    import subprocess   # the engine, rail and horn sounds are synthesised separately
-    subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'make_sounds.py')], check=True)
-
 async def main():
     os.makedirs(OUT, exist_ok=True)
     only = sys.argv[1:]
+    jobs = ['vehicles', 'logging', 'country', 'mining', 'mountain', 'sydney', 'shinkansen', 'coal', 'melbourne', 'highlands', 'sanfrancisco']
+    bad = [j for j in only if j not in jobs]
+    if bad: sys.exit(f'unknown part {bad}; choose from {jobs}')
     async with async_playwright() as p:
-        b = await p.chromium.launch(args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
+        b = await p.chromium.launch(executable_path=os.environ.get('CHROME') or None,
+                                    args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
         pg = await b.new_page(viewport={"width": 915, "height": 412}, device_scale_factor=2)
         errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))
-        await pg.goto("file://" + os.path.join(ROOT, 'www', 'index.html')); await pg.wait_for_timeout(6000)
+        await pg.goto("file://" + PAGE); await pg.wait_for_timeout(3000)
+        if errs: sys.exit(f'models/export.html failed to load: {errs}')
         await pg.evaluate(JS)
-        jobs = ['vehicles', 'logging', 'country', 'mining', 'mountain', 'sydney', 'shinkansen', 'coal', 'melbourne', 'highlands', 'sanfrancisco', 'ui']
         for j in jobs:
             if only and j not in only: continue
-            if j == 'ui': await export_ui(pg); continue
             r = await pg.evaluate(f"__EXP('{'veh' if j=='vehicles' else 'world'}','{j}')")
             finish(j, json.loads(r['json']), base64.b64decode(r['bin']), j != 'vehicles')
         if errs: print('ERRORS', errs)

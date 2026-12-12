@@ -1418,7 +1418,7 @@ static func _hst(mb: MB, e: Vector3) -> void:
 const SHK_END := -1.5      # where the 500 series' 15 m nose starts on its 27 m end car (the outside's zEnd)
 const SHK_NOSE := 15.0
 
-## the outside of the Shinkansen's nose at z: [top of the roof, half width], as SHK in www/js/engines.js lofts it
+## the outside of the Shinkansen's nose at z: [top of the roof, half width], as SHK in models/engines.js lofts it
 static func _shk_outside(z: float) -> Vector2:
 	var t := clampf((z - SHK_END) / SHK_NOSE, 0.0, 1.0)
 	var bot := 0.55 + 0.55 * pow(maxf(0.0, (t - 0.8) / 0.2), 1.6)
