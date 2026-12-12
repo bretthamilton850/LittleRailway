@@ -349,43 +349,153 @@ function waratahCar(cab,panto){const len=20.3,v=newV(len,7.25),g=v.g,D=v.dc;cons
   v.kind=cab?'electric':'waratah';return v}
 function buildElectric(){return waratahCar(true,false)}
 
-/* ---------- InterCity 125: a Class 43 power car and Mark 3 coaches in InterCity Executive livery: dark grey window
-   band, light grey below, a red and a white stripe, a grey roof and the yellow wedge nose with its raked windscreen and
-   twin headlights. A power car at each end. ---------- */
-const HST_ATLAS=()=>atlas({
-  grille:[512,96,(x,w,h)=>louvres(x,w,h,'#c9c7c0','#55585c',14)],
-  logo:[512,64,(x,w,h)=>{x.fillStyle='#3a3d42';x.fillRect(0,0,w,h);x.fillStyle='#f2f2ee';x.font='italic 700 40px Arial, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('INTERCITY',w/2,h/2+2)}],
-  num:[128,48,(x,w,h)=>plateText(x,w,h,'#c9c7c0','#1a1a1a','43 102',26)],
-  win:[1024,64,(x,w,h)=>{x.fillStyle='#3a3d42';x.fillRect(0,0,w,h);x.fillStyle='#10151a';const n=8;for(let k=0;k<n;k++){const x0=10+k*(w-20)/n;x.beginPath();x.roundRect?x.roundRect(x0+6,8,(w-20)/n-12,h-16,10):x.rect(x0+6,8,(w-20)/n-12,h-16);x.fill()}
-    x.fillStyle='rgba(255,255,255,.12)';for(let k=0;k<n;k++){const x0=10+k*(w-20)/n;x.fillRect(x0+12,11,14,h-22)}}],
-  door:[128,256,(x,w,h)=>{x.fillStyle='#c9c7c0';x.fillRect(0,0,w,h);x.fillStyle='#3a3d42';x.fillRect(0,0,w,h*.42);x.strokeStyle='#55585c';x.lineWidth=4;x.strokeRect(6,6,w-12,h-12);x.fillStyle='#10151a';x.fillRect(28,26,w-56,62);x.fillStyle='#b8b8b0';x.fillRect(w-26,h*.5,10,24)}],
-  first:[256,48,(x,w,h)=>{x.fillStyle='#3a3d42';x.fillRect(0,0,w,h);x.fillStyle='#f2c200';x.fillRect(0,0,w,8);x.fillStyle='#f2f2ee';x.font='700 26px Arial, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('1',w/2,h/2+4)}]});
-const HST_COL=(q,BOT)=>{const y=q[1];if(y<BOT+.12)return[lin(0x2a2c2f),.6,.2,0];if(y>3.55)return[lin(0x7d8086),.5,.3,0];if(y>2.0)return[lin(0x3a3d42),.35,.2,0];if(y>1.92)return[lin(0xc8102e),.35,.1,0];if(y>1.84)return[lin(0xf2f2ee),.35,.1,0];return[lin(0xd2d0c8),.35,.1,0]};
-function hstPowerCar(){const len=17.0,v=newV(len,5.6),g=v.g,D=v.dc;const A=HST_ATLAS();v.atlas=A.tex;
-  const BOT=.85,TOP=3.85,Wd=2.74,h=len/2,NOSE=3.6;const rings=[];const zEnd=h-NOSE;for(const z of[-h+.05,-h+.8,0,zEnd])rings.push({z,w:Wd,bot:BOT,top:TOP,shape:'coach',t:-1});
-  // the wedge nose: roof drops in a straight rake to a low bluff front, the sides curving in a little
-  for(let k=1;k<=14;k++){const t=k/14;rings.push({z:zEnd+t*(NOSE-.02),w:Wd*(1-.14*Math.pow(t,2)),bot:BOT,top:TOP-(TOP-1.75)*Math.pow(t,1.15)*(t<.98?1:1.02),shape:'coach',round:.3+.5*t,t})}
-  const YL=lin(0xf2c200),GL=lin(0x10151a);
-  const colF=(q,rg)=>{if(rg.t>0){const xr=Math.abs(q[0])/(rg.w/2);if(rg.t>.18&&rg.t<.66&&q[1]>2.05&&xr<.86)return[GL,.04,.3,0];if(q[1]<BOT+.12)return[lin(0x2a2c2f),.6,.2,0];return[YL,.32,.1,0]}
-    if(q[2]>zEnd-1.6&&q[1]>BOT+.12&&q[1]<3.55)return[YL,.32,.1,0];return HST_COL(q,BOT)};
-  g.add(profLoftP(rings,56,colF,true,true));
-  for(const sx of[1,-1]){for(const z of[-3.2,1.0])decal(D,[sx*(Wd/2-.01),2.55,z],[0,0,-sx],[0,1,0],3.4,.55,A.R.grille);decal(D,[sx*(Wd/2-.01),2.9,-6.6],[0,0,-sx],[0,1,0],1.9,.24,A.R.logo);
-    decal(D,[sx*(Wd/2-.01),1.45,-6.4],[0,0,-sx],[0,1,0],.6,.22,A.R.num);decal(D,[sx*(Wd/2-.01),2.0,zEnd-1.0],[0,0,-sx],[0,1,0],.8,1.9,A.R.door);
-    g.box(.02,.5,.7,{c:0x10151a,r:.05,m:.3,at:[sx*(Wd/2-.02),2.85,zEnd-.1]})}
-  // twin headlights and marker lights in the nose, the buffer-beam valance and coupler cover
-  for(const sx of[-1,1]){g.box(.36,.2,.06,{c:0x1a1a1a,r:.5,at:[sx*.72,1.25,h-.08]});g.box(.3,.14,.03,{c:0xfffbe6,e:.5,r:.1,at:[sx*.72,1.25,h-.04]});v.lamps.push([sx*.72,1.25,h-.01,.13]);g.add(sphP(.06,8,5),{c:0xff2a1a,e:1.5,at:[sx*1.05,1.25,h-.12]})}
-  g.box(2.5,.4,.3,{c:0x2a2c2f,r:.6,at:[0,.95,h-.15]});g.box(.36,.28,.3,{c:0x2a2a2a,m:.4,r:.5,at:[0,.95,h+.05]});
-  // roof: radiator fans and the exhaust
-  for(const z of[-5.2,-3.6])g.cyl(.55,.55,.08,20,{c:0x55585c,r:.5,m:.4,at:[0,TOP+.02,z]});g.box(.5,.12,.9,{c:0x2a2c2f,r:.6,at:[0,TOP+.04,-1.6]});
-  g.box(1.3,2.4,.3,{c:0x1b1b1b,r:.9,at:[0,2.3,-h-.08]});
-  bogie(v,5.6,2.6,.5);bogie(v,-5.6,2.6,.5);couplers(v,'none');
-  const it=v.it,cz=zEnd+.9;it.box(2.4,.3,.9,{c:0x3a3d42,r:.6,m:.2,rot:[.35,0,0],at:[0,1.85,cz+.6]});it.box(2.4,1.1,.1,{c:0x2c2f33,r:.7,at:[0,1.3,cz+.1]});
-  v.cab=[.55,2.75,cz-.25];v.kind='hst';return v}
-function mk3Coach(idx){const len=22.4,v=newV(len,8.0),g=v.g,D=v.dc;const A=HST_ATLAS();v.atlas=A.tex;const BOT=.95,TOP=3.85,Wd=2.74,h=len/2;
-  const rings=[];for(const z of[-h,-h+.4,h-.4,h])rings.push({z,w:Wd,bot:BOT,top:TOP,shape:'coach'});g.add(profLoftP(rings,56,q=>HST_COL(q,BOT),true,true));
-  for(const sx of[1,-1]){decal(D,[sx*(Wd/2-.01),2.42,0],[0,0,-sx],[0,1,0],len-4.2,.72,A.R.win);for(const z of[-h+1.0,h-1.0])decal(D,[sx*(Wd/2-.01),2.05,z],[0,0,-sx],[0,1,0],.95,2.05,A.R.door);
-    if(idx===0)decal(D,[sx*(Wd/2-.005),2.95,0],[0,0,-sx],[0,1,0],1.4,.26,A.R.first)}
-  for(const s of[1,-1])g.box(1.2,2.3,.3,{c:0x1b1b1b,r:.9,at:[0,2.35,s*(h+.1)]});g.box(2.2,.4,len-6,{c:0x2a2c2f,r:.7,at:[0,.8,0]});
+/* ---------- InterCity 125: BR Class 43 power car W43002 "Sir Kenneth Grange" and Mark 3 coaches in the original 1976
+   InterCity 125 livery, from photos of W43002 at the National Railway Museum. The power car: rail blue upper body over a
+   broad yellow band from the nose back to the cooler group, the yellow nose and the yellow cap over the cab roof; the
+   wedge nose (a raked windscreen wrapping round its corners, a sharp crease at the front, the chin falling back under
+   it to a deep skirt), the lamp clusters in a black lozenge either side; the cab side window and door with two white
+   grab rails; "Inter-City 125" in white outline beside the BR double arrow, the red "Sir Kenneth Grange" nameplate,
+   W43002 on the yellow; the long louvre band under the cantrail, the big radiator grille at the back, a grey roof.
+   The coaches: rail blue below, light grey round the windows, a grey roof. A power car at each end. ---------- */
+SHAPES.c43=(x,y)=>{if(y<0||y>1)return false;if(y<=.86)return Math.abs(x)<=1-.025*Math.max(0,y-.5)/.36;return Math.pow(Math.abs(x)/.975,3)+Math.pow((y-.86)/.14,3)<=1};   // flat sides, a near-flat roof with rounded edges
+const C43={BL:0x245a8e,YL:0xf6c21c,RF:0x5a5f66,DK:0x1d1f22,LG:0xc7c9c4,WH:0xf4f4f0,RD:0xc8102e,len:17.79,BOT:1.17,TOP:3.88,Wd:2.74,SPLIT:2.18,CAP:3.5,NOSE:3.25,YEND:14.0,
+  /* the nose, by distance d back from the crease at its front: the windscreen's 48 degree rake rounding over into the
+     roof; the chin falling back from the crease to the skirt, which rises again behind the cab door */
+  top:d=>{if(d>=2.45)return 3.88;if(d>=1.62){const u=(d-1.62)/.83;return(2*u**3-3*u*u+1)*3.56+(u**3-2*u*u+u)*.943+(-2*u**3+3*u*u)*3.88}return 1.72+1.136*d},
+  bot:d=>{if(d>=2.05)return 1.17;if(d>=1.45)return .67+.5*(1-Math.cos(Math.PI*(d-1.45)/.6));if(d>=.92)return .67;return .67+.95*Math.pow(1-d/.92,1.6)},
+  w:d=>d>=1?2.74:2.74*(1-.16*Math.pow(1-d,2.2)),round:d=>d>=1?0:.55*Math.pow(1-d,1.5)};
+const insetR=(R,px=3)=>[R[0]+px/2048,R[1]+px/2048,R[2]-px/2048,R[3]-px/2048];
+const C43_ATLAS=()=>{const bl=linCss(C43.BL),yl='rgb('+lin(C43.YL).map(v=>Math.round(v*255*.95)).join(',')+')',ylN='rgb('+lin(C43.YL).map(v=>Math.round(v*255*.92)).join(',')+')',rd=linCss(C43.RD),wh='#f6f6f2';return atlas({
+  /* "Inter-City 125" in white outline, the BR double arrow before it, the nameplate under "Inter-City" */
+  brand:[1024,152,(x,w,h)=>{x.fillStyle=bl;x.fillRect(0,0,w,h);const m=w/6.2;   // m: pixels per metre
+    brArrow(x,.6*m,h*.36,1.18*m,h*.66,wh);
+    x.font=`300 ${Math.round(h*.58)}px Poppins, "TeX Gyre Adventor", "DM Sans", Arial, sans-serif`;x.textBaseline='middle';x.textAlign='left';x.lineWidth=2.2;x.strokeStyle=wh;x.strokeText('Inter-City 125',1.45*m,h*.36);
+    x.fillStyle=rd;x.fillRect(1.66*m,h*.74,2.0*m,h*.26);x.fillStyle=wh;x.font=`600 ${Math.round(h*.16)}px Arial, "Liberation Sans", sans-serif`;x.textAlign='center';x.fillText('Sir Kenneth Grange',2.66*m,h*.875)}],
+  num:[256,40,(x,w,h)=>{x.fillStyle=ylN;x.fillRect(0,0,w,h);x.fillStyle='#101112';x.font=`500 ${h*.8}px Arial, "Liberation Sans", sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText('W43002',w/2,h/2+1)}],
+  set:[256,48,(x,w,h)=>{x.fillStyle=ylN;x.fillRect(0,0,w,h);x.fillStyle='#101112';x.font=`700 ${h*.78}px Arial, "Liberation Sans", sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText('253 001',w/2,h/2+1)}],
+  /* the cantrail louvres: panels of dark horizontal slats in grey frames, about 1.2 m apart */
+  louv:[1024,40,(x,w,h)=>{x.fillStyle='#596068';x.fillRect(0,0,w,h);const n=12;for(let k=0;k<n;k++){const x0=k*w/n+3,x1=(k+1)*w/n-3;x.fillStyle='#14171a';x.fillRect(x0,4,x1-x0,h-8);for(let j=0;j<6;j++){const y=6+j*(h-12)/6;x.fillStyle='#6f767e';x.fillRect(x0,y,x1-x0,2)}}}],
+  /* the radiator air intake at the back: fine louvres behind two diagonal braces, in a blue frame */
+  grille:[512,256,(x,w,h)=>{x.fillStyle=bl;x.fillRect(0,0,w,h);x.fillStyle='#131a22';x.fillRect(8,8,w-16,h-16);x.fillStyle='#3a5878';for(let y=12;y<h-10;y+=7)x.fillRect(10,y,w-20,2.5);
+    x.strokeStyle='#27415e';x.lineWidth=7;for(const x0 of[.18,.62]){x.beginPath();x.moveTo(w*x0,10);x.lineTo(w*(x0+.28),h-10);x.stroke()}for(const x0 of[1/3,2/3]){x.fillStyle='#27415e';x.fillRect(w*x0-3,8,6,h-16)}}],
+  /* the windscreen: dark glass in black rubber, wrapping round the corners; rail blue round it */
+  ws:[512,160,(x,w,h)=>{x.fillStyle=bl;x.fillRect(0,0,w,h);x.fillStyle='#08090a';rrect(x,4,8,w-8,h-14,46);x.fill();const gr=x.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#33424e');gr.addColorStop(.55,'#121a21');gr.addColorStop(1,'#1d2832');x.fillStyle=gr;rrect(x,12,15,w-24,h-28,40);x.fill();
+    x.fillStyle='rgba(255,255,255,.10)';x.beginPath();x.moveTo(w*.18,15);x.lineTo(w*.30,15);x.lineTo(w*.22,h-13);x.lineTo(w*.10,h-13);x.fill();x.beginPath();x.moveTo(w*.62,15);x.lineTo(w*.67,15);x.lineTo(w*.61,h-13);x.lineTo(w*.56,h-13);x.fill()}],
+  /* the lamp clusters: a black lozenge either side, the grille at its inner end (the lamps themselves are modelled) */
+  lamps:[512,64,(x,w,h)=>{x.fillStyle=yl;x.fillRect(0,0,w,h);for(const s of[0,1]){const x0=s?w*.535:w*.035,x1=s?w*.965:w*.465;x.fillStyle='#0b0c0d';x.beginPath();x.ellipse(x0+h*.55,h/2,h*.55,h*.44,0,0,6.3);x.ellipse(x1-h*.3,h/2,h*.3,h*.44,0,0,6.3);x.fill();x.fillRect(x0+h*.55,h*.06,x1-x0-h*.85,h*.88);
+    const g0=s?x0+h*.1:x1-w*.17,g1=s?x0+w*.17:x1-h*.1;x.fillStyle='#2a2d30';for(let y=h*.2;y<h*.82;y+=5)x.fillRect(Math.min(g0,g1),y,Math.abs(g1-g0),2.4)}}],
+  /* the cab door: its edge, a drop light in a black frame, the lock; yellow below the band line, blue above */
+  door:[128,320,(x,w,h)=>{const sp=h*(3.54-2.18)/(3.54-1.70);x.fillStyle=bl;x.fillRect(0,0,w,sp);x.fillStyle=yl;x.fillRect(0,sp,w,h-sp);x.strokeStyle='#0c0d0e';x.lineWidth=3;rrect(x,3,3,w-6,h-6,10);x.stroke();
+    x.fillStyle='#0b0c0d';rrect(x,18,14,w-36,h*.37,8);x.fill();x.fillStyle='#1b232b';rrect(x,24,20,w-48,h*.37-12,6);x.fill();x.fillStyle='rgba(255,255,255,.12)';x.fillRect(30,24,10,h*.33);
+    x.fillStyle='#9a6a12';x.fillRect(20,h*.66,28,22);x.fillStyle='#c0c4c6';x.fillRect(22,h*.535,6,22)}],
+  warn:[64,64,(x,w,h)=>{x.fillStyle='#f0c418';x.fillRect(0,0,w,h);x.strokeStyle='#111';x.lineWidth=5;x.beginPath();x.moveTo(w/2,8);x.lineTo(w-8,h-10);x.lineTo(8,h-10);x.closePath();x.stroke();x.fillStyle='#111';x.beginPath();x.moveTo(w*.55,18);x.lineTo(w*.4,h*.6);x.lineTo(w*.52,h*.6);x.lineTo(w*.45,h-16);x.lineTo(w*.62,h*.5);x.lineTo(w*.5,h*.5);x.closePath();x.fill()}],
+  /* Mark 3 coach sides: the window band with its long rounded windows, the end doors with their drop lights */
+  mk3win:[1024,64,(x,w,h)=>{x.fillStyle=linCss(C43.LG);x.fillRect(0,0,w,h);const n=8;for(let k=0;k<n;k++){const x0=8+k*(w-16)/n;x.fillStyle='#0b0d0f';rrect(x,x0+5,7,(w-16)/n-10,h-14,12);x.fill();x.fillStyle='#18212a';rrect(x,x0+8,10,(w-16)/n-16,h-20,10);x.fill();x.fillStyle='rgba(255,255,255,.12)';x.fillRect(x0+14,12,12,h-24)}}],
+  mk3door:[128,288,(x,w,h)=>{const sp=h*(3.05-2.02)/(3.05-.98);x.fillStyle=linCss(C43.LG);x.fillRect(0,0,w,sp);x.fillStyle=bl;x.fillRect(0,sp,w,h-sp);x.strokeStyle='#0c0d0e';x.lineWidth=3;rrect(x,3,3,w-6,h-6,8);x.stroke();
+    x.fillStyle='#0b0d0f';rrect(x,20,16,w-40,h*.3,8);x.fill();x.fillStyle='#18212a';rrect(x,25,21,w-50,h*.3-10,6);x.fill();x.fillStyle='#c0c4c6';x.fillRect(w-28,h*.46,7,24)}],
+  first:[256,48,(x,w,h)=>{x.fillStyle=linCss(C43.LG);x.fillRect(0,0,w,h);x.fillStyle='#f2c200';x.fillRect(0,0,w,7);x.fillStyle='#1a1c1e';x.font='700 26px Arial, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('1',w/2,h/2+4)}],
+  mk3num:[256,40,(x,w,h)=>{x.fillStyle=bl;x.fillRect(0,0,w,h);x.fillStyle=wh;x.font=`500 ${h*.7}px Arial, sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText('W41003',w/2,h/2+1)}]})};
+/* the BR double arrow: two arrowheads on three bars, in a box w by h centred at cx, cy */
+function brArrow(x,cx,cy,w,h,col){x.fillStyle=col;const t=h*.13,L=cx-w/2,R=cx+w/2,T=cy-h/2;
+  x.fillRect(L,T+h*.25-t/2,w,t);x.fillRect(L,T+h*.75-t/2,w,t);x.fillRect(L+w*.18,T+h*.5-t/2,w*.64,t);
+  const ar=(x0,dir)=>{x.beginPath();x.moveTo(x0,cy-h/2);x.lineTo(x0+dir*w*.12,cy-h/2);x.lineTo(x0+dir*w*.12+dir*w*.32,cy);x.lineTo(x0+dir*w*.12,cy+h/2);x.lineTo(x0,cy+h/2);x.lineTo(x0+dir*w*.32,cy);x.closePath();x.fill()};
+  ar(L+w*.36,1);ar(R-w*.36,-1)}
+/* a patch lying on the side of a lofted body: corners [[z,y],...] in order (rear-bottom, front-bottom, front-top,
+   rear-top as seen with the front to the left), filled solid or with an atlas rect, `lift` proud of the skin */
+function sidePatch(G,ringAt,sx,Q,o,R,lift=.008,NU=6,NV=6){const p=[],u=[],i=[];const lerp2=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+  for(let a=0;a<=NV;a++)for(let b=0;b<=NU;b++){const fu=b/NU,fv=a/NV,q=lerp2(lerp2(Q[0],Q[1],fu),lerp2(Q[3],Q[2],fu),fv);const rg=ringAt(q[0]),y=Math.min(q[1],rg.top-.02),x=ringSideX(rg,y)+lift;p.push(sx*x,y,q[0]);
+    if(R)u.push(sx>0?R[2]+(R[0]-R[2])*fu:R[0]+(R[2]-R[0])*fu,R[1]+(R[3]-R[1])*fv)}
+  for(let a=0;a<NV;a++)for(let b=0;b<NU;b++){const k=a*(NU+1)+b;if(sx<0)i.push(k,k+1,k+NU+2,k,k+NU+2,k+NU+1);else i.push(k,k+NU+2,k+1,k,k+NU+1,k+NU+2)}
+  const pr={p,n:computeNormals(p,i),i};if(R)pr.u=u;G.add(pr,R?Object.assign({c:[1,1,1],r:.4},o):o)}
+/* Class 43 bogie (BP16): outside frames, a big coil spring over each axlebox, the bolster on air springs, yaw dampers
+   along the frame; disc brakes inside the wheels. 1,020 mm wheels on a 2.6 m wheelbase. */
+function c43Bogie(v,z){const g=v.g,F=v.fg,K={c:0x1e2022,r:.6,m:.35},K2={c:0x2c2f32,r:.55,m:.35},r=.51,wb=2.6,az=[-wb/2,wb/2];
+  for(const sx of[-1,1]){const X=sx*1.0;
+    g.box(.16,.26,wb+.5,{...K,at:[X,.78,z]});g.box(.18,.12,.9,{...K,at:[X,.66,z]});for(const s of[-1,1])g.box(.16,.3,.36,{...K,rot:[s*.45,0,0],at:[X,.72,z+s*.68]});   // the side frame, dipping between the springs
+    for(const dz of az){g.box(.24,.34,.38,{...K2,at:[sx*1.02,r,z+dz]});g.cx(.14,.1,{c:0x8d9195,r:.35,m:.7,at:[sx*1.17,r,z+dz]},14);   // axleboxes and their covers
+      g.cyl(.15,.15,.34,14,{c:0x3a3d40,r:.5,m:.5,at:[X,.88,z+dz]});for(let k=0;k<4;k++)F.add(torP(.15,.022,14,5),{c:0x55595d,r:.4,m:.6,at:[X,.75+k*.085,z+dz]})}   // primary coil springs
+    g.cyl(.2,.2,.26,16,{c:0x2a2b2d,r:.8,at:[X,1.03,z]});   // air spring under the body
+    g.tube([X+sx*.08,.86,z-1.15],[X+sx*.12,1.05,z+.9],.05,.05,{c:0x3a3e42,r:.5,m:.5},8);g.tube([X+sx*.08,.86,z-1.15],[X+sx*.1,.93,z-.45],.07,.07,{c:0x6a6e72,r:.4,m:.6},8);   // yaw damper
+    for(const dz of az){F.box(.06,.26,.12,{c:0x2a2b2c,r:.7,at:[sx*.6,r+.08,z+dz-.4]});F.tube([sx*.95,.68,z+dz+.25],[sx*.95,.1,z+dz+.3],.016,.016,{c:0x1a1a1a,r:.8},5)}   // brake calipers, sand pipe
+    F.tube([X,1.0,z-.35],[X,.6,z-.35],.035,.035,{c:0x6a6e72,r:.4,m:.6},8);for(let k=-4;k<=4;k++)F.cx(.022,.03,{c:0x6a6e70,r:.5,m:.5,at:[sx*1.085,.86,z+k*.3]},6)}
+  g.box(2.0,.22,.5,{...K,at:[0,.8,z]});g.box(1.6,.18,.34,{...K2,at:[0,.98,z]});for(const dz of az)g.cx(.3,1.2,{c:0x3d4044,r:.4,m:.6,at:[0,r,z+dz]},16);   // the bolster, brake discs on the axles
+  wheels(v,az.map(d=>z+d),r,0,false)}
+function hstPowerCar(){const{len,BOT,TOP,Wd,SPLIT,CAP,NOSE,YEND}=C43,h=len/2,v=newV(len,5.1),g=v.g,G=v.gl,D=v.dc,F=v.fg;const A=C43_ATLAS();v.atlas=A.tex;
+  const zt=h-.02,D_=z=>zt-z;   // the crease at the front, and the distance back from it
+  const ringAt=z=>{const d=D_(z);if(d>NOSE)return{z,w:Wd,bot:BOT,top:TOP,shape:'c43',t:-1};return{z,w:C43.w(d),bot:C43.bot(d),top:C43.top(d),shape:'c43',round:C43.round(d),t:d}};
+  const zs=[-h,-h+.08];for(let k=1;k<=9;k++)zs.push(-h+.08+(zt-NOSE-(-h+.08))*k/9);
+  const dk=[3.25,3.1,2.9,2.7,2.55,2.45,2.35,2.25,2.15,2.05,1.95,1.85,1.75,1.66,1.62,1.57,1.565,1.5,1.4,1.3,1.2,1.1,1.0,.92,.85,.8,.75,.7,.685,.675,.6,.5,.44,.42,.405,.39,.32,.25,.18,.12,.07,.04,.02];
+  for(const d of dk.slice(1))zs.push(zt-d);
+  const rings=zs.map(ringAt);
+  const bl=lin(C43.BL),dk_=lin(C43.DK);
+  const yl=lin(C43.YL);g.add(profLoftP(rings,80,(q,rg)=>rg.t>=0&&(q[1]<SPLIT-.12||rg.top<SPLIT+.04)?[yl,.32,.1,0]:q[1]<rg.bot+.03&&rg.t<0?[dk_,.7,.2,0]:[bl,.32,.1,0],true,true));
+  /* the yellow: below the band line from the cooler group forward, the whole nose below it, the cap over the cab roof */
+  g.add(lowerSkin(rings.filter(rg=>D_(rg.z)<=YEND&&rg.top>SPLIT+.04),()=>SPLIT,C43.YL,C43.YL,0,{r:.32,m:.1,M:22}));
+  g.add(topSkin(rings.filter(rg=>rg.t>=0&&rg.t<=3.1&&rg.top>CAP+.02),(rg,atY)=>atY(rg,CAP),C43.YL,{r:.32,m:.1,M:30}));
+  g.add(topSkin(rings.filter(rg=>rg.t<0||rg.t>=3.1),(rg,atY)=>atY(rg,3.74),C43.RF,{r:.55,m:.25,M:30}));
+  /* the windscreen on the rake, the lamp clusters just above the crease */
+  surfDecal(D,ringAt,zt-1.565,zt-.675,-1.31,1.31,A.R.ws,.014,16,10);
+  surfDecal(D,ringAt,zt-.3,zt-.045,-1.1,1.1,A.R.lamps,.014,16,4);
+  const slopeAt=(x,d)=>{const rg=ringAt(zt-d);const y=ringTopY(rg,Math.abs(x));return y===null?rg.top:y};
+  const N_=[0,.661,.751];   // the rake's outward normal
+  for(const sx of[-1,1]){for(const[x,r]of[[sx*.93,.1],[sx*.73,.085]]){const d=.17,y=slopeAt(x,d),z=zt-d;
+      g.add(sphP(r,16,10),{c:0xfffbe6,e:.5,r:.08,s:[1,.8,.55],R:basis([1,0,0],[0,.751,-.661],N_),at:[x,y+.005,z+.006]});v.lamps.push([x,y+.03,z+.03,r])}
+    /* lamps' chrome rims, the red tail lamps inside them */
+    F.add(torP(.103,.012,18,5),{c:0xb9bec4,m:.8,r:.25,R:basis([1,0,0],N_,[0,.751,-.661]),at:[sx*.93,slopeAt(sx*.93,.17)+.012,zt-.17+.012]});
+    g.box(.07,.07,.02,{c:0xff2a1a,e:1.2,r:.2,rot:[-.85,0,0],at:[sx*.62,slopeAt(sx*.62,.15)+.016,zt-.15]})}
+  /* "253 001" on the chin, both sides of the front */
+  for(const sx of[-1,1])decal(D,[sx*.7,1.2,zt-.27],[1,0,0],nrm3([0,.65,.76]),.6,.12,insetR(A.R.set),{r:.32,m:.1});
+  /* the cab sides: the side window raked like the windscreen, the door, its grab rails, the red marker lamp */
+  for(const sx of[-1,1]){
+    sidePatch(g,ringAt,sx,[[zt-1.87,2.42],[zt-1.2,2.42],[zt-1.68,3.40],[zt-1.87,3.40]],{c:0x0b0c0d,r:.5},null,.009);
+    sidePatch(G,ringAt,sx,[[zt-1.84,2.45],[zt-1.245,2.45],[zt-1.70,3.37],[zt-1.84,3.37]],{c:0x1a232b,r:.05,m:.3},null,.014);
+    sidePatch(D,ringAt,sx,[[zt-3.06,1.70],[zt-2.34,1.70],[zt-2.34,3.54],[zt-3.06,3.54]],{r:.32,m:.1},A.R.door,.018,2,8);
+    for(const d of[2.19,3.01]){const X=sx*(Wd/2+.07);g.tube([X,1.72,zt-d],[X,3.27,zt-d],.018,.018,{c:0xf2f2ee,r:.3},8);for(const y of[1.72,3.27])g.tube([sx*(Wd/2),y,zt-d],[X,y,zt-d],.012,.012,{c:0xf2f2ee,r:.3},6)}
+    g.box(.03,.09,.11,{c:0xb0141a,e:.25,r:.25,at:[sx*(ringSideX(ringAt(zt-1.49),1.66)+.015),1.66,zt-1.49]});
+    decal(D,[sx*(Wd/2+.019),1.95,zt-3.95],[0,0,-sx],[0,1,0],.78,.13,insetR(A.R.num),{r:.32,m:.1});
+    decal(D,[sx*(Wd/2+.008),3.42,zt-3.16],[0,0,-sx],[0,1,0],.1,.1,insetR(A.R.warn),{r:.32,m:.1})}
+  /* the bodyside: lettering, louvres under the cantrail, the radiator grille at the back */
+  const RG={w:Wd,bot:BOT,top:TOP,shape:'c43'};
+  sideDecals(D,Wd/2+.005,2.73,zt-7.2,6.2,.92,A.R.brand,{r:.32,m:.1});
+  for(const sx of[1,-1])curvedDecal(D,RG,sx,3.35,3.74,(zt-3.2-h+.06)/2,zt-3.2+h-.06,A.R.louv,3,{r:.5,m:.2});
+  sideDecals(D,Wd/2+.005,2.25,zt-15.95,3.3,1.72,A.R.grille,{r:.45,m:.2});
+  /* roof: the raised cooler-group hatch, the radiator fan and the exhaust */
+  {const z0=zt-14.2,z1=zt-7.0;g.box(Wd-.9,.12,z1-z0,{c:0x4e535a,r:.6,m:.25,at:[0,TOP+.04,(z0+z1)/2]});for(let z=z0+.6;z<z1;z+=1.2)F.box(Wd-.88,.02,.04,{c:0x3a3e44,r:.6,at:[0,TOP+.105,z]})}
+  g.cyl(.62,.58,.1,28,{c:0x2b2e32,r:.6,m:.3,at:[0,TOP+.03,zt-15.9]});decal(D,[0,TOP+.085,zt-15.9],[1,0,0],[0,0,-1],1.12,1.12,A.R.louv,{r:.6});
+  g.box(.5,.16,.7,{c:0x26282b,r:.7,at:[0,TOP+.06,zt-10.3]});g.cyl(.13,.13,.16,12,{c:0x141516,r:.8,s:[1.6,1,1],at:[0,TOP+.18,zt-10.3]});
+  /* the underframe: solebar, fuel tank, air reservoirs, battery boxes, the compressor; buffers and coupling at the back */
+  g.box(Wd-.2,.2,len-4.0,{c:C43.DK,r:.7,m:.3,at:[0,1.08,-1.6]});
+  g.add(loftP([{z:-2.6,w:2.3,h:.62,yc:.72,e:3},{z:1.8,w:2.3,h:.62,yc:.72,e:3}],32,()=>[lin(0x2a2d30),.6,.3,0],true,true));
+  for(const sx of[-1,1]){g.cz(.17,3.0,{c:0x3e4246,r:.5,m:.4,at:[sx*1.0,.86,-5.8]},14);g.box(.55,.5,1.4,{c:0x222426,r:.7,at:[sx*.95,.8,zt-6.6]});
+    for(const z of[-2.2,-.4,1.4])F.box(.03,.66,.06,{c:0x45494d,r:.6,m:.4,at:[sx*1.16,.72,z]});F.tube([sx*1.2,.98,-7.2],[sx*1.2,.98,2.6],.02,.02,{c:0x5a5e62,r:.5,m:.5},6);F.tube([sx*1.18,.92,-7.2],[sx*1.18,.92,2.6],.015,.015,{c:0x7a3a1a,r:.6},5)}
+  g.box(.9,.55,1.0,{c:0xa6aaae,r:.4,m:.5,at:[-.55,.82,zt-8.4]});g.cx(.22,.9,{c:0x8e9296,r:.4,m:.6,at:[-.55,.82,zt-7.7]},14);
+  g.box(Wd-.04,1.1,.08,{c:C43.BL,r:.35,at:[0,1.62,-h+.02]});for(const x of[-.88,.88]){g.cz(.12,.42,{c:0x222222,m:.5,r:.5,at:[x,1.05,-h-.18]},12);g.cz(.19,.05,{c:0x333333,m:.6,r:.4,at:[x,1.05,-h-.4]},16)}
+  g.box(.32,.26,.55,{c:0x2b2b2b,m:.5,r:.5,at:[0,.95,-h-.2]});for(const x of[-.4,.4])F.tube([x,1.3,-h-.02],[x*1.1,.75,-h-.2],.03,.03,{c:0x111111,r:.8},6);
+  c43Bogie(v,5.1);c43Bogie(v,-5.1);
+  hstFine(v,{zt,ringAt,slopeAt,Wd,TOP,h});
+  v.cab=[.62,3.0,zt-2.35];v.smoke=[0,TOP+.3,zt-10.3];v.kind='hst';return v}
+/* small parts on Medium and High: the bolt rows round the nose moulding, door handles, wipers, the horn grilles,
+   grab handles, lifting points */
+function hstFine(v,o){const F=v.fg,{zt,ringAt,slopeAt,Wd,TOP,h}=o,S={c:0xb9bcbe,r:.3,m:.75},K={c:0x141516,r:.6,m:.3};
+  for(const sx of[-1,1]){
+    for(let d=.35;d<3.25;d+=.25){const y=1.53;F.box(.012,.025,.025,{c:0xd9a614,r:.4,at:[sx*(ringSideX(ringAt(zt-d),y)+.016),y,zt-d]})}   // the moulding's bolt row
+    F.box(.006,.012,3.0,{c:0x9a7410,r:.5,at:[sx*(ringSideX(ringAt(zt-1.7),1.56)+.014),1.56,zt-1.75]});
+    F.box(.03,.1,.04,{...S,at:[sx*(Wd/2+.03),2.56,zt-2.43]});F.box(.03,.05,.08,{...S,at:[sx*(Wd/2+.03),2.2,zt-2.43]});   // door handles
+    for(let z=-h+1.2;z<zt-4;z+=2.3)F.box(.06,.05,.12,{...K,at:[sx*(Wd/2-.02),1.12,z]});   // jacking points
+    F.box(.04,.04,13.6,{c:0x3e4349,r:.5,at:[sx*(Wd/2-.04),3.77,zt-10.4]})}   // the gutter over the louvres
+  /* two wipers on the windscreen, parked along its bottom edge */
+  for(const sx of[-1,1]){const x0=sx*.15,d0=.74,y0=slopeAt(x0,d0)+.03;const x1=sx*.95,d1=.78,y1=slopeAt(x1,d1)+.03;F.tube([x0,y0,zt-d0],[x1,y1,zt-d1],.012,.012,K,5);F.tube([x0,y0+.01,zt-d0+.01],[x0+sx*.5,y0+.03,zt-d0-.02],.008,.008,K,5);F.cz(.03,.04,{...K,at:[x0,y0-.01,zt-d0]},8)}
+  /* the horn grilles on the cab roof, the radio aerial */
+  for(const sx of[-1,1])F.box(.32,.03,.18,{c:0x24272a,r:.6,at:[sx*.45,o.slopeAt(sx*.45,2.3)+.012,zt-2.3]});
+  F.tube([.5,TOP+.02,zt-4.6],[.5,TOP+.45,zt-4.6],.01,.005,{c:0x111111},5);F.box(.12,.03,.12,{...K,at:[.5,TOP+.015,zt-4.6]})}
+function mk3Coach(idx){const len=22.4,v=newV(len,8.0),g=v.g,D=v.dc;const A=C43_ATLAS();v.atlas=A.tex;const BOT=.98,TOP=3.85,Wd=2.74,h=len/2;
+  const rings=[];for(const z of[-h,-h+.12,-h+.4,-h/2,0,h/2,h-.4,h-.12,h])rings.push({z,w:Wd,bot:BOT,top:TOP,shape:'coach',round:Math.abs(z)>h-.2?.12:0});
+  g.add(profLoftP(rings,64,()=>[lin(C43.LG),.34,.1,0],true,true));
+  g.add(lowerSkin(rings,()=>2.02,C43.BL,C43.BL,0,{r:.34,m:.1,M:18}));g.add(topSkin(rings,(rg,atY)=>atY(rg,3.36),C43.RF,{r:.55,m:.25,M:24}));
+  for(const sx of[1,-1]){decal(D,[sx*(Wd/2-.01),2.55,0],[0,0,-sx],[0,1,0],len-4.4,.7,A.R.mk3win,{r:.34,m:.1});for(const z of[-h+1.05,h-1.05])decal(D,[sx*(Wd/2-.005),2.015,z],[0,0,-sx],[0,1,0],.86,2.07,A.R.mk3door,{r:.34,m:.1});
+    decal(D,[sx*(Wd/2-.005),1.45,-h+2.6],[0,0,-sx],[0,1,0],.72,.11,A.R.mk3num,{r:.32,m:.1});if(idx===0)decal(D,[sx*(Wd/2-.005),3.07,0],[0,0,-sx],[0,1,0],1.4,.26,A.R.first,{r:.34,m:.1})}
+  for(const s of[1,-1]){g.box(1.2,2.3,.3,{c:0x1b1b1b,r:.9,at:[0,2.35,s*(h+.1)]});for(const x of[-.85,.85])g.cz(.12,.3,{c:0x222222,m:.5,r:.5,at:[x,1.05,s*(h+.12)]},12)}
+  g.box(2.2,.4,len-6,{c:0x232527,r:.7,at:[0,.78,0]});for(const sx of[-1,1])g.cz(.16,4,{c:0x3e4246,r:.5,m:.4,at:[sx*.85,.78,-1.5]},12);
   bogie(v,8.0,2.6,.46);bogie(v,-8.0,2.6,.46);couplers(v,'none');v.kind='coach';return v}
 
 /* ---------- Union Pacific Big Boy 4014: a 4-8-8-4 articulated freight giant. Two engine units of eight drivers
