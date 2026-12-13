@@ -1303,13 +1303,13 @@ function buildEA(booster){const{len,BOT,TOP,Wd,B,zA}=EA,h=len/2,v=newV(len,6.55)
   if(!booster){const it=v.it;it.box(2.8,.06,2.2,{c:0x6a6e6a,r:.8,at:[0,2.65,5.2]});it.box(.5,.9,.6,{c:0x8a8e8a,r:.6,at:[-.2,3.1,6.0]});v.cab=[-.62,3.8,5.95];v.kind='ea'}else v.kind='eb';
   v.smoke=[0,TOP+.2,-4.6];return v}
 /* the pilot: rows round the nose's plan outline at the anti-climber, each lower row pushed out ahead of it (most at
-   the front, little at the sides), so it rakes forward to just over the rails; its stripes are rows coloured blue */
-function eaPilot(g,h){const{zA,Wd}=EA,yT=1.27,yB=.16,ext=h-.04-zA;
+   the front, less at the sides, flaring a little wider), so it juts well forward to just over the rails; its stripes are rows coloured blue */
+function eaPilot(g,h){const{zA,Wd}=EA,yT=1.27,yB=.14,ext=h+.27-zA;   // the bottom edge juts about 1 m ahead of the anti-climber
   const out=[];for(let z=7.6;z<zA;z+=.12)out.push([EA.w(z)/2+.05,z]);out.push([EA.w(zA)/2+.05,zA]);
   const pl=[];for(const q of out)pl.push([-q[0],q[1]]);pl.push([0,zA+.05]);for(let k=out.length-1;k>=0;k--)pl.push(out[k]);
-  const nrm=pl.map((q,k)=>{const a=pl[Math.max(0,k-1)],b=pl[Math.min(pl.length-1,k+1)];const tx=b[0]-a[0],tz=b[1]-a[1],l=Math.hypot(tx,tz)||1;return[tz/l,-tx/l]});
+  const nrm=pl.map((q,k)=>{const a=pl[Math.max(0,k-1)],b=pl[Math.min(pl.length-1,k+1)];const tx=b[0]-a[0],tz=b[1]-a[1],l=Math.hypot(tx,tz)||1;return[-tz/l,tx/l]});   // outward
   const vs=[0,.2,.27,.36,.43,.52,.59,.68,.75,1],blue=[2,4,6],p=[],G=lin(EA.GY),B=lin(EA.BL);
-  for(let a=0;a<vs.length;a++){const v=vs[a],y=yT+(yB-yT)*v;for(let k=0;k<pl.length;k++){const n=nrm[k],fwd=Math.max(0,n[1]);const d=v*.08,dz=v*ext*Math.pow(fwd,2);
+  for(let a=0;a<vs.length;a++){const v=vs[a],y=yT+(yB-yT)*v;for(let k=0;k<pl.length;k++){const n=nrm[k],fwd=Math.max(0,n[1]);const d=v*.2,dz=v*ext*(.2+.8*Math.pow(fwd,.8));
       p.push(pl[k][0]+n[0]*d,y,pl[k][1]+n[1]*d+dz)}}
   /* blue stripes: the bands between rows 2-3, 4-5, 6-7 */
   const N=pl.length;
