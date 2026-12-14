@@ -1873,7 +1873,7 @@ static func _shk_half(t: float) -> float:
 	return 3.38 / 2 * (1.0 - 0.55 * pow(t, 2.5)) * _shk_tip(t)
 static func _shk_cw(t: float) -> float:   # the canopy's half width
 	var u := (t - 0.41) / 0.25
-	return 0.0 if absf(u) >= 1.0 else 0.85 * sqrt(1.0 - u * u)
+	return 0.0 if absf(u) >= 1.0 else 1.22 * sqrt(1.0 - u * u)
 
 ## the outside of the Shinkansen's nose at z: [top of the roof, half width]
 static func _shk_outside(z: float) -> Vector2:
@@ -1981,7 +1981,11 @@ static func _shinkansen(mb: MB, e: Vector3) -> void:
 				mb.box(Vector3(sx * (cw + 0.02), (ya + yb) / 2 - 0.01, zm), Vector3(0.06, 0.06, ln), blk, 0.6, 0, 0, 0, tl)
 		if cw < 0.01:
 			mb.box(Vector3(0, (ya + yb) / 2 + 0.02, zm), Vector3(0.4, 0.05, ln), ceil, 0.7, 0, 0, 0, tl)
-	mb.box(Vector3(0, _shk_top(tB + 0.02) - 0.16, zOf.call(tB + 0.02)), Vector3(0.6, 0.02, 0.25), 0xfffbec, 0.3, 0, 1.0)
+		elif tm < 0.47:   # the solid strip over the top behind the front pane; the glass is either side of it
+			mb.box(Vector3(0, (ya + yb) / 2 - 0.01, zm), Vector3(0.62, 0.06, ln), ceil, 0.7, 0, 0, 0, tl)
+			for sx2 in [-1, 1]:
+				mb.box(Vector3(sx2 * 0.32, (ya + yb) / 2 - 0.03, zm), Vector3(0.05, 0.06, ln), blk, 0.6, 0, 0, 0, tl)
+	mb.box(Vector3(0, _shk_top(0.36) - 0.15, zOf.call(0.36)), Vector3(0.4, 0.03, 0.22), 0xfffbec, 0.3, 0, 1.0)   # the light in the strip over the top
 	# the canopy's frame: an arch across behind the front pane, the pillar down the middle of the pane, the dark band at
 	# its foot; the signal panel hanging from the arch
 	var ta2 := 0.47

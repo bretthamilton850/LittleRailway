@@ -1658,11 +1658,11 @@ const SHK={TOP:3.69,Wd:3.38,BOT:.55,NOSE:15,SV:0xb2b8c0,LO:0x969ca5,BL:0x4a68d0,
   bot0:t=>SHK.BOT+.2*Math.pow(Math.max(0,(t-.75)/.25),1.5),
   top:t=>{const m=.9,y=SHK.ptop(t),k=SHK.tip(t);return m+(y-m)*k},bot:t=>{const m=.9,y=SHK.bot0(t),k=SHK.tip(t);return m-(m-y)*k},
   w:t=>SHK.Wd*(1-.55*Math.pow(t,2.5))*SHK.tip(t),
-  cw:t=>{const u=(t-.41)/.25;return Math.abs(u)>=1?0:.85*Math.pow(1-u*u,.5)},   // the canopy's half width
+  cw:t=>{const u=(t-.41)/.25;return Math.abs(u)>=1?0:1.22*Math.pow(1-u*u,.5)},   // the canopy's half width: it wraps down the sides
   bw:t=>.75+Math.max(0,t-.45)*1.6,   // the blue band's half width over the top
   yb:t=>t<.62?99:2.35-(2.35-.82)*Math.pow((t-.62)/.36,.9)};   // the blue's lower edge down the front of the beak
 SHK.ptop=pchip(SHK.P);
-const SHINK_ATLAS=()=>{const sv='rgb('+lin(SHK.SV).map(v=>Math.round(v*255*.9)).join(',')+')',nb='rgb('+lin(SHK.NB).map(v=>Math.round(v*255*.9)).join(',')+')';
+const SHINK_ATLAS=()=>{const sv='rgb('+lin(SHK.SV).map(v=>Math.round(v*255*.9)).join(',')+')',svc=sv,nb='rgb('+lin(SHK.NB).map(v=>Math.round(v*255*.9)).join(',')+')';
   return atlas({
   /* the window band: dark grey, the windows darker in rubber, a highlight down each */
   win:[1024,64,(x,w,h)=>{x.fillStyle=linCss(SHK.WB);x.fillRect(0,0,w,h);const n=16;for(let k=0;k<n;k++){const x0=8+k*(w-16)/n;x.fillStyle='#07090b';rrect(x,x0+6,8,(w-16)/n-12,h-16,10);x.fill();x.fillStyle='#141b22';rrect(x,x0+9,11,(w-16)/n-18,h-22,8);x.fill();
@@ -1675,13 +1675,14 @@ const SHINK_ATLAS=()=>{const sv='rgb('+lin(SHK.SV).map(v=>Math.round(v*255*.9)).
   num:[128,40,(x,w,h)=>plateText(x,w,h,sv,'#2a3440','521-1',26)],
   /* the canopy, seen from above (rows even in t, from its back at the top to its front): dark glass in a black frame, a
      frame across, the pillar in the front pane, the dark band at its foot with the headlight windows; blue round it */
-  canopy:[192,640,(x,w,h)=>{x.fillStyle=nb;x.fillRect(0,0,w,h);const cx=w/2,T=t=>(t-.16)/.5*h,CW=t=>SHK.cw(t)/.95*w/2;
+  canopy:[256,640,(x,w,h)=>{const cx=w/2,T=t=>(t-.16)/.5*h,CW=t=>SHK.cw(t)/1.3*w/2;x.fillStyle=svc;x.fillRect(0,0,w,h);   // silver, the blue band and shield round the canopy
+    x.fillStyle=nb;for(let r=0;r<h;r+=2){const t=.16+.5*r/h,hw=t>.6?w/2:Math.min(w/2,Math.max(SHK.bw(t)/1.3*w/2,CW(t)+w*.05));x.fillRect(cx-hw,r,2*hw,2)}
     const path=(sh)=>{x.beginPath();for(let k=0;k<=60;k++){const t=.16+.5*k/60;x.lineTo(cx+CW(t)+sh,T(t))}for(let k=60;k>=0;k--){const t=.16+.5*k/60;x.lineTo(cx-CW(t)-sh,T(t))}x.closePath()};
     x.fillStyle='#0b0d10';path(0);x.fill();x.save();path(-6);x.clip();
     const g=x.createLinearGradient(0,0,w,0);g.addColorStop(0,'#1b2530');g.addColorStop(.35,'#3a4856');g.addColorStop(.55,'#24303c');g.addColorStop(1,'#141b23');x.fillStyle=g;x.fillRect(0,0,w,h);
     x.fillStyle='rgba(255,255,255,.12)';x.beginPath();x.ellipse(cx-w*.12,h*.4,w*.08,h*.25,0,0,7);x.fill();
-    x.fillStyle='#0b0d10';x.fillRect(0,T(.47)-5,w,10);x.fillRect(cx-3,T(.47),6,T(.6)-T(.47));x.fillRect(0,T(.6),w,h);x.restore();
-    for(const s of[-1,1]){x.fillStyle='#e8e2cc';rrect(x,cx+s*w*.26-w*.13,T(.615),w*.26,T(.655)-T(.615),8);x.fill()}}]})};
+    x.fillStyle='#0b0d10';x.fillRect(0,T(.47)-5,w,10);x.fillRect(cx-3,T(.47),6,T(.6)-T(.47));x.fillRect(0,T(.6),w,h);x.fillRect(cx-w*.15,0,w*.3,T(.47));x.restore();   // the solid strip over the top behind the front pane
+    for(const s of[-1,1]){x.fillStyle='#e8e2cc';const lx=cx+s*.49/1.3*w/2,lw=.42/1.3*w/2;rrect(x,lx-lw/2,T(.615),lw,T(.655)-T(.615),8);x.fill()}}]})};
 function shinkansenCar(cab,panto,idx=0){const len=cab?27:25,v=newV(len,8.75),g=v.g,G=v.gl,D=v.dc,F=v.fg;const A=SHINK_ATLAS();v.atlas=A.tex;
   const{TOP,Wd,BOT,NOSE}=SHK,h=len/2,SV=lin(SHK.SV),DK=lin(0x30353c);
   const zEnd=cab?h-NOSE:h-.05,tOf=z=>(z-zEnd)/NOSE,zOf=t=>zEnd+t*NOSE;
@@ -1715,7 +1716,7 @@ function shinkansenCar(cab,panto,idx=0){const len=cab?27:25,v=newV(len,8.75),g=v
     for(const sx of[-1,1]){g.add(loftP([{z:pz-2.6,w:.08,h:.1,yc:TOP-.02,e:4},{z:pz-1.8,w:.1,h:.75,yc:TOP+.3,e:4},{z:pz+1.8,w:.1,h:.75,yc:TOP+.3,e:4},{z:pz+2.6,w:.08,h:.1,yc:TOP-.02,e:4}].map(r=>({...r,x:sx*1.15})),12,()=>[lin(SHK.SV),.28,.45,0],true,true))}}
   /* the nose: the canopy on top, the headlights in its foot, tail lamps beside them; a fairing over the front bogie,
      the coupler cover's seam at the tip */
-  if(cab){surfDecal(D,ringAt,zOf(.16),zOf(.66),-.95,.95,A.R.canopy,.018,10,40,{r:.06,m:.3});
+  if(cab){surfDecal(D,ringAt,zOf(.16),zOf(.66),-1.3,1.3,A.R.canopy,.018,14,40,{r:.06,m:.3});
     {const t=.635,sl=Math.atan2(SHK.top(t-.01)-SHK.top(t+.01),.3),rg=ringAt(zOf(t)),rg2=ringAt(zOf(.62));for(const sx of[-1,1]){const x=sx*.49,y=ringTopY(rg,.49)+.022;
       g.box(.42,.02,.5,{c:0xfffbe6,e:.55,r:.1,rot:[sl,0,0],at:[x,y,zOf(t)]});v.lamps.push([x,y,zOf(t)+.3,.14]);
       const y2=ringTopY(rg2,.82)+.02;g.box(.1,.02,.22,{c:0xff2a1a,e:.2,r:.1,rot:[sl,0,0],at:[sx*.82,y2,zOf(.62)]})}}
