@@ -1862,6 +1862,7 @@ static func _hst(mb: MB, e: Vector3) -> void:
 ## pane; pleated blinds at the sides; a purple-blue seat. The geometry follows the outside's (SHK in engines.js).
 const SHK_END := -1.5      # where the 500 series' 15 m nose starts on its 27 m end car (the outside's zEnd)
 const SHK_NOSE := 15.0
+const SHK_SILL := 2.55   # the bottom of the canopy's glass down the sides (the outside's side windows)
 const SHK_P := [[0.0, 3.69], [0.15, 3.65], [0.3, 3.56], [0.42, 3.43], [0.55, 3.1], [0.67, 2.52], [0.78, 1.92], [0.88, 1.42], [0.95, 1.15], [1.0, 1.02]]
 static func _shk_tip(t: float) -> float:
 	return sqrt(maxf(0.0025, 1.0 - pow((t - 0.95) / 0.05, 2))) if t > 0.95 else 1.0
@@ -1968,23 +1969,35 @@ static func _shinkansen(mb: MB, e: Vector3) -> void:
 		var cw := _shk_cw(tm)
 		var ln := Vector2(zz - za, yb - ya).length() + 0.01
 		var tl := Basis(Vector3(1, 0, 0), -atan2(yb - ya, zz - za))
-		var ys := (ya + yb) / 2 - 0.55
-		for sx in [-1, 1]:
+		var ys := SHK_SILL
+		for sx in [-1, 1]:   # the side wall up to the sill (glass above it, up to the strip over the top), its black rubber
 			mb.box(Vector3(sx * hw, (fl + ys) / 2, zm), Vector3(0.06, ys - fl, zz - za + 0.005), bgl, 0.7, 6)
-			var x0 := cw + 0.04
-			var xa := Vector3(sx * hw, ys, zm)
-			var xb := Vector3(sx * x0, (ya + yb) / 2, zm)
-			var mid := (xa + xb) / 2
-			var ang := atan2(xb.y - xa.y, absf(xb.x - xa.x))
-			mb.box(mid, Vector3(absf(xb.x - xa.x) + 0.05, 0.05, ln + 0.03), ceil, 0.7, 0, 0, 0, tl * Basis(Vector3(0, 0, 1), sx * -ang))
-			if cw > 0.01:
-				mb.box(Vector3(sx * (cw + 0.02), (ya + yb) / 2 - 0.01, zm), Vector3(0.06, 0.06, ln), blk, 0.6, 0, 0, 0, tl)
-		if cw < 0.01:
-			mb.box(Vector3(0, (ya + yb) / 2 + 0.02, zm), Vector3(0.4, 0.05, ln), ceil, 0.7, 0, 0, 0, tl)
+			mb.box(Vector3(sx * (hw - 0.02), ys + 0.02, zm), Vector3(0.1, 0.05, zz - za + 0.005), blk, 0.6)
+		if cw < 0.01 or tm < 0.16:
+			for sx in [-1, 1]:   # behind the glass the roof closes over
+				var xa := Vector3(sx * hw, ys, zm)
+				var xb := Vector3(0, (ya + yb) / 2, zm)
+				var mid := (xa + xb) / 2
+				mb.box(mid, Vector3(Vector2(xb.x - xa.x, xb.y - xa.y).length() + 0.05, 0.05, ln + 0.03), ceil, 0.7, 0, 0, 0, tl * Basis(Vector3(0, 0, 1), sx * -atan2(xb.y - xa.y, absf(xb.x - xa.x))))
 		elif tm < 0.47:   # the solid strip over the top behind the front pane; the glass is either side of it
 			mb.box(Vector3(0, (ya + yb) / 2 - 0.01, zm), Vector3(0.62, 0.06, ln), ceil, 0.7, 0, 0, 0, tl)
 			for sx2 in [-1, 1]:
 				mb.box(Vector3(sx2 * 0.32, (ya + yb) / 2 - 0.03, zm), Vector3(0.05, 0.06, ln), blk, 0.6, 0, 0, 0, tl)
+	# the canopy's frames down the sides: from the strip over the top down to the sill
+	for tf in [0.2, 0.33]:
+		var zf2: float = zOf.call(tf)
+		var tp := _shk_top(tf) - 0.08
+		var hwf := _shk_half(tf) - 0.1
+		var pts: Array[Vector3] = []
+		for k in 9:
+			var u := float(k) / 8
+			var x := lerpf(0.32, hwf, u)
+			pts.append(Vector3(x, lerpf(tp, SHK_SILL, pow(u, 1.8)), zf2))
+		for sx in [-1, 1]:
+			for k in 8:
+				var p0 := Vector3(sx * pts[k].x, pts[k].y, zf2)
+				var p1 := Vector3(sx * pts[k + 1].x, pts[k + 1].y, zf2)
+				mb.box((p0 + p1) / 2, Vector3((p1 - p0).length() + 0.02, 0.07, 0.1), bg, 0.5, 0, 0, 0, Basis(Vector3(0, 0, 1), atan2(p1.y - p0.y, p1.x - p0.x)))
 	mb.box(Vector3(0, _shk_top(0.36) - 0.15, zOf.call(0.36)), Vector3(0.4, 0.03, 0.22), 0xfffbec, 0.3, 0, 1.0)   # the light in the strip over the top
 	# the canopy's frame: an arch across behind the front pane, the pillar down the middle of the pane, the dark band at
 	# its foot; the signal panel hanging from the arch

@@ -1717,6 +1717,9 @@ function shinkansenCar(cab,panto,idx=0){const len=cab?27:25,v=newV(len,8.75),g=v
   /* the nose: the canopy on top, the headlights in its foot, tail lamps beside them; a fairing over the front bogie,
      the coupler cover's seam at the tip */
   if(cab){surfDecal(D,ringAt,zOf(.16),zOf(.66),-1.3,1.3,A.R.canopy,.018,14,40,{r:.06,m:.3});
+    /* the canopy's glass wraps down the sides to the sill (2.55 m), in slices along the nose */
+    {const N=12,t0=.17,t1=.6,ytop=t=>Math.max(2.62,SHK.top(t)-.18);for(const sx of[-1,1])for(let k=0;k<N;k++){const ta=t0+(t1-t0)*k/N,tb=t0+(t1-t0)*(k+1)/N;
+      sidePatch(g,ringAt,sx,[[zOf(ta),2.55],[zOf(tb),2.55],[zOf(tb),ytop(tb)],[zOf(ta),ytop(ta)]],{c:0x0d1116,r:.06,m:.3},null,.02)}}
     {const t=.635,sl=Math.atan2(SHK.top(t-.01)-SHK.top(t+.01),.3),rg=ringAt(zOf(t)),rg2=ringAt(zOf(.62));for(const sx of[-1,1]){const x=sx*.49,y=ringTopY(rg,.49)+.022;
       g.box(.42,.02,.5,{c:0xfffbe6,e:.55,r:.1,rot:[sl,0,0],at:[x,y,zOf(t)]});v.lamps.push([x,y,zOf(t)+.3,.14]);
       const y2=ringTopY(rg2,.82)+.02;g.box(.1,.02,.22,{c:0xff2a1a,e:.2,r:.1,rot:[sl,0,0],at:[sx*.82,y2,zOf(.62)]})}}
