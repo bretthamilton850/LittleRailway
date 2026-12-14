@@ -57,7 +57,7 @@ function buildCar(id,eng,idx=0){let v;
     const R=rng(3);const rows=[[-.9,-.3,.3,.9],[-.6,0,.6],[-.3,.3]];rows.forEach((row,ri)=>row.forEach(x=>{const r=.3+R()*.06,y=1.55+.3+ri*.55;g.cz(r,12.4+R()*.6,{c:0x6e4a2b,r:.95,at:[x,y,0]},12);for(const s of[1,-1])g.cz(r*.92,.03,{c:0xc89b62,r:.9,at:[x,y,s*(6.25+R()*.2)]},12)}));
     bogie(v,4.6,2.0,.46);bogie(v,-4.6,2.0,.46);couplers(v,'buffer')}
   v.kind=id;return v}
-function flipV(v){const fl=gb=>{for(let k=0;k<gb.P.length;k+=3){gb.P[k]*=-1;gb.P[k+2]*=-1;gb.N[k]*=-1;gb.N[k+2]*=-1}};for(const gb of[v.g,v.gl,v.it,v.dc])fl(gb);for(const p of v.parts){p.x=-p.x;p.z=-p.z;p.r=-p.r}v.cab=null;return v}
+function flipV(v){const fl=gb=>{for(let k=0;k<gb.P.length;k+=3){gb.P[k]*=-1;gb.P[k+2]*=-1;gb.N[k]*=-1;gb.N[k+2]*=-1}};for(const gb of[v.g,v.gl,v.it,v.dc,v.fg])fl(gb);for(const p of v.parts){p.x=-p.x;p.z=-p.z;p.r=-p.r}v.cab=null;return v}
 /* the fine detail (v.fg): small parts drawn only on Medium and High (exported as `fine`) */
 function finishV(v){for(const g of[v.g,v.fg]){if(!g)continue;for(let k=0;k<g.P.length/3;k++){const y=g.P[k*3+1],f=lerp(.7,1,sstep(.35,2.1,y))*(.95+.1*hash2(k,7,7));g.C[k*3]*=f;g.C[k*3+1]*=f;g.C[k*3+2]*=f*.97;if(g.M[k*3]<2&&g.M[k*3+2]<.5)g.M[k*3]+=12}}
   const g=v.g;
