@@ -1090,71 +1090,129 @@ function nycCoach(idx){const len=21.5,h=len/2,v=newV(len,7.6),g=v.g,D=v.dc;const
   g.box(2.4,.4,len-7,{c:0x26282b,r:.7,at:[0,.85,0]});for(const sx of[-1,1])g.cz(.2,3.0,{c:0x2a2c2f,r:.6,at:[sx*.7,.75,-1.5]},12);
   a1aTruck(v,7.6,3.35,.46);a1aTruck(v,-7.6,3.35,.46);couplers(v,'none');v.kind='coach';return v}
 
-/* ---------- SBB Re 460 (SLM/ABB, 1991-96, Lok 2000): a 6,100 kW Bo'Bo' for 200 km/h, styled by Pininfarina. SBB red with
-   a black roof whose sides slope in above the waist, a black band low down; the raked nose at each end with a big
-   windscreen, two wipers, a lamp at each lower corner and one up in the brow. A ribbed grille panel along the side with
-   the striped SBB logo, SBB CFF FFS and the number; a row of vent grilles high up; two single-arm pantographs. The
-   driver sits in the middle of the cab. Its trains: EW IV InterCity coaches, a Bt driving trailer at the far end. ---------- */
-const R4={RD:0xc8231f,BK:0x1d1f21,GL:0x0d1418,TOP:4.3,BOT:1.05,Wd:3.0,NL:2.3,KNEE:3.65,
-  top:t=>t<.2?R4.TOP-.3*(t/.2):4.0-1.45*Math.pow((t-.2)/.8,1.15)};
-function sbbLogo(x,w,h,bg){x.fillStyle=bg;x.fillRect(0,0,w,h);const cx=w/2,cy=h/2,R=Math.min(w,h)*.47,n=13;
-  for(let k=0;k<n;k++){const y=cy-R+(k+.5)*2*R/n,dy=Math.abs(y-cy)/R,hw=R*(1-.42*Math.max(0,dy-.15)/.85)*1.05;
-    const segs=[];const arm=dy<.17,inV=dy<.62;
-    if(arm){segs.push([cx-hw,cx-R*.36],[cx-R*.2,cx+R*.2],[cx+R*.36,cx+hw])}else if(inV){segs.push([cx-hw,cx-R*.13],[cx+R*.13,cx+hw])}else segs.push([cx-hw,cx+hw]);
-    x.fillStyle='#f4f4f2';for(const[a,b]of segs)x.fillRect(a,y-R/n*.55,b-a,R/n*1.1)}}
-const R4_ATLAS=()=>atlas({
-  rib:[512,128,(x,w,h)=>{x.fillStyle='#c8231f';x.fillRect(0,0,w,h);for(let y=4;y<h;y+=7.4){x.fillStyle='#9a1814';x.fillRect(0,y,w,2.2);x.fillStyle='#d8403a';x.fillRect(0,y+2.2,w,1.2)}}],
-  logo:[256,256,(x,w,h)=>sbbLogo(x,w,h,'#c8231f')],
-  name:[512,96,(x,w,h)=>{x.fillStyle='#c8231f';x.fillRect(0,0,w,h);x.fillStyle='#f4f4f2';x.font='italic 700 62px Arial Narrow, Arial, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('SBB CFF FFS',w/2,h/2+4)}],
-  num:[256,64,(x,w,h)=>{x.fillStyle='#c8231f';x.fillRect(0,0,w,h);x.fillStyle='#f4f4f2';x.font='700 40px Arial, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('460 014-4',w/2,h/2+2)}],
-  louv:[512,64,(x,w,h)=>{x.fillStyle='#1d1f21';x.fillRect(0,0,w,h);for(let k=0;k<26;k++){const x0=6+k*19.4;x.fillStyle='#34383b';x.fillRect(x0,6,16,h-12);for(let y=9;y<h-8;y+=5){x.fillStyle='#0b0c0d';x.fillRect(x0+1,y,14,2)}}}],
-  door:[64,192,(x,w,h)=>{x.fillStyle='#c8231f';x.fillRect(0,0,w,h);x.strokeStyle='#5a0d0b';x.lineWidth=3;x.strokeRect(3,3,w-6,h-6);x.fillStyle='#111619';x.fillRect(10,14,w-20,h*.3);x.fillStyle='#d8d8d8';x.fillRect(w-16,h*.55,5,22)}]});
+/* ---------- SBB Re 460 (SLM/ABB, 1991-96, Lok 2000): a 6,100 kW Bo'Bo' for 200 km/h, styled by Pininfarina; from photos
+   of 460 022-7 and 460 074-8. SBB red from the anthracite band low down (a deep skirt over the bogies) up to the waist,
+   where the upper sides slope in, dark grey, the light grey louvre panels along the slope; a dark grey roof. The side is
+   ribbed from behind the cab doors: the SBB mark (a double arrow through a cross) drawn in white along the ribs near one
+   end, "SBB CFF FFS" on them near the other. A blunt nose at each end: the grey roof sloping down to a thin red brow
+   over the big windscreen, which leans back a little and wraps into the cab side windows; the red face below with the
+   small mark and the number, a lamp pair in a black housing at each lower corner and one up in the roof's slope; the
+   anthracite bumper with big buffers, the screw coupling and the plough. The cab door under the side window. Two
+   single-arm pantographs. The driver sits in the middle of the cab. Its trains: EW IV InterCity coaches, a Bt driving
+   trailer at the far end. ---------- */
+SHAPES.r46=(x,y)=>{if(y<0||y>1)return false;if(y<=.735)return Math.abs(x)<=1;if(y<=.9)return Math.abs(x)<=1-.1*(y-.735)/.165;
+  return Math.pow(Math.abs(x)/.9,3)+Math.pow((y-.9)/.1,2.5)<=1};   // upright to the waist, the upper sides sloping in, a flat roof
+/* a monotone cubic through points [[x,y],...]: smooth, and it never overshoots */
+function pchip(P){const n=P.length,X=P.map(p=>p[0]),Y=P.map(p=>p[1]),H=[],S=[];for(let i=0;i<n-1;i++){H.push(X[i+1]-X[i]);S.push((Y[i+1]-Y[i])/H[i])}
+  const M=new Array(n);M[0]=S[0];M[n-1]=S[n-2];for(let i=1;i<n-1;i++){if(S[i-1]*S[i]<=0)M[i]=0;else{const a=2*H[i]+H[i-1],b=H[i]+2*H[i-1];M[i]=(a+b)/(a/S[i-1]+b/S[i])}}
+  return t=>{if(t<=X[0])return Y[0];if(t>=X[n-1])return Y[n-1];let i=0;while(t>X[i+1])i++;const s=(t-X[i])/H[i],s2=s*s,s3=s2*s;return(2*s3-3*s2+1)*Y[i]+(s3-2*s2+s)*H[i]*M[i]+(-2*s3+3*s2)*Y[i+1]+(s3-s2)*H[i]*M[i+1]}}
+/* the nose's roof line by distance d back from the front: the face leaning back to the windscreen (d .25 to .78), the
+   red brow over it, then the grey roof sloping up to the top. The cab (cabs.gd _re460) copies these points. */
+const R4_TOP=[[0,1.3],[.03,1.75],[.12,2.1],[.25,2.42],[.78,3.2],[.9,3.33],[1.4,3.86],[2.0,4.24],[2.3,4.33],[2.45,4.33]];
+const R4={RD:0xf8705e,GY:0x5d6165,BK:0x2a2c2e,LV:0xa9adb0,GL:0x0d1418,TOP:4.33,BOT:.55,Wd:2.96,NOSE:2.45,KNEE:3.33,BAND:1.1,RIB:5.7,
+  top:pchip(R4_TOP),w:d=>d<.32?2.96-.64*(1-Math.sqrt(Math.max(0,1-Math.pow(1-d/.32,2)))):2.96};   // round corners in plan
+/* the SBB mark: a double arrow (a horizontal bar with an open arrowhead at each end) crossed by a vertical bar in the
+   middle; the path in a box w by h centred at cx, cy */
+function sbbPath(x,cx,cy,w,h){const A=w/2,B=h/2,c=.28*A,vb=.12*A,hb=.19*B;x.beginPath();
+  for(const s of[-1,1]){const tx=cx+s*A;x.moveTo(tx,cy);x.lineTo(tx-s*B,cy-B);x.lineTo(tx-s*(B+c),cy-B);x.lineTo(tx-s*c,cy);x.lineTo(tx-s*(B+c),cy+B);x.lineTo(tx-s*B,cy+B);x.closePath()}
+  x.rect(cx-A+c*.5,cy-hb,2*A-c,2*hb);x.rect(cx-vb,cy-B,2*vb,2*B)}
+const R4_ATLAS=()=>{const rd='rgb('+lin(R4.RD).map(v=>Math.round(v*255*.95)).join(',')+')',rdD='rgb('+lin(R4.RD).map(v=>Math.round(v*255*.6)).join(',')+')',rdL='rgb('+lin(R4.RD).map(v=>Math.round(Math.min(255,v*255*1.25))).join(',')+')';
+  const RY0=1.15,RY1=3.28,RP=(RY1-RY0)/15;   // the ribs: 15 between the band and the waist
+  /* rows of ribs for heights y0 (top) to y1 (bottom), so every decal on them lines up */
+  const ribs=(x,w,h,y0,y1,white)=>{x.fillStyle=rd;x.fillRect(0,0,w,h);const py=h/(y0-y1);for(let k=0;k<=15;k++){const y=RY0+k*RP;if(y>y0+.01||y<y1-.01)continue;const r=(y0-y)*py;
+      x.fillStyle=rdD;x.fillRect(0,r-RP*py*.18,w,RP*py*.16);x.fillStyle=rdL;x.fillRect(0,r,w,RP*py*.08)}
+    if(white){x.save();white();x.clip();x.fillStyle='#f4f4f2';for(let k=0;k<15;k++){const y=RY0+(k+.5)*RP;const r=(y0-y)*py;x.fillRect(0,r-RP*py*.27,w,RP*py*.45)}x.restore()}};
+  return atlas({
+  rib:[1024,192,(x,w,h)=>ribs(x,w,h,RY1,RY0)],
+  /* the mark along the ribs, 3.6 m by 1.84 m (1.26 to 3.1 m up), on ribs from 1.15 to 3.28 */
+  logo:[512,304,(x,w,h)=>ribs(x,w,h,RY1,RY0,()=>{const py=h/(RY1-RY0);sbbPath(x,w/2,(RY1-2.18)*py,w*.98,1.84*py)})],
+  /* "SBB CFF FFS" on the ribs, 1.23 to 1.53 m up */
+  name:[512,64,(x,w,h)=>{ribs(x,w,h,1.6,1.16);x.fillStyle='#f4f4f2';x.font='700 44px "DejaVu Sans", Arial, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('SBB CFF FFS',w/2,h*.55)}],
+  /* the small white mark on the nose, the number */
+  mark:[128,64,(x,w,h)=>{x.fillStyle=rd;x.fillRect(0,0,w,h);x.fillStyle='#f4f4f2';sbbPath(x,w/2,h/2,w*.9,h*.8);x.fill()}],
+  num:[256,48,(x,w,h)=>{x.fillStyle=rd;x.fillRect(0,0,w,h);x.fillStyle='#f4f4f2';x.font='700 34px "DejaVu Sans", Arial, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('460 074-8',w/2,h/2+2)}],
+  /* the small lettering on the band */
+  plate:[512,48,(x,w,h)=>{x.fillStyle=linCss(R4.BK);x.fillRect(0,0,w,h);x.fillStyle='#d8d8d4';x.font='500 15px "DejaVu Sans", Arial, sans-serif';x.textAlign='left';x.textBaseline='middle';x.fillText('Re 460',8,h*.3);x.fillText('91 85 4 460 074-8 CH-SBB',8,h*.72);
+    x.fillText('LÜ',300,h*.55);x.fillStyle='#d8d8d4';x.fillRect(330,h*.4,40,h*.3);x.fillRect(390,h*.4,70,h*.3)}],
+  /* the louvre panels on the upper side: light grey frames, fine vertical slats */
+  louv:[1024,64,(x,w,h)=>{x.fillStyle='#7d8286';x.fillRect(0,0,w,h);const n=6;for(let k=0;k<n;k++){const a=k*w/n+4,b=(k+1)*w/n-4;x.fillStyle='#a4a8ab';x.fillRect(a,4,b-a,h-8);x.fillStyle='#878c90';for(let s=a+3;s<b-3;s+=4)x.fillRect(s,8,1.5,h-16)}}],
+  /* the windscreen on the face: dark glass in a rounded trapezoid, red round it (rows even in d, from .78 down to .25) */
+  ws:[512,160,(x,w,h)=>{x.fillStyle=rd;x.fillRect(0,0,w,h);x.fillStyle='#0b0d0e';x.beginPath();x.moveTo(w*.08,6);x.lineTo(w*.92,6);x.quadraticCurveTo(w*.99,6,w*.995,40);x.lineTo(w*.995,h-30);x.quadraticCurveTo(w*.995,h-4,w*.95,h-4);x.lineTo(w*.05,h-4);x.quadraticCurveTo(w*.005,h-4,w*.005,h-30);x.lineTo(w*.005,40);x.quadraticCurveTo(w*.01,6,w*.08,6);x.fill();
+    const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#59646c');g.addColorStop(.3,'#2c363d');g.addColorStop(1,'#141b20');x.fillStyle=g;x.fillRect(w*.03,14,w*.94,h-26);
+    x.fillStyle='rgba(255,255,255,.07)';x.beginPath();x.moveTo(w*.2,14);x.lineTo(w*.32,14);x.lineTo(w*.25,h-12);x.lineTo(w*.13,h-12);x.fill()}],
+  door:[64,64,(x,w,h)=>{x.fillStyle='#555';x.fillRect(0,0,w,h)}]})};
 function re4Pantograph(g,z,up,TOP){const S={c:0x7d838a,r:.3,m:.85};const ins=[[.09,0],[.07,.04],[.12,.06],[.07,.1],[.12,.12],[.07,.16],[.12,.18],[.07,.22],[.09,.26],[0,.27]];
   for(const[x,dz]of[[-.45,-.4],[.45,-.4],[-.45,.4],[.45,.4]])g.lathe(ins,{c:0xc9b79a,r:.35,at:[x,TOP-.06,z+dz]},12);g.box(1.1,.08,1.0,{...S,at:[0,TOP+.26,z]});
   const sg=Math.sign(z)||1;const hinge=[0,TOP+.36,z+sg*.45];
   const knee=up?[0,4.95,z-sg*1.0]:[0,TOP+.52,z-sg*1.25],head=up?[0,5.55,z+sg*.05]:[0,TOP+.62,z+sg*.15];
   g.tube(hinge,knee,.065,.05,S,8);g.tube(knee,head,.045,.03,S,8);g.tube([0,TOP+.36,z+sg*.25],[knee[0],knee[1]-.12,knee[2]+sg*.2],.018,.018,S,5);
   for(const dz of[-.12,.12])g.box(1.55,.05,.07,{c:0x2a2a2a,r:.7,at:[0,head[1]+.04,head[2]+dz]});for(const sx of[-1,1])railP(g,[[sx*.77,head[1]+.04,head[2]],[sx*.98,head[1],head[2]],[sx*1.08,head[1]-.12,head[2]]],.02,S)}
-function buildRe460(){const len=18.5,h=len/2,v=newV(len,7.25),g=v.g,G=v.gl,D=v.dc;const A=R4_ATLAS();v.atlas=A.tex;
-  const{TOP,BOT,Wd,NL,KNEE}=R4,rd=lin(R4.RD),bk=lin(R4.BK),gl=lin(R4.GL);
-  /* the body: straight sides up to the waist, the black roof sloping in above it, a nose at each end */
-  const rings=[];const nose=(sg)=>{const o=[];for(let k=0;k<=14;k++){const t=k/14;o.push({z:sg*(h-NL+NL*t),w:Wd*(1-.07*t*t),bot:BOT+.3*t*t*t,top:R4.top(t),shape:'re4',t})}return o};
-  const nr=nose(-1).reverse(),nf=nose(1);rings.push(...nr);rings.push({z:0,w:Wd,bot:BOT,top:TOP,shape:'re4',t:-1});rings.push(...nf);
-  /* red all over; then skins with clean edges: black along the bottom, the black roof widening down round the windscreens,
-     the glass itself */
-  g.add(profLoftP(rings,64,()=>[rd,.32,.15,0],true,true));
-  g.add(lowerSkin(rings,()=>1.55,R4.BK,R4.BK,0,{r:.5,m:.2,M:14}));
-  const split=rg=>rg.t>0?lerp(KNEE,2.62,sstep(0,.25,rg.t)):KNEE;
-  g.add(topSkin(rings.filter(rg=>!(rg.t>.93)),(rg,atY)=>atY(rg,split(rg)),R4.BK,{r:.42,m:.25,M:28}));
-  for(const nn of[nr,nf])g.add(topSkin(nn.filter(rg=>rg.t>.24&&rg.t<.9),(rg,atY,atX)=>Math.max(atX(rg,rg.w/2*.84),atY(rg,2.78)),R4.GL,{r:.04,m:.3,M:16,off:.03}));
-  const mid={z:0,w:Wd,bot:BOT,top:TOP,shape:'re4'};
-  /* the side: ribbed grille panel, the SBB logo on it, SBB CFF FFS, the number by the cab, vent grilles up in the black, cab doors */
-  for(const sx of[-1,1]){
-    curvedDecal(D,mid,sx,1.75,3.55,-.6,9.4,A.R.rib,2);decal(D,[sx*(Wd/2+.012),2.65,1.25*1],[0,0,-sx],[0,1,0],2.1,2.1,A.R.logo);
-    decal(D,[sx*(Wd/2+.012),1.95,-3.6],[0,0,-sx],[0,1,0],2.2,.42,A.R.name);decal(D,[sx*(Wd/2+.012),2.0,h-3.15],[0,0,-sx],[0,1,0],1.1,.28,A.R.num);
-    curvedDecal(D,mid,sx,3.72,4.08,-.4,10.6,A.R.louv,2);
-    for(const zc of[h-NL-.55,-(h-NL-.55)]){decal(D,[sx*(Wd/2+.012),2.55,zc],[0,0,-sx],[0,1,0],.62,1.85,A.R.door);G.box(.02,.5,.42,{c:0x111619,r:.05,m:.3,at:[sx*(Wd/2+.005),3.05,zc]});
-      for(const dz of[-.36,.36])g.box(.04,1.2,.04,{c:0xd8d8d8,r:.3,m:.7,at:[sx*(Wd/2+.06),2.1,zc+dz]})}}
-  /* headlights: one at each lower corner of the nose, one up in the brow; tail lights beside the lower ones */
-  for(const sg of[1,-1]){const fz=sg*(h-.02);
-    for(const sx of[-1,1]){const lx=sx*.98;g.box(.5,.2,.08,{c:0x16181a,r:.4,at:[lx,1.9,fz-sg*.05]});g.cz(.07,.04,{c:0xfffbe6,e:sg>0?.6:.15,r:.1,at:[lx-sx*.1,1.9,fz]},12);g.cz(.07,.04,{c:0xfffbe6,e:sg>0?.6:.15,r:.1,at:[lx+sx*.08,1.9,fz]},12);
-      g.cz(.05,.04,{c:0xff2a1a,e:sg>0?.2:1.6,at:[lx+sx*.2,1.9,fz]},10);if(sg>0)v.lamps.push([lx,1.9,fz+.03,.12])}
-    const bz=sg*(h-NL+.47);g.box(.55,.16,.1,{c:0x16181a,r:.4,at:[0,4.0,bz]});g.cz(.06,.04,{c:0xfffbe6,e:sg>0?.6:.15,r:.1,at:[0,4.0,bz+sg*.05]},12);if(sg>0)v.lamps.push([0,4.0,bz+.08,.1]);
-    /* the buffer beam, buffers, screw coupling, the hoses, the snowplough */
-    g.box(2.75,.55,.22,{c:0x1d1f21,r:.6,at:[0,1.12,sg*(h+.05)]});for(const x of[-.88,.88]){g.cz(.16,.42,{c:0x222222,m:.5,r:.5,at:[x,1.1,sg*(h+.36)]},12);g.cz(.24,.06,{c:0x333333,m:.6,r:.4,at:[x,1.1,sg*(h+.58)]},16)}
-    g.box(.3,.22,.5,{c:0x2b2b2b,m:.5,r:.5,at:[0,1.05,sg*(h+.3)]});for(const x of[-.35,.35])g.tube([x,1.0,sg*(h+.15)],[x+.05,.55,sg*(h+.3)],.04,.04,{c:0x1a1a1a,r:.8},6);
-    g.box(2.6,.36,.14,{c:0x1d1f21,r:.6,rot:[sg*.22,0,0],at:[0,.5,sg*(h-.05)]})}
-  /* under the body: the transformer between the bogies, the cable ducts, two Bo bogies with 1.1 m wheels */
-  g.box(2.3,.85,5.4,{c:0x1d1f21,r:.6,at:[0,.9,0]});for(const sx of[-1,1])g.box(.12,.3,13.5,{c:0x2a2c2e,r:.6,at:[sx*1.25,.95,0]});
-  bogie(v,5.25,2.8,.55,1.05);bogie(v,-5.25,2.8,.55,1.05);
-  for(const z of[5.25,-5.25])for(const sx of[-1,1]){g.cyl(.14,.14,.5,10,{c:0x8a3a2a,r:.5,at:[sx*1.25,.8,z]});g.box(.3,.25,.3,{c:0x2a2c2e,at:[sx*1.25,1.15,z]})}
-  /* the roof: two single-arm pantographs (the rear one up), the main breaker and insulators between, the brake resistor box */
+/* an Re 460 bogie: dark grey frames, two flexicoil springs over each axlebox, the body's secondary springs, yaw and
+   vertical dampers, disc brakes, the traction rods; 1.1 m wheels on 2.8 m */
+function r4Bogie(v,z){const g=v.g,F=v.fg,K={c:0x26282b,r:.6,m:.35},K2={c:0x34373b,r:.55,m:.35},r=.55,wb=2.8,az=[-wb/2,wb/2];
+  for(const sx of[-1,1]){const X=sx*1.02;
+    g.box(.18,.26,wb+.9,{...K,at:[X,.82,z]});g.box(.2,.2,1.0,{...K,at:[X,.68,z]});
+    for(const dz of az){g.box(.26,.32,.4,{...K2,at:[X,r,z+dz]});g.cx(.13,.1,{c:0x8d9195,r:.35,m:.7,at:[sx*1.18,r,z+dz]},12);
+      for(const e of[-1,1]){g.cyl(.1,.1,.22,10,{c:0x3a3d40,r:.5,m:.5,at:[X,.83,z+dz+e*.2]});for(let k=0;k<3;k++)F.add(torP(.1,.018,12,5),{c:0x5a5e62,r:.4,m:.6,at:[X,.75+k*.07,z+dz+e*.2]})}}
+    for(const e of[-1,1]){g.cyl(.16,.16,.22,12,{c:0x3a3d40,r:.5,m:.5,at:[X,1.03,z+e*.35]});for(let k=0;k<3;k++)F.add(torP(.16,.022,14,5),{c:0x5a5e62,r:.4,m:.6,at:[X,.95+k*.07,z+e*.35]})}
+    g.tube([X+sx*.1,.78,z-1.0],[X+sx*.13,1.02,z+.7],.045,.045,{c:0x3a3e42,r:.5,m:.5},8);F.tube([X+sx*.12,.8,z+.9],[X+sx*.12,1.05,z+.9],.035,.035,{c:0x6a6e72,r:.4,m:.6},8);
+    for(const dz of az)F.box(.1,.24,.16,{c:0x2a2b2c,r:.7,at:[sx*.62,r+.1,z+dz-.42]})}
+  g.box(2.0,.22,.5,{...K,at:[0,.78,z]});for(const dz of az)g.cx(.3,1.15,{c:0x3d4044,r:.4,m:.6,at:[0,r,z+dz]},16);
+  for(const dz of az)g.cx(.3,.7,{c:0x303336,r:.55,m:.4,at:[0,r+.05,z+dz*.45]},16);F.tube([0,.7,z],[0,.9,z+(z>0?-1.6:1.6)],.05,.05,K,8);
+  wheels(v,az.map(d=>z+d),r,0,false)}
+function buildRe460(){const{TOP,BOT,Wd,NOSE,KNEE,BAND,RIB}=R4,len=18.5,h=len/2,v=newV(len,5.5),g=v.g,G=v.gl,D=v.dc,F=v.fg;const A=R4_ATLAS();v.atlas=A.tex;
+  const zt=h-.02;   // the front of the nose (d 0); the nose at the back is the same turned round
+  const ringAt=z=>{const d=zt-Math.abs(z),s=Math.sign(z)||1;if(d>=NOSE)return{z,w:Wd,bot:BOT,top:TOP,shape:'r46',t:-1,d,s};return{z,w:R4.w(Math.max(0,d)),bot:BOT,top:R4.top(Math.max(0,d)),shape:'r46',t:d,d,s}};
+  const ds=[0,.005,.012,.02,.03,.045,.06,.08,.1,.12,.15,.18,.22,.25,.3,.36,.42,.5,.6,.7,.78,.84,.9,.96,1.05,1.15,1.3,1.45,1.6,1.8,2.0,2.15,2.3,2.45];
+  const zs=[];for(const d of ds)zs.push(-(zt-d));for(let k=1;k<10;k++)zs.push(-(zt-NOSE)+2*(zt-NOSE)*k/10);for(const d of ds.slice().reverse())zs.push(zt-d);
+  zs.sort((a,b)=>a-b);const rings=zs.map(ringAt);
+  const rd=lin(R4.RD),bk=lin(R4.BK);
+  g.add(profLoftP(rings,88,(q,rg)=>q[1]<rg.bot+.02?[bk,.7,.2,0]:[rd,.32,.12,0],true,true));
+  /* the anthracite band low down, all round; the grey roof and upper sides from the waist, coming down the nose to the
+     red brow over the windscreen */
+  g.add(lowerSkin(rings,()=>BAND,R4.BK,R4.BK,0,{r:.55,m:.2,M:16}));
+  g.add(topSkin(rings.filter(rg=>rg.top>KNEE+.03),(rg,atY)=>atY(rg,KNEE),R4.GY,{r:.5,m:.25,M:36}));
+  /* the windscreens, the cab side windows wrapping back from them over the doors, the door outlines, handles, grab
+     rails and steps: drawn on the front nose, and the same turned round for the back one */
+  const both=(G0,fn)=>{const T=new GB();fn(T);if(!T.P.length)return;const q={c:T.C,m:T.M,u:T.U,i:T.I};
+    G0.add({...q,p:T.P,n:T.N});G0.add({...q,p:T.P.map((v,k)=>k%3===1?v:-v),n:T.N.map((v,k)=>k%3===1?v:-v)})};
+  both(D,T=>surfDecal(T,ringAt,zt-.79,zt-.24,-1.2,1.2,A.R.ws,.012,16,10,{r:.06,m:.25}));
+  both(g,T=>{for(const sx of[-1,1]){sidePatch(T,ringAt,sx,[[zt-2.3,2.38],[zt-.42,2.38],[zt-.8,3.13],[zt-2.3,3.13]],{c:0x0b0c0d,r:.5},null,.009);
+    for(const d of[1.42])sidePatch(T,ringAt,sx,[[zt-d-.05,2.38],[zt-d,2.38],[zt-d,3.13],[zt-d-.05,3.13]],{c:R4.RD,r:.32,m:.12},null,.018);   // the pillar between the panes
+    for(const y of[.68,.92])T.box(.34,.04,.5,{c:0x141516,r:.7,at:[sx*(Wd/2-.12),y,zt-1.88]})}});
+  both(G,T=>{for(const sx of[-1,1])sidePatch(T,ringAt,sx,[[zt-2.26,2.42],[zt-.48,2.42],[zt-.83,3.09],[zt-2.26,3.09]],{c:0x161d22,r:.05,m:.3},null,.014)});
+  both(F,T=>{for(const sx of[-1,1]){for(const[a,b,y0,y1]of[[1.44,1.46,1.12,2.38],[2.3,2.32,1.12,2.38]])sidePatch(T,ringAt,sx,[[zt-b,y0],[zt-a,y0],[zt-a,y1],[zt-b,y1]],{c:0x7a120e,r:.5},null,.012);
+    const X=sx*(Wd/2),z=zt-1.88;T.box(.03,.1,.05,{c:0xc8ccd0,r:.3,m:.8,at:[X+sx*.02,1.75,z+.3]});for(const dz of[-.47,.47])T.tube([X+sx*.05,1.25,z+dz],[X+sx*.05,2.25,z+dz],.016,.016,{c:0xb4b8bb,r:.3,m:.7},6);
+    for(const dz of[-.47,.47])for(const y of[1.25,2.25])T.tube([X,y,z+dz],[X+sx*.05,y,z+dz],.012,.012,{c:0xb4b8bb,r:.3,m:.7},5)}});
+  /* the side: the ribbed panel, the mark on it near one end, "SBB CFF FFS" near the other, the louvres on the slope */
+  for(const sx of[-1,1]){const X=sx*(Wd/2+.006);
+    decal(D,[X,(1.15+3.28)/2,0],[0,0,-sx],[0,1,0],2*RIB,2.13,A.R.rib,{r:.32,m:.12});
+    decal(D,[X+sx*.004,(1.15+3.28)/2,h-5.55],[0,0,-sx],[0,1,0],3.6,2.13,A.R.logo,{r:.32,m:.12});
+    decal(D,[X+sx*.004,1.38,-(h-5.15)],[0,0,-sx],[0,1,0],2.75,.44,A.R.name,{r:.32,m:.12});
+    decal(D,[X,.82,-(h-4.6)],[0,0,-sx],[0,1,0],3.2,.3,A.R.plate,{r:.55,m:.2});
+    curvedDecal(D,{w:Wd,bot:BOT,top:TOP,shape:'r46'},sx,3.38,3.9,0,2*RIB,A.R.louv,3,{r:.45,m:.3},.022)}
+  /* each nose: the lamp pairs in black housings at the lower corners and one in the roof's slope; the small mark and the
+     number on the face; the bumper with the big buffers, the screw coupling, the hoses and the plough; wipers */
+  for(const s of[1,-1]){const Z=d=>s*(zt-d),lit=s>0;
+    for(const sx of[-1,1]){const d=.035,y=1.58,x=sx*.92;g.box(.5,.17,.1,{c:0x101112,r:.4,rot:[-s*.2,0,0],at:[x,y,Z(d-.01)]});
+      for(const dx of[-.1,.1]){g.cz(.06,.04,{c:0xfff6dc,e:lit?.6:.15,r:.1,at:[x+dx,y,Z(d-.05)]},14);F.add(torP(.065,.01,14,4),{c:0xb9bec4,m:.8,r:.25,rot:[PI/2,0,0],at:[x+dx,y,Z(d-.06)]})}
+      g.cz(.035,.04,{c:0xff2a1a,e:lit?.15:1.4,at:[x+sx*.2,y,Z(d-.05)]},10);if(lit)v.lamps.push([x,y,Z(-.02),.12])}
+    {const d=1.25,y=R4.top(d);const th=Math.atan2(R4.top(1.35)-R4.top(1.15),.2);g.box(.36,.14,.18,{c:0x101112,r:.4,rot:[s*-(Math.PI/2-th)*0,0,0],at:[0,y+.02,Z(d)]});g.cz(.05,.06,{c:0xfff6dc,e:lit?.6:.15,r:.1,at:[0,y+.03,Z(d-.09)]},12);if(lit)v.lamps.push([0,y+.04,Z(d-.12),.08])}
+    {const d=.095,y=2.0,n=nrm3([0,1,2.6]);decal(D,[0,y,Z(d-.012)],[s,0,0],[0,n[2],-s*n[1]].map(v=>v),.44,.22,insetR(A.R.mark),{r:.32,m:.12});decal(D,[s*-.62,1.85,Z(.06)],[s,0,0],[0,.93,-s*.36],.5,.09,insetR(A.R.num),{r:.32,m:.12})}
+    g.box(2.7,.5,.4,{c:R4.BK,r:.6,at:[0,.88,Z(.1)]});g.box(2.4,.3,.2,{c:R4.BK,r:.6,at:[0,1.2,Z(-.05)]});
+    for(const x of[-.88,.88]){g.cz(.11,.32,{c:0x222324,m:.5,r:.5,at:[x,1.03,Z(-.28)]},12);g.box(.46,.34,.06,{c:0x1a1b1c,m:.4,r:.5,at:[x,1.03,Z(-.46)]})}
+    g.box(.24,.18,.32,{c:0x2b2b2b,m:.5,r:.5,at:[0,1.0,Z(-.2)]});F.tube([0,1.0,Z(-.36)],[0,.82,Z(-.42)],.03,.03,{c:0x3a3a3a,m:.6,r:.4},6);for(const x of[-.35,.35,-.55,.55])F.tube([x,1.0,Z(-.15)],[x*1.1,.6,Z(-.32)],.035,.035,{c:x*s>0?0x8a1a14:0x1a1a1a,r:.8},6);
+    g.box(2.5,.34,.12,{c:R4.BK,r:.6,rot:[s*.3,0,0],at:[0,.32,Z(.08)]});for(let k=-4;k<=4;k++)F.box(.04,.3,.06,{c:0x141516,r:.6,rot:[s*.3,0,0],at:[k*.28,.32,Z(.04)]});
+    const K={c:0x111214,r:.6,m:.3};for(const sx of[-1,1]){const a=[sx*.32,R4.top(.28)+.02,Z(.28)],b=[sx*.95,R4.top(.62)+.02,Z(.62)];F.tube(a,b,.012,.012,K,5);F.tube(add3(a,[sx*.05,.03,-s*.03]),add3(b,[0,0,0]),.008,.008,K,5);F.cz(.03,.04,{...K,at:a},8)}}
+  /* under the body: the transformer between the bogies; two bogies */
+  g.box(2.2,.5,6.0,{c:0x1d1f21,r:.6,at:[0,.62,0]});r4Bogie(v,5.5);r4Bogie(v,-5.5);
+  /* the roof: two single-arm pantographs (the rear one up), the main breaker and insulators, the roof line, the brake
+     resistor box; gutters along the waist */
   re4Pantograph(g,-4.1,true,TOP);re4Pantograph(g,4.1,false,TOP);
   g.box(.9,.35,1.6,{c:0x3a3d40,r:.5,m:.3,at:[0,TOP+.1,0]});for(const z of[-1.2,1.2])g.lathe([[.08,0],[.06,.05],[.11,.07],[.06,.12],[.11,.14],[.06,.19],[0,.2]],{c:0xc9b79a,r:.35,at:[0,TOP+.25,z]},10);
-  g.tube([0,TOP+.45,-1.2],[0,TOP+.45,1.2],.03,.03,{c:0xb08a5a,m:.8,r:.3},6);g.box(1.5,.25,2.0,{c:0x2a2c2e,r:.5,m:.3,mode:6,at:[0,TOP+.02,2.6]});
-  /* the cab seen through the glass (the full cab is built in the game) */
-  const it=v.it,cz=h-NL+.3;it.box(2.6,.9,.2,{c:0x3e4550,r:.6,at:[0,2.35,cz+.5]});it.box(2.6,.06,1.6,{c:0xc8ccd0,r:.7,at:[0,3.98,cz-.2]});for(const sx of[-1,1])it.box(.08,2.0,1.6,{c:0xc8ccd0,r:.7,at:[sx*1.38,2.9,cz-.2]});
-  v.cab=[0,3.28,h-NL-.45];v.kind='re460';return v}
+  g.tube([0,TOP+.45,-1.2],[0,TOP+.45,1.2],.03,.03,{c:0xb08a5a,m:.8,r:.3},6);g.box(1.5,.22,2.0,{c:0x45494d,r:.5,m:.3,mode:6,at:[0,TOP+.02,2.6]});
+  for(const sx of[-1,1]){F.box(.025,.03,2*(zt-1.0),{c:0x3c3f42,r:.5,at:[sx*(Wd/2+.012),KNEE,0]});F.box(.02,.02,2*RIB,{c:0x8a8e91,r:.5,m:.3,at:[sx*(ringSideX({w:Wd,bot:BOT,top:TOP,shape:'r46'},3.93)+.01),3.93,0]})}
+  v.cab=[0,2.85,zt-1.2];v.kind='re460';return v}
 /* the EW IV coaches (1981-): 26.4 m, white with the black window band, red door panels at the ends, a grey roof;
    the Bt driving trailer has a flat-fronted cab at one end: red below, the windscreen in a black band, white above */
 const EW={WH:0xeceae4,BK:0x1d1f21,RD:0xc8231f,RF:0x6e7276,BOT:1.0,TOP:4.02,Wd:2.82};

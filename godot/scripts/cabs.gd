@@ -197,6 +197,12 @@ const A_WLIT := Rect2(0.25, 0.671875, 0.09375, 0.15625)     # Waratah: a column 
 const A_WCOL := Rect2(0.34375, 0.671875, 0.125, 0.15625)    # Waratah: a column of small black buttons
 const A_WBTN2 := Rect2(0.46875, 0.671875, 0.25, 0.15625)    # Waratah: the right-hand panel, a small display over buttons
 const A_WRADIO := Rect2(0.71875, 0.671875, 0.28125, 0.09375)   # Waratah: the radio's display and keys
+const A_RDMI := Rect2(0, 0.828125, 0.28125, 0.125)          # Re 460: the ETCS screen, a speed dial on pale grey in a ring of keys
+const A_RGSM := Rect2(0.28125, 0.828125, 0.28125, 0.125)    # Re 460: the GSM-R radio screen
+const A_RBARS := Rect2(0.5625, 0.828125, 0.1875, 0.125)     # Re 460: two bar gauges (line volts, current) over a small LCD
+const A_RKEYS := Rect2(0.75, 0.828125, 0.25, 0.09375)       # Re 460: the keypad
+const A_RPANEL := Rect2(0.75, 0.921875, 0.25, 0.078125)     # Re 460: the panel beside the ETCS screen: label, LCD, buttons
+const A_RDIAL := Rect2(0.71875, 0.765625, 0.125, 0.0625)    # Re 460: the wiper switch's scale
 
 static func atlas() -> ImageTexture:
 	if _atlas:
@@ -249,6 +255,7 @@ static func atlas() -> ImageTexture:
 	_ledpanel(im, Rect2i(0, 464, 192, 48))
 	_lcd(im, Rect2i(0, 284, 128, 22))
 	_wr_paint(im)
+	_r4_paint(im)
 	im.generate_mipmaps()
 	_atlas = ImageTexture.create_from_image(im)
 	return _atlas
@@ -373,6 +380,91 @@ static func _wr_paint(im: Image) -> void:
 	for k in 6:
 		im.fill_rect(Rect2i(378 + k * 22, 748, 18, 26), Color(0.08, 0.08, 0.09))
 		im.fill_rect(Rect2i(381 + k * 22, 758, 12, 3), Color(0.7, 0.72, 0.74))
+
+## the Re 460's screens and panels (from a photo of a cab with ETCS), in the lower half of the atlas
+static func _r4_paint(im: Image) -> void:
+	var frame := Color(0.17, 0.18, 0.19)
+	var key := Color(0.3, 0.32, 0.34)
+	var ink := Color(0.88, 0.9, 0.92)
+	# the ETCS screen: a ring of small keys, the pale grey screen with the speed dial and its needle near zero
+	for r in [Rect2i(0, 848, 144, 128), Rect2i(144, 848, 144, 128)]:
+		im.fill_rect(r, frame)
+		for k in 7:
+			im.fill_rect(Rect2i(r.position.x + 4, r.position.y + 14 + k * 14, 8, 9), key)
+			im.fill_rect(Rect2i(r.position.x + r.size.x - 12, r.position.y + 14 + k * 14, 8, 9), key)
+		for k in 9:
+			im.fill_rect(Rect2i(r.position.x + 16 + k * 13, r.position.y + r.size.y - 12, 9, 8), key)
+			im.fill_rect(Rect2i(r.position.x + 16 + k * 13, r.position.y + 3, 9, 7), key)
+	im.fill_rect(Rect2i(16, 862, 112, 98), Color(0.05, 0.05, 0.06))
+	im.fill_rect(Rect2i(18, 864, 108, 94), Color(0.74, 0.76, 0.76))
+	var c := Vector2(62, 910)
+	for y in range(870, 952):
+		for x in range(20, 104):
+			var d := Vector2(x, y).distance_to(c)
+			if d > 38 or d < 30:
+				continue
+			var a := fposmod(atan2(x - c.x, -(y - c.y)) + PI, TAU) / TAU
+			if a > 0.1 and a < 0.9 and absf(fmod((a - 0.1) / 0.8 * 16.0 + 0.5, 1.0) - 0.5) < 0.12:
+				im.set_pixel(x, y, Color(0.25, 0.27, 0.3))
+	for k in 30:
+		var a := (0.1 + 0.8 * 0.02) * TAU - PI
+		var p := c + Vector2(sin(a), -cos(a)) * -1.0 * k
+		_dot(im, Vector2i(p), 1, Color(0.2, 0.22, 0.25))
+	_dot(im, Vector2i(c), 5, Color(0.2, 0.22, 0.25))
+	im.fill_rect(Rect2i(108, 868, 14, 80), Color(0.82, 0.84, 0.84))
+	for k in 5:
+		im.fill_rect(Rect2i(110, 874 + k * 14, 10, 3), Color(0.3, 0.32, 0.36))
+	im.fill_rect(Rect2i(84, 936, 18, 8), Color(0.3, 0.32, 0.36))
+	# the GSM-R screen: black, a title line, a table with blue rules, icons down the left
+	im.fill_rect(Rect2i(160, 862, 112, 98), Color(0.03, 0.03, 0.04))
+	im.fill_rect(Rect2i(166, 866, 26, 6), Color(0.95, 0.5, 0.1))
+	im.fill_rect(Rect2i(196, 866, 40, 5), ink)
+	for k in 6:
+		im.fill_rect(Rect2i(212, 876 + k * 13, 56, 1), Color(0.25, 0.4, 0.85))
+		im.fill_rect(Rect2i(166, 880 + k * 12, 10, 7), Color(0.75, 0.77, 0.8))
+	im.fill_rect(Rect2i(211, 876, 1, 78), Color(0.25, 0.4, 0.85))
+	# two bar gauges over a small LCD
+	im.fill_rect(Rect2i(288, 848, 96, 128), Color(0.14, 0.15, 0.16))
+	for k in 2:
+		var x0 := 298 + k * 40
+		im.fill_rect(Rect2i(x0, 856, 34, 80), Color(0.05, 0.05, 0.05))
+		im.fill_rect(Rect2i(x0 + 3, 859, 28, 74), Color(0.88, 0.9, 0.88))
+		for t in 8:
+			im.fill_rect(Rect2i(x0 + 18, 864 + t * 9, 10, 1), Color(0.15, 0.15, 0.15))
+		im.fill_rect(Rect2i(x0 + 8, 880 if k == 0 else 870, 6, 50 if k == 0 else 60), Color(0.9, 0.15, 0.35) if k == 0 else Color(0.3, 0.75, 0.35))
+	im.fill_rect(Rect2i(306, 946, 44, 16), Color(0.02, 0.02, 0.02))
+	for k in 4:
+		im.fill_rect(Rect2i(309 + k * 10, 950, 7, 8), Color(0.3, 0.9, 0.35))
+	# the keypad: rows of grey keys with white marks, the long keys down the right
+	im.fill_rect(Rect2i(384, 848, 128, 96), Color(0.1, 0.11, 0.12))
+	for row in 4:
+		for col in 3:
+			im.fill_rect(Rect2i(392 + col * 24, 856 + row * 21, 20, 16), Color(0.24, 0.26, 0.28))
+			im.fill_rect(Rect2i(399 + col * 24, 862 + row * 21, 6, 3), ink)
+	for row in 4:
+		im.fill_rect(Rect2i(468, 856 + row * 21, 38, 16), Color(0.24, 0.26, 0.28))
+		im.fill_rect(Rect2i(474, 862 + row * 21, 24, 3), Color(0.95, 0.6, 0.3) if row % 2 == 0 else ink)
+	# the panel beside the ETCS screen: a blue label, a small LCD, red and green buttons
+	im.fill_rect(Rect2i(384, 944, 128, 80), Color(0.13, 0.14, 0.15))
+	im.fill_rect(Rect2i(392, 952, 40, 20), Color(0.2, 0.45, 0.85))
+	im.fill_rect(Rect2i(396, 958, 14, 3), ink)
+	im.fill_rect(Rect2i(440, 984, 48, 14), Color(0.02, 0.02, 0.02))
+	for k in 4:
+		im.fill_rect(Rect2i(443 + k * 11, 987, 7, 8), Color(0.3, 0.9, 0.35))
+	im.fill_rect(Rect2i(400, 1004, 12, 10), Color(0.85, 0.12, 0.1))
+	im.fill_rect(Rect2i(420, 1004, 12, 10), Color(0.15, 0.7, 0.3))
+	# the wiper switch's scale: ticks round a dark disc
+	var dc := Vector2(400, 816)
+	for y in range(784, 848):
+		for x in range(368, 432):
+			var d := Vector2(x, y).distance_to(dc)
+			var col := Color(0.2, 0.21, 0.22)
+			if d < 31:
+				col = Color(0.12, 0.13, 0.14)
+				var a := fposmod(atan2(x - dc.x, -(y - dc.y)) + PI, TAU) / TAU
+				if d > 22 and d < 29 and a > 0.15 and a < 0.85 and absf(fmod((a - 0.15) / 0.7 * 6.0 + 0.5, 1.0) - 0.5) < 0.07:
+					col = ink
+			im.set_pixel(x, y, col)
 
 ## the G class's speedometer: a round scale drawn on its screen, lit green up to the speed, the figure in a box
 static func _gspeed(im: Image, r: Rect2i) -> void:
@@ -1317,130 +1409,205 @@ static func _hudson(mb: MB, e: Vector3) -> void:
 		mb.box(Vector3(sx * 0.62, fl + 1.0, zb + 0.08), Vector3(0.28, 1.9, 0.04), 0x5a5440, 0.95)
 		mb.cyl(Vector3(sx * (W - 0.12), fl + 1.6, zb + 0.06), Vector3(sx * (W - 0.12), fl + 1.6, zb + 0.16), 0.012, STEEL, 0.3, 0.8, 6)
 
-## SBB Re 460 (Lok 2000): the driver sits in the middle under the big raked windscreen. A wide dark desk: the automatic
-## brake handle at the left hand, the traction and electric-brake controller at the right, a large speedometer in front
-## flanked by two screens, the brake-pipe and cylinder gauges, the main-switch and pantograph buttons, the ZUB/Integra
-## train-protection box; light grey walls, a cab door and drop window each side, an SBB-blue seat on a pedestal.
-const R4_H := 9.25         # half the Re 460's length (engines.js buildRe460)
-const R4_NL := 2.3         # its nose: where the roof starts down the windscreen rake
-static func _r4_top(t: float) -> float:   # the outside's roof line along the nose (R4.top in engines.js)
-	return 4.3 - 0.3 * (t / 0.2) if t < 0.2 else 4.0 - 1.45 * pow((t - 0.2) / 0.8, 1.15)
+## SBB Re 460 (Lok 2000), from a photo of an Re 460's cab with ETCS: the driver sits in the middle under the windscreen.
+## A grey-blue desk in three parts round him, its fascia leaning back from the bottom of the glass under a light grey
+## top edge: in the middle the ETCS screen (speed dial), two round gauges and lit buttons beside it, the fold-down table
+## under it; on the left wing the GSM-R radio screen, and at the far left the handset and a column of lamp-buttons,
+## the timetable tablet on its post above; on the right wing the two bar gauges and the lamp-buttons, the wiper
+## switch, and the keypad lower down. The traction and brake controller on the console at the driver's left; a dark
+## grey cloth seat; light grey walls, the side windows wrapping back over the cab doors. The geometry follows the
+## outside's (R4_TOP in engines.js).
+const R4_TOP := [[0.0, 1.3], [0.03, 1.75], [0.12, 2.1], [0.25, 2.42], [0.78, 3.2], [0.9, 3.33], [1.4, 3.86], [2.0, 4.24], [2.3, 4.33], [2.45, 4.33]]
+## a monotone cubic through points (engines.js pchip)
+static func _pchip(P: Array, t: float) -> float:
+	var n := P.size()
+	if t <= float(P[0][0]):
+		return float(P[0][1])
+	if t >= float(P[n - 1][0]):
+		return float(P[n - 1][1])
+	var H: Array[float] = []
+	var S: Array[float] = []
+	for i in n - 1:
+		H.append(float(P[i + 1][0]) - float(P[i][0]))
+		S.append((float(P[i + 1][1]) - float(P[i][1])) / H[i])
+	var M: Array[float] = []
+	M.resize(n)
+	M[0] = S[0]
+	M[n - 1] = S[n - 2]
+	for i in range(1, n - 1):
+		if S[i - 1] * S[i] <= 0:
+			M[i] = 0.0
+		else:
+			var a := 2 * H[i] + H[i - 1]
+			var b := H[i] + 2 * H[i - 1]
+			M[i] = (a + b) / (a / S[i - 1] + b / S[i])
+	var i := 0
+	while t > float(P[i + 1][0]):
+		i += 1
+	var s := (t - float(P[i][0])) / H[i]
+	var s2 := s * s
+	var s3 := s2 * s
+	return (2 * s3 - 3 * s2 + 1) * float(P[i][1]) + (s3 - 2 * s2 + s) * H[i] * M[i] + (-2 * s3 + 3 * s2) * float(P[i + 1][1]) + (s3 - s2) * H[i] * M[i + 1]
 
 static func _re460(mb: MB, e: Vector3) -> void:
-	var fl := 1.92
-	var z_rake := R4_H - R4_NL
-	var zb := z_rake - 2.2       # bulkhead to the machine room
-	var zn := R4_H - 0.25
-	var W := 1.38
-	var roof := func(z: float) -> float:
-		return _r4_top(clampf((z - z_rake) / R4_NL, 0.0, 1.0)) - 0.12
-	var ws0 := z_rake + 0.24 * R4_NL   # top and bottom of the windscreen glass
-	var ws1 := z_rake + 0.9 * R4_NL
-	var grey := 0x6f767c
-	var desk := 0x3a414c
-	var blk := 0x1c1e20
-	var zc := (zb + ws0) / 2
-	# floor, flat ceiling with its light, then the raked ceiling down to the windscreen
-	mb.box(Vector3(0, fl - 0.04, (zb + zn) / 2), Vector3(2 * W, 0.08, zn - zb), 0x34383c, 0.95)
-	mb.box(Vector3(0, roof.call(zb) + 0.04, (zb + z_rake) / 2), Vector3(2 * W, 0.08, z_rake - zb), 0xd4d6d8, 0.7)
-	mb.box(Vector3(0, roof.call(zb) - 0.005, zc - 0.2), Vector3(0.8, 0.02, 0.3), 0xfffbec, 0.3, 0, 1.2)
-	var n_r := 6
-	for k in n_r:
-		var za := z_rake + (ws0 - z_rake) * k / n_r
-		var zz := z_rake + (ws0 - z_rake) * (k + 1) / n_r
-		var ya: float = roof.call(za)
-		var yb: float = roof.call(zz)
-		mb.box(Vector3(0, (ya + yb) / 2 + 0.04, (za + zz) / 2), Vector3(2 * W, 0.08, Vector2(zz - za, yb - ya).length() + 0.01), 0xd4d6d8, 0.7, 0, 0, 0, Basis(Vector3(1, 0, 0), -atan2(yb - ya, zz - za)))
-	# the windscreen: one big raked pane in a black frame, two wipers parked at the bottom
-	var sl := atan2(roof.call(ws1) - roof.call(ws0), ws1 - ws0)
-	var rk := Basis(Vector3(1, 0, 0), -sl)
-	var wx := 1.16
-	for k in 8:
-		var za := ws0 + (ws1 - ws0) * k / 8.0
-		var zz := ws0 + (ws1 - ws0) * (k + 1) / 8.0
-		var ym: float = (roof.call(za) + roof.call(zz)) / 2 + 0.03
-		for sx in [-1, 1]:
-			mb.box(Vector3(sx * (wx + 0.1), ym, (za + zz) / 2), Vector3(0.22, 0.1, (zz - za) / cos(sl) + 0.01), blk, 0.6, 0, 0, 0, rk)
-	for zz in [ws0, ws1]:
-		mb.box(Vector3(0, roof.call(zz), zz), Vector3(2 * wx + 0.04, 0.05, 0.07), blk, 0.6, 0, 0, 0, rk)
-	mb.box(Vector3(0, roof.call(ws0) - 0.06, ws0 + 0.08), Vector3(2 * wx - 0.1, 0.07, 0.07), 0x5a5e62, 0.6, 0, 0, 0, rk)   # sun blind roller
-	var gb := Vector3(0, roof.call(ws1), ws1)
-	var gt := Vector3(0, roof.call(ws0), ws0)
-	var gv := (gt - gb).normalized()
+	var zt := e.z + 1.2              # the front of the nose (the outside's zt)
+	var zd := func(d: float) -> float: return zt - d
+	var top := func(d: float) -> float: return _pchip(R4_TOP, d)
+	var fl := e.y - 1.3              # floor
+	var W := 1.4                     # inside of the side walls
+	var dB := 2.45                   # the bulkhead to the machine room
+	var dG0 := 0.24                  # windscreen: bottom and top of the glass
+	var dG1 := 0.79
+	var wall_c := 0x8a9196
+	var ceil := 0x9ba1a5
+	var desk := 0x5a636b
+	var pnl := 0x3a4148
+	var trim := 0x8f969c
+	var blk := 0x141516
+	var tilt := func(a: Vector3, b: Vector3) -> Basis:
+		return Basis(Vector3(1, 0, 0), -atan2(b.y - a.y, b.z - a.z))
+	var slab := func(a: Vector3, b: Vector3, wdt: float, th: float, col: int, rough: float, xc: float) -> void:
+		var c := (a + b) / 2
+		mb.box(Vector3(xc, c.y, c.z), Vector3(wdt, th, Vector2(b.z - a.z, b.y - a.y).length() + 0.004), col, rough, 6, 0, 0, tilt.call(a, b))
+	# floor: dark, the red-brown rubber mat in front of the seat; the ceiling following the roof down to the windscreen
+	mb.box(Vector3(0, fl - 0.04, zd.call((0.3 + dB) / 2)), Vector3(2 * W, 0.08, dB - 0.3), 0x2a2c2e, 0.9)
+	mb.box(Vector3(0, fl + 0.004, zd.call(1.1)), Vector3(0.9, 0.01, 0.9), 0x4a2e26, 0.95)
+	for k in 9:
+		var da := dG1 + (dB - dG1) * k / 9.0
+		var db := dG1 + (dB - dG1) * (k + 1) / 9.0
+		slab.call(Vector3(0, minf(top.call(da), 4.33) - 0.14, zd.call(da)), Vector3(0, minf(top.call(db), 4.33) - 0.14, zd.call(db)), 2 * W - 0.3, 0.05, ceil, 0.7, 0.0)
+	mb.box(Vector3(0, 4.17, zd.call(1.9)), Vector3(0.7, 0.02, 0.3), 0xfffcf0, 0.3, 0, 1.0)
+	for sx in [-1, 1]:   # the upper sides sloping in under the roof
+		mb.box(Vector3(sx * (W - 0.17), 3.72, zd.call((dG1 + dB) / 2 + 0.1)), Vector3(0.06, 0.82, dB - dG1 - 0.2), wall_c, 0.7, 6, 0, 0, Basis(Vector3(0, 0, 1), sx * 0.35))
+	# the windscreen: black rubber round it, grey pillars at the corners, a sun blind roller over it
+	var g0 := Vector3(0, top.call(dG0), zd.call(dG0))
+	var g1 := Vector3(0, top.call(dG1), zd.call(dG1))
+	var gv := (g1 - g0).normalized()
 	var gn := Vector3(1, 0, 0).cross(gv)
 	for sx in [-1, 1]:
-		_wiper(gb + Vector3(sx * wx * 0.48, 0, 0) + gv * 0.06 + gn * 0.05, Vector3(1, 0, 0), gv, (gt - gb).length() * 0.85, -1.2 * sx, 0.45 * sx)
-		_pane((gb + gt) / 2 + Vector3(sx * wx * 0.5, 0, 0) - gn * 0.03, wx, (gt - gb).length())
-	# the sides: a drop window in the cab door each side (as outside), panels down into the nose
-	var dz := R4_H - R4_NL - 0.55
+		slab.call(g0 + gn * 0.04, g1 + gn * 0.04, 0.2, 0.08, wall_c, 0.6, sx * 1.24)
+		slab.call(g0 + gn * 0.01, g1 + gn * 0.01, 0.05, 0.05, blk, 0.6, sx * 1.13)
+	mb.box(g1 + gn * 0.03, Vector3(2.4, 0.06, 0.06), blk, 0.6, 0, 0, 0, tilt.call(g0, g1))
+	mb.box(g1 + gn * 0.1 - gv * 0.04, Vector3(2.2, 0.08, 0.08), 0x4a4e52, 0.5, 0, 0, 0, tilt.call(g0, g1))
+	for sx in [-1, 1]:   # two wipers pivoting under the glass, parked leaning outward
+		var gl := (g1 - g0).length()
+		_wiper(g0 + Vector3(sx * 0.32, 0, 0) + gv * 0.05 + gn * 0.03, Vector3(1, 0, 0), gv, gl * 0.9, sx * 0.95, -sx * 0.55)
+		_pane((g0 + g1) / 2 + Vector3(sx * 0.56, 0, 0) - gn * 0.02, 1.12, gl)
+	# side walls round the side windows (the pillar between the panes), the cab doors under their rear part
 	for sx in [-1, 1]:
-		wall(mb, "x", sx * W, zb, z_rake, fl, roof.call(zb), [[dz - 0.21, dz + 0.21, 2.8, 3.3]], grey, 0.6, 6, 0.06, blk)
-		mb.box(Vector3(sx * (W - 0.05), fl + 0.95, dz), Vector3(0.02, 1.9, 0.62), 0xb4b8bc, 0.6, 6)   # door leaf
-		mb.cyl(Vector3(sx * (W - 0.08), fl + 1.0, dz - 0.22), Vector3(sx * (W - 0.15), fl + 1.0, dz - 0.22), 0.018, STEEL, 0.3, 0.8, 8)
-		var z := z_rake
-		while z < zn - 0.01:
-			var z1 := minf(z + 0.25, zn)
-			var yt: float = roof.call(z1) + 0.08
-			mb.box(Vector3(sx * W, (fl + yt) / 2, (z + z1) / 2), Vector3(0.06, yt - fl, z1 - z + 0.005), grey, 0.6, 6)
-			z = z1
-	wall(mb, "z", zn, -W, W, fl, roof.call(zn) + 0.1, [], 0x8a8e92, 0.7, 6)
-	# the desk: full width, flat top just under the glass, a sloping panel toward the driver
-	var dz0 := e.z + 0.42
-	var yd: float = roof.call(ws1) - 0.06
-	mb.box(Vector3(0, (fl + yd) / 2, dz0 + 0.03), Vector3(2 * W, yd - fl, 0.06), desk, 0.7, 6)
-	mb.box(Vector3(0, yd, (dz0 + ws1) / 2), Vector3(2 * W, 0.05, ws1 - dz0), desk, 0.65, 6)
-	mb.box(Vector3(0, yd + 0.01, dz0 + 0.02), Vector3(2 * W, 0.05, 0.08), blk, 0.5)
-	mb.box(Vector3(0, fl + 0.35, dz0 + 0.14), Vector3(0.7, 0.7, 0.1), 0x2a2e34, 0.8)   # knee well
-	# the instrument panel: an angled board in front of the driver with the speedometer and two screens
-	var bn := Basis(Vector3(1, 0, 0), 0.55)
-	var bc := Vector3(0, yd + 0.2, dz0 + 0.45)
-	mb.box(bc, Vector3(1.5, 0.36, 0.1), blk, 0.55, 0, 0, 0, bn)
-	mb.box(bc + bn * Vector3(0, 0.2, 0.02), Vector3(1.55, 0.05, 0.18), blk, 0.55, 0, 0, 0, bn)
-	var fn := bn * Vector3(0, 0, -1)
-	mb.gauge(bc + bn * Vector3(0, 0, -0.055), fn, 0.14, A_SPEED, -0.4, 0x2a2a2a)   # speedometer, 0-240 km/h
-	for sx in [-1, 1]:
-		mb.quad(bc + bn * Vector3(sx * 0.42, 0.0, -0.056), bn * Vector3(-0.17, 0, 0), bn * Vector3(0, 0.12, 0), A_SCREEN1 if sx < 0 else A_SCREEN2, 0.9)
-		mb.gauge(bc + bn * Vector3(sx * 0.66, 0.06, -0.055), fn, 0.06, A_AIR, 0.6 + 0.3 * sx, 0x2a2a2a)   # brake pipe, brake cylinders
-	mb.quad(bc + bn * Vector3(0, -0.14, -0.056), bn * Vector3(-0.3, 0, 0), bn * Vector3(0, 0.025, 0), A_BUTTONS, 0.8)
-	var on_desk := func(dx: float, dzz: float) -> Vector3:
-		return Vector3(dx, yd + 0.03, dz0 + dzz)
-	# the automatic brake handle at the left hand
-	var bp: Vector3 = on_desk.call(0.55, 0.22)
-	mb.box(bp, Vector3(0.16, 0.06, 0.3), 0x2a2c2e, 0.5)
-	mb.box(bp + Vector3(0, 0.035, 0), Vector3(0.02, 0.012, 0.25), 0x8a8a84, 0.4, 0, 0, 0.6)
-	mb.lever(bp + Vector3(0, 0.03, -0.04), Vector3(0, 1, -0.4), 0.17, STEEL, 0xb01a12, 0.013)
-	# the traction and electric-brake controller at the right hand: a T-handle on its quadrant
-	var pp: Vector3 = on_desk.call(-0.55, 0.22)
-	mb.box(pp, Vector3(0.16, 0.06, 0.32), 0x2a2c2e, 0.5)
-	mb.box(pp + Vector3(0, 0.035, 0), Vector3(0.02, 0.012, 0.27), 0x8a8a84, 0.4, 0, 0, 0.6)
-	mb.lever(pp + Vector3(0, 0.03, 0.02), Vector3(0, 1, 0.2), 0.16, STEEL, BLACK, 0.013)
-	mb.box(pp + Vector3(0, 0.2, 0.05), Vector3(0.14, 0.03, 0.03), BLACK, 0.5)
-	# direction switch and main-switch key, pantograph and main-switch buttons, horn button, the train-protection box
-	var ms: Vector3 = on_desk.call(-0.95, 0.35)
-	mb.cyl(ms, ms + Vector3(0, 0.04, 0), 0.06, 0x2a2c2e, 0.5, 0.3, 12)
-	mb.box(ms + Vector3(0, 0.06, 0), Vector3(0.025, 0.04, 0.1), 0xc8a030, 0.3, 0, 0, 0.8)
+		wall(mb, "x", sx * W, zd.call(dB), zd.call(0.35), fl, 3.33, [[zd.call(2.26), zd.call(1.47), 2.42, 3.09], [zd.call(1.42), zd.call(0.5), 2.42, 3.09]], wall_c, 0.7, 6, 0.06, 0x24272a)
+		mb.box(Vector3(sx * (W - 0.035), (fl + 2.4) / 2, zd.call(1.88)), Vector3(0.02, 2.4 - fl, 0.82), 0x7a8186, 0.7)   # the door
+		mb.box(Vector3(sx * (W - 0.06), 2.0, zd.call(1.6)), Vector3(0.04, 0.05, 0.14), STEEL, 0.3, 0, 0, 0.8)
+		mb.box(Vector3(sx * (W - 0.05), 2.4, zd.call(1.88)), Vector3(0.05, 0.04, 0.82), pnl, 0.6)   # the window sill
+	# the bulkhead behind, with the door to the machine room
+	wall(mb, "z", zd.call(dB), -W, W, fl, 4.2, [[-0.4, 0.4, fl, fl + 1.95]], wall_c, 0.7, 6)
+	mb.box(Vector3(0, fl + 0.97, zd.call(dB) + 0.03), Vector3(0.8, 1.95, 0.04), 0x6f767b, 0.6, 6)
+	mb.box(Vector3(0.3, fl + 1.0, zd.call(dB) + 0.07), Vector3(0.04, 0.16, 0.05), STEEL, 0.3, 0, 0, 0.8)
+	mb.cyl(Vector3(-0.95, fl + 0.12, zd.call(dB) + 0.15), Vector3(-0.95, fl + 0.65, zd.call(dB) + 0.15), 0.08, 0xc0201a, 0.35, 0.1, 12)
+	# the desk: a dash shelf under the glass, then the fascia leaning back toward the driver in three parts, the wings
+	# turned in toward him
+	var f0 := Vector3(0, g0.y - 0.04, zd.call(0.42))       # the fascia's top edge (middle part)
+	var f1 := Vector3(0, fl + 0.36, zd.call(0.8))          # its bottom edge
+	mb.box(Vector3(0, g0.y - 0.06, (g0.z + f0.z) / 2), Vector3(2 * W - 0.1, 0.04, absf(g0.z - f0.z) + 0.04), blk, 0.7)
+	var fv := (f0 - f1).normalized()
+	var flen := (f0 - f1).length()
+	var mid := (f0 + f1) / 2
+	var secs := [[0.0, 0.0, 0.42], [0.42, 0.45, 0.42], [-0.42, -0.45, 0.42]]   # [inner edge x, yaw, half width]
+	var frames: Array = []   # per part: [centre, u (across, the driver's right), v (up the fascia), n (toward him)]
+	for sc in secs:
+		var x0: float = sc[0]
+		var yaw: float = sc[1]
+		var hw: float = sc[2]
+		var R := Basis(Vector3.UP, yaw)
+		var cx := x0 + signf(x0) * hw * cos(yaw) if x0 != 0.0 else 0.0
+		var cz := mid.z - (absf(sin(yaw)) * hw if x0 != 0.0 else 0.0)
+		var c := Vector3(cx, mid.y, cz)
+		var u := R * Vector3(-1, 0, 0)
+		var v := R * fv
+		var n := u.cross(v)
+		frames.append([c, u, v, n])
+		mb.box(c, Vector3(2 * hw, 0.05, flen), desk, 0.6, 6, 0, 0, R * tilt.call(f1, f0))
+		mb.box(c + v * (flen / 2) + n * 0.02, Vector3(2 * hw, 0.05, 0.06), trim, 0.5, 0, 0, 0, R * tilt.call(f1, f0))   # the light grey top edge
+		mb.box(Vector3(cx, (fl + f1.y) / 2, cz + (f1.z - mid.z)), Vector3(2 * hw + 0.02, f1.y - fl, 0.06), desk, 0.7, 0, 0, 0, R)   # the casing below
+	var on := func(k: int, a: float, b: float) -> Vector3:   # a point on part k: a across (toward the driver's right), b up the fascia
+		var fr: Array = frames[k]
+		return (fr[0] as Vector3) + (fr[1] as Vector3) * a + (fr[2] as Vector3) * b + (fr[3] as Vector3) * 0.03
+	var quadk := func(k: int, a: float, b: float, hw: float, hh: float, rect: Rect2, em: float, bezel: bool) -> void:
+		var fr: Array = frames[k]
+		var c: Vector3 = on.call(k, a, b)
+		var u: Vector3 = fr[1]
+		var v: Vector3 = fr[2]
+		var n: Vector3 = fr[3]
+		if bezel:
+			var bb := Basis(u, n, v)
+			mb.box(c - n * 0.012, Vector3(hw * 2 + 0.04, 0.025, hh * 2 + 0.04), pnl, 0.5, 0, 0, 0, bb)
+		mb.quad(c + n * 0.003, u * hw, v * hh, rect, em)
+	var lamp := func(k: int, a: float, b: float, col: int, lit: float) -> void:   # a square lamp-button
+		var fr: Array = frames[k]
+		var c: Vector3 = on.call(k, a, b)
+		var bb := Basis(fr[1] as Vector3, fr[3] as Vector3, fr[2] as Vector3)
+		mb.box(c, Vector3(0.045, 0.02, 0.04), 0x101112, 0.5, 0, 0, 0, bb)
+		mb.box(c + (fr[3] as Vector3) * 0.012, Vector3(0.034, 0.008, 0.03), col, 0.4, 0, lit, 0, bb)
+	# the middle: the ETCS screen, two round gauges at its left with lamp-buttons under them
+	quadk.call(0, 0.0, 0.02, 0.17, 0.15, A_RDMI, 1.0, true)
+	for k in 2:
+		var gp: Vector3 = on.call(0, -0.3, 0.09 - k * 0.12)
+		mb.gauge(gp, (frames[0][3] as Vector3), 0.045, A_PRESS, 0.4 + k * 0.6, 0x2a2c2e)
+	for k in 3:
+		lamp.call(0, -0.33 + (k % 2) * 0.06, -0.12 - (k / 2) * 0.05, [0xd02a1a, 0xe87a1a, 0x2a9a3a][k], 0.8)
+	quadk.call(0, 0.3, 0.02, 0.1, 0.12, A_RPANEL, 0.6, false)
+	# the left wing: the GSM-R radio screen, the handset and a column of lamp-buttons at the far left; the tablet's post
+	quadk.call(1, 0.0, 0.02, 0.17, 0.15, A_RGSM, 1.0, true)
+	for k in 6:
+		lamp.call(1, -0.33, 0.13 - k * 0.055, [0x2a9a3a, 0x2a9a3a, 0x2a9a3a, 0xd02a1a, 0xe8a21a, 0xd02a1a][k], 0.7)
+	var hs: Vector3 = on.call(1, -0.4, 0.0) + (frames[1][3] as Vector3) * 0.04
+	mb.box(hs, Vector3(0.07, 0.24, 0.06), 0x111111, 0.5, 0, 0, 0, Basis(Vector3.UP, 0.45))
+	var post: Vector3 = on.call(1, -0.2, 0.2)
+	mb.cyl(post, post + Vector3(0, 0.4, 0.0), 0.02, 0xa9aeb2, 0.3, 0.7, 8)
+	var tb := post + Vector3(0.0, 0.5, 0.0)
+	var tu := Basis(Vector3.UP, 0.45) * Vector3(-0.11, 0, 0)
+	var tv := Vector3(0, 0.082, 0.0)
+	mb.box(tb, Vector3(0.24, 0.18, 0.02), 0x161718, 0.5, 0, 0, 0, Basis(Vector3.UP, 0.45))
+	mb.quad(tb + Basis(Vector3.UP, 0.45) * Vector3(0, 0, -0.012), tu, tv, A_TABLET, 0.9)
+	# the right wing: the bar gauges' panel, lamp-buttons, the wiper switch; the keypad on the console below it
+	for k in 8:
+		lamp.call(2, 0.2 + (k % 2) * 0.07, 0.12 - (k / 2) * 0.065, [0xe8a21a, 0xd02a1a, 0xe87a1a, 0xe8a21a, 0xd02a1a, 0xe87a1a, 0x2a9a3a, 0xd02a1a][k], 0.8)
+	quadk.call(2, -0.08, 0.02, 0.1, 0.13, A_RBARS, 0.6, false)
+	var dc: Vector3 = on.call(2, 0.34, -0.12)
+	var dn: Vector3 = frames[2][3]
+	mb.disc(dc + dn * 0.002, (frames[2][1] as Vector3) * 0.06, (frames[2][2] as Vector3) * 0.06, A_RDIAL, 0.3)
+	mb.cyl(dc, dc + dn * 0.05, 0.025, 0x101010, 0.5, 0.0, 12)
+	mb.box(dc + dn * 0.05, Vector3(0.012, 0.012, 0.05), 0x101010, 0.5, 0, 0, 0, Basis(frames[2][1] as Vector3, frames[2][2] as Vector3, dn))
+	var kc := Vector3(-0.98, fl + 0.72, zd.call(1.1))
+	mb.box(kc + Vector3(0, -0.36, 0), Vector3(0.6, 0.72, 0.6), desk, 0.7)
+	mb.box(kc, Vector3(0.62, 0.04, 0.62), trim, 0.5, 0, 0, 0, Basis(Vector3(1, 0, 0), 0.12))
+	mb.quad(kc + Vector3(0, 0.03, 0.02), Vector3(-0.24, 0, 0), Vector3(0, 0.02, 0.18), A_RKEYS, 0.6)
+	# the fold-down table under the ETCS screen
+	mb.box(Vector3(0, f1.y + 0.03, f1.z - 0.18), Vector3(0.62, 0.03, 0.38), 0xb8bdc0, 0.5)
+	mb.box(Vector3(0, f1.y + 0.05, f1.z - 0.36), Vector3(0.62, 0.02, 0.03), 0x7a8086, 0.5)
+	# the traction and brake controller on the console at the driver's left: a black handle over a curved quadrant
+	var cc := Vector3(0.6, fl + 0.32, zd.call(1.12))
+	mb.box(cc, Vector3(0.34, 0.64, 0.75), desk, 0.7)
+	mb.box(cc + Vector3(0, 0.33, 0), Vector3(0.36, 0.03, 0.77), pnl, 0.6)
+	var qc := cc + Vector3(0, 0.36, 0.0)
+	mb.cyl(qc + Vector3(-0.07, 0, 0), qc + Vector3(0.07, 0, 0), 0.16, 0x1d1f21, 0.5, 0.2, 16)
+	mb.box(qc + Vector3(0, -0.08, 0), Vector3(0.15, 0.16, 0.34), 0x1d1f21, 0.5)
+	mb.box(qc + Vector3(0, 0.17, 0), Vector3(0.03, 0.02, 0.3), 0x5a5e62, 0.4, 0, 0, 0.6)
+	var hb := qc + Vector3(0, 0.17, 0.06)
+	mb.cyl(hb, hb + Vector3(0, 0.12, 0.03), 0.018, 0x2a2a2a, 0.4, 0.3, 8)
+	mb.box(hb + Vector3(0, 0.15, 0.04), Vector3(0.14, 0.07, 0.1), 0x151515, 0.45)
 	for k in 4:
-		var bt: Vector3 = on_desk.call(0.95 - k * 0.1, 0.5)
-		mb.cyl(bt, bt + Vector3(0, 0.025, 0), 0.03, [0x2a8a3a, 0xb01a12, 0xd8c020, 0x2a5ab0][k], 0.4, 0.0, 10, 0.4)
-	var ho: Vector3 = on_desk.call(0.3, 0.12)
-	mb.cyl(ho, ho + Vector3(0, 0.03, 0), 0.035, 0xd8c020, 0.4, 0.0, 10)
-	mb.box(on_desk.call(1.0, 0.25) + Vector3(0, 0.06, 0), Vector3(0.28, 0.12, 0.22), 0x26282a, 0.5)
-	mb.quad(on_desk.call(1.0, 0.25) + Vector3(0, 0.121, 0), Vector3(0.1, 0, 0), Vector3(0, 0, -0.06), A_BUTTONS, 0.6)
-	# the vigilance pedal and the driver's seat: SBB blue on a pedestal, arm rests
-	mb.box(Vector3(0.12, fl + 0.06, dz0 + 0.0), Vector3(0.28, 0.04, 0.24), 0x3a3a3a, 0.7, 0, 0, 0, Basis(Vector3(1, 0, 0), -0.3))
-	var sp := Vector3(0, fl, e.z - 0.3)
-	mb.cyl(sp, sp + Vector3(0, 0.45, 0), 0.05, 0x2a2a2a, 0.5, 0.6, 10)
-	mb.box(sp + Vector3(0, 0.5, 0), Vector3(0.52, 0.12, 0.5), 0x2b3e66, 0.9)
-	mb.box(sp + Vector3(0, 0.95, -0.26), Vector3(0.5, 0.8, 0.12), 0x2b3e66, 0.9, 0, 0, 0, Basis(Vector3(1, 0, 0), 0.14))
-	for sx in [-1, 1]:
-		mb.box(sp + Vector3(sx * 0.3, 0.72, -0.02), Vector3(0.06, 0.05, 0.34), 0x2a2a2a, 0.6)
-	# the bulkhead: a door to the machine room, the handbrake wheel, a fire extinguisher, coat hooks
-	wall(mb, "z", zb, -W, W, fl, roof.call(zb) + 0.05, [], grey, 0.6, 6)
-	mb.box(Vector3(-0.5, fl + 0.95, zb + 0.04), Vector3(0.7, 1.9, 0.04), 0xb4b8bc, 0.6, 6)
-	mb.box(Vector3(-0.5, fl + 1.5, zb + 0.065), Vector3(0.3, 0.25, 0.02), 0x15191c, 0.05, 0, 0.05)
-	mb.wheel(Vector3(0.8, fl + 1.1, zb + 0.12), Vector3(0, 0, 1), 0.16, 0x2a2a2a, 3, 0.014)
-	mb.cyl(Vector3(0.95, fl + 0.02, zb + 0.15), Vector3(0.95, fl + 0.55, zb + 0.15), 0.07, 0xb01a12, 0.35, 0.1, 12)
-	mb.cyl(Vector3(0.4, fl + 1.65, zb + 0.04), Vector3(0.4, fl + 1.65, zb + 0.12), 0.012, STEEL, 0.3, 0.8, 6)
+		var lp := cc + Vector3(-0.1 + (k % 2) * 0.07, 0.36, 0.3 - (k / 2) * 0.06)
+		mb.box(lp, Vector3(0.05, 0.02, 0.045), 0x101112, 0.5)
+		mb.box(lp + Vector3(0, 0.012, 0), Vector3(0.036, 0.008, 0.032), [0xd02a1a, 0xe87a1a, 0xe8a21a, 0xd02a1a][k], 0.4, 0, 0.8)
+	# the seat: dark grey cloth, a high back with a headrest, on a column
+	var sp := Vector3(0, fl, zd.call(1.45))
+	mb.cyl(sp, sp + Vector3(0, 0.4, 0), 0.06, 0x2a2a2a, 0.5, 0.6, 10)
+	mb.box(sp + Vector3(0, 0.46, 0), Vector3(0.54, 0.12, 0.52), 0x585d63, 0.95)
+	mb.box(sp + Vector3(0, 0.92, -0.27), Vector3(0.52, 0.8, 0.12), 0x585d63, 0.95, 0, 0, 0.0, Basis(Vector3(1, 0, 0), 0.12))
+	mb.box(sp + Vector3(0, 1.4, -0.33), Vector3(0.32, 0.18, 0.1), 0x585d63, 0.95)
+	mb.box(sp + Vector3(-0.3, 0.7, -0.04), Vector3(0.06, 0.05, 0.36), 0x2a2a2a, 0.6)
+	mb.box(Vector3(0, fl + 0.06, zd.call(0.95)), Vector3(0.32, 0.05, 0.24), 0x2a2a2a, 0.7, 0, 0, 0.0, Basis(Vector3(1, 0, 0), -0.3))
 
 ## InterCity 125 (Class 43), from photos of the cabs of W43002 and 43059: the cab sits up in the wedge nose under the big
 ## raked windscreen. Light grey walls and ceiling, a green floor; the desk runs the full width, its casing teal blue,
