@@ -59,7 +59,7 @@ function buildCar(id,eng,idx=0){let v;
   v.kind=id;return v}
 function flipV(v){const fl=gb=>{for(let k=0;k<gb.P.length;k+=3){gb.P[k]*=-1;gb.P[k+2]*=-1;gb.N[k]*=-1;gb.N[k+2]*=-1}};for(const gb of[v.g,v.gl,v.it,v.dc,v.fg])fl(gb);for(const p of v.parts){p.x=-p.x;p.z=-p.z;p.r=-p.r}v.cab=null;return v}
 /* the fine detail (v.fg): small parts drawn only on Medium and High (exported as `fine`) */
-function finishV(v){for(const g of[v.g,v.fg]){if(!g)continue;for(let k=0;k<g.P.length/3;k++){const y=g.P[k*3+1],f=lerp(.7,1,sstep(.35,2.1,y))*(.95+.1*hash2(k,7,7));g.C[k*3]*=f;g.C[k*3+1]*=f;g.C[k*3+2]*=f*.97;if(g.M[k*3]<2&&g.M[k*3+2]<.5)g.M[k*3]+=12}}
+function finishV(v){for(const g of[v.g,v.fg]){if(!g)continue;for(let k=0;k<g.P.length/3;k++){const y=g.P[k*3+1],f=lerp(.7,1,sstep(.35,2.1,y))*(v.smooth?1:.95+.1*hash2(k,7,7));g.C[k*3]*=f;g.C[k*3+1]*=f;g.C[k*3+2]*=f*.97;if(!v.smooth&&g.M[k*3]<2&&g.M[k*3+2]<.5)g.M[k*3]+=12}}   // v.smooth: polished paint, no wear
   const g=v.g;
   if(v.soot){const[sx,sz,sr]=v.soot;for(let k=0;k<g.P.length/3;k++){if(g.P[k*3+1]<3.4)continue;const d=Math.hypot(g.P[k*3]-sx,g.P[k*3+2]-sz);const f=lerp(.45,1,sstep(.3,sr,d));g.C[k*3]*=f;g.C[k*3+1]*=f;g.C[k*3+2]*=f}}
   v.dec=v.dc.empty||!v.atlas?null:v.dc.mesh({tex:v.atlas,cast:false});delete v.dc;

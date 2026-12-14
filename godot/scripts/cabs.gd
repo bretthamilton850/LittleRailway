@@ -1854,44 +1854,57 @@ static func _hst(mb: MB, e: Vector3) -> void:
 		mb.box(Vector3(sd * 0.75, fl + 0.13 + kk * 0.04, zd.call(dB) + 0.165), Vector3(0.42, 0.012, 0.01), 0x1d4a5a, 0.7)
 	mb.cyl(Vector3(sd * 0.85, fl + 1.65, zd.call(dB) + 0.04), Vector3(sd * 0.85, fl + 1.65, zd.call(dB) + 0.12), 0.012, STEEL, 0.3, 0.8, 6)
 
-## Shinkansen 500 series: a narrow cockpit under the fighter-jet canopy in the long nose. The driver sits on the left at
-## a grey desk, looking out over the 15 m beak: the master controller at the left hand, the brake
-## handle at the right, the ATC speedometer flanked by two monitor screens, the timetable card on its holder,
-## the red emergency-brake button. The cab door to the train is behind.
+## Shinkansen 500 series, from a photo of a 500's cab: a narrow cockpit under the long fighter-jet canopy, the driver in
+## the middle looking out over the 15 m beak. Blue-grey all round: the desk with its rounded pod (two round gauges and
+## a monitor screen on the left, the ATC screen and a pressure gauge on the right), the master controller and brake
+## handles standing on the desk in front of it, a small joystick; the side consoles with knobs, switches and buttons;
+## the canopy's frame arching over the front pane with the signal panel hanging from it, the pillar in the front
+## pane; pleated blinds at the sides; a purple-blue seat. The geometry follows the outside's (SHK in engines.js).
 const SHK_END := -1.5      # where the 500 series' 15 m nose starts on its 27 m end car (the outside's zEnd)
 const SHK_NOSE := 15.0
+const SHK_P := [[0.0, 3.69], [0.15, 3.65], [0.3, 3.56], [0.42, 3.43], [0.55, 3.1], [0.67, 2.52], [0.78, 1.92], [0.88, 1.42], [0.95, 1.15], [1.0, 1.02]]
+static func _shk_tip(t: float) -> float:
+	return sqrt(maxf(0.0025, 1.0 - pow((t - 0.95) / 0.05, 2))) if t > 0.95 else 1.0
+static func _shk_top(t: float) -> float:
+	return 0.9 + (_pchip(SHK_P, t) - 0.9) * _shk_tip(t)
+static func _shk_bot(t: float) -> float:
+	return 0.9 - (0.9 - (0.55 + 0.2 * pow(maxf(0.0, (t - 0.75) / 0.25), 1.5))) * _shk_tip(t)
+static func _shk_half(t: float) -> float:
+	return 3.38 / 2 * (1.0 - 0.55 * pow(t, 2.5)) * _shk_tip(t)
+static func _shk_cw(t: float) -> float:   # the canopy's half width
+	var u := (t - 0.41) / 0.25
+	return 0.0 if absf(u) >= 1.0 else 0.85 * sqrt(1.0 - u * u)
 
-## the outside of the Shinkansen's nose at z: [top of the roof, half width], as SHK in models/engines.js lofts it
+## the outside of the Shinkansen's nose at z: [top of the roof, half width]
 static func _shk_outside(z: float) -> Vector2:
 	var t := clampf((z - SHK_END) / SHK_NOSE, 0.0, 1.0)
-	var bot := 0.55 + 0.55 * pow(maxf(0.0, (t - 0.8) / 0.2), 1.6)
-	var top := maxf(3.69 - 2.59 * t + 0.3 * exp(-pow((t - 0.26) / 0.085, 2)), bot + 0.12)
-	return Vector2(top, 3.38 / 2 * (1.0 - 0.86 * pow(t, 2.8)))
+	return Vector2(_shk_top(t), _shk_half(t))
 
-## the nose from the bottom of the windscreen to the tip: white, with the blue stripe along its sides. A continuous
-## skin (not slabs): from the cab the nose falls away almost along the line of sight, and any seam showed the track.
+## the beak ahead of the canopy, as seen from the cab: the blue shield over its top and front, silver cheeks either side.
+## A continuous skin (not slabs): from the cab the nose falls away almost along the line of sight, and any seam showed
+## the track.
 static func _shinkansen_nose(mb: MB) -> void:
-	var z0 := SHK_END + 0.395 * SHK_NOSE
-	var z1 := SHK_END + SHK_NOSE - 0.05
-	var n := 36
-	var m := 18
+	var t0 := 0.6
+	var n := 40
+	var m := 20
 	var rings := []
 	for k in n + 1:
-		var z := z0 + (z1 - z0) * pow(float(k) / n, 1.15)
-		var o := _shk_outside(z)
-		var w := o.y
+		var t := t0 + (0.9995 - t0) * pow(float(k) / n, 1.1)
+		var top := _shk_top(t)
+		var h := top - _shk_bot(t)
+		var w := _shk_half(t)
 		var pts := []
 		for j in m + 1:   # the rounded top, side to side
 			var f := -PI / 2 + PI * float(j) / m
-			pts.append(Vector3(w * sin(f), o.x - 0.5 * w * (1.0 - cos(f)), z))
-		rings.append(pts)
-	var white := mb._vc(0xb9c0c8, 0.18)
-	var blue := mb._vc(0x2a62b8, 0.1)
-	var lower := mb._vc(0x3d4858, 0.1)
+			pts.append(Vector3(w * sin(f), top - 0.55 * h * (1.0 - cos(f)), SHK_END + t * SHK_NOSE))
+		rings.append([t, pts])
+	var blue := mb._vc(0x7c8ad2, 0.3)
+	var silver := mb._vc(0xb2b8c0, 0.3)
+	var lower := mb._vc(0x969ca5, 0.35)
 	var uv := Vector2(0.26, 0)
-	var quad := func(a: Vector3, b: Vector3, c: Vector3, d: Vector3, vc: Color, out: Vector3) -> void:
+	var quad := func(a: Vector3, b: Vector3, c: Vector3, d: Vector3, vc: Color) -> void:
 		var nn := (b - a).cross(d - a).normalized()
-		if nn.dot(out) < 0:
+		if nn.y < 0:
 			nn = -nn
 		# both windings: it's seen only from the cab, and this way no face can be culled
 		mb.tri(a, c, b, nn, vc, uv)
@@ -1899,145 +1912,172 @@ static func _shinkansen_nose(mb: MB) -> void:
 		mb.tri(a, b, c, nn, vc, uv)
 		mb.tri(a, c, d, nn, vc, uv)
 	for k in n:
-		var A: Array = rings[k]
-		var B: Array = rings[k + 1]
-		var wa := _shk_outside(A[0].z).y
+		var ta: float = rings[k][0]
+		var A: Array = rings[k][1]
+		var B: Array = rings[k + 1][1]
+		var yb := 99.0 if ta < 0.62 else 2.35 - (2.35 - 0.82) * pow((ta - 0.62) / 0.36, 0.9)
+		var bw := 0.75 + maxf(0.0, ta - 0.45) * 1.6
 		for j in m:
 			var a: Vector3 = A[j]
-			var out := Vector3(a.x, a.y - (_shk_outside(a.z).x - wa), 0.0)
-			quad.call(a, B[j], B[j + 1], A[j + 1], white, Vector3((a.x + A[j + 1].x) / 2, 1.0, 0.2))
-		for side in [0, m]:   # the thin blue line and the blue-grey skirt below the shoulders
-			var a: Vector3 = A[side]
-			var b: Vector3 = B[side]
-			var sx := signf(a.x)
-			var d1 := Vector3(0, -0.06, 0)
-			var d2 := Vector3(0, -0.5, 0)
-			quad.call(a, b, b + d1, a + d1, blue, Vector3(sx, 0, 0))
-			quad.call(a + d1, b + d1, b + d2, a + d2, lower, Vector3(sx, 0, 0))
-		# its underside, so the hollow shell never shows the track through its open bottom
-		var fl := Vector3(0, -0.56, 0)
-		quad.call(A[0] + fl, B[0] + fl, B[m] + fl, A[m] + fl, lower, Vector3(0, -1, 0))
-	# and its back end, closed under the bottom of the windscreen: looking down past the dash, the eye goes in here
-	var R0: Array = rings[0]
-	var c0 := Vector3(0, R0[m / 2].y - 0.3, R0[0].z)
+			var a2: Vector3 = A[j + 1]
+			var xm := absf(a.x + a2.x) / 2
+			var ym := (a.y + a2.y) / 2
+			quad.call(a, B[j], B[j + 1], a2, blue if (xm < bw or ym > yb) else silver)
+		var fl := Vector3(0, -0.15, 0)
+		quad.call(A[0], B[0], B[0] + fl, A[0] + fl, lower)
+		quad.call(A[m], B[m], B[m] + fl, A[m] + fl, lower)
+		var bot := Vector3(0, _shk_bot(ta) - A[0].y, 0)
+		quad.call(A[0] + fl, B[0] + fl, B[m] + fl, A[m] + fl, lower)
+	# its back end, closed under the foot of the canopy: looking down past the dash, the eye goes in here
+	var R0: Array = rings[0][1]
+	var c0 := Vector3(0, R0[m / 2].y - 0.5, R0[0].z)
 	for j in m:
-		quad.call(R0[j], R0[j + 1], c0, c0, white, Vector3(0, 0, -1))
-	quad.call(R0[0], R0[m], R0[m] + Vector3(0, -0.56, 0), R0[0] + Vector3(0, -0.56, 0), lower, Vector3(0, 0, -1))
+		quad.call(R0[j], R0[j + 1], c0, c0, blue)
 
 static func _shinkansen(mb: MB, e: Vector3) -> void:
-	var roof := func(z: float) -> float:   # inside of the roof, following the outside's long curve
-		return _shk_outside(z).x - 0.1
-	var half := func(z: float) -> float:
-		return _shk_outside(z).y - 0.1
-	var z_end := SHK_END
-	var NOSE := SHK_NOSE
+	var zOf := func(t: float) -> float: return SHK_END + t * SHK_NOSE
 	var fl := e.y - 1.3
-	var ws0 := z_end + 0.13 * NOSE     # the fighter-jet canopy, as on the outside
-	var ws1 := z_end + 0.4 * NOSE
-	var zb := ws0 - 0.6
-	var zf := ws1 - 0.05                 # front of the cab, under the bottom of the glass
-	var gw := func(z: float) -> float:   # half width of the glass
-		return 0.6 * (half.call(z) + 0.1)
-	var grey := 0x8a8e92
-	var desk := 0x4a5058
-	var blk := 0x1a1c1f
-	# floor and the ceiling up to the canopy, with a light panel
-	mb.box(Vector3(0, fl - 0.04, (zb + zf) / 2), Vector3(3.0, 0.08, zf - zb), 0x3a3e44, 0.9)
-	mb.box(Vector3(0, roof.call(zb) + 0.04, (zb + ws0) / 2), Vector3(2 * half.call(zb), 0.08, ws0 - zb), 0xa8acae, 0.7)
-	mb.box(Vector3(0, roof.call(zb) - 0.005, (zb + ws0) / 2), Vector3(0.6, 0.02, 0.25), 0xfffbec, 0.3, 0, 1.2)
-	# sides and canopy, in slices along the nose: wall up to the roof, roof strips either side of the glass,
-	# black rubber along the glass edges
-	var n := 14
+	var tB := 0.13          # the back wall
+	var tF := 0.6           # the front: the foot of the canopy, under its dark band
+	var bg := 0x6f7a8c      # blue-grey
+	var bgl := 0x8a929e
+	var desk := 0x667082
+	var blk := 0x15171a
+	var ceil := 0x8a9099
+	var tilt := func(a: Vector3, b: Vector3) -> Basis:
+		return Basis(Vector3(1, 0, 0), -atan2(b.y - a.y, b.z - a.z))
+	# floor; the back wall with the door to the train
+	mb.box(Vector3(0, fl - 0.04, (zOf.call(tB) + zOf.call(tF)) / 2), Vector3(3.0, 0.08, (tF - tB) * SHK_NOSE), 0x3a3e48, 0.9)
+	var zb: float = zOf.call(tB)
+	var hb: float = _shk_half(tB) - 0.1
+	wall(mb, "z", zb, -hb, hb, fl, _shk_top(tB) - 0.1, [[-0.4, 0.4, fl, fl + 1.95]], bgl, 0.7, 6)
+	mb.box(Vector3(0, fl + 0.97, zb - 0.02), Vector3(0.8, 1.95, 0.04), 0x6f7a8a, 0.6)
+	# the shell in slices along the nose: the side walls, the roof either side of the canopy, black rubber round the
+	# glass; behind the canopy the roof closes over
+	var n := 24
 	for k in n:
-		var za := zb + (zf - zb) * k / n
-		var zz := zb + (zf - zb) * (k + 1) / n
+		var ta := tB + (tF - tB) * k / n
+		var tz := tB + (tF - tB) * (k + 1) / n
+		var tm := (ta + tz) / 2
+		var za: float = zOf.call(ta)
+		var zz: float = zOf.call(tz)
 		var zm := (za + zz) / 2
-		var ya: float = roof.call(za)
-		var yb: float = roof.call(zz)
-		var hw: float = half.call(zm)
-		var tilt := Basis(Vector3(1, 0, 0), -atan2(yb - ya, zz - za))
+		var ya := _shk_top(ta) - 0.1
+		var yb := _shk_top(tz) - 0.1
+		var hw := _shk_half(tm) - 0.1
+		var cw := _shk_cw(tm)
 		var ln := Vector2(zz - za, yb - ya).length() + 0.01
+		var tl := Basis(Vector3(1, 0, 0), -atan2(yb - ya, zz - za))
+		var ys := (ya + yb) / 2 - 0.55
 		for sx in [-1, 1]:
-			var x: float = sx * hw
-			mb.box(Vector3(x, (fl + (ya + yb) / 2) / 2 + 0.03, zm), Vector3(0.06, (ya + yb) / 2 - fl + 0.06, zz - za + 0.005), grey, 0.6, 6)
-			if zz > ws0 + 0.01:
-				var g: float = gw.call(zm)
-				mb.box(Vector3(sx * (g + hw) / 2, (ya + yb) / 2 + 0.04, zm), Vector3(hw - g + 0.02, 0.07, ln), 0xa8acae, 0.7, 0, 0, 0, tilt)
-				mb.box(Vector3(sx * g, (ya + yb) / 2 + 0.01, zm), Vector3(0.05, 0.06, ln), blk, 0.6, 0, 0, 0, tilt)
-			mb.box(Vector3(x * 0.985, fl + 0.45, zm), Vector3(0.03, 0.9, zz - za + 0.005), 0x5e6266, 0.7, 6)
-	mb.box(Vector3(0, roof.call(ws0) + 0.01, ws0), Vector3(2 * gw.call(ws0) + 0.06, 0.06, 0.06), blk, 0.6)
-	# the front, low under the bottom of the glass (the long white nose outside stays in view)
-	var yf := fl + 0.7
-	wall(mb, "z", zf, -half.call(zf), half.call(zf), fl, yf, [], desk, 0.6, 6)
-	# one big wiper sweeping the front of the canopy
-	var cb := Vector3(0, yf + 0.03, zf)
-	var ct := Vector3(0, roof.call(zf - 1.5), zf - 1.5)
-	var cv := (ct - cb).normalized()
-	var cn := Vector3(1, 0, 0).cross(cv)
-	# (the arm reaches the pane's far corners and sweeps flat to flat, so it clears all of the glass the rain lands on)
-	var pw: float = 2.0 * gw.call(zf - 0.75)
-	var pl := (ct - cb).length()
-	_wiper(cb + cv * 0.05 + cn * 0.06, Vector3(1, 0, 0), cv, sqrt(pw * pw / 4.0 + pl * pl) * 1.03, -PI / 2, PI / 2)
-	_pane((cb + ct) / 2 - cn * 0.04, pw, pl)
-	# the desk: low, sloping gently down toward the glass so the driver sees over the nose
-	var dz0 := e.z + 0.42
-	var yd0 := fl + 0.86
-	var da := atan2(yf - yd0, zf - dz0)
-	var dl := Vector2(zf - dz0, yf - yd0).length()
-	mb.box(Vector3(0, (yd0 + yf) / 2, (dz0 + zf) / 2), Vector3(2 * half.call(dz0), 0.06, dl), desk, 0.6, 6, 0, 0, Basis(Vector3(1, 0, 0), -da))
-	mb.box(Vector3(0, (fl + yd0) / 2, dz0), Vector3(2 * half.call(dz0), yd0 - fl, 0.06), 0x3a3f46, 0.7, 6)
-	mb.box(Vector3(0, yd0 + 0.01, dz0 + 0.02), Vector3(2 * half.call(dz0), 0.05, 0.08), blk, 0.5)
-	mb.box(Vector3(e.x, fl + 0.35, dz0 + 0.1), Vector3(0.6, 0.7, 0.1), 0x2a2e33, 0.8)   # knee well
-	var on_desk := func(dx: float, along: float) -> Vector3:
-		return Vector3(e.x + dx, yd0 + 0.035 + along * sin(da), dz0 + along * cos(da))
-	var sd := signf(e.x)
-	# the instrument panel in front of the driver: ATC speedometer in the middle, a monitor screen each side
-	var bn := Basis(Vector3(1, 0, 0), 0.85)
-	var bc := Vector3(e.x, yd0 + 0.0, dz0 + 0.36)
-	mb.box(bc, Vector3(1.0, 0.26, 0.08), blk, 0.5, 0, 0, 0, bn)
-	mb.box(bc + bn * Vector3(0, 0.15, 0.02), Vector3(1.04, 0.04, 0.14), blk, 0.5, 0, 0, 0, bn)
-	var fn := bn * Vector3(0, 0, -1)
-	mb.gauge(bc + bn * Vector3(0, 0, -0.045), fn, 0.1, A_ATC, 0.5, 0x2a2a2a)
-	mb.quad(bc + bn * Vector3(0.3 * sd, 0, -0.045), bn * Vector3(-0.17, 0, 0), bn * Vector3(0, 0.1, 0), A_SCREEN1, 0.9)
-	mb.quad(bc + bn * Vector3(-0.3 * sd, 0, -0.045), bn * Vector3(-0.17, 0, 0), bn * Vector3(0, 0.1, 0), A_SCREEN2, 0.9)
-	# master controller under the left hand: a T-handle on a notched quadrant
-	var mc: Vector3 = on_desk.call(sd * 0.48, 0.12)
-	mb.box(mc, Vector3(0.14, 0.06, 0.3), 0x2a2e33, 0.5)
-	mb.box(mc + Vector3(0, 0.035, 0), Vector3(0.02, 0.012, 0.26), 0x8a8a84, 0.4, 0, 0, 0.6)
-	mb.cyl(mc + Vector3(0, 0.03, -0.04), mc + Vector3(0, 0.17, -0.08), 0.013, STEEL, 0.3, 0.8, 8)
-	mb.cyl(mc + Vector3(-0.07, 0.17, -0.08), mc + Vector3(0.07, 0.17, -0.08), 0.022, blk, 0.5, 0.0, 10)
-	# brake handle under the right hand: a lever that swings round flat over a round base
-	var bp: Vector3 = on_desk.call(-sd * 0.48, 0.12)
-	mb.cyl(bp, bp + Vector3(0, 0.07, 0), 0.1, 0x2a2e33, 0.5, 0.3, 16)
-	mb.disc(bp + Vector3(0, 0.072, 0), Vector3(0.07, 0, 0), Vector3(0, 0, -0.07), A_AIR, 0.2)
-	mb.lever(bp + Vector3(0, 0.08, 0), Vector3(sd * 0.5, 0.15, -1), 0.24, STEEL, blk, 0.013)
-	# the emergency brake button, the horn and wiper switches, a row of indicator lamps
-	var eb: Vector3 = on_desk.call(-sd * 0.8, 0.25)
-	mb.box(eb, Vector3(0.14, 0.06, 0.14), 0xd8c020, 0.5)
-	mb.cyl(eb + Vector3(0, 0.03, 0), eb + Vector3(0, 0.07, 0), 0.04, 0xc81a12, 0.4, 0.0, 12, 0.3)
-	mb.quad(on_desk.call(0.0, 0.62) + Vector3(0, 0.005, 0), Vector3(0.3, 0, 0), Vector3(0, 0.02, -0.06), A_BUTTONS, 0.8)
-	mb.lever(on_desk.call(sd * 0.75, 0.3), Vector3(sd * 0.3, 1, 0), 0.08, STEEL, blk, 0.008)
-	# the timetable card in its holder at the driver's left, as every Shinkansen driver has
-	var tc: Vector3 = on_desk.call(sd * 0.8, 0.05) + Vector3(0, 0.12, 0)
-	mb.box(tc, Vector3(0.24, 0.3, 0.02), 0x2a2e33, 0.5, 0, 0, 0, Basis(Vector3(1, 0, 0), 0.5))
-	mb.box(tc + Basis(Vector3(1, 0, 0), 0.5) * Vector3(0, 0.0, -0.012), Vector3(0.2, 0.25, 0.005), 0xf0f0e8, 0.8, 0, 0, 0, Basis(Vector3(1, 0, 0), 0.5))
-	for k in 6:
-		mb.box(tc + Basis(Vector3(1, 0, 0), 0.5) * Vector3(0, 0.09 - k * 0.035, -0.016), Vector3(0.16, 0.006, 0.002), 0x404040, 0.8, 0, 0, 0, Basis(Vector3(1, 0, 0), 0.5))
-	# the driver's seat: blue-grey, high back with a headrest, on a pedestal; the horn pedal
-	var sp := Vector3(e.x, fl, e.z - 0.28)
-	mb.cyl(sp, sp + Vector3(0, 0.42, 0), 0.05, 0x2a2a2a, 0.5, 0.6, 10)
-	mb.box(sp + Vector3(0, 0.48, 0), Vector3(0.52, 0.12, 0.5), 0x3e4a5c, 0.9)
-	mb.box(sp + Vector3(0, 0.98, -0.26), Vector3(0.5, 0.86, 0.12), 0x3e4a5c, 0.9, 0, 0, 0, Basis(Vector3(1, 0, 0), 0.12))
-	mb.box(sp + Vector3(0, 1.5, -0.32), Vector3(0.3, 0.2, 0.1), 0x3e4a5c, 0.9, 0, 0, 0, Basis(Vector3(1, 0, 0), 0.12))
-	mb.box(Vector3(e.x - sd * 0.15, fl + 0.05, dz0 + 0.0), Vector3(0.14, 0.04, 0.2), 0x3a3a3a, 0.7, 0, 0, 0, Basis(Vector3(1, 0, 0), -0.3))
-	# behind: the cab door to the train with its window, a tip-up seat, a fire extinguisher
-	var hb: float = half.call(zb)
-	wall(mb, "z", zb, -hb, hb, fl, roof.call(zb) + 0.05, [], grey, 0.6, 6)
-	mb.box(Vector3(-sd * 0.3, fl + 0.95, zb + 0.04), Vector3(0.7, 1.9, 0.04), 0xb4b8ba, 0.6, 6)
-	mb.box(Vector3(-sd * 0.3, fl + 1.5, zb + 0.065), Vector3(0.35, 0.3, 0.02), 0x15191c, 0.05, 0, 0.05)
-	mb.cyl(Vector3(-sd * 0.02, fl + 1.0, zb + 0.06), Vector3(-sd * 0.02, fl + 1.0, zb + 0.14), 0.02, STEEL, 0.3, 0.9)
-	mb.box(Vector3(sd * 0.75, fl + 0.55, zb + 0.2), Vector3(0.4, 0.08, 0.32), 0x3e4a5c, 0.9)
-	mb.cyl(Vector3(-sd * 1.1, fl + 0.02, zb + 0.15), Vector3(-sd * 1.1, fl + 0.5, zb + 0.15), 0.065, 0xb01a12, 0.35, 0.1, 12)
+			mb.box(Vector3(sx * hw, (fl + ys) / 2, zm), Vector3(0.06, ys - fl, zz - za + 0.005), bgl, 0.7, 6)
+			var x0 := cw + 0.04
+			var xa := Vector3(sx * hw, ys, zm)
+			var xb := Vector3(sx * x0, (ya + yb) / 2, zm)
+			var mid := (xa + xb) / 2
+			var ang := atan2(xb.y - xa.y, absf(xb.x - xa.x))
+			mb.box(mid, Vector3(absf(xb.x - xa.x) + 0.05, 0.05, ln + 0.03), ceil, 0.7, 0, 0, 0, tl * Basis(Vector3(0, 0, 1), sx * -ang))
+			if cw > 0.01:
+				mb.box(Vector3(sx * (cw + 0.02), (ya + yb) / 2 - 0.01, zm), Vector3(0.06, 0.06, ln), blk, 0.6, 0, 0, 0, tl)
+		if cw < 0.01:
+			mb.box(Vector3(0, (ya + yb) / 2 + 0.02, zm), Vector3(0.4, 0.05, ln), ceil, 0.7, 0, 0, 0, tl)
+	mb.box(Vector3(0, _shk_top(tB + 0.02) - 0.16, zOf.call(tB + 0.02)), Vector3(0.6, 0.02, 0.25), 0xfffbec, 0.3, 0, 1.0)
+	# the canopy's frame: an arch across behind the front pane, the pillar down the middle of the pane, the dark band at
+	# its foot; the signal panel hanging from the arch
+	var ta2 := 0.47
+	var ya2 := _shk_top(ta2) - 0.06
+	var cw2 := _shk_cw(ta2)
+	for k in 12:
+		var f0 := -PI / 2 + PI * k / 12.0
+		var f1 := -PI / 2 + PI * (k + 1) / 12.0
+		var p0 := Vector3(cw2 * sin(f0), ya2 - 0.18 * (1.0 - cos(f0)), zOf.call(ta2))
+		var p1 := Vector3(cw2 * sin(f1), ya2 - 0.18 * (1.0 - cos(f1)), zOf.call(ta2))
+		mb.box((p0 + p1) / 2, Vector3((p1 - p0).length() + 0.02, 0.08, 0.14), bg, 0.5, 0, 0, 0, Basis(Vector3(0, 0, 1), atan2(p1.y - p0.y, p1.x - p0.x)))
+	var g0 := Vector3(0, _shk_top(tF) - 0.06, zOf.call(tF))
+	var g1 := Vector3(0, ya2, zOf.call(ta2))
+	mb.box((g0 + g1) / 2, Vector3(0.06, 0.06, (g1 - g0).length()), bg, 0.5, 0, 0, 0, tilt.call(g0, g1))
+	mb.box(g1 + Vector3(0, -0.2, -0.05), Vector3(0.36, 0.12, 0.1), 0x2a3340, 0.5)
+	mb.quad(g1 + Vector3(0, -0.2, -0.105), Vector3(-0.15, 0, 0), Vector3(0, 0.04, 0), A_BUTTONS, 0.9)
+	mb.cyl(g1 + Vector3(0, -0.14, -0.05), g1, 0.015, bg, 0.5, 0.2, 6)
+	# one wiper on the front pane
+	var gv := (g1 - g0).normalized()
+	var gn := Vector3(1, 0, 0).cross(gv)
+	var pl := (g1 - g0).length()
+	var pw := 2.0 * _shk_cw(0.53)
+	_wiper(g0 + gv * 0.05 + gn * 0.05, Vector3(1, 0, 0), gv, pl * 0.95, -1.2, 1.2)
+	_pane((g0 + g1) / 2 - gn * 0.03, pw, pl)
+	# the front under the foot of the canopy, and the desk
+	var zf: float = zOf.call(tF)
+	var hf := _shk_half(tF) - 0.1
+	wall(mb, "z", zf, -hf, hf, fl, g0.y - 0.04, [], desk, 0.6, 6)
+	var dz0: float = zOf.call(0.36)                  # the desk's back edge
+	var yd0 := fl + 0.78
+	var yd1 := g0.y - 0.1
+	var d0 := Vector3(0, yd0, dz0)
+	var d1 := Vector3(0, yd1, zf)
+	mb.box((d0 + d1) / 2, Vector3(2 * (_shk_half(0.45) - 0.15), 0.06, (d1 - d0).length()), desk, 0.55, 6, 0, 0, tilt.call(d0, d1))
+	mb.box(Vector3(0, (fl + yd0) / 2, dz0), Vector3(2 * (_shk_half(0.36) - 0.12), yd0 - fl, 0.06), bg, 0.7, 6)
+	mb.cyl(Vector3(-1.2, yd0 + 0.02, dz0), Vector3(1.2, yd0 + 0.02, dz0), 0.04, 0x46527a, 0.5, 0.1, 10)   # the padded blue edge
+	mb.box(Vector3(0, fl + 0.35, dz0 + 0.12), Vector3(0.6, 0.7, 0.1), 0x5a6272, 0.8)   # knee well
+	# the pod on the desk: a rounded block, its face leaning back toward the driver
+	var pc := Vector3(0, yd0 + 0.2, dz0 + 0.55)
+	var pf := Basis(Vector3(1, 0, 0), 0.5)   # the face's tilt
+	mb.box(pc, Vector3(1.6, 0.42, 0.4), bg, 0.5, 6, 0, 0, pf)
+	for sx in [-1, 1]:
+		mb.cyl(pc + Vector3(sx * 0.8, 0, 0) + pf * Vector3(0, 0.0, -0.0), pc + Vector3(sx * 0.8, 0, 0.001), 0.2, bg, 0.5, 0.0, 12)
+	var fz := pf * Vector3(0, 0, -1)     # out of the face, toward the driver
+	var fu := pf * Vector3(0, 1, 0)      # up the face
+	var face := pc + fz * 0.205
+	mb.box(face + fz * -0.005, Vector3(1.5, 0.34, 0.01), 0x2a3340, 0.5, 0, 0, 0, pf)
+	for k in 2:
+		mb.gauge(face + Vector3(-0.58, 0.08 - k * 0.17, 0) + fz * 0.01, fz, 0.06, A_PRESS, 0.4 + k * 0.4, 0x1a1d22)
+	mb.quad(face + Vector3(-0.22, 0, 0) + fz * 0.01, Vector3(-0.19, 0, 0), fu * 0.13, A_SCREEN1, 1.0)
+	for k in 6:   # the red LED column beside it
+		mb.box(face + Vector3(-0.0, -0.1 + k * 0.035, 0) + fz * 0.01, Vector3(0.02, 0.022, 0.006), 0xe02818, 0.4, 0, 0.9, 0, pf)
+	mb.quad(face + Vector3(0.27, 0, 0) + fz * 0.01, Vector3(-0.2, 0, 0), fu * 0.14, A_SCREEN2, 1.0)
+	mb.gauge(face + Vector3(0.6, 0.06, 0) + fz * 0.01, fz, 0.06, A_ATC, 0.5, 0x1a1d22)
+	_btn(mb, face + Vector3(0.6, -0.11, 0) + fz * 0.01, fz, 0.02, 0xd02a1a, 0.6)
+	# the handles on the desk in front of the pod: the master controller at the left hand, the brake at the right; a
+	# small joystick
+	var on_desk := func(x: float, t: float) -> Vector3:
+		return d0.lerp(d1, t) + Vector3(x, 0.035, 0)
+	for sx in [-1, 1]:
+		var hp: Vector3 = on_desk.call(sx * 0.28, 0.045)
+		mb.box(hp, Vector3(0.1, 0.03, 0.22), 0x2a2f38, 0.5)
+		mb.cyl(hp, hp + Vector3(0, 0.2, -0.06), 0.014, STEEL, 0.3, 0.8, 8)
+		mb.cyl(hp + Vector3(-0.06, 0.2, -0.06), hp + Vector3(0.06, 0.2, -0.06), 0.018, 0x1a1a1a, 0.5, 0.2, 8)
+	var js: Vector3 = on_desk.call(0.52, 0.04)
+	mb.cyl(js, js + Vector3(0, 0.1, 0), 0.01, 0x1a1a1a, 0.5, 0.3, 6)
+	mb.ball(js + Vector3(0, 0.11, 0), 0.02, 0x1a1a1a, 0.5)
+	# the side consoles: knobs and switches on the left, buttons, a display and keys on the right
+	for sx in [-1, 1]:
+		var cc := Vector3(sx * 1.25, fl + 0.4, zOf.call(0.33))
+		mb.box(cc, Vector3(0.36, 0.8, 0.9), bg, 0.6, 6)
+		mb.box(cc + Vector3(0, 0.42, 0), Vector3(0.38, 0.04, 0.92), desk, 0.5)
+		var top := cc + Vector3(-sx * 0.02, 0.45, 0)
+		if sx < 0:
+			for k in 4:
+				mb.cyl(top + Vector3(-0.08 + (k % 2) * 0.12, 0, -0.25 + (k / 2) * 0.2), top + Vector3(-0.08 + (k % 2) * 0.12, 0.04, -0.25 + (k / 2) * 0.2), 0.03, 0x2a2a2a, 0.5, 0.2, 10)
+			mb.quad(top + Vector3(0, 0.003, 0.25), Vector3(0, 0, -0.16), Vector3(0.12, 0, 0), A_LEDPANEL, 0.6)
+			for k in 3:
+				_toggle(mb, top + Vector3(0.1, 0.0, 0.0 + k * 0.08), Vector3.UP, Vector3(0, 0, 1))
+		else:
+			mb.quad(top + Vector3(0, 0.003, -0.15), Vector3(0, 0, 0.2), Vector3(-0.1, 0, 0), A_BUTTONS, 0.7)
+			mb.quad(top + Vector3(0, 0.003, 0.2), Vector3(0, 0, 0.18), Vector3(-0.12, 0, 0), A_RKEYS, 0.5)
+	# pleated blinds rolled up at the sides of the canopy
+	for sx in [-1, 1]:
+		for k in 10:
+			var t := 0.3 + k * 0.006
+			var p := Vector3(sx * (_shk_half(t) - 0.2), e.y - 0.05, zOf.call(t))
+			mb.box(p, Vector3(0.05, 0.45, 0.07), 0xc9c3b4 if k % 2 == 0 else 0xb1ab9c, 0.9, 0, 0, 0, Basis(Vector3.UP, sx * (0.35 if k % 2 == 0 else -0.35)))
+	# the seat: purple-blue cloth, a high back with a headrest, arm rests, on a column
+	var sp := Vector3(0, fl, e.z - 0.15)
+	mb.cyl(sp, sp + Vector3(0, 0.4, 0), 0.06, 0x2a2a2a, 0.5, 0.6, 10)
+	mb.box(sp + Vector3(0, 0.46, 0), Vector3(0.54, 0.12, 0.52), 0x67667e, 0.95)
+	mb.box(sp + Vector3(0, 0.92, -0.27), Vector3(0.52, 0.8, 0.12), 0x67667e, 0.95, 0, 0, 0.0, Basis(Vector3(1, 0, 0), 0.12))
+	mb.box(sp + Vector3(0, 1.4, -0.33), Vector3(0.32, 0.18, 0.1), 0x67667e, 0.95)
+	for sx in [-1, 1]:
+		mb.box(sp + Vector3(sx * 0.3, 0.7, -0.04), Vector3(0.07, 0.07, 0.36), 0x55556a, 0.6)
 
 ## EMD FT: a high cab behind the nose, two-pane windscreen, control stand on the left of the engineer
 ## EMD FT 103's cab, from a photo of it: pale grey-green walls and a light ceiling, a red-brown floor, two big
