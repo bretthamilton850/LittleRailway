@@ -838,76 +838,112 @@ function qjTenderFine(v){const f=v.fg,K={c:0x161718,r:.45,m:.35},K2={c:0x202123,
    three pairs of 79-inch (2.0 m) disc drivers left bare with the rods, polished cylinder heads, a four-wheel leading
    truck and a booster-fitted trailing truck under the cab. Blue-grey all over, aluminium trim, the NYC System oval on
    the front; the long tender carries the blue band edged in white with NEW YORK CENTRAL on it. Driver on the right. ---------- */
-const NYC={GY:0x75828e,DG:0x46505a,LG:0x8f9aa4,AL:0xc8cdd1,BK:0x1b1c1e,BL:0x22409a};
-function nycHerald(x,w,h){x.fillStyle='#75828e';x.fillRect(0,0,w,h);x.fillStyle='#22409a';x.beginPath();x.ellipse(w/2,h/2,w*.47,h*.45,0,0,7);x.fill();
+const NYC={GY:0xa2a9af,DG:0x5e656b,LG:0x8f9aa4,AL:0xd8dcdf,BK:0x1b1c1e,BL:0x22409a};
+const nycBg=()=>'rgb('+lin(NYC.GY).map(v=>Math.round(v*255*.9)).join(',')+')';
+function nycHerald(x,w,h){x.fillStyle=nycBg();x.fillRect(0,0,w,h);x.fillStyle='#22409a';x.beginPath();x.ellipse(w/2,h/2,w*.47,h*.45,0,0,7);x.fill();
   x.strokeStyle='#eeeeea';x.lineWidth=h*.05;x.beginPath();x.ellipse(w/2,h/2,w*.43,h*.39,0,0,7);x.stroke();x.fillStyle='#eeeeea';x.textAlign='center';x.textBaseline='middle';
   x.font=`700 ${h*.15|0}px Arial, sans-serif`;x.fillText('NEW YORK',w/2,h*.27);x.fillText('SYSTEM',w/2,h*.74);x.font=`700 italic ${h*.27|0}px Arial, sans-serif`;x.fillText('CENTRAL',w/2,h*.5)}
 function nycBand(x,w,h,txt,bg){x.fillStyle=bg;x.fillRect(0,0,w,h);const b0=h*.3,b1=h*.7;x.fillStyle='#22409a';x.fillRect(0,b0,w,b1-b0);x.fillStyle='#eeeeea';
-  for(let k=0;k<3;k++){x.fillRect(0,b0-h*(.07+k*.075),w,h*.035);x.fillRect(0,b1+h*(.035+k*.075),w,h*.035)}
-  if(txt){x.save();x.scale(.85,1);x.fillStyle='#ffffff';x.font=`700 ${h*.3|0}px Arial, sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(txt,w*.42/.85,h*.51);x.restore()}}
+  for(let k=0;k<2;k++){x.fillRect(0,b0-h*(.08+k*.09),w,h*.045);x.fillRect(0,b1+h*(.035+k*.09),w,h*.045)}
+  if(txt){x.save();x.scale(.85,1);x.fillStyle='#ffffff';x.font=`italic 700 ${h*.3|0}px Arial, sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(txt,w*.42/.85,h*.51);x.restore()}}
 const NYC_ATLAS=()=>atlas({
-  num:[256,96,(x,w,h)=>{x.fillStyle='#75828e';x.fillRect(0,0,w,h);x.fillStyle='#1b1c1e';x.font='700 64px Arial, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('5450',w/2,h/2+3)}],
+  num:[256,96,(x,w,h)=>{x.fillStyle=nycBg();x.fillRect(0,0,w,h);x.fillStyle='#22409a';x.font='700 60px Arial, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('5450',w/2,h/2+3)}],
   herald:[192,128,nycHerald],
   grille:[128,128,(x,w,h)=>{x.fillStyle='#2a2d30';x.fillRect(0,0,w,h);for(let k=0;k<9;k++){x.fillStyle='#8a9094';x.fillRect(4+k*13.6,4,6,h-8);x.fillStyle='#0e0f10';x.fillRect(10+k*13.6,4,3,h-8)}}],
-  tband:[1024,96,(x,w,h)=>nycBand(x,w,h,'NEW  YORK  CENTRAL','#75828e')],
-  slot:[64,32,(x,w,h)=>{x.fillStyle='#75828e';x.fillRect(0,0,w,h);x.fillStyle='#101112';rrect(x,6,8,w-12,h-16,7);x.fill()}]});
+  tband:[1024,96,(x,w,h)=>nycBand(x,w,h,'NEW  YORK  CENTRAL',nycBg())],
+  slot:[64,32,(x,w,h)=>{x.fillStyle=nycBg();x.fillRect(0,0,w,h);x.fillStyle='#101112';rrect(x,6,8,w-12,h-16,4);x.fill()}],
+  plate:[96,48,(x,w,h)=>{x.fillStyle='#c9ccce';x.fillRect(0,0,w,h);x.strokeStyle='#4a4e52';x.lineWidth=3;x.strokeRect(3,3,w-6,h-6);x.fillStyle='#30343a';x.font='700 13px Arial, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('ALCO',w/2,h*.34);x.font='600 10px Arial, sans-serif';x.fillText('1938',w/2,h*.7)}]});
 function hudsonWheel(r){const g=new GB(),R=[0,0,Math.PI/2];g.cx(r,.14,{c:0x3a3c3e,r:.4,m:.75},28);g.cx(r*1.05,.03,{c:0x3a3c3e,r:.4,m:.75,at:[-.07,0,0]},28);
-  g.cx(r*.9,.17,{c:0xd8dad8,r:.45,m:.25},28);for(let k=0;k<5;k++){const a=k/5*6.283+.3;g.cx(r*.17,.175,{c:0x2a2c2e,r:.6,at:[0,Math.sin(a)*r*.55,Math.cos(a)*r*.55]},14)}
+  g.cx(r*.9,.17,{c:0xd4d7d8,r:.45,m:.25},28);g.cx(r*.97,.15,{c:0xeceeec,r:.35,m:.2},28);for(let k=0;k<6;k++){const a=k/6*6.283+.3;g.cx(r*.14,.175,{c:0x2a2c2e,r:.6,at:[0,Math.sin(a)*r*.56,Math.cos(a)*r*.56]},14)}
   g.cx(r*.26,.24,{c:0xb8bcc0,r:.3,m:.8},14);g.cx(r*.12,.3,{c:0x707479,r:.3,m:.8},10);return g.mesh()}
-function buildHudson(){const v=newV(19.4,4.6),g=v.g,G=v.gl,D=v.dc;const{GY,DG,AL,BK}=NYC;
-  const P={c:GY,r:.5,m:.12},Dk={c:DG,r:.5,m:.15},S={c:AL,r:.2,m:.92},K={c:BK,r:.5,m:.3};const A=NYC_ATLAS();v.atlas=A.tex;
+function buildHudson(){const v=newV(19.4,4.6),g=v.g,G=v.gl,D=v.dc,F=v.fg;const{GY,DG,AL,BK}=NYC;
+  const P={c:GY,r:.42,m:.12},Dk={c:DG,r:.5,m:.2},S={c:AL,r:.18,m:.92},K={c:BK,r:.5,m:.3};const A=NYC_ATLAS();v.atlas=A.tex;
   const yb=3.2,top=4.4,rb=2.2,dx=1.5;
   /* frames under the shroud */
   for(const sx of[-1,1])g.box(.08,1.0,14.6,{...K,at:[sx*.6,1.35,-.8]});g.box(1.1,.35,14.6,{...K,at:[0,1.0,-.8]});
-  /* the shroud over the boiler, straight sides and a rounded top, from the cab to the dome; a ledge along its foot */
-  const zn=6.2,dr0=1.2;   // dr0/dx = .8: the hstep shape's round top is the dome's width
-  /* the casing: a round top over short straight sides, the dome's own width, the dome capping it; it steps out to the
-     cab's full flat-sided width only just ahead of the cab */
-  const wide=z=>({z,w:dx*2,bot:rb,top,shape:'hstep'}),narrow=z=>({z,w:dr0*2,bot:rb,top,shape:'hoodr'});   // (the wide part: flat firebox sides under the same round top)
-  g.add(profLoftP([wide(-6.35),wide(-5.75),narrow(-4.7),narrow(0),narrow(zn)],56,()=>[lin(GY),.5,.12,0],true,true));
-  for(const sx of[-1,1]){g.box(.22,.07,10.6,{...Dk,at:[sx*1.48,rb+.02,-.9]});g.box(.03,.05,10.6,{...S,at:[sx*1.6,rb+.06,-.9]})}
-  /* the half-dome over the smokebox front, the headlight at its centre in a polished cone */
-  /* the dome: a half-sphere capping the rounded front of the shroud */
+  /* the shroud over the boiler: a round top over short straight sides, the dome's own width; it steps out to the cab's
+     full flat-sided width only just ahead of the cab. The running board ledge along its foot. */
+  const zn=6.2,dr0=1.2;
+  const wide=z=>({z,w:dx*2,bot:rb,top,shape:'hstep'}),narrow=z=>({z,w:dr0*2,bot:rb,top,shape:'hoodr'});
+  g.add(profLoftP([wide(-6.35),wide(-5.75),narrow(-4.7),narrow(0),narrow(zn)],56,()=>[lin(GY),.42,.12,0],true,true));
+  for(const sx of[-1,1]){g.box(.24,.07,12.3,{...Dk,at:[sx*1.48,rb+.02,-.15]});g.box(.03,.05,12.3,{...S,at:[sx*1.61,rb+.06,-.15]})}
+  /* the deep skirt behind the drivers: from the cab forward, its front edge an arc over the rear driver */
+  const sk=z=>{const R=1.18,c=-1.0;if(z<c-R+.25)return 1.35;const q=R*R-(z-c)**2;return q>0?Math.max(1.35,1.0+Math.sqrt(q)):1.35};
+  for(let z=-6.35;z<-.95;z+=.1){const z1=Math.min(z+.1,-.95),yb0=sk((z+z1)/2);if(yb0>=rb-.03)continue;for(const sx of[-1,1])g.box(.06,rb-yb0,z1-z+.003,{...P,at:[sx*1.5,(rb+yb0)/2,(z+z1)/2]})}
+  for(const sx of[-1,1]){g.box(.07,.05,4.4,{...Dk,at:[sx*1.51,1.36,-4.15]});const arc=[];for(let k=0;k<=10;k++){const t=k/10*1.5;arc.push([sx*1.53,1.0+1.18*Math.sin(.32+t*.83),-1.0-1.18*Math.cos(.32+t*.83)])}railP(g,arc,.03,Dk)}
+  /* the dome over the smokebox front */
   g.add(sphP(1,40,24),{...P,s:[dr0,dr0,dr0],at:[0,yb,zn]});
-  g.lathe([[.32,0],[.28,.12],[.24,.28],[.19,.38]],{...S,rot:[PI/2,0,0],at:[0,yb,zn+dr0-.08]},24);g.cz(.18,.04,{c:0xfff3cc,e:.5,r:.1,at:[0,yb,zn+dr0+.31]},20);v.lamps.push([0,yb,zn+dr0+.35,.17]);
-  /* the fin: along the top of the shroud, over the dome and down its face to the headlight */
-  const fin=[];for(let z=-6.2;z<zn;z+=1.2)fin.push([0,top+.05,z]);fin.push([0,top+.05,zn]);for(let k=0;k<=12;k++){const a=PI/2-k/12*(PI/2-.22);fin.push([0,yb+(dr0+.06)*Math.sin(a),zn+(dr0+.06)*Math.cos(a)])}
-  railP(g,fin,.075,P);railP(g,fin.map(q=>[q[0],q[1]+.05,q[2]]),.03,S);
-  /* the grille on top behind the dome */
+  /* the fin: a broad polished band over the dome from behind its crown, down its face and under it, carrying the
+     headlight; the grille on the shroud just behind it */
+  {const fa=[];for(let k=0;k<=34;k++){const a=PI/2+.55-k/34*(PI/2+.55+.95);fa.push(a)}
+    for(let k=0;k<fa.length-1;k++){const a=(fa[k]+fa[k+1])/2,da=Math.abs(fa[k]-fa[k+1]),R=dr0+.05;g.box(.26,.13,R*da+.01,{c:0xe4e7e9,r:.28,m:.55,rot:[-a+PI/2,0,0],at:[0,yb+R*Math.sin(a),zn+R*Math.cos(a)]});
+      g.box(.2,.05,R*da+.01,{...P,rot:[-a+PI/2,0,0],at:[0,yb+(R-.04)*Math.sin(a),zn+(R-.04)*Math.cos(a)]})}}
+  const hy=yb+.26,hz=zn+Math.sqrt(dr0*dr0-.26*.26);
+  g.lathe([[.27,0],[.25,.14],[.22,.3],[.2,.38]],{...S,rot:[PI/2,0,0],at:[0,hy,hz-.02]},28);g.cz(.21,.03,{...S,at:[0,hy,hz+.37]},28);
+  g.cz(.18,.03,{c:0xfff3cc,e:.5,r:.1,at:[0,hy,hz+.385]},24);v.lamps.push([0,hy,hz+.42,.17]);
   g.box(1.05,.24,1.0,{...P,at:[0,top-.02,4.75]});decal(D,[0,top+.105,4.75],[1,0,0],[0,0,-1],.95,.9,A.R.grille);
-  /* handrails along the shroud sides, sweeping forward over the dome shoulders */
-  for(const sx of[-1,1]){const yr=3.62,rr=Math.sqrt((dr0+.07)**2-(yr-yb)**2),pts=[[sx*1.56,yr,-6.0],[sx*1.56,yr,-5.6],[sx*(dr0+.07),yr,-4.5],[sx*(dr0+.07),yr,zn]];
-    for(let k=1;k<=6;k++){const t=k/6*1.05;pts.push([sx*rr*Math.cos(t),yr,zn+rr*Math.sin(t)])}const L=pts[pts.length-1];pts.push([L[0],2.75,L[2]+.05]);railP(g,pts,.025,S);
-    for(const z of[-3,0,3])g.box(.04,.04,.1,{...S,at:[sx*(dr0+.03),yr,z]})}
-  /* the lower front: swept down from under the dome to the rail, the NYC System oval on each side, slots in the nose */
-  const ap=[[6.15,2.75,1.42,2.8],[7.0,2.62,1.15,2.78],[7.6,2.32,.98,2.72],[8.3,1.66,.7,2.58],[9.1,.95,.35,2.3],[9.5,.55,.25,1.8]].map(([z,t,b,w])=>({z,w,bot:b,top:t,shape:'carbody',round:.7}));
-  g.add(profLoftP(ap,48,()=>[lin(GY),.5,.12,0],true,true));
-  for(const sx of[-1,1]){decal(D,[sx*1.373,1.5,7.55],[0,0,-sx],[0,1,0],.78,.52,A.R.herald);decal(D,[sx*.42,1.06,8.85],[1,0,0],[0,.659,-.752],.4,.15,A.R.slot)}
-  /* cylinders with polished heads and valve chests above them, the slide bars */
-  for(const sx of[-1,1]){g.cz(.45,1.2,{...Dk,at:[sx*1.32,1.25,5.9]},28);g.cz(.3,1.1,{...Dk,at:[sx*1.3,1.92,5.85]},20);
+  /* the pilot: a blunt bathtub under the dome, its front nearly upright and rounded in plan, raking a little forward
+     to its foot just over the rails; the NYC System oval on each side, three slots stacked on each front corner */
+  const ap=[[zn-.35,2.45,.3,2.95,.25],[zn+.4,2.32,.28,2.95,.28],[zn+1.1,2.15,.27,2.9,.33],[zn+1.7,1.9,.26,2.8,.4],[zn+2.25,1.55,.24,2.65,.48],[zn+2.7,1.1,.22,2.45,.58],[zn+3.0,.66,.2,2.25,.66],[zn+3.15,.34,.18,2.0,.74]]
+    .map(([z,t,b,w,r])=>({z,w,bot:b,top:t,shape:'carbody',round:r}));
+  g.add(profLoftP(ap,56,()=>[lin(GY),.42,.12,0],true,true));
+  const apAt=z=>{let i=0;while(i<ap.length-2&&ap[i+1].z<z)i++;const p=ap[i],q=ap[i+1],t=Math.max(0,Math.min(1,(z-p.z)/(q.z-p.z)));return{z,w:p.w+(q.w-p.w)*t,bot:p.bot+(q.bot-p.bot)*t,top:p.top+(q.top-p.top)*t,shape:'carbody',round:p.round+(q.round-p.round)*t}};
+  for(const sx of[-1,1]){sidePatch(D,apAt,sx,[[zn+.42,1.28],[zn+1.22,1.28],[zn+1.22,1.82],[zn+.42,1.82]],{r:.42,m:.12},A.R.herald,.012,8,6);
+    for(const[y,dz]of[[1.62,2.32],[1.18,2.68],[.74,2.95]]){const z=zn+dz,ax=Math.min(1.2,ringSideX(ap.reduce((p,q)=>Math.abs(q.z-z)<Math.abs(p.z-z)?q:p),y))*.8;decal(D,[sx*ax,y,z+.05],[.866,0,-sx*.5],[0,1,0],.22,.1,A.R.slot,{r:.4,m:.25})}}
+  /* the steps up from the pilot to the running board, a handrail sweeping down beside them, another down the pilot's
+     front corner */
+  for(const sx of[-1,1]){for(let k=0;k<4;k++){const y=.75+k*.36,z=zn-.62+k*.13;g.box(.34,.04,.26,{...Dk,at:[sx*1.36,y,z]});g.box(.03,.3,.3,{...P,at:[sx*1.53,y-.13,z]})}
+    g.tube([sx*1.55,2.2,zn-.3],[sx*1.55,.62,zn-.75],.035,.035,P,8);
+    railP(g,[[sx*1.3,3.45,-6.0],[sx*1.3,3.45,zn-1.1],[sx*1.42,3.3,zn-.7],[sx*1.62,2.25,zn-.42],[sx*1.66,1.1,zn-.6]],.024,S);
+    railP(g,[[sx*1.1,2.75,zn+.75],[sx*1.42,2.15,zn+1.3],[sx*1.34,1.0,zn+2.55]],.022,S);
+    for(const z of[-4,-1.5,1,3.5])g.box(.08,.03,.03,{...S,at:[sx*1.25,3.45,z]});
+    /* a lower rail along the shroud, the builder's plate */
+    railP(g,[[sx*1.22,2.75,-4.4],[sx*1.22,2.75,4.6]],.02,S);decal(D,[sx*1.225,3.1,3.9],[0,0,-sx],[0,1,0],.26,.14,A.R.plate,{r:.35,m:.3})}
+  /* cylinders with polished heads and valve chests above them, the polished steam pipe up into the shroud, slide bars */
+  for(const sx of[-1,1]){g.cz(.45,1.2,{...P,at:[sx*1.32,1.25,5.9]},28);g.cz(.3,1.1,{...P,at:[sx*1.3,1.92,5.85]},20);
     for(const[y,r,z]of[[1.25,.45,6.5],[1.92,.3,6.4],[1.25,.45,5.3]])g.lathe([[r+.02,0],[r,.05],[r*.6,.1],[0,.12]],{...S,rot:[z>6?PI/2:-PI/2,0,0],at:[sx*1.32,y,z]},24);
+    g.cyl(.17,.17,.45,16,{...S,at:[sx*1.18,2.35,5.4]});
     g.box(.06,.06,1.1,{...S,at:[sx*1.32,1.42,4.75]});g.box(.06,.06,1.1,{...S,at:[sx*1.32,1.08,4.75]})}
   /* running gear: three 79-inch disc drivers, a disc-wheeled leading truck, the booster truck under the cab */
   const dr=1.0,drv=[3.3,1.15,-1.0],wm=hudsonWheel(dr),wl=hudsonWheel(.46),wt=hudsonWheel(.55),wb=hudsonWheel(.65);
   const W=(zs,m,r)=>{for(const z of zs)for(const sx of[-1,1])v.parts.push({m,kind:'wheel',x:sx*.72,y:r,z,r})};W(drv,wm,dr);W([7.85,6.0],wl,.46);W([-4.6],wt,.55);W([-6.15],wb,.65);
-  for(const sx of[-1,1]){g.box(.14,.4,3.0,{...K,at:[sx*1.0,.55,6.9]});g.box(.16,.45,2.3,{...K,at:[sx*1.02,.75,-5.4]})}
-  g.box(1.4,.6,1.0,{...K,at:[0,.75,-6.15]});   // the booster engine on the trailing axle
+  for(const sx of[-1,1]){g.box(.14,.4,2.6,{...K,at:[sx*1.0,.55,6.9]});g.box(.16,.45,2.3,{...K,at:[sx*1.02,.75,-5.4]})}
+  g.box(1.4,.6,1.0,{...K,at:[0,.75,-6.15]});
   const mk=(w,hh,l,o)=>{const q=new GB();q.box(w,hh,l,o);return q.mesh()};
   const crod=mk(.08,.17,drv[0]-drv[2]+.3,S),conrod=mk(.09,.19,1,S),ecc=mk(.05,.08,1,S);const pg=new GB();pg.box(.06,.06,1.0,{c:0xd0d4d8,r:.2,m:1,at:[0,0,.45]});pg.box(.18,.34,.34,{c:0x9aa0a6,r:.3,m:.85});const pist=pg.mesh();
   for(const sx of[-1,1])v.parts.push({m:crod,kind:'crod',side:sx,dz:0,ph:0},{m:conrod,kind:'conrod',side:sx,dz:0,ph:0},{m:pist,kind:'piston',side:sx,dz:0,ph:0},{m:ecc,kind:'ecc',side:sx,dz:0,ph:0});
   v.rod={px:.96,cx:1.32,cx2:1.14,ex:1.22,wy:dr,rc:.355,erc:.22,wz:drv[1],wmid:(drv[0]+drv[2])/2,cy:1.25,lr:3.35,link:[3.75,2.02]};
-  /* the cab: the shroud's line carried back, two side windows, front windows over the shroud shoulders, 5450 on its side */
-  const c0=-6.35,c1=-9.65,cc=(c0+c1)/2,cl=c0-c1,ro=4.5;g.box(3.1,.06,cl,{c:0x3e3328,r:.9,mode:2,at:[0,2.2,cc]});
-  for(const sx of[-1,1]){g.box(.06,1.5,cl,{...P,at:[sx*1.52,2.45,cc]});g.box(.07,.06,cl,{...S,at:[sx*1.53,3.2,cc]});
+  /* the Baker valve gear's frame hung from the running board over the leading driver, the reverse shaft across */
+  for(const sx of[-1,1]){g.box(.12,.55,.5,{...Dk,at:[sx*1.3,1.9,3.75]});g.box(.08,.08,.8,{...Dk,at:[sx*1.3,1.62,3.75]});F.box(.05,.4,.06,{...S,at:[sx*1.38,1.85,3.55]});F.cx(.05,.12,{...S,at:[sx*1.4,1.95,3.95]},10)}
+  g.cx(.06,2.4,{...Dk,at:[0,1.95,3.75]},10);
+  /* the cab: the shroud's line carried back, two side windows, front windows over the shroud shoulders, 5450 under
+     the window; its sides drop to the skirt */
+  const c0=-6.35,c1=-9.65,cc=(c0+c1)/2,cl=c0-c1;g.box(3.1,.06,cl,{c:0x3e3328,r:.9,mode:2,at:[0,2.2,cc]});
+  for(const sx of[-1,1]){g.box(.06,1.85,cl,{...P,at:[sx*1.52,2.27,cc]});g.box(.07,.05,cl,{...S,at:[sx*1.53,3.2,cc]});
     for(const[z,w]of[[c0-.12,.24],[cc+.2,.3],[c1+.12,.24]])g.box(.06,1.08,w,{...P,at:[sx*1.52,3.8,z]});g.box(.06,.2,cl,{...P,at:[sx*1.52,4.42,cc]});
-    for(const z of[c0-.75,cc-.55])G.box(.02,.96,.75,{c:0x203038,r:.05,m:.2,at:[sx*1.52,3.8,z]});decal(D,[sx*1.555,2.62,cc-.1],[0,0,-sx],[0,1,0],1.05,.4,A.R.num)}
+    for(const z of[c0-.75,cc-.55]){G.box(.02,.96,.75,{c:0x203038,r:.05,m:.2,at:[sx*1.52,3.8,z]});for(const dy of[-.49,.49])g.box(.07,.03,.79,{...S,at:[sx*1.53,3.8+dy,z]})}
+    decal(D,[sx*1.555,2.9,cc-.55],[0,0,-sx],[0,1,0],.95,.36,A.R.num,{r:.4,m:.25});
+    for(const z of[c1+.15])for(let k=0;k<4;k++)g.box(.4,.04,.22,{...K,at:[sx*1.42,.95+k*.3,c1+.35]});
+    g.tube([sx*1.6,1.5,c1+.06],[sx*1.6,3.6,c1+.06],.02,.02,S,6)}
   g.box(3.1,.16,.06,{...P,at:[0,4.44,c0]});g.box(1.48,.9,.06,{...P,at:[0,3.95,c0]});g.box(3.1,.5,.06,{...P,at:[0,3.37,c0]});for(const sx of[-1,1]){g.box(.17,.9,.06,{...P,at:[sx*1.465,3.95,c0]});G.box(.64,.74,.02,{c:0x203038,r:.05,m:.2,at:[sx*1.06,3.99,c0+.04]})}
-  g.add(profLoftP([{z:c0,w:3.06,bot:4.3,top:4.68,shape:'carbody',round:.28},{z:c1-.1,w:3.06,bot:4.3,top:4.6,shape:'carbody',round:.28}],44,()=>[lin(GY),.5,.12,0],false,true));
-  g.box(3.06,1.2,.06,{...P,at:[0,3.9,c1]});for(const sx of[-1,1])for(let k=0;k<4;k++)g.box(.4,.04,.22,{...K,at:[sx*1.42,.95+k*.3,c1+.35]});
+  g.add(profLoftP([{z:c0,w:3.06,bot:4.3,top:4.68,shape:'carbody',round:.28},{z:c1-.1,w:3.06,bot:4.3,top:4.6,shape:'carbody',round:.28}],44,()=>[lin(GY),.42,.12,0],false,true));
+  g.box(3.06,1.2,.06,{...P,at:[0,3.9,c1]});
   /* the backhead seen through the windows (the full cab is built in the game) */
-  const it=v.it;const bz=c0-.06;it.cz(.75,.06,{c:0x2a2826,r:.55,m:.6,at:[0,3.6,bz]},28);it.box(.6,.42,.05,{c:0x231d19,r:.5,m:.5,at:[0,2.75,bz-.06]});it.box(.5,.3,.04,{c:0xff7a20,e:6,r:.6,at:[0,2.75,bz-.09]});
+  const it=v.it;const bz=c0-.06;it.cz(.75,.06,{c:0x5c615e,r:.55,m:.3,at:[0,3.6,bz]},28);it.box(.6,.42,.05,{c:0x3a3e3c,r:.5,m:.4,at:[0,2.75,bz-.06]});
   g.box(2.7,.5,.2,{...K,at:[0,1.2,-9.75]});g.box(.32,.26,.5,{c:0x2b2b2b,m:.5,r:.5,at:[0,1.0,-9.95]});
+  hudsonFine(v,{zn,dr0,yb,top,rb});
   v.cab=[-1.0,4.02,-7.6];v.smoke=[0,top+.15,4.75];v.kind='hudson';return v}
+/* small parts on Medium and High: seams and rivets on the shroud, lubricators and sand pipes, brake shoes on the
+   drivers, the air reservoirs, cylinder drain cocks, the whistle and the dome's lifting eyes */
+function hudsonFine(v,o){const F=v.fg,{zn,dr0,yb,top,rb}=o,S={c:NYC.AL,r:.2,m:.9},K={c:NYC.BK,r:.5,m:.3},Dk={c:NYC.DG,r:.5,m:.2},P={c:NYC.GY,r:.42,m:.25};
+  for(const z of[-3.6,-1.2,1.2,3.4]){F.box(2.42,.012,.02,{...P,c:0x8c939a,at:[0,top+.002,z]});for(const sx of[-1,1])F.box(.012,1.0,.02,{...P,c:0x8c939a,at:[sx*1.205,2.75,z]})}
+  for(const sx of[-1,1]){for(let z=-4.6;z<4.6;z+=.3)F.box(.015,.02,.02,{...S,at:[sx*1.215,2.3,z]});
+    F.box(.18,.22,.4,{...Dk,at:[sx*1.42,2.36,2.4]});F.box(.12,.12,.1,{...S,at:[sx*1.42,2.52,2.4]});   // mechanical lubricator on the running board
+    for(const z of[3.3,1.15,-1.0]){F.box(.06,.32,.16,{...K,at:[sx*.9,.6,z+.98]});F.tube([sx*.9,1.95,z+.6],[sx*.9,.15,z+1.05],.014,.014,K,5)}   // brake shoes, sand pipes
+    F.cz(.17,1.5,{...K,at:[sx*1.1,1.62,-2.6]},12);   // air reservoir under the skirt
+    for(const z of[5.35,6.45])F.tube([sx*1.32,.8,z],[sx*1.32,.55,z],.018,.018,S,5)}
+  F.lathe([[.06,0],[.05,.22],[.03,.3]],{...S,at:[0,top+.04,2.6]},12);F.cyl(.05,.05,.25,10,{...S,at:[-.25,top+.08,1.8]});
+  for(const sx of[-1,1])F.add(torP(.05,.012,10,4),{...S,rot:[0,0,PI/2],at:[sx*.5,yb+dr0*.88,zn-.4]})}
 function buildHudsonTender(){const v=newV(14.2,4.4),g=v.g,D=v.dc;const{GY,DG,AL,BK}=NYC;const P={c:GY,r:.5,m:.12},K={c:BK,r:.5,m:.3},S={c:AL,r:.2,m:.92};
   const A=NYC_ATLAS();v.atlas=A.tex;const h=7.1;
   const rings=[[-h,4.3,3.0],[-h+.2,4.45,3.1],[h-1.0,4.45,3.1],[h-.3,4.15,3.1],[h,3.75,3.0]].map(([z,t,w])=>({z,w,bot:1.35,top:t,shape:'carbody',round:.3}));
@@ -928,7 +964,7 @@ const NYCC_ATLAS=()=>atlas({
   blue:[1024,32,(x,w,h)=>{x.fillStyle='#8f9aa4';x.fillRect(0,0,w,h);x.fillStyle='#22409a';x.fillRect(0,h*.25,w,h*.5);x.fillStyle='#eeeeea';x.fillRect(0,h*.12,w,h*.08);x.fillRect(0,h*.8,w,h*.08)}],
   name:[512,64,(x,w,h)=>{x.fillStyle='#8f9aa4';x.fillRect(0,0,w,h);x.fillStyle='#22409a';x.font='700 40px Arial, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('NEW YORK CENTRAL',w/2,h/2+2)}]});
 function nycCoach(idx){const len=21.5,h=len/2,v=newV(len,7.6),g=v.g,D=v.dc;const A=NYCC_ATLAS();v.atlas=A.tex;
-  const BOT=1.0,TOP=4.08,Wd=3.06,lg=lin(NYC.LG),dg=lin(NYC.DG),dk=lin(0x232528);
+  const BOT=1.0,TOP=4.08,Wd=3.06,lg=lin(NYC.LG),dg=lin(0x46505a),dk=lin(0x232528);
   const rings=[];for(const z of[-h+.05,-h+.5,0,h-.5,h-.05])rings.push({z,w:Wd,bot:BOT,top:TOP,shape:'coach'});
   g.add(profLoftP(rings,56,q=>q[1]<BOT+.1?[dk,.6,.2,0]:q[1]>3.72?[dg,.5,.15,0]:[lg,.48,.1,0],true,true));
   const b0=-h+1.6,b1=h-1.6;

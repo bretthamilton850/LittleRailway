@@ -1045,7 +1045,7 @@ static func _hudson(mb: MB, e: Vector3) -> void:
 	var zb := -9.6
 	var W := 1.46
 	var sd := signf(e.x)         # the engineer's side (the right, -x)
-	var wc := 0x6b7a72           # cab walls: NYC's grey-green
+	var wc := 0x6c726e           # cab walls: grey, a touch of green
 	var blk := 0x1b1c1e
 	var zc := (zf + zb) / 2
 	# steel deck with a tread pattern, the stoker trough up the middle from the tender
@@ -1073,23 +1073,31 @@ static func _hudson(mb: MB, e: Vector3) -> void:
 		rivets(mb, Vector3(sx * (W - 0.035), fl + 0.12, zb + 0.1), Vector3(sx * (W - 0.035), fl + 0.12, zf - 0.1), 22, Vector3(-sx, 0, 0), wc)
 		var sb := Vector3(sx * 1.08, fl, -7.75)
 		mb.box(sb + Vector3(0, 0.42, 0), Vector3(0.68, 0.84, 1.1), wc, 0.6, 6)
-		mb.box(sb + Vector3(0, 0.88, 0.05), Vector3(0.62, 0.1, 0.62), 0x2a3a34, 0.9)
-		mb.box(sb + Vector3(sx * 0.3, 1.25, 0.05), Vector3(0.08, 0.6, 0.55), 0x2a3a34, 0.9)
+		mb.box(sb + Vector3(0, 0.88, 0.05), Vector3(0.62, 0.1, 0.62), 0x141516, 0.35)
+		mb.box(sb + Vector3(sx * 0.3, 1.25, 0.05), Vector3(0.08, 0.6, 0.55), 0x141516, 0.35)
 		mb.cyl(Vector3(sx * (W - 0.1), fl + 0.4, zb + 0.06), Vector3(sx * (W - 0.1), fl + 1.8, zb + 0.06), 0.016, STEEL, 0.3, 0.8, 8)
 	# front wall: windows over the shroud shoulders
 	wall(mb, "z", zf, -W, W, fl, ro, [[0.74, 1.38, 3.62, 4.36], [-1.38, -0.74, 3.62, 4.36]], wc, 0.6, 6, 0.06, blk)
 	# the backhead: round-topped, black and lagged, polished pipework
 	var bz := zf - 0.32
-	mb.box(Vector3(0, fl + 0.75, bz), Vector3(1.5, 1.5, 0.6), 0x1e2022, 0.55, 6, 0, 0.25)
-	mb.cyl(Vector3(0, fl + 1.45, bz - 0.3), Vector3(0, fl + 1.45, bz + 0.3), 0.75, 0x1e2022, 0.55, 0.25, 28)
+	mb.box(Vector3(0, fl + 0.75, bz), Vector3(1.5, 1.5, 0.6), 0x7a7f7b, 0.55, 6, 0, 0.15)
+	mb.cyl(Vector3(0, fl + 1.45, bz - 0.3), Vector3(0, fl + 1.45, bz + 0.3), 0.75, 0x7a7f7b, 0.55, 0.15, 28)
+	for k in 14:   # staybolt heads in rows down the sides of the backhead
+		for sx in [-1, 1]:
+			mb.cyl(Vector3(sx * (0.62 - (k % 2) * 0.07), fl + 0.2 + k * 0.1, bz - 0.3), Vector3(sx * (0.62 - (k % 2) * 0.07), fl + 0.2 + k * 0.1, bz - 0.325), 0.018, 0x8a8f8b, 0.5, 0.2, 6)
 	var bf := bz - 0.305
 	for k in 3:
 		mb.box(Vector3(0, fl + 0.5 + k * 0.55, bf - 0.005), Vector3(1.44 - k * 0.2, 0.03, 0.02), 0xb8bcc0, 0.3, 0, 0, 0.8)
 	# the Franklin firedoor: shut (stoker fired), the glow round its edges and through the peep slot; its air cylinder
-	mb.box(Vector3(0, fl + 0.72, bf - 0.01), Vector3(0.56, 0.4, 0.02), 0xff8a2a, 0.6, 0, 2.5)
-	for sx in [-1, 1]:
-		mb.box(Vector3(sx * 0.135, fl + 0.72, bf - 0.04), Vector3(0.26, 0.38, 0.04), 0x2a2c2e, 0.45, 0, 0, 0.6)
-	mb.box(Vector3(0, fl + 0.8, bf - 0.065), Vector3(0.18, 0.03, 0.01), 0xff9a3a, 0.6, 0, 6.0)
+	mb.box(Vector3(0, fl + 0.78, bf - 0.03), Vector3(0.72, 0.5, 0.05), 0x7a7f7b, 0.5, 6, 0, 0.15)
+	for r in 3:
+		for c2 in 6:
+			var hp := Vector3(-0.3 + c2 * 0.12, fl + 0.62 + r * 0.14, bf - 0.055)
+			mb.cyl(hp, hp - Vector3(0, 0, 0.012), 0.022, 0xff3a1a, 0.6, 0.0, 8, 2.2 if (r + c2) % 2 == 0 else 1.4)
+	var sh := Vector3(0, fl + 0.24, bf - 0.5)   # the stoker's rounded hood rising to the door, its inspection slot
+	mb.box(sh, Vector3(0.34, 0.42, 0.75), 0x7a7f7b, 0.5, 6, 0, 0.15, Basis(Vector3(1, 0, 0), -0.45))
+	mb.cyl(sh + Vector3(0, 0.2, -0.05), sh + Vector3(0, 0.12, -0.38), 0.17, 0x7a7f7b, 0.5, 0.15, 14)
+	mb.box(sh + Vector3(0, 0.24, -0.1), Vector3(0.08, 0.02, 0.4), 0x2a2c2e, 0.6, 0, 0, 0, Basis(Vector3(1, 0, 0), -0.45))
 	mb.cyl(Vector3(-0.45, fl + 1.02, bf - 0.08), Vector3(0.45, fl + 1.02, bf - 0.08), 0.05, 0x3a3c3e, 0.4, 0.6, 12)
 	mb.box(Vector3(0, fl + 0.32, bf - 0.12), Vector3(0.5, 0.2, 0.25), 0x2a2c2e, 0.5, 0, 0, 0.5)   # the stoker's distributor
 	# water glasses on both sides, the big steam gauge in the middle, the duplex air gauge to the engineer
@@ -1098,7 +1106,11 @@ static func _hudson(mb: MB, e: Vector3) -> void:
 		mb.box(Vector3(gx, fl + 1.7, bf - 0.05), Vector3(0.11, 0.6, 0.06), 0xb8bcc0, 0.3, 0, 0, 0.9)
 		mb.box(Vector3(gx, fl + 1.7, bf - 0.085), Vector3(0.05, 0.5, 0.02), 0xd8e8f0, 0.05, 0, 0.12)
 		mb.box(Vector3(gx, fl + 1.62, bf - 0.09), Vector3(0.04, 0.32, 0.015), 0x6a8a9a, 0.05, 0, 0.1)
-	mb.gauge(Vector3(0, fl + 1.95, bf - 0.03), Vector3(0, -0.2, -1), 0.17, A_PRESS, 1.35, 0xb8bcc0)
+	var gh := Vector3(-sd * 0.32, fl + 1.78, bf - 0.08)   # the gauge cluster in its grey housing, the steam gauge in the middle
+	mb.box(gh, Vector3(0.62, 0.5, 0.1), 0x7a7f7b, 0.5, 6, 0, 0.15)
+	mb.gauge(gh + Vector3(0, 0, -0.06), Vector3(0, -0.15, -1), 0.13, A_PRESS, 1.35, 0x8a8f8b)
+	for q in [[-0.21, 0.13], [0.21, 0.13], [-0.21, -0.13], [0.21, -0.13]]:
+		mb.gauge(gh + Vector3(q[0], q[1], -0.06), Vector3(0, -0.15, -1), 0.075, A_PRESS, 0.5 + q[0], 0x8a8f8b)
 	mb.gauge(Vector3(sd * 0.95, 3.3, zf - 0.12), Vector3(-sd * 0.3, -0.15, -1), 0.12, A_AIR, 0.9, 0xb8bcc0)
 	mb.gauge(Vector3(-sd * 0.28, fl + 1.7, bf - 0.03), Vector3(sd * 0.25, -0.2, -1), 0.08, A_PRESS, 0.3, 0xb8bcc0)   # stoker jets
 	mb.gauge(Vector3(sd * 0.28, fl + 1.7, bf - 0.03), Vector3(-sd * 0.25, -0.2, -1), 0.08, A_PRESS, -0.4, 0xb8bcc0)  # booster
@@ -1108,7 +1120,10 @@ static func _hudson(mb: MB, e: Vector3) -> void:
 	for k in 7:
 		var x := -0.54 + k * 0.18
 		mb.cyl(Vector3(x, fy, bf + 0.05), Vector3(x, fy, bf - 0.1), 0.02, 0x8a8e90, 0.35, 0.8, 8)
-		mb.wheel(Vector3(x, fy, bf - 0.12), Vector3(0, 0, -1), 0.05, 0x8a2a1a if k % 3 == 1 else 0x2a2a2a, 4, 0.008)
+		mb.wheel(Vector3(x, fy + (0.04 if k % 2 == 0 else 0.0), bf - 0.12), Vector3(0, -0.2, -1).normalized(), 0.13 if k == 3 else (0.075 if k % 2 == 0 else 0.055), 0xe8e6e0 if k == 3 else 0xc0201a, 5, 0.012)
+	for k in 6:   # more red wheels down the turret's shoulders
+		var a := -1.2 + k * 0.48
+		mb.wheel(Vector3(sin(a) * 0.78, fy - 0.25 + cos(a) * 0.12, bf - 0.1), Vector3(0, -0.3, -1).normalized(), 0.06, 0xc0201a, 5, 0.01)
 	for sx in [-1, 1]:
 		for k in 2:
 			var px: float = sx * (0.62 + k * 0.1)
@@ -1131,6 +1146,15 @@ static func _hudson(mb: MB, e: Vector3) -> void:
 		mb.box(rv + Vector3(-sd * 0.07, 0.6 + cos(a) * 0.05, sin(a) * 0.45), Vector3(0.02, 0.04, 0.025), 0xb8bcc0, 0.3, 0, 0, 0.8)
 	mb.lever(rv + Vector3(-sd * 0.09, 0.3, 0), Vector3(0, 1, -0.35), 0.75, 0xb8bcc0, BLACK, 0.016)
 	mb.cyl(rv + Vector3(0, -0.6, 0.2), rv + Vector3(0, -0.6, 0.9), 0.025, 0x5e6264, 0.4, 0.7, 8)
+	# the reverse valve's column by the engineer, its ring handle on top
+	var rc := Vector3(sd * 0.72, fl, zf - 0.55)
+	mb.box(rc + Vector3(0, 0.55, 0), Vector3(0.22, 1.1, 0.2), 0x6a6f6b, 0.5, 6, 0, 0.2)
+	mb.cyl(rc + Vector3(0, 1.1, 0), rc + Vector3(0, 1.9, 0), 0.03, 0x8a8f8b, 0.4, 0.4, 8)
+	mb.cyl(rc + Vector3(0, 1.55, 0), rc + Vector3(-sd * 0.12, 1.55, 0), 0.025, 0x8a8f8b, 0.4, 0.4, 8)
+	for k in 16:
+		var a0 := k * TAU / 16
+		var a1 := (k + 1) * TAU / 16
+		mb.cyl(rc + Vector3(0, 2.02 + sin(a0) * 0.12, cos(a0) * 0.12), rc + Vector3(0, 2.02 + sin(a1) * 0.12, cos(a1) * 0.12), 0.014, 0x8a8f8b, 0.4, 0.4, 6)
 	# the 6-ET brake stand under the engineer's front window: automatic and independent valves
 	var bs := Vector3(e.x + sd * 0.1, fl + 0.62, zf - 0.7)
 	mb.cyl(bs - Vector3(0, 0.6, 0), bs + Vector3(0, 0.35, 0), 0.06, 0x2a2e30, 0.5, 0.5, 10)
