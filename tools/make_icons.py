@@ -274,7 +274,18 @@ line(d,[(4,56),(92,56)],1.6,col=A)
 wheels(d,[18,30],77,4.4); wheels(d,[66,78],77,4.4)
 save(im,'cablecar')
 
-o=Image.new('RGBA',(106*25+10,110),(13,17,22,255))
-for i,n in enumerate(['logging','mining','country','mountain','sydney','steam','diesel','electric','shinkansen','bigboy','hst','dda40x','ea','qj','zero','hudson','coal','re460','wclass','zclass','gclass','melbourne','highlands','sanfrancisco','cablecar']):
+# gp9: a road switcher (CN's GP9RM): the low short hood, the cab, the long hood with its handrail, two trucks
+im,d=new(); rails(d)
+rr(d,(30,42,92,66),2)
+rr(d,(4,50,18,66),2)
+rr(d,(16,30,32,66),2.5)
+rr(d,(19,34,29,44),1.2,col=T)
+line(d,[(4,54),(92,54)],2.0,col=A)
+rr(d,(2,66,94,70),1.2)
+wheels(d,[14,26],77,4.2); wheels(d,[70,82],77,4.2)
+save(im,'gp9')
+
+o=Image.new('RGBA',(106*26+10,110),(13,17,22,255))
+for i,n in enumerate(['logging','mining','country','mountain','sydney','steam','diesel','electric','shinkansen','bigboy','hst','dda40x','ea','qj','zero','hudson','coal','re460','wclass','zclass','gclass','melbourne','highlands','sanfrancisco','cablecar','gp9']):
     o.alpha_composite(Image.open(f'/home/claude/littlerailway/godot/data/ui/icon_{n}.pngd'),(i*106,7))
 o.resize((o.width*2,o.height*2)).save('/tmp/icons.png')
