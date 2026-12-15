@@ -12,7 +12,7 @@ Every engine and every route (job) has a category, set in `models/world.js` (`EN
 | Category  | Routes             | Engines (id)                                                        |
 |-----------|--------------------|---------------------------------------------------------------------|
 | passenger | country, mountain, highlands | LNER A3 "Flying Scotsman" (steam), BREL Class 43 (HST) "InterCity 125" (hst), EMC EA/EB B&O 51 (ea), ALCO J-3a "Dreyfuss Hudson" (hudson) |
-| freight   | logging, mining, coal | EMD FT103 (diesel), ALCO 4000 class "Big Boy" (bigboy), EMD DDA40X "Centennial" (dda40x), Datong QJ "Qianjin" (qj) |
+| freight   | logging, mining, coal | EMD FT103 (diesel), ALCO 4000 class "Big Boy" (bigboy), EMD DDA40X "Centennial" (dda40x), Datong QJ "Qianjin" (qj), EMD GP9 "Geep" (gp9) |
 | commuter  | sydney             | Downer/CRRC A set "Waratah" (electric), SBB/SLM/ABB Re 460 (re460) |
 | highspeed | shinkansen         | Hitachi/Kawasaki Shinkansen 500 Series (shinkansen), Hitachi/Kawasaki et al. 0 Series "Dango-bana" (zero) |
 | tram      | melbourne, sanfrancisco | MMTB W class W8 (wclass), Comeng Z class Z3 (zclass), Alstom Flexity 2 "G class" (gclass) on melbourne (`engs`); San Francisco cable car, Powell-Hyde (cablecar) alone on sanfrancisco |
@@ -41,6 +41,10 @@ Route names live in `JOBS` (world.js) and the menu's `SHORT`/`WHERE` (menu.gd); 
 ## The FT103
 - Drawn as the preserved FT demonstrator 103 (engines.js `buildDiesel`): dark blue-black (`NV` 0x1b1f2c) with a broad yellow band split by a black stripe and "ELECTRO-MOTIVE" on it (the `side` decal), a thin yellow line along the top; on the nose the bands sweep up toward the middle as wings (`colF`, offset `o`) under the GM shield (`gm` decal); the round headlight drum on top of the nose, number boards "103" with marker lamps beside it, three chrome bars round the bottom of the nose; portholes and louvres along the upper side. Fine detail: grab irons, gutters, engine-room doors, steps, sand fillers, hoses, cut levers, wipers.
 - Cab (cabs.gd `_diesel`, from a photo of 103's): pale grey-green walls, light ceiling, red-brown floor, two windscreens with sun visors, orange-red leather swivel seats with chrome arms on grey pedestals (the fireman's on a raised step), the tall white brake stand beside the engineer, the control stand at his right, a gauge panel under his windscreen, pull cords with wooden handles, the water cooler with its glass jug and the louvred heater on the fireman's side.
+
+## The GP9
+- Drawn as Canadian National 7225 (engines.js `buildGP9`, `GP9`, `GP9_ATLAS`, `cnPath`, `gpTruck`, from photos of 7225 and 7003): red-orange (`GP9.RD` 0xf6844e) on the high short hood, the front half of the cab and the end of the long hood (behind `RE`), black over the rest; the white "wet noodle" CN on the long hood (`cnPath`, one stroke), the number on the cab; a yellow stripe along the frame, chevrons on the end sills, white handrails round the walkways and ends. The hood side's doors and louvres (`doors` decal), the air intake behind the cab and the radiator screens at the back, two radiator fans and the dynamic brake blister on top, the exhaust stack; the twin headlight and number boards on each end, ditch lights, a snowplough, MU hoses; Blomberg B trucks (`gpTruck`), the fuel tank and air reservoirs. It is exported last (`export_godot.py`), so the other vehicles' texture numbers stay the same.
+- Cab (cabs.gd `_gp9`, from a photo of SP 3769's): tan walls and ceiling, the engineer on the right; the grey-blue control stand at his left (four gauges on top, switches, throttle, reverser and dynamic brake, the maker's plate), the white brake valve stand beyond it, the speed recorder on the front wall, the radio at the left, the heater under his window, brown seats. `_gp9_nose` draws the short hood, the long hood and the walkway railings seen through the windows. Sounds and HUD are the FT103's (a 567 engine).
 
 ## The Flying Scotsman (A3)
 - Drawn as preserved, BR No. 60103 (engines.js `buildSteam`, `buildTender`): Brunswick green (`AG` 0x2f5e38) with orange-and-black lining, German-style smoke deflectors, double chimney, the BR crest on the tender (`brCrest`, `BR_LINE`), the 34A shed plate, "A3" on the buffer beam. Fine detail in `a3Fine`/`a3TenderFine`.
@@ -80,7 +84,7 @@ Route names live in `JOBS` (world.js) and the menu's `SHORT`/`WHERE` (menu.gd); 
 
 ## Names and top speeds
 Use the full name in `name` and the real top speed in `vmax` (m/s), with a speedometer `dial` a little above it:
-EMD FT103 105 km/h, Class 43 HST 200 km/h, A3 145 km/h, Big Boy 110 km/h, 500 Series 300 km/h, Waratah 115 km/h, DDA40X 110 km/h, EMC EA 145 km/h, QJ 80 km/h, 0 Series 220 km/h, J-3a Hudson 150 km/h, Re 460 200 km/h, W8 40 km/h (the City Circle limit), Z3 70 km/h, G class 80 km/h, cable car 15 km/h (the cable's speed). The trams use the electric (digital) HUD; the cable car has its own (below).
+EMD FT103 105 km/h, EMD GP9 105 km/h, Class 43 HST 200 km/h, A3 145 km/h, Big Boy 110 km/h, 500 Series 300 km/h, Waratah 115 km/h, DDA40X 110 km/h, EMC EA 145 km/h, QJ 80 km/h, 0 Series 220 km/h, J-3a Hudson 150 km/h, Re 460 200 km/h, W8 40 km/h (the City Circle limit), Z3 70 km/h, G class 80 km/h, cable car 15 km/h (the cable's speed). The trams use the electric (digital) HUD; the cable car has its own (below).
 The Godot HUD shows a numbered dial face `gauge_<look>_<dial>` (`godot/data/ui/`) where there is one for the dial range, else the plain `gauge_<look>` face (hud.gd). Faces exist for steam 100, 120, 160 and diesel 120, 160, 240; a new range needs a new face drawn to match.
 
 ## Wagons
@@ -95,6 +99,7 @@ The Godot HUD shows a numbered dial face `gauge_<look>_<dial>` (`godot/data/ui/`
   | EMD DDA40X "Centennial" | 10 | the most powerful single-unit diesel |
   | EMD FT103 | 8 | heavy freight diesel |
   | Datong QJ "Qianjin" | 7 | 2-10-2 freight steam |
+  | EMD GP9 "Geep" | 5 | 1,750 hp road switcher, branch-line freight |
   | Shinkansen 500 Series | 6 | high-capacity bullet train |
   | SBB Re 460 | 6 | 6,100 kW InterCity locomotive, EW IV coaches |
   | Shinkansen 0 Series | 5 | the first, older bullet train |

@@ -672,6 +672,7 @@ static func build(id: String, eye: Vector3) -> MeshInstance3D:
 		"shinkansen": _shinkansen(mb, eye)
 		"zero": _zero(mb, eye)
 		"dda40x": _dda40x(mb, eye)
+		"gp9": _gp9(mb, eye)
 		"ea": _ea(mb, eye)
 		"wclass": _tram_w(mb, eye)
 		"zclass": _tram_z(mb, eye)
@@ -697,6 +698,13 @@ static func build(id: String, eye: Vector3) -> MeshInstance3D:
 		em.mesh = eb.mesh_outdoor()
 		em.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.add_child(em)
+	if id == "gp9":   # the hoods seen through the windows
+		var gb := MB.new()
+		_gp9_nose(gb)
+		var gm := MeshInstance3D.new()
+		gm.mesh = gb.mesh_outdoor()
+		gm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.add_child(gm)
 	if id == "dda40x":   # the short cowl nose, its headlights and number boards, ahead of the windshields
 		var db := MB.new()
 		_dda40x_nose(db)
@@ -2586,6 +2594,120 @@ static func _ea(mb: MB, e: Vector3) -> void:
 	mb.cyl(Vector3(-sd * 1.2, fl + 0.02, zb + 0.25), Vector3(-sd * 1.2, fl + 0.55, zb + 0.25), 0.07, 0xb01a12, 0.35, 0.1, 12)
 
 const DD_YL := 0xf6c12e
+## the GP9's hoods seen from its cab: the high short hood ahead between the front windows, red-orange with its rounded
+## top edge and the bell, the walkways beside it with their white handrails out to the front railing; behind, the
+## black long hood between the rear windows. CN 7225's red-orange and black (GP9 in engines.js).
+const GP_RD := 0xf6844e
+const GP_BK := 0x1d1e20
+static func _gp9_nose(mb: MB) -> void:
+	var DY := 1.55
+	var HT := 3.95
+	var wh := 0xdcdcd2
+	mb.box(Vector3(0, (DY + HT - 0.2) / 2, 6.71), Vector3(1.75, HT - 0.2 - DY, 2.08), GP_RD, 0.38, 0, 0, 0.12)
+	mb.box(Vector3(0, HT - 0.1, 6.58), Vector3(1.75, 0.2, 1.82), GP_RD, 0.38, 0, 0, 0.12)
+	mb.box(Vector3(0, HT - 0.12, 7.6), Vector3(1.71, 0.2, 0.3), GP_RD, 0.38, 0, 0, 0.12, Basis(Vector3(1, 0, 0), 0.5))
+	mb.cyl(Vector3(0.45, HT, 6.8), Vector3(0.45, HT + 0.14, 6.8), 0.1, 0xc0a050, 0.3, 0.8, 12)
+	mb.box(Vector3(0, (DY + HT) / 2, -2.25), Vector3(2.0, HT - DY, 11.4), GP_BK, 0.45, 0, 0, 0.2)   # the long hood
+	mb.box(Vector3(0, DY - 0.01, 0), Vector3(3.08, 0.04, 17.0), 0x2a2b2d, 0.9)   # the walkways
+	for sx in [-1, 1]:
+		mb.box(Vector3(sx * 1.532, DY - 0.1, 0), Vector3(0.03, 0.13, 17.0), 0xf8c81c, 0.36)
+		var x: float = sx * 1.48
+		for y in [2.55, 2.12]:
+			mb.cyl(Vector3(x, y, 5.75), Vector3(x, y, 8.42), 0.022 if y > 2.3 else 0.016, wh, 0.35, 0.25, 6)
+			mb.cyl(Vector3(x, y, 8.42), Vector3(sx * 0.5, y, 8.42), 0.02, wh, 0.35, 0.25, 6)
+			mb.cyl(Vector3(x, y, -7.85), Vector3(x, y, 3.4), 0.022 if y > 2.3 else 0.016, wh, 0.35, 0.25, 6)
+		for z in [6.9, 8.42]:
+			mb.cyl(Vector3(x, DY, z), Vector3(x, 2.6, z), 0.02, wh, 0.35, 0.25, 6)
+		mb.cyl(Vector3(sx * 0.5, DY, 8.42), Vector3(sx * 0.5, 2.6, 8.42), 0.02, wh, 0.35, 0.25, 6)
+
+## SP 3769's cab (a GP9's, from a photo of it), in CN 7225: tan walls and ceiling, the engineer on the right. The
+## control stand at his left with its face toward him: the gauge box with four gauges in a row on top, switches and
+## push buttons, the throttle in its notched slot, the reverser and the dynamic brake handle, the maker's plate; the
+## white brake valve stand beyond it; the big round speed recorder on the front wall above, the radio on the front wall
+## at the left, the heater under his front window; big sliding side windows, the front windows either side of the
+## short hood with wipers hanging from the top, two at the back over the walkways; brown leather seats.
+static func _gp9(mb: MB, e: Vector3) -> void:
+	var fl := 1.6          # the cab floor, a little over the walkway
+	var W := 1.45
+	var z0 := 3.5          # the back wall
+	var z1 := 5.65         # the front wall
+	var top := 4.45
+	var tan := 0x9a917c
+	var ceil := 0xa8a08c
+	var pnl := 0x6e7c86
+	var blk := 0x161718
+	# floor, the arched ceiling, the walls with their windows
+	mb.box(Vector3(0, fl - 0.04, (z0 + z1) / 2), Vector3(2 * W, 0.08, z1 - z0), 0x6a625a, 0.9)
+	for k in 6:
+		var a0 := -PI / 2 + PI * k / 6.0
+		var a1 := -PI / 2 + PI * (k + 1) / 6.0
+		var p0 := Vector3(W * sin(a0), 4.05 + (top - 4.05) * cos(a0), 0)
+		var p1 := Vector3(W * sin(a1), 4.05 + (top - 4.05) * cos(a1), 0)
+		var c := (p0 + p1) / 2
+		mb.box(Vector3(c.x, c.y, (z0 + z1) / 2), Vector3((p1 - p0).length() + 0.04, 0.05, z1 - z0), ceil, 0.7, 6, 0, 0, Basis(Vector3(0, 0, 1), atan2(p1.y - p0.y, p1.x - p0.x)))
+	mb.box(Vector3(0, top - 0.06, (z0 + z1) / 2), Vector3(0.5, 0.02, 0.3), 0xfffbec, 0.3, 0, 1.0)
+	for sx in [-1, 1]:
+		wall(mb, "x", sx * W, z0, z1, fl, 4.05, [[3.62, 4.34, 3.15, 4.2], [4.76, 5.48, 3.15, 4.2]], tan, 0.7, 6, 0.05, 0x6e6450)
+	wall(mb, "z", z1, -W, W, fl, 4.1, [[-1.43, -0.93, 3.01, 3.79], [0.93, 1.43, 3.01, 3.79]], tan, 0.7, 6, 0.05, 0x8a7d60)
+	wall(mb, "z", z0, -W, W, fl, 4.1, [[-1.43, -1.01, 3.35, 3.85], [1.01, 1.43, 3.35, 3.85]], tan, 0.7, 6, 0.05, 0x8a7d60)
+	for sx in [-1, 1]:   # the front windows' wipers, hanging from the top
+		var c := Vector3(sx * 1.18, 3.4, z1 + 0.04)
+		_wiper(c + Vector3(-sx * 0.12, 0.36, 0), Vector3(1, 0, 0), Vector3(0, -1, 0), 0.62, sx * 0.25, -sx * 0.55)
+		_pane(c, 0.5, 0.78)
+	# the heater under the engineer's front window, a sun visor over each front window
+	mb.box(Vector3(-1.18, fl + 0.33, z1 - 0.22), Vector3(0.48, 0.66, 0.4), 0xa89b7a, 0.8)
+	for sx in [-1, 1]:
+		mb.box(Vector3(sx * 1.18, 3.88, z1 - 0.12), Vector3(0.52, 0.02, 0.22), 0x2a2b2d, 0.6, 0, 0, 0, Basis(Vector3(1, 0, 0), -0.25))
+	# the control stand at the engineer's left, its face toward him
+	var sc := Vector3(-0.5, fl + 0.5, 5.32)
+	mb.box(sc, Vector3(0.5, 1.0, 0.42), pnl, 0.6)
+	var fz := sc.z - 0.212
+	mb.box(Vector3(sc.x, fl + 1.08, 5.38), Vector3(0.52, 0.16, 0.26), pnl, 0.6, 0, 0, 0, Basis(Vector3(1, 0, 0), 0.35))   # the gauge box
+	for k in 4:
+		var gp := Vector3(sc.x - 0.195 + k * 0.13, fl + 1.1, 5.245)
+		mb.gauge(gp, Vector3(0, 0.35, -1).normalized(), 0.05, A_PRESS, 0.3 + k * 0.4, 0x2a2b2d)
+	for k in 6:   # toggles and push buttons
+		var p := Vector3(sc.x - 0.2 + k * 0.08, fl + 0.92, fz)
+		if k % 2 == 0:
+			_toggle(mb, p, Vector3(0, 0, -1), Vector3.UP)
+		else:
+			_btn(mb, p, Vector3(0, 0, -1), 0.014, 0x2a2a2a, 0.3)
+	for k in 3:   # the throttle, reverser and dynamic brake: handles in slots
+		var y := fl + 0.8 - k * 0.15
+		mb.box(Vector3(sc.x - 0.02, y, fz - 0.005), Vector3(0.36, 0.05, 0.01), 0x0d0e0f, 0.6)
+		var hx := sc.x + (0.05 if k == 0 else (-0.08 if k == 1 else 0.1))
+		mb.box(Vector3(hx, y, fz - 0.08), Vector3(0.03, 0.03, 0.16), 0x2a2a2a, 0.5)
+		mb.box(Vector3(hx, y, fz - 0.17), Vector3(0.12, 0.04, 0.04), 0x5a3a28 if k == 0 else 0x1a1a1a, 0.5)
+	mb.box(Vector3(sc.x, fl + 0.86, fz - 0.003), Vector3(0.18, 0.05, 0.006), 0xd8d8d0, 0.4, 0, 0, 0.6)   # the maker's plate
+	mb.box(Vector3(sc.x + 0.17, fl + 0.48, fz - 0.003), Vector3(0.1, 0.12, 0.006), 0x8a8d90, 0.4, 0, 0, 0.6)
+	# the brake valve stand beyond it: a white pedestal, the automatic handle over the independent
+	var bv := Vector3(-0.1, fl, 5.3)
+	mb.cyl(bv, bv + Vector3(0, 0.9, 0), 0.06, 0xd8d4c8, 0.5, 0.1, 10)
+	mb.box(bv + Vector3(0, 0.98, 0), Vector3(0.18, 0.16, 0.2), 0xd8d4c8, 0.5)
+	for k in 2:
+		var hp := bv + Vector3(0, 1.08 - k * 0.12, 0)
+		mb.cyl(hp, hp + Vector3(-0.18, 0.03, -0.12), 0.016, 0xd8d4c8, 0.5, 0.1, 8)
+		mb.ball(hp + Vector3(-0.19, 0.03, -0.13), 0.03, 0x2a2a2a, 0.5)
+	# the speed recorder on the front wall over the stand, the radio and its speaker at the left
+	var sr := Vector3(-0.55, 3.62, z1 - 0.06)
+	mb.box(sr + Vector3(0, -0.1, 0.02), Vector3(0.36, 0.52, 0.08), pnl, 0.6)
+	mb.gauge(sr + Vector3(0, 0, -0.03), Vector3(0, 0, -1), 0.14, A_PRESS, 0.2, 0x8a7d60)
+	mb.box(sr + Vector3(0, -0.28, -0.03), Vector3(0.1, 0.1, 0.04), 0x2a2b2d, 0.5)
+	var rd := Vector3(0.35, 2.95, z1 - 0.08)
+	mb.box(rd, Vector3(0.36, 0.48, 0.12), 0xd8d4c8, 0.6)
+	mb.box(rd + Vector3(-0.05, 0.04, -0.065), Vector3(0.22, 0.3, 0.01), 0x2a2b2d, 0.7)
+	for k in 8:
+		mb.box(rd + Vector3(-0.05, -0.08 + k * 0.035, -0.072), Vector3(0.2, 0.012, 0.004), 0x55575a, 0.7)
+	mb.box(rd + Vector3(0.13, 0.0, -0.065), Vector3(0.06, 0.3, 0.01), 0x1a1a1a, 0.6)
+	mb.cyl(rd + Vector3(0, -0.24, 0), Vector3(0.35, fl, z1 - 0.08), 0.03, 0xd8d4c8, 0.5, 0.1, 8)
+	# the seats: brown leather, the engineer's on the right, the fireman's on the left; a fire extinguisher
+	for sx in [-1, 1]:
+		var sp := Vector3(sx * 1.1 if sx > 0 else e.x, fl, e.z - 0.35)
+		mb.cyl(sp, sp + Vector3(0, 0.42, 0), 0.05, 0x2a2a2a, 0.5, 0.6, 10)
+		mb.box(sp + Vector3(0, 0.48, 0), Vector3(0.5, 0.12, 0.46), 0x6b4a34, 0.7)
+		mb.box(sp + Vector3(0, 0.86, -0.24), Vector3(0.48, 0.62, 0.1), 0x6b4a34, 0.7, 0, 0, 0.0, Basis(Vector3(1, 0, 0), 0.1))
+	mb.cyl(Vector3(1.25, fl, z0 + 0.2), Vector3(1.25, fl + 0.55, z0 + 0.2), 0.08, 0xc0201a, 0.35, 0.1, 12)
+
 static func _dda40x_nose(mb: MB) -> void:
 	var rot := Basis(Vector3(1, 0, 0), 0.25)
 	var rail := 0xd3d6d4
