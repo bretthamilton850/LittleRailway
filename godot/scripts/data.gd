@@ -1,5 +1,5 @@
 class_name LRData
-## Loads the data baked from the web version by tools/export_godot.py.
+## Loads the data baked from models/ by tools/export_godot.py.
 ## Each file pair is name.json (layout) + name.bin (zlib-compressed arrays).
 ## Array records are [offset, compressed size, raw size, count, kind].
 

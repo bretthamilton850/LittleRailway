@@ -625,3 +625,17 @@ func quality(n: int) -> bool:
 	LR.quality = n
 	Settings.apply(get_viewport())
 	return true
+
+## free camera in the engine's own frame (x left, y up, z forward, metres): for looking at a model from any side
+func look_eng(ex: float, ey: float, ez: float, tx: float, ty: float, tz: float) -> bool:
+	var M: Transform3D = g.train.vehs[0].global_transform
+	g.free_cam = [M * Vector3(ex, ey, ez), M * Vector3(tx, ty, tz)]
+	return true
+
+## the cab view, looking cy to the side and cp up or down (radians)
+func cab_look(yaw: float, pitch: float) -> bool:
+	g.free_cam = null
+	g.set_cam(1)
+	g.cy = yaw
+	g.cp = pitch
+	return true

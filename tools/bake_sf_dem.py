@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bake San Francisco's ground for the Powell-Hyde line into www/js/sf_dem.js.
+"""Bake San Francisco's ground for the Powell-Hyde line into models/sf_dem.js.
 
 Fetches the AWS Terrain Tiles (terrarium PNGs, zoom 15, USGS elevations) round the line into a cache folder,
 resamples them every 10 m over east -2300..1400 m, north -900..3800 m of Powell & Ellis (37.78563 N,
@@ -15,7 +15,7 @@ LAT0, LON0 = 37.78563, -122.40785
 Z = 15
 E0, E1, N0, N1, ST = -2300, 1400, -900, 3800, 10
 CACHE = sys.argv[1] if len(sys.argv) > 1 else '/tmp/dem'
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'www', 'js', 'sf_dem.js')
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'models', 'sf_dem.js')
 
 
 def tile_xy(lat, lon):

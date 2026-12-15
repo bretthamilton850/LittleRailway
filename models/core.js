@@ -133,7 +133,7 @@ function roofP(){const p=[],i=[];const q=(a,b,c,d)=>{const s=p.length/3;p.push(.
   q([-.5,0,.5],[0,1,.5],[0,1,-.5],[-.5,0,-.5]);q([.5,0,-.5],[0,1,-.5],[0,1,.5],[.5,0,.5]);t([-.5,0,.5],[.5,0,.5],[0,1,.5]);t([.5,0,-.5],[-.5,0,-.5],[0,1,-.5]);q([-.5,0,-.5],[.5,0,-.5],[.5,0,.5],[-.5,0,.5]);
   return{p,n:computeNormals(p,i),i}}
 function loftP(rings,np,colF,capS,capE){const p=[],c=[],m=[],i=[];
-  const pt=(rg,j)=>{const th=j/np*2*Math.PI,ct=Math.cos(th),st=Math.sin(th),e=2/(rg.e||5);return[rg.w/2*Math.sign(ct)*Math.pow(Math.abs(ct),e),rg.yc+rg.h/2*Math.sign(st)*Math.pow(Math.abs(st),e),rg.z]};
+  const pt=(rg,j)=>{const th=j/np*2*Math.PI,ct=Math.cos(th),st=Math.sin(th),e=2/(rg.e||5);return[(rg.x||0)+rg.w/2*Math.sign(ct)*Math.pow(Math.abs(ct),e),rg.yc+rg.h/2*Math.sign(st)*Math.pow(Math.abs(st),e),rg.z]};
   const push=(q,rg,k)=>{p.push(...q);const r=colF(q,rg,k);c.push(...r[0]);m.push(r[1],r[2],r[3])};
   rings.forEach((rg,k)=>{for(let j=0;j<np;j++)push(pt(rg,j),rg,k)});
   for(let k=0;k<rings.length-1;k++)for(let j=0;j<np;j++){const a=k*np+j,b=k*np+(j+1)%np,cc=(k+1)*np+j,d=(k+1)*np+(j+1)%np;i.push(a,b,cc,b,d,cc)}

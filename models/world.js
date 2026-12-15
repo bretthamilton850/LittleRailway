@@ -1,8 +1,9 @@
 'use strict';
 /* ---------- engines and jobs ----------
    Every engine and every route has a category; a route is worked by the engines of its category.
-     passenger: country, mountain, highlands       freight: logging, mining
-     electric:  sydney                  bullet:  shinkansen
+     passenger: country, mountain, highlands       freight: logging, mining, coal
+     commuter:  sydney                             highspeed: shinkansen
+     tram:      melbourne, sanfrancisco (each job's `engs` limits it to its own engines)
    An engine's `wagons` is how many coaches or wagons it hauls (power cars, tenders and rear driving cars aren't counted).
    A route's `car` is the kind of wagon it uses: coaches, log cars or ore hoppers.
    Stations, platforms and freight sidings are built for up to MAX_WAGONS of the longest engine in the category. */
@@ -25,6 +26,7 @@ const ENGINES=[
  {id:'hudson',cat:'passenger',wagons:5,name:'ALCO J-3a – "Dreyfuss Hudson"',type:'Steam engine',blurb:'New York Central 5450, 1938: a 4-6-4 under Henry Dreyfuss\'s streamlined shroud, built to haul the 20th Century Limited. 79-inch disc drivers, a booster under the cab. Top speed 150 km/h.',vmax:41.67,acc:.55,brk:1.1,dial:160,sp:50,pw:85},
  {id:'qj',cat:'freight',wagons:7,name:'Datong QJ – "Qianjin"',type:'Steam engine',blurb:'China Railways\' 2-10-2 heavy freight engine, "Forward": 4,700 built at Datong and elsewhere, 1956-88, the last steam class in mass production anywhere. Top speed 80 km/h.',vmax:22.22,acc:.45,brk:1.0,dial:100,sp:28,pw:80},
  {id:'dda40x',cat:'freight',wagons:10,name:'EMD DDA40X – "Centennial"',type:'Diesel engine',blurb:'Union Pacific\'s 6,600 hp giant: two 16-cylinder engines on one 30 m frame, the most powerful single-unit diesel ever built. Top speed 110 km/h.',vmax:30.56,acc:.85,brk:1.3,dial:120,sp:37,pw:100},
+ {id:'gp9',cat:'freight',wagons:5,name:'EMD GP9 – "Geep"',type:'Diesel engine',blurb:'EMD\'s 1,750 hp general-purpose road switcher, 1954: a long hood, a cab and a short hood on one frame, the engine that replaced steam on branch lines everywhere. Canadian National 7225 in red-orange and black. Top speed 105 km/h.',vmax:29.17,acc:.8,brk:1.3,dial:120,sp:35,pw:90},
  {id:'zero',cat:'highspeed',wagons:5,name:'Hitachi/Kawasaki et al. 0 Series – "Dango-bana"',type:'Bullet train',blurb:'The first bullet train, 1964: ivory and blue, a round "dumpling" nose with a glowing cap, every axle motored. Top speed 220 km/h.',vmax:61.11,acc:.8,brk:1.4,dial:240,sp:73,pw:95},
  {id:'re460',cat:'commuter',wagons:6,name:'SBB/SLM/ABB Re 460',type:'Electric locomotive',blurb:'Swiss Federal Railways\' Lok 2000, 1991: a 6,100 kW Bo\'Bo\' styled by Pininfarina, in SBB red, hauling EW IV InterCity coaches with a driving trailer at the far end. Top speed 200 km/h.',vmax:55.56,acc:.85,brk:1.3,dial:240,sp:67,pw:90},
  {id:'wclass',cat:'tram',wagons:0,name:'MMTB W class (W8)',type:'Tram',blurb:'Melbourne\'s icon, 1923-56: a drop-centre bogie tram in green and gold with cream, its varnished saloons and sliding doors. Restored as W8s for the City Circle. Top speed 40 km/h on the City Circle.',vmax:11.11,acc:.9,brk:1.4,dial:60,sp:14,pw:35},
@@ -39,17 +41,17 @@ const JOBS=[
   blurb:'A loop through green English hills, hedgerows and village churches, stopping at every station to swap passengers.'},
  {id:'mining',cat:'freight',eng:'diesel',name:'Pilbara Iron Ore Mine',kind:'freight',car:'ore',cargo:'ore',
   blurb:'Fill the hoppers at the mine in the red Pilbara, cross the spinifex country and drop the ore onto the conveyor to the ship at the port.'},
- {id:'coal',cat:'freight',eng:'qj',name:'Hunter Valley Coal Line',kind:'freight',car:'coal',cargo:'coal',loadFar:true,yard:true,godotOnly:true,
+ {id:'coal',cat:'freight',eng:'qj',name:'Hunter Valley Coal Line',kind:'freight',car:'coal',cargo:'coal',loadFar:true,yard:true,
   blurb:'Steam-era Newcastle: pick up the empties in the yard by the harbour, climb up the Hunter Valley to the colliery, fill up under the bin and bring the coal back down to the yard hopper.'},
  {id:'mountain',cat:'passenger',eng:'hst',name:'Rocky Mountaineer',kind:'loop',car:'coach',
   blurb:'From Vancouver up through the forests and snowy peaks of the Canadian Rockies to Banff, then back down a different way.'},
- {id:'highlands',cat:'passenger',eng:'steam',name:'Scottish Highlands',kind:'terminus',car:'coach',godotOnly:true,
+ {id:'highlands',cat:'passenger',eng:'steam',name:'Scottish Highlands',kind:'terminus',car:'coach',
   blurb:'Fort William to Mallaig: along Loch Eil, over the curved Glenfinnan Viaduct and past the lochs to the harbour. By day, leaving in the morning and arriving after sunset, or as the night sleeper, arriving at dawn. Turn the engine at the end.'},
  {id:'sydney',cat:'commuter',eng:'electric',name:'T1 North Shore Line',kind:'metro',car:'coach',
   blurb:'Sydney Town Hall to Hornsby over the Harbour Bridge, stopping at 11 stations.'},
- {id:'melbourne',cat:'tram',eng:'wclass',engs:['wclass','zclass','gclass'],name:'Melbourne City Circle',kind:'loop',car:'coach',godotOnly:true,first:'Flinders Street Station',
+ {id:'melbourne',cat:'tram',eng:'wclass',engs:['wclass','zclass','gclass'],name:'Melbourne City Circle',kind:'loop',car:'coach',first:'Flinders Street Station',
   blurb:'Round Melbourne\'s CBD on the free City Circle: Flinders Street Station, Docklands, Melbourne Central, the State Library and Parliament House. Stop at the red lights, and watch for the traffic crossing your path.'},
- {id:'sanfrancisco',cat:'tram',eng:'cablecar',engs:['cablecar'],name:'Powell-Hyde Cable Car',kind:'loop',car:'coach',godotOnly:true,first:'Powell & Market',
+ {id:'sanfrancisco',cat:'tram',eng:'cablecar',engs:['cablecar'],name:'Powell-Hyde Cable Car',kind:'loop',car:'coach',first:'Powell & Market',
   blurb:'San Francisco\'s cable car from Powell & Market: up Powell St past Union Square and over Nob Hill, past the Cable Car Barn, up Hyde St over Russian Hill and down past Lombard Street to Fisherman\'s Wharf and Aquatic Park. Turn the car on the turntable and ride back.'},
  {id:'shinkansen',cat:'highspeed',eng:'shinkansen',name:'Tōkaidō Shinkansen',kind:'metro',car:'coach',
   blurb:'Tokyo to Shin-Osaka by day: past Mount Fuji and over the Sekigahara pass to Kyoto, then along the Yodo river into Osaka.'}];
@@ -515,9 +517,10 @@ function swapPassengers(st,hasPax){let nb=0,na=0;const R=rng(Math.floor(TIME*100
   for(const p of wait)if(p.state!=='alight'){p.state='board';nb++}return{nb,na}}
 
 /* ---------- build ---------- */
+let FOGB=0;   // the lowest the haze reaches: a little under the lowest rail
 function buildWorld(job){freeRL(RL);RL={b:[],v:[],t:[]};STATIC.length=0;TREES=[];STN=[];ANIMS=[];BOATS=[];SNOW=null;WATER=null;TERRAIN=null;PEOPLE=null;SITES={};occupied.length=0;
   SC=SCENES[job.id]();LOC=SC;TR=buildTrack(SC.pts,!!SC.closed);if(SC.flags)SC.flags();const R=rng(job.id.length*977+13);
-  FOGB=Math.min(...TR.P.map(p=>p[1]))-8;GRASSM=SC.grass?grassMesh():null;
+  FOGB=Math.min(...TR.P.map(p=>p[1]))-8;
   for(const st of SC.stations||[]){if(st.s===undefined)st.s=st.at?nearestS(st.at[0],st.at[1]):st.f*TR.L;if(SC.flatStations)for(let q=-st.len/2;q<=st.len/2;q+=25)for(const[lat,r]of st.flat||[[-14,20],[16,20]]){const F=frS(st.s+q,lat,0);let y=1e9;for(let d=-16;d<=16;d+=4)y=Math.min(y,trackAt(st.s+q+d)[1]);flatSpot(F,r,y-.75)}}   // (the lowest rail nearby: a spot never stands above the track on a hump)
   buildTerrain();
   if(SC.water>-50){const g=new GB();const cx=GX0+GNX*TST/2,cz=GZ0+GNZ*TST/2;const WE=Math.max(9000,GNX*TST/2+2000,GNZ*TST/2+2000);g.add({p:[-1,0,-1,1,0,-1,1,0,1,-1,0,1].map((v,i)=>i%3===1?0:v*WE),n:[0,1,0,0,1,0,0,1,0,0,1,0],i:[0,2,1,0,3,2]},{at:[cx,SC.water,cz]});WATER=g.mesh({water:true,cast:false,col:lin(SC.water3||0x14404a),sh:lin(SC.wshallow||0x4a8a7a)})}
