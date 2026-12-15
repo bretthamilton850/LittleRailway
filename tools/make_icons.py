@@ -274,12 +274,12 @@ line(d,[(4,56),(92,56)],1.6,col=A)
 wheels(d,[18,30],77,4.4); wheels(d,[66,78],77,4.4)
 save(im,'cablecar')
 
-# gp9: a road switcher: the high short hood, the cab, the long hood with its handrail, two trucks
+# gp9: a road switcher (CN's GP9RM): the low short hood, the cab, the long hood with its handrail, two trucks
 im,d=new(); rails(d)
 rr(d,(30,42,92,66),2)
-rr(d,(4,44,18,66),2)
+rr(d,(4,50,18,66),2)
 rr(d,(16,30,32,66),2.5)
-rr(d,(19,34,29,42),1.2,col=T)
+rr(d,(19,34,29,44),1.2,col=T)
 line(d,[(4,54),(92,54)],2.0,col=A)
 rr(d,(2,66,94,70),1.2)
 wheels(d,[14,26],77,4.2); wheels(d,[70,82],77,4.2)
