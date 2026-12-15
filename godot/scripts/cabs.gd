@@ -175,40 +175,40 @@ class MB:
 
 # ---------- the painted texture: gauge faces and cab screens ----------
 static var _atlas: ImageTexture
-const A_PRESS := Rect2(0, 0, 0.25, 0.125)      # white dial, black ticks, red line
-const A_VAC := Rect2(0.25, 0, 0.25, 0.125)      # cream dial, two scales
-const A_AIR := Rect2(0.5, 0, 0.25, 0.125)       # black dial, white ticks (diesel)
-const A_SPEED := Rect2(0.75, 0, 0.25, 0.125)    # black dial with an orange arc
-const A_SCREEN1 := Rect2(0, 0.125, 0.5, 0.15)    # train status screen
-const A_SCREEN2 := Rect2(0.5, 0.125, 0.5, 0.15)  # speed and brake screen
-const A_BUTTONS := Rect2(0, 0.3, 0.5, 0.075)    # row of lit buttons
-const A_PLATE := Rect2(0.5, 0.3, 0.5, 0.075)    # brass maker's plate
-const A_AWS := Rect2(0, 0.39, 0.125, 0.0625)    # the AWS "sunflower": black, or yellow and black when warning
-const A_WHITE := Rect2(0.125, 0.39, 0.125, 0.0625)   # BR white speedometer face
-const A_ATC := Rect2(0.25, 0.39, 0.125, 0.0625)     # Shinkansen ATC speedometer: black, with the signal lamps round the rim
-const A_GSPEED := Rect2(0.375, 0.390625, 0.21875, 0.109375)   # G class: the digital speedometer screen, green arc on navy
-const A_TABLET := Rect2(0.59375, 0.390625, 0.40625, 0.109375) # G class: the driver's touch screen, a grid of icons
-const A_LEDPANEL := Rect2(0, 0.453125, 0.375, 0.046875)     # a black push-button panel with lit legends and an amber readout
-const A_LCD := Rect2(0, 0.27734375, 0.25, 0.021484375)      # a small green-on-black LCD line (the W's traction display)
-const A_WTCMS := Rect2(0, 0.5, 0.5, 0.171875)              # Waratah: the train management screen (bar graphs, speed dial)
-const A_WLIGHT := Rect2(0.5, 0.5, 0.5, 0.171875)            # Waratah: the lighting and systems screen, a grid of green fields
-const A_WBTN := Rect2(0, 0.671875, 0.25, 0.15625)           # Waratah: a black panel of round coloured push buttons
-const A_WLIT := Rect2(0.25, 0.671875, 0.09375, 0.15625)     # Waratah: a column of lit square buttons
-const A_WCOL := Rect2(0.34375, 0.671875, 0.125, 0.15625)    # Waratah: a column of small black buttons
-const A_WBTN2 := Rect2(0.46875, 0.671875, 0.25, 0.15625)    # Waratah: the right-hand panel, a small display over buttons
-const A_WRADIO := Rect2(0.71875, 0.671875, 0.28125, 0.09375)   # Waratah: the radio's display and keys
-const A_RDMI := Rect2(0, 0.828125, 0.28125, 0.125)          # Re 460: the ETCS screen, a speed dial on pale grey in a ring of keys
-const A_RGSM := Rect2(0.28125, 0.828125, 0.28125, 0.125)    # Re 460: the GSM-R radio screen
-const A_RBARS := Rect2(0.5625, 0.828125, 0.1875, 0.125)     # Re 460: two bar gauges (line volts, current) over a small LCD
-const A_RKEYS := Rect2(0.75, 0.828125, 0.25, 0.09375)       # Re 460: the keypad
-const A_RPANEL := Rect2(0.75, 0.921875, 0.25, 0.078125)     # Re 460: the panel beside the ETCS screen: label, LCD, buttons
-const A_RDIAL := Rect2(0.71875, 0.765625, 0.125, 0.0625)    # Re 460: the wiper switch's scale
+const A_PRESS := Rect2(0, 0, 0.125, 0.125)      # white dial, black ticks, red line
+const A_VAC := Rect2(0.125, 0, 0.125, 0.125)      # cream dial, two scales
+const A_AIR := Rect2(0.25, 0, 0.125, 0.125)       # black dial, white ticks (diesel)
+const A_SPEED := Rect2(0.375, 0, 0.125, 0.125)    # black dial with an orange arc
+const A_SCREEN1 := Rect2(0, 0.125, 0.25, 0.15)    # train status screen
+const A_SCREEN2 := Rect2(0.25, 0.125, 0.25, 0.15)  # speed and brake screen
+const A_BUTTONS := Rect2(0, 0.3, 0.25, 0.075)    # row of lit buttons
+const A_PLATE := Rect2(0.25, 0.3, 0.25, 0.075)    # brass maker's plate
+const A_AWS := Rect2(0, 0.39, 0.0625, 0.0625)    # the AWS "sunflower": black, or yellow and black when warning
+const A_WHITE := Rect2(0.0625, 0.39, 0.0625, 0.0625)   # BR white speedometer face
+const A_ATC := Rect2(0.125, 0.39, 0.0625, 0.0625)     # Shinkansen ATC speedometer: black, with the signal lamps round the rim
+const A_GSPEED := Rect2(0.1875, 0.390625, 0.109375, 0.109375)   # G class: the digital speedometer screen, green arc on navy
+const A_TABLET := Rect2(0.296875, 0.390625, 0.203125, 0.109375) # G class: the driver's touch screen, a grid of icons
+const A_LEDPANEL := Rect2(0, 0.453125, 0.1875, 0.046875)     # a black push-button panel with lit legends and an amber readout
+const A_LCD := Rect2(0, 0.27734375, 0.125, 0.021484375)      # a small green-on-black LCD line (the W's traction display)
+const A_WTCMS := Rect2(0, 0.5, 0.25, 0.171875)              # Waratah: the train management screen (bar graphs, speed dial)
+const A_WLIGHT := Rect2(0.25, 0.5, 0.25, 0.171875)            # Waratah: the lighting and systems screen, a grid of green fields
+const A_WBTN := Rect2(0, 0.671875, 0.125, 0.15625)           # Waratah: a black panel of round coloured push buttons
+const A_WLIT := Rect2(0.125, 0.671875, 0.046875, 0.15625)     # Waratah: a column of lit square buttons
+const A_WCOL := Rect2(0.171875, 0.671875, 0.0625, 0.15625)    # Waratah: a column of small black buttons
+const A_WBTN2 := Rect2(0.234375, 0.671875, 0.125, 0.15625)    # Waratah: the right-hand panel, a small display over buttons
+const A_WRADIO := Rect2(0.359375, 0.671875, 0.140625, 0.09375)   # Waratah: the radio's display and keys
+const A_RDMI := Rect2(0, 0.828125, 0.140625, 0.125)          # Re 460: the ETCS screen, a speed dial on pale grey in a ring of keys
+const A_RGSM := Rect2(0.140625, 0.828125, 0.140625, 0.125)    # Re 460: the GSM-R radio screen
+const A_RBARS := Rect2(0.28125, 0.828125, 0.09375, 0.125)     # Re 460: two bar gauges (line volts, current) over a small LCD
+const A_RKEYS := Rect2(0.375, 0.828125, 0.125, 0.09375)       # Re 460: the keypad
+const A_RPANEL := Rect2(0.375, 0.921875, 0.125, 0.078125)     # Re 460: the panel beside the ETCS screen: label, LCD, buttons
+const A_RDIAL := Rect2(0.359375, 0.765625, 0.0625, 0.0625)    # Re 460: the wiper switch's scale
 
 static func atlas() -> ImageTexture:
 	if _atlas:
 		return _atlas
 	var S := 512
-	var im := Image.create(S, 2 * S, false, Image.FORMAT_RGBA8)   # the lower half: the Waratah's screens and panels
+	var im := Image.create(2 * S, 2 * S, false, Image.FORMAT_RGBA8)   # the lower half: the Waratah's and Re 460's; the right half: the GP9's
 	im.fill(Color(0.2, 0.2, 0.2))
 	_dial(im, Rect2i(0, 0, 128, 128), Color(0.96, 0.95, 0.9), Color(0.08, 0.08, 0.08), Color(0.8, 0.1, 0.08), 0.78)
 	_dial(im, Rect2i(128, 0, 128, 128), Color(0.93, 0.89, 0.78), Color(0.12, 0.1, 0.08), Color(0.1, 0.1, 0.5), 0.5)
@@ -256,6 +256,7 @@ static func atlas() -> ImageTexture:
 	_lcd(im, Rect2i(0, 284, 128, 22))
 	_wr_paint(im)
 	_r4_paint(im)
+	_gp_paint(im)
 	im.generate_mipmaps()
 	_atlas = ImageTexture.create_from_image(im)
 	return _atlas
@@ -672,6 +673,7 @@ static func build(id: String, eye: Vector3) -> MeshInstance3D:
 		"shinkansen": _shinkansen(mb, eye)
 		"zero": _zero(mb, eye)
 		"dda40x": _dda40x(mb, eye)
+		"gp9": _gp9(mb, eye)
 		"ea": _ea(mb, eye)
 		"wclass": _tram_w(mb, eye)
 		"zclass": _tram_z(mb, eye)
@@ -697,6 +699,15 @@ static func build(id: String, eye: Vector3) -> MeshInstance3D:
 		em.mesh = eb.mesh_outdoor()
 		em.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.add_child(em)
+	if id == "gp9":   # the hoods seen through the windows
+		var gb := MB.new()
+		_gp9_nose(gb)
+		var gm := MeshInstance3D.new()
+		gm.mesh = gb.mesh_outdoor()
+		# the short hood's top is seen at a grazing angle, where it mirrored the bright sky and read white, not red
+		(gm.mesh.surface_get_material(0) as ShaderMaterial).set_shader_parameter("indoor", 1.0)
+		gm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.add_child(gm)
 	if id == "dda40x":   # the short cowl nose, its headlights and number boards, ahead of the windshields
 		var db := MB.new()
 		_dda40x_nose(db)
@@ -2586,6 +2597,324 @@ static func _ea(mb: MB, e: Vector3) -> void:
 	mb.cyl(Vector3(-sd * 1.2, fl + 0.02, zb + 0.25), Vector3(-sd * 1.2, fl + 0.55, zb + 0.25), 0.07, 0xb01a12, 0.35, 0.1, 12)
 
 const DD_YL := 0xf6c12e
+# ---------- the GP9's cab faces, in the right half of the atlas ----------
+const A_GPG1 := Rect2(0.5, 0, 0.125, 0.125)          # GP9: the load meter, white with a red zone
+const A_GPG2 := Rect2(0.625, 0, 0.125, 0.125)        # GP9: an air gauge, cream
+const A_GPG3 := Rect2(0.75, 0, 0.125, 0.125)         # GP9: an air gauge, black
+const A_GPG4 := Rect2(0.875, 0, 0.125, 0.125)        # GP9: white with a red arc
+const A_GPREC := Rect2(0.5, 0.125, 0.125, 0.125)     # GP9: the speed recorder's face
+const A_GPSTAND := Rect2(0.625, 0.125, 0.25, 0.375)  # GP9: the control stand's face
+const A_GPRADIO := Rect2(0.875, 0.125, 0.125, 0.15625)   # GP9: the Motorola radio's front
+const A_GPSTEN := Rect2(0.5, 0.25, 0.125, 0.0625)    # GP9: "7225" stencilled on the nose door
+const A_GPLABEL := Rect2(0.5, 0.3125, 0.125, 0.046875)   # GP9: a white label
+
+## five-by-seven letters for the stencils
+const GP_FONT := {"7": ["11111", "00001", "00010", "00100", "01000", "01000", "01000"], "2": ["01110", "10001", "00001", "00010", "00100", "01000", "11111"],
+	"5": ["11111", "10000", "11110", "00001", "00001", "10001", "01110"], "C": ["01110", "10001", "10000", "10000", "10000", "10001", "01110"],
+	"N": ["10001", "11001", "10101", "10011", "10001", "10001", "10001"], " ": ["00000", "00000", "00000", "00000", "00000", "00000", "00000"]}
+static func _gp_text(im: Image, at: Vector2i, txt: String, px: int, col: Color) -> void:
+	var x := at.x
+	for ch in txt:
+		var g: Array = GP_FONT.get(ch, GP_FONT[" "])
+		for r in 7:
+			for c in 5:
+				if g[r][c] == "1":
+					im.fill_rect(Rect2i(x + c * px, at.y + r * px, px - 1 if px > 3 else px, px), col)
+		x += 6 * px
+
+## worn paint: a speckle of lighter and darker flecks over a rectangle
+static func _gp_wear(im: Image, r: Rect2i, seed: int, k: float) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed
+	for i in r.size.x * r.size.y / 40:
+		var p := Vector2i(r.position.x + rng.randi_range(0, r.size.x - 3), r.position.y + rng.randi_range(0, r.size.y - 3))
+		var c := im.get_pixel(p.x, p.y)
+		var d := rng.randf_range(-k, k)
+		var sz := rng.randi_range(1, 3)
+		im.fill_rect(Rect2i(p, Vector2i(sz, sz)), Color(clampf(c.r + d, 0, 1), clampf(c.g + d, 0, 1), clampf(c.b + d, 0, 1)))
+
+static func _gp_paint(im: Image) -> void:
+	var X := 512
+	_dial(im, Rect2i(X, 0, 128, 128), Color(0.94, 0.93, 0.88), Color(0.06, 0.06, 0.06), Color(0.8, 0.08, 0.06), 0.8)
+	_dial(im, Rect2i(X + 128, 0, 128, 128), Color(0.9, 0.85, 0.72), Color(0.1, 0.08, 0.06), Color(0.75, 0.1, 0.08), 0.88)
+	_dial(im, Rect2i(X + 256, 0, 128, 128), Color(0.07, 0.07, 0.08), Color(0.9, 0.9, 0.86), Color(0.92, 0.35, 0.1), 0.82)
+	_dial(im, Rect2i(X + 384, 0, 128, 128), Color(0.95, 0.94, 0.9), Color(0.08, 0.08, 0.08), Color(0.82, 0.08, 0.06), 0.35, true)
+	_dial(im, Rect2i(X, 128, 128, 128), Color(0.95, 0.95, 0.92), Color(0.05, 0.05, 0.05), Color(0.8, 0.1, 0.08), 0.92)
+	# the control stand's face (256 by 384): slate blue-grey, worn; the push buttons, a knob and the bank of rocker
+	# switches along the top; the dynamic brake's box, the maker's plate and the signal light switch; the throttle's
+	# long slot and the reverser's; small plates down the right
+	var S := Vector2i(X + 128, 128)
+	var base := Color(0.1, 0.13, 0.16)
+	im.fill_rect(Rect2i(S, Vector2i(256, 384)), base)
+	_gp_wear(im, Rect2i(S, Vector2i(256, 384)), 41, 0.07)
+	for e in [Rect2i(S.x, S.y, 256, 5), Rect2i(S.x, S.y, 5, 384), Rect2i(S.x + 251, S.y, 5, 384), Rect2i(S.x, S.y + 379, 256, 5)]:
+		im.fill_rect(e, Color(0.1, 0.12, 0.14))
+	im.fill_rect(Rect2i(S.x + 78, S.y + 8, 166, 40), Color(0.12, 0.13, 0.14))
+	for k in 8:
+		var bx := S.x + 86 + k * 19
+		im.fill_rect(Rect2i(bx, S.y + 14, 13, 28), Color(0.03, 0.03, 0.03))
+		im.fill_rect(Rect2i(bx + 2, S.y + 16, 9, 6), Color(0.3, 0.3, 0.3))
+		im.fill_rect(Rect2i(bx + 2, S.y + 44, 9, 3), Color(0.8, 0.8, 0.75))
+	for p in [Vector2i(18, 16), Vector2i(40, 16), Vector2i(18, 38), Vector2i(40, 38)]:
+		_dot(im, S + p, 8, Color(0.04, 0.04, 0.04))
+		_dot(im, S + p, 5, Color(0.9, 0.9, 0.86))
+	_dot(im, S + Vector2i(64, 27), 9, Color(0.05, 0.05, 0.05))
+	im.fill_rect(Rect2i(S.x + 12, S.y + 62, 76, 66), Color(0.1, 0.11, 0.12))   # the dynamic brake's box
+	im.fill_rect(Rect2i(S.x + 18, S.y + 68, 64, 54), Color(0.36, 0.22, 0.17))
+	im.fill_rect(Rect2i(S.x + 46, S.y + 76, 8, 38), Color(0.04, 0.04, 0.04))
+	_gp_text(im, S + Vector2i(24, 72), "C", 2, Color(0.85, 0.8, 0.7))
+	im.fill_rect(Rect2i(S.x + 98, S.y + 72, 82, 26), Color(0.42, 0.43, 0.42))   # the maker's plate
+	for i in 3:
+		im.fill_rect(Rect2i(S.x + 103, S.y + 77 + i * 7, 72 - i * 14, 3), Color(0.15, 0.15, 0.15))
+	_dot(im, S + Vector2i(218, 90), 28, Color(0.4, 0.41, 0.4))   # the signal light switch's dial plate
+	for k in 5:
+		var a := -2.4 + k * 0.6
+		im.fill_rect(Rect2i(S.x + 218 + int(cos(a) * 22) - 1, S.y + 90 + int(sin(a) * 22) - 1, 3, 3), Color(0.1, 0.1, 0.1))
+	im.fill_rect(Rect2i(S.x + 112, S.y + 130, 56, 46), Color(0.11, 0.12, 0.13))   # the small box under the plate
+	im.fill_rect(Rect2i(S.x + 122, S.y + 146, 36, 10), Color(0.02, 0.02, 0.02))
+	for r in [Rect2i(S.x + 22, S.y + 196, 158, 54), Rect2i(S.x + 78, S.y + 286, 108, 46)]:   # throttle, reverser
+		im.fill_rect(r, Color(0.26, 0.27, 0.27))
+		im.fill_rect(Rect2i(r.position.x + 6, r.position.y + 6, r.size.x - 12, r.size.y - 12), Color(0.17, 0.18, 0.18))
+		im.fill_rect(Rect2i(r.position.x + 10, r.position.y + r.size.y / 2 - 5, r.size.x - 20, 10), Color(0.02, 0.02, 0.02))
+	for k in 9:
+		im.fill_rect(Rect2i(S.x + 34 + k * 16, S.y + 204, 2, 8), Color(0.85, 0.85, 0.8))
+	for r in [Rect2i(S.x + 196, S.y + 196, 46, 60), Rect2i(S.x + 196, S.y + 270, 46, 40)]:
+		im.fill_rect(r, Color(0.36, 0.37, 0.36))
+		im.fill_rect(Rect2i(r.position.x + 6, r.position.y + 6, 34, 4), Color(0.12, 0.12, 0.12))
+	# the radio: off-white, the speaker grille, the black control strip with two knobs, the maker's label
+	var R := Vector2i(X + 384, 128)
+	im.fill_rect(Rect2i(R, Vector2i(128, 160)), Color(0.6, 0.59, 0.55))
+	im.fill_rect(Rect2i(R.x + 10, R.y + 12, 70, 104), Color(0.58, 0.58, 0.56))
+	for y in range(R.y + 16, R.y + 114, 5):
+		for x in range(R.x + 13, R.x + 78, 5):
+			im.fill_rect(Rect2i(x, y, 2, 2), Color(0.32, 0.32, 0.31))
+	im.fill_rect(Rect2i(R.x + 88, R.y + 8, 32, 140), Color(0.07, 0.07, 0.08))
+	for p in [Vector2i(104, 92), Vector2i(104, 116)]:
+		_dot(im, R + p, 6, Color(0.88, 0.88, 0.85))
+	for k in 3:
+		im.fill_rect(Rect2i(R.x + 96, R.y + 20 + k * 14, 16, 6), Color(0.25, 0.25, 0.27))
+	im.fill_rect(Rect2i(R.x + 10, R.y + 124, 70, 26), Color(0.95, 0.95, 0.92))
+	im.fill_rect(Rect2i(R.x + 14, R.y + 128, 50, 6), Color(0.1, 0.1, 0.1))
+	im.fill_rect(Rect2i(R.x + 14, R.y + 139, 62, 3), Color(0.3, 0.3, 0.3))
+	_gp_wear(im, Rect2i(R, Vector2i(128, 160)), 13, 0.04)
+	# "7225" stencilled on the nose door; a white label
+	im.fill_rect(Rect2i(X, 256, 128, 64), Color(0.33, 0.31, 0.27))
+	_gp_text(im, Vector2i(X + 8, 271), "7225", 5, Color(0.06, 0.06, 0.06))
+	_gp_wear(im, Rect2i(X, 256, 128, 64), 17, 0.05)
+	im.fill_rect(Rect2i(X, 320, 128, 48), Color(0.66, 0.65, 0.62))
+	for i in 4:
+		im.fill_rect(Rect2i(X + 10, 328 + i * 9, 108 - (i % 2) * 30, 4), Color(0.12, 0.12, 0.12))
+
+## CN 7225's hoods seen from its cab, lit like the scenery: the low short hood under the front windows, red, its top
+## rounding down at the front, the headlight housing and the grab iron; the walkways and their black railings, the
+## white grab rails at the corners; the black long hood behind the cab (GP9 in engines.js)
+const GP_RD := 0x7c2016   # lit as if indoors (below): darker than the outside
+const GP_BK := 0x1c1d20
+static func _gp9_nose(mb: MB) -> void:
+	var DY := 1.55
+	var NT := 3.0
+	var rail := 0x161718
+	var wh := 0xe2e2da
+	mb.box(Vector3(0, (DY + NT) / 2, 6.48), Vector3(1.9, NT - DY, 1.56), GP_RD, 0.75, 0, 0, 0.0)
+	for k in 5:   # the rounded front edge
+		var a := (k + 0.5) / 5.0 * PI / 2
+		var y := NT - 0.27 + 0.27 * cos(a)
+		var z := 7.26 + 0.44 * sin(a)
+		mb.box(Vector3(0, (DY + y) / 2, z), Vector3(1.9, y - DY, 0.1), GP_RD, 0.75, 0, 0, 0.0)
+	mb.box(Vector3(0, 2.5, 7.74), Vector3(0.34, 0.56, 0.1), 0x151617, 0.5, 0, 0, 0.3)
+	for x in [-0.25, 0.25]:
+		mb.cyl(Vector3(x, NT - 0.06, 7.38), Vector3(x, NT + 0.04, 7.38), 0.014, wh, 0.35, 0.2, 5)
+	mb.cyl(Vector3(-0.25, NT + 0.04, 7.38), Vector3(0.25, NT + 0.04, 7.38), 0.014, wh, 0.35, 0.2, 5)
+	mb.box(Vector3(-0.45, NT + 0.02, 6.4), Vector3(0.36, 0.05, 0.3), GP_RD, 0.75, 0, 0, 0.0)
+	mb.cyl(Vector3(0.42, NT, 6.3), Vector3(0.42, NT + 0.14, 6.3), 0.09, 0x9a7a32, 0.3, 0.8, 12)
+	mb.box(Vector3(0, (DY + 3.95) / 2, -2.2), Vector3(2.0, 3.95 - DY, 11.1), GP_BK, 0.45, 0, 0, 0.2)   # the long hood
+	mb.box(Vector3(0, DY - 0.01, 0), Vector3(3.08, 0.04, 16.9), 0x2a2b2d, 0.9)   # the walkways
+	for sx in [-1, 1]:
+		mb.box(Vector3(sx * 1.532, DY - 0.1, 0), Vector3(0.03, 0.15, 16.8), 0xf8c43a, 0.38)
+		var x: float = sx * 1.48
+		for y in [2.56, 2.12]:
+			mb.cyl(Vector3(x, y, 5.76), Vector3(x, y, 7.66), 0.02, rail, 0.45, 0.35, 6)
+			mb.cyl(Vector3(x, y, 8.4), Vector3(sx * 0.55, y, 8.4), 0.02, rail, 0.45, 0.35, 6)
+			mb.cyl(Vector3(x, y, -7.63), Vector3(x, y, 3.39), 0.02, rail, 0.45, 0.35, 6)
+		for z in [6.6, 3.39, 1.71, 0.03]:
+			mb.cyl(Vector3(x, DY, z), Vector3(x, 2.58, z), 0.022, rail, 0.45, 0.35, 6)
+		mb.cyl(Vector3(sx * 0.55, DY, 8.4), Vector3(sx * 0.55, 2.58, 8.4), 0.022, rail, 0.45, 0.35, 6)
+		for pts in [[Vector3(x, 2.56, 7.41), Vector3(x, 2.6, 7.71), Vector3(sx * 1.52, 2.25, 7.79), Vector3(sx * 1.53, 0.5, 7.81)],
+				[Vector3(sx * 1.42, 2.56, 8.4), Vector3(sx * 1.5, 2.4, 8.4), Vector3(sx * 1.53, 0.5, 8.4)]]:
+			for k in pts.size() - 1:
+				mb.cyl(pts[k], pts[k + 1], 0.021, wh, 0.35, 0.2, 6)
+
+## CN 7225's cab, from a photo of a GP9's (SP 3769's), in a GP9RM's shell: tan walls and ceiling, a steel floor; the
+## engineer on the right. Ahead of him the two front windows over the short hood, in black rubber with round corners,
+## a wiper motor over each; under his window the heater. The control stand to his front left with its face toward
+## him: slate blue-grey and worn, the push buttons and rocker switches along the top, the dynamic brake handle in its
+## box, the maker's plate and the signal light switch, the throttle with its wooden grip reaching out of its long
+## slot, the reverser below, a chrome valve knob; on top the tan gauge box with four gauges. Beyond it, on the panel
+## between the windows, the speed recorder; to its left the Motorola radio on its white post over the white brake
+## valve. The door into the nose with the number stencilled on it, a fire extinguisher and a red box on the fireman's
+## side; on each side the tall door window and the sliding window in aluminium frames, padded arm rests; brown
+## leather seats with rolled backs; the engine-room door at the back between the rear windows.
+static func _gp9(mb: MB, e: Vector3) -> void:
+	var fl := 1.85         # the cab floor, a step up from the walkway
+	var W := 1.44
+	var z0 := 3.5          # the back wall
+	var z1 := 5.66         # the front wall
+	var wt := 4.0          # where the walls meet the ceiling's arch
+	var top := 4.48
+	var tan := 0x8f8a7e
+	var ceil := 0x9c978b
+	var dark := 0x625d52
+	var rub := 0x141414
+	var alu := 0x7d8083
+	var slate := 0x4e5c67
+	var cream := 0x9a917a
+	mb.box(Vector3(0, fl - 0.04, (z0 + z1) / 2), Vector3(2 * W, 0.08, z1 - z0), 0x6a645a, 0.9, 6)
+	for k in 10:   # the ceiling's arch, and the end walls filled up under it
+		var a0 := -PI / 2 + PI * k / 10.0
+		var a1 := -PI / 2 + PI * (k + 1) / 10.0
+		var p0 := Vector2(W * sin(a0), wt + (top - wt) * cos(a0))
+		var p1 := Vector2(W * sin(a1), wt + (top - wt) * cos(a1))
+		var c := (p0 + p1) / 2
+		mb.box(Vector3(c.x, c.y, (z0 + z1) / 2), Vector3((p1 - p0).length() + 0.04, 0.05, z1 - z0), ceil, 0.75, 6, 0, 0, Basis(Vector3(0, 0, 1), atan2(p1.y - p0.y, p1.x - p0.x)))
+		for zz in [z0, z1]:
+			mb.box(Vector3(c.x, (wt + c.y) / 2, zz), Vector3(absf(p1.x - p0.x) + 0.01, c.y - wt + 0.02, 0.05), tan, 0.75, 6)
+	mb.box(Vector3(0, top - 0.05, 4.4), Vector3(0.3, 0.04, 0.3), 0xf6f0dc, 0.3, 0, 0.9)   # the dome light
+	mb.cyl(Vector3(0, top - 0.03, 4.4), Vector3(0, top - 0.09, 4.4), 0.17, 0xe8e4d4, 0.3, 0.0, 16, 0.6)
+	# walls and windows
+	var side_holes := [[4.91, 5.33, 3.11, 3.97], [3.72, 4.48, 3.32, 3.94]]
+	for sx in [-1, 1]:
+		wall(mb, "x", sx * W, z0, z1, fl, wt, side_holes, tan, 0.75, 6, 0.05, alu)
+		mb.box(Vector3(sx * (W - 0.005), 3.63, 4.1), Vector3(0.06, 0.62, 0.03), alu, 0.3, 0, 0, 0.7)   # the sliding sash's frame
+		mb.box(Vector3(sx * (W - 0.04), 3.63, 4.16), Vector3(0.05, 0.14, 0.03), rub, 0.5)               # its latch
+		mb.box(Vector3(sx * (W - 0.08), 3.02, 4.35), Vector3(0.08, 0.05, 1.0), 0x4a3a2e, 0.8)           # the padded arm rest
+		mb.box(Vector3(sx * (W - 0.03), 3.0, 4.35), Vector3(0.04, 0.16, 1.12), dark, 0.6)
+		for z in [4.9, 5.34]:   # the door's hinges and the grab inside it
+			mb.box(Vector3(sx * (W - 0.03), 2.4, z), Vector3(0.03, 0.06, 0.04), dark, 0.5, 0, 0, 0.4)
+		mb.box(Vector3(sx * (W - 0.04), 2.75, 5.28), Vector3(0.05, 0.03, 0.12), alu, 0.3, 0, 0, 0.7)
+		mb.box(Vector3(sx * (W - 0.008), (fl + 4.0) / 2, 4.88), Vector3(0.02, 4.0 - fl - 0.1, 0.02), dark, 0.7)   # the door's outline
+		mb.box(Vector3(sx * (W - 0.008), (fl + 4.0) / 2, 5.37), Vector3(0.02, 4.0 - fl - 0.1, 0.02), dark, 0.7)
+	wall(mb, "z", z1, -W, W, fl, wt, [[-1.3, -0.34, 3.1, 3.98], [0.34, 1.3, 3.1, 3.98]], tan, 0.75, 6, 0.05, rub)
+	wall(mb, "z", z0, -W, W, fl, wt, [[-1.41, -1.03, 3.34, 3.9], [1.03, 1.41, 3.34, 3.9]], tan, 0.75, 6, 0.05, rub)
+	for sx in [-1, 1]:
+		var wx: float = sx * 0.82
+		for cx in [0.34, 1.3]:   # round the windows' corners
+			for cy in [3.1, 3.98]:
+				var ix: float = sx * cx + (0.04 if sx * cx < wx else -0.04)
+				mb.box(Vector3(ix, cy + (0.04 if cy < 3.5 else -0.04), z1 - 0.01), Vector3(0.1, 0.1, 0.055), tan, 0.75, 6, 0, 0, Basis(Vector3(0, 0, 1), PI / 4))
+		mb.box(Vector3(wx, 4.08, z1 - 0.07), Vector3(0.38, 0.07, 0.08), 0x8d8a80, 0.4, 0, 0, 0.5)   # the wiper motor
+		mb.cyl(Vector3(wx, 4.08, z1 - 0.12), Vector3(wx, 4.08, z1 - 0.03), 0.045, 0x77746c, 0.4, 0.5, 10)
+		mb.cyl(Vector3(wx + 0.19, 4.08, z1 - 0.07), Vector3(wx + 0.19, 4.2, z1 - 0.07), 0.01, 0x5a5650, 0.5, 0.4, 5)
+		_wiper(Vector3(wx, 4.03, z1 + 0.05), Vector3(1, 0, 0), Vector3(0, -1, 0), 0.72, sx * 0.15, -sx * 0.6)
+		_pane(Vector3(wx, 3.54, z1 + 0.03), 0.96, 0.88)
+	# seams and bolt heads in the walls' panels
+	for sx in [-1, 1]:
+		mb.box(Vector3(sx * (W - 0.03), (fl + 3.05) / 2, 4.62), Vector3(0.012, 3.05 - fl, 0.015), dark, 0.7)
+		mb.box(Vector3(sx * (W - 0.03), 3.05, (z0 + 4.88) / 2), Vector3(0.012, 0.015, 4.88 - z0), dark, 0.7)
+		for k in 6:
+			mb.box(Vector3(sx * (W - 0.03), 3.05 - 0.04, z0 + 0.15 + k * 0.23), Vector3(0.015, 0.018, 0.018), dark, 0.5)
+	for x in [-1.38, -0.28, 0.28, 1.38]:
+		mb.box(Vector3(x, (fl + 3.08) / 2, z1 - 0.03), Vector3(0.012, 3.08 - fl, 0.015), dark, 0.7)
+	for k in 9:
+		mb.box(Vector3(-1.3 + k * 0.32, 3.04, z1 - 0.035), Vector3(0.018, 0.018, 0.015), dark, 0.5)
+		mb.box(Vector3(-1.3 + k * 0.32, 4.0, z1 - 0.035), Vector3(0.018, 0.018, 0.015), dark, 0.5)
+	# the heater under the engineer's window
+	mb.box(Vector3(-1.1, fl + 0.36, 5.44), Vector3(0.62, 0.72, 0.42), 0xa79e88, 0.95, 3)
+	mb.box(Vector3(-1.1, fl + 0.73, 5.44), Vector3(0.64, 0.03, 0.44), 0x8c846f, 0.9, 3)
+	# the control stand
+	var sx0 := -0.22
+	var sx1 := -0.8
+	var sw := sx0 - sx1
+	var scx := (sx0 + sx1) / 2
+	var fz := 5.12
+	var ht := fl + 1.03
+	mb.box(Vector3(scx, (fl + ht) / 2, (fz + 5.6) / 2), Vector3(sw, ht - fl, 5.6 - fz), slate, 0.6, 6)
+	mb.box(Vector3(scx, ht + 0.012, (fz + 5.6) / 2), Vector3(sw + 0.02, 0.024, 5.6 - fz + 0.02), 0x2b343c, 0.6)
+	mb.quad(Vector3(scx, fl + 0.6, fz - 0.003), Vector3(-sw / 2, 0, 0), Vector3(0, 0.43, 0), A_GPSTAND, 0.0, 0.6)
+	mb.box(Vector3(scx, fl + 0.07, fz - 0.01), Vector3(sw - 0.04, 0.12, 0.02), 0x1b1f23, 0.8)   # the kick plate
+	var su := func(u: float) -> float: return sx0 - u * sw            # across the face's picture, left to right
+	var sv := func(v: float) -> float: return fl + 1.03 - v * 0.86    # down it
+	# the throttle: a shank out of its slot, the wooden grip reaching toward the engineer's right
+	var tx: float = su.call(0.42)
+	var ty: float = sv.call(0.58)
+	mb.box(Vector3(tx, ty, fz - 0.05), Vector3(0.035, 0.035, 0.1), 0x2a2a2a, 0.4, 0, 0, 0.6)
+	mb.cyl(Vector3(tx + 0.01, ty, fz - 0.1), Vector3(tx - 0.16, ty, fz - 0.12), 0.024, 0x5c3420, 0.55, 0.0, 10)
+	mb.ball(Vector3(tx - 0.165, ty, fz - 0.12), 0.03, 0x4e2c1a, 0.5)
+	# the reverser and the dynamic brake handle, the signal light knob, the valve knob, the push buttons and switches
+	var rx: float = su.call(0.5)
+	var ry: float = sv.call(0.805)
+	mb.box(Vector3(rx, ry, fz - 0.04), Vector3(0.03, 0.03, 0.08), 0x2a2a2a, 0.4, 0, 0, 0.6)
+	mb.box(Vector3(rx - 0.06, ry, fz - 0.085), Vector3(0.16, 0.035, 0.03), 0xb8babb, 0.3, 0, 0, 0.8)
+	var bx: float = su.call(0.195)
+	var by: float = sv.call(0.24)
+	mb.box(Vector3(bx, by, fz - 0.045), Vector3(0.03, 0.12, 0.09), 0x101010, 0.5, 0, 0, 0.3)
+	mb.box(Vector3(bx, by + 0.07, fz - 0.095), Vector3(0.05, 0.035, 0.05), 0x101010, 0.5, 0, 0, 0.3)
+	var kx: float = su.call(0.85)
+	var ky: float = sv.call(0.235)
+	mb.cyl(Vector3(kx, ky, fz - 0.002), Vector3(kx, ky, fz - 0.05), 0.025, 0x111111, 0.5, 0.0, 10)
+	mb.box(Vector3(kx, ky, fz - 0.055), Vector3(0.012, 0.04, 0.015), 0x111111, 0.5)
+	var vx: float = su.call(0.92)
+	var vy: float = sv.call(0.9)
+	mb.cyl(Vector3(vx, vy, fz - 0.002), Vector3(vx, vy, fz - 0.06), 0.012, 0xc8cacb, 0.25, 0.9, 8)
+	mb.ball(Vector3(vx, vy, fz - 0.075), 0.026, 0xd8dadb, 0.2, 0.9)
+	for k in 4:
+		mb.cyl(Vector3(su.call(0.07 + (k % 2) * 0.086), sv.call(0.042 + (k / 2) * 0.057), fz), Vector3(su.call(0.07 + (k % 2) * 0.086), sv.call(0.042 + (k / 2) * 0.057), fz - 0.018), 0.011, 0xe4e4de, 0.4, 0.0, 8)
+	for k in 8:
+		mb.box(Vector3(su.call(0.36 + k * 0.074), sv.call(0.073), fz - 0.008), Vector3(0.025, 0.045, 0.016), 0x070707, 0.5, 0, 0, 0.0, Basis(Vector3(1, 0, 0), 0.25))
+	# the gauge box on top: tan, its face leaning back toward the engineer, four gauges in a row
+	var gb := Basis(Vector3(1, 0, 0), -0.38)
+	var gc := Vector3(scx, ht + 0.08, 5.36)
+	mb.box(gc, Vector3(sw + 0.02, 0.15, 0.24), cream, 0.7, 6, 0, 0, gb)
+	var gn := gb * Vector3(0, 0, -1)
+	var faces := [A_GPG1, A_GPG2, A_GPG3, A_GPG4]
+	for k in 4:
+		var gp := gc + gb * Vector3(sx0 - scx - 0.075 - k * 0.143, 0, -0.123)
+		mb.gauge(gp, gn, 0.054, faces[k], [0.9, -0.6, 0.3, 1.4][k], 0x2c2a26)
+	# the speed recorder on the panel between the windows: a tan housing, the dial, a box under it and its pipes
+	var rc := Vector3(-0.1, 3.62, z1 - 0.07)
+	mb.box(rc + Vector3(0, -0.12, 0.02), Vector3(0.3, 0.6, 0.08), cream, 0.7, 6)
+	mb.box(rc + Vector3(0, 0.19, -0.02), Vector3(0.2, 0.07, 0.06), cream, 0.7, 6)
+	mb.gauge(rc + Vector3(0, 0.02, -0.04), Vector3(0, 0, -1), 0.11, A_GPREC, 0.5, 0x8a8170)
+	mb.box(rc + Vector3(0, -0.24, -0.04), Vector3(0.16, 0.12, 0.06), cream, 0.7, 6)
+	mb.cyl(rc + Vector3(0, -0.24, -0.075), rc + Vector3(0, -0.24, -0.09), 0.025, 0x1a1a1a, 0.5, 0.0, 10)
+	mb.cyl(rc + Vector3(0.02, -0.42, -0.03), Vector3(-0.08, fl + 1.12, 5.5), 0.014, 0x8a8276, 0.5, 0.3, 6)
+	mb.cyl(rc + Vector3(-0.08, -0.42, -0.03), rc + Vector3(-0.08, -0.56, -0.05), 0.018, 0x9a8a62, 0.4, 0.6, 8)
+	mb.quad(Vector3(0.18, 3.85, z1 - 0.03), Vector3(-0.07, 0, 0), Vector3(0, 0.026, 0), A_GPLABEL, 0.0, 0.5)
+	# the radio on its white post, turned toward the engineer; the white brake valve under it
+	var rb := Basis(Vector3(0, 1, 0), -0.35)
+	var ro := Vector3(0.06, fl + 0.9, 5.32)
+	mb.box(ro, Vector3(0.34, 0.42, 0.16), 0xa9a79f, 0.6, 0, 0, 0, rb)
+	mb.quad(ro + rb * Vector3(0, 0, -0.082), rb * Vector3(-0.16, 0, 0), Vector3(0, 0.2, 0), A_GPRADIO, 0.0, 0.5)
+	mb.cyl(ro + Vector3(0, -0.21, 0), Vector3(0.06, fl, 5.4), 0.035, 0xd8d6cc, 0.4, 0.1, 10)
+	var bv := Vector3(0.0, fl + 0.36, 5.3)
+	mb.box(bv, Vector3(0.2, 0.22, 0.22), 0xd8d6cc, 0.5)
+	mb.cyl(bv + Vector3(0, 0.11, 0), bv + Vector3(0, 0.19, 0), 0.08, 0xd8d6cc, 0.5, 0.1, 12)
+	mb.cyl(bv + Vector3(0, 0.19, 0), bv + Vector3(0, 0.23, 0), 0.03, 0x9a9c9e, 0.3, 0.7, 8)
+	mb.cyl(bv + Vector3(0, 0.22, 0), bv + Vector3(-0.12, 0.25, -0.17), 0.016, 0xd8d6cc, 0.4, 0.1, 8)
+	mb.ball(bv + Vector3(-0.125, 0.25, -0.18), 0.03, 0x1a1a1a, 0.5)
+	mb.box(bv + Vector3(0.0, -0.2, 0.02), Vector3(0.16, 0.18, 0.18), 0xd8d6cc, 0.5)
+	mb.cyl(bv + Vector3(0, -0.12, -0.08), bv + Vector3(-0.1, -0.1, -0.2), 0.014, 0xd8d6cc, 0.4, 0.1, 8)
+	mb.cyl(bv + Vector3(0.08, -0.29, 0.05), Vector3(0.08, fl, 5.4), 0.025, 0xb4b2a8, 0.4, 0.3, 8)
+	# the door into the nose, the number on it; a fire extinguisher and a red box on the fireman's side
+	mb.box(Vector3(0.62, (fl + 3.08) / 2, z1 - 0.03), Vector3(0.5, 3.08 - fl, 0.02), dark, 0.7)
+	mb.box(Vector3(0.62, (fl + 3.08) / 2, z1 - 0.035), Vector3(0.46, 3.08 - fl - 0.04, 0.02), tan, 0.75, 6)
+	mb.quad(Vector3(0.62, 2.82, z1 - 0.05), Vector3(-0.17, 0, 0), Vector3(0, 0.085, 0), A_GPSTEN, 0.0, 0.7)
+	mb.box(Vector3(0.43, 2.4, z1 - 0.07), Vector3(0.04, 0.16, 0.05), alu, 0.3, 0, 0, 0.7)
+	mb.cyl(Vector3(1.22, fl, 5.42), Vector3(1.22, fl + 0.55, 5.42), 0.085, 0xdedcd4, 0.4, 0.1, 14)
+	mb.cyl(Vector3(1.22, fl + 0.55, 5.42), Vector3(1.22, fl + 0.64, 5.42), 0.03, 0x2a2a2a, 0.5, 0.3, 8)
+	mb.box(Vector3(1.0, fl + 0.22, 5.5), Vector3(0.24, 0.44, 0.24), 0x8e1a14, 0.6)
+	# the engine-room door at the back
+	mb.box(Vector3(0, (fl + 3.95) / 2, z0 + 0.03), Vector3(0.74, 3.95 - fl, 0.02), dark, 0.7)
+	mb.box(Vector3(0, (fl + 3.95) / 2, z0 + 0.035), Vector3(0.7, 3.95 - fl - 0.04, 0.02), tan, 0.75, 6)
+	mb.box(Vector3(0.28, 2.9, z0 + 0.07), Vector3(0.04, 0.16, 0.05), alu, 0.3, 0, 0, 0.7)
+	# the seats: brown leather on a pedestal, the back rolled over at the top
+	for sx in [-1, 1]:
+		var sp := Vector3(sx * 0.95, fl, 3.98)
+		mb.cyl(sp, sp + Vector3(0, 0.45, 0), 0.05, 0x2a2a2a, 0.4, 0.6, 10)
+		mb.box(sp + Vector3(0, 0.53, 0), Vector3(0.5, 0.13, 0.48), 0x6b4630, 0.7)
+		mb.box(sp + Vector3(0, 0.88, -0.26), Vector3(0.5, 0.6, 0.1), 0x6b4630, 0.7, 0, 0, 0.0, Basis(Vector3(1, 0, 0), 0.12))
+		mb.cyl(sp + Vector3(-0.25, 1.17, -0.3), sp + Vector3(0.25, 1.17, -0.3), 0.07, 0x704a33, 0.6, 0.0, 12)
+		mb.box(sp + Vector3(0, 0.84, -0.33), Vector3(0.2, 0.3, 0.04), 0x3a3a3a, 0.6, 0, 0, 0.4)
+
 static func _dda40x_nose(mb: MB) -> void:
 	var rot := Basis(Vector3(1, 0, 0), 0.25)
 	var rail := 0xd3d6d4
