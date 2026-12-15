@@ -111,7 +111,7 @@ func horn_on() -> void:
 		return
 	horn_held = true
 	# the bullet train's horn is the others' sound, pitched; the Big Boy has its own deep chime
-	var hid: String = {"bigboy": "bigboy", "shinkansen": "electric", "hst": "diesel", "dda40x": "dda", "ea": "ea", "qj": "qj", "zero": "zero", "hudson": "hudson", "re460": "re460", "wclass": "wclass", "zclass": "zclass", "gclass": "gclass"}.get(LR.eng.id, LR.eng.id)
+	var hid: String = {"bigboy": "bigboy", "shinkansen": "electric", "hst": "diesel", "gp9": "diesel", "dda40x": "dda", "ea": "ea", "qj": "qj", "zero": "zero", "hudson": "hudson", "re460": "re460", "wclass": "wclass", "zclass": "zclass", "gclass": "gclass"}.get(LR.eng.id, LR.eng.id)
 	horn_p.stream = clip("horn_" + hid)
 	horn_p.volume_db = vol("horn_" + hid, {"hudson": 1.6, "qj": 1.6, "bigboy": 1.8}.get(hid, 0.85))
 	horn_p.pitch_scale = {"shinkansen": 1.18, "hst": 1.12}.get(LR.eng.id, 1.0)
@@ -145,7 +145,7 @@ func grip(on: bool) -> void:
 
 ## the brake valve sounds come in three kinds: steam, diesel and electric
 func _brake_kind() -> String:
-	return {"bigboy": "steam", "qj": "steam", "hudson": "steam", "hst": "diesel", "dda40x": "diesel", "ea": "diesel", "shinkansen": "electric", "zero": "electric", "re460": "electric", "wclass": "electric", "zclass": "electric", "gclass": "electric"}.get(LR.eng.id, LR.eng.id)
+	return {"bigboy": "steam", "qj": "steam", "hudson": "steam", "hst": "diesel", "gp9": "diesel", "dda40x": "diesel", "ea": "diesel", "shinkansen": "electric", "zero": "electric", "re460": "electric", "wclass": "electric", "zclass": "electric", "gclass": "electric"}.get(LR.eng.id, LR.eng.id)
 
 func brake_apply() -> void:
 	play("brake_on_" + _brake_kind())
@@ -203,6 +203,8 @@ func update(dt: float) -> void:
 	var hd := e == "hudson"   # the J-3a: two cylinders, 79-inch drivers, a crisp quick bark at speed
 	if bb or qj or hd:
 		e = "steam"
+	if e == "gp9":   # the GP9: a 16-567C, the FT's engine family
+		e = "diesel"
 	var hst := e == "hst"   # the HST's Paxman Valenta: the diesel sounds, revved up into its famous scream
 	if hst:
 		e = "diesel"
