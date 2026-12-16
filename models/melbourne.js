@@ -57,8 +57,8 @@ function melBranch(){if(SITES.__melBr)return SITES.__melBr;const o=MEL.TO,r=MEL.
   SITES.__melBr=B;return B}
 function sceneMelbourne(){const G2=melRoute();const pts=G2.map(([u,v])=>{const[x,z]=mw(u,v);return[x,melRoad(u,v)-.12,z]});
   const tram=(name,u,v,o={})=>{const[x,z]=mw(u,v);return Object.assign({name,at:[x,z],len:platLen('melbourne'),style:'tram',side:-1,ph:.42,pl:[2.1,3.7,1.55],people0:12,sign:'#00653a',signText:'#ffffff'},o)};
-  const stations=[tram('Parliament',1608+MEL.TO,438),tram('Flinders Street Station',940,-MEL.TO,{people0:18}),tram('Market Street',545,-MEL.TO),tram('Docklands',MEL.HARB-MEL.TO,443),
-    tram('Melbourne Central',848,804+MEL.TO,{people0:16}),tram('State Library',1048,804+MEL.TO),tram('Russell Street',1290,804+MEL.TO)];   // in order round from s = 0
+  const stations=[tram('Parliament',1608+MEL.TO,455),tram('Flinders Street Station',940,-MEL.TO,{people0:18}),tram('Market Street',545,-MEL.TO),tram('Docklands',MEL.HARB-MEL.TO,443),
+    tram('Melbourne Central',857,804+MEL.TO,{people0:16}),tram('State Library',1059,804+MEL.TO),tram('Russell Street',1290,804+MEL.TO)];   // in order round from s = 0
   const park=(u,v)=>{for(const[a,b,c,d]of MEL_PARKS)if(u>a&&u<b&&v>c&&v<d)return 1;return 0};
   return{id:'melbourne',closed:true,cell:12,margin:700,extra:[mw(1300,1990),mw(1880,1990),mw(1880,1500)],   // the Nicholson St branch and depot
   flatW:4,water:0,water3:0x1e4a5a,wshallow:0x3f7f86,grass:true,street:true,amb:1.55,
