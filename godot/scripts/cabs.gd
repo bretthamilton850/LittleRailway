@@ -2935,14 +2935,14 @@ const A_F7PLATE := Rect2(0.625, 0.6875, 0.125, 0.046875)   # F7: the recorder's 
 ## lamps and knobs are put on it as parts
 static func _f7_paint(im: Image) -> void:
 	var O := Vector2i(512, 448)
-	var bg := Color(0.3, 0.33, 0.3)
+	var bg := Color(0.31, 0.31, 0.31)
 	im.fill_rect(Rect2i(O, Vector2i(512, 256)), bg)
 	_gp_wear(im, Rect2i(O, Vector2i(512, 256)), 53, 0.03)
 	for e in [Rect2i(O.x, O.y, 512, 4), Rect2i(O.x, O.y + 252, 512, 4), Rect2i(O.x, O.y, 4, 256), Rect2i(O.x + 508, O.y, 4, 256)]:
-		im.fill_rect(e, Color(0.2, 0.22, 0.2))
+		im.fill_rect(e, Color(0.2, 0.2, 0.2))
 	for k in 9:
-		_dot(im, O + Vector2i(18 + k * 59, 12), 3, Color(0.16, 0.17, 0.16))
-		_dot(im, O + Vector2i(18 + k * 59, 244), 3, Color(0.16, 0.17, 0.16))
+		_dot(im, O + Vector2i(18 + k * 59, 12), 3, Color(0.16, 0.16, 0.16))
+		_dot(im, O + Vector2i(18 + k * 59, 244), 3, Color(0.16, 0.16, 0.16))
 	# the load meter: a black half-disc, its scale in an arc
 	var c := O + Vector2i(96, 92)
 	for y in range(-62, 1):
@@ -2959,7 +2959,7 @@ static func _f7_paint(im: Image) -> void:
 		var a := PI * k / 8.0
 		im.fill_rect(Rect2i(c.x + int(cos(a) * 36) - 1, c.y - int(sin(a) * 36) - 1, 3, 3), Color(0.85, 0.85, 0.8))
 	im.fill_rect(Rect2i(c.x - 1, c.y - 34, 3, 34), Color(0.9, 0.9, 0.86))
-	im.fill_rect(Rect2i(O.x + 64, O.y + 116, 64, 30), Color(0.42, 0.44, 0.43))   # the plain plate
+	im.fill_rect(Rect2i(O.x + 64, O.y + 116, 64, 30), Color(0.43, 0.43, 0.43))   # the plain plate
 	im.fill_rect(Rect2i(O.x + 186, O.y + 52, 66, 18), Color(0.6, 0.6, 0.58))  # GAUGE LIGHTS
 	im.fill_rect(Rect2i(O.x + 192, O.y + 57, 54, 4), Color(0.1, 0.1, 0.1))
 	im.fill_rect(Rect2i(O.x + 198, O.y + 64, 40, 2), Color(0.3, 0.3, 0.3))
@@ -3004,7 +3004,7 @@ static func _f7_nose(mb: MB) -> void:
 	mb.cyl(Vector3(0, yU, 5.49), Vector3(0, yU, 5.53), 0.19, 0x8a8e92, 0.3, 0.7, 20)
 	mb.box(Vector3(0, yU - 0.2, 5.32), Vector3(0.66, 0.05, 0.4), F7_YL, 0.8)
 
-## the F7's cab (from a photo of an F unit's cab): pale grey-green steel all round, the engineer on the right. The two
+## the F7's cab (from a photo of an F unit's cab): pale grey steel all round, the engineer on the right. The two
 ## windshield panes lean back over the dash in black rubber with round corners, the wipers hanging from their tops,
 ## the ribbed rubber along their foot. The dash in front of him: the load meter's black arc, a plate, the gauge
 ## lights plate, two black signal lamps, four gauges in a row (the brake gauge white with a red hand), a row of pink
@@ -3019,11 +3019,11 @@ static func _f7(mb: MB, e: Vector3) -> void:
 	var z0 := 2.9
 	var wt := 3.95
 	var top := 4.42
-	var gg := 0x7a847b
-	var gl := 0x858f86
-	var dk := 0x555d56
+	var gg := 0x80817f
+	var gl := 0x8b8c8a
+	var dk := 0x595a58
 	var rub := 0x121212
-	mb.box(Vector3(0, fl - 0.04, 3.95), Vector3(2 * W, 0.08, 2.2), 0x3c403b, 0.9, 6)
+	mb.box(Vector3(0, fl - 0.04, 3.95), Vector3(2 * W, 0.08, 2.2), 0x3e3e3c, 0.9, 6)
 	# the ceiling's arch back from the windshield's top, the side walls with their windows, the back wall
 	for k in 10:
 		var a0 := -PI / 2 + PI * k / 10.0
