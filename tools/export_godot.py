@@ -78,6 +78,7 @@ window.__EXP=function(kind,arg){
     for(const k of['sedan','hatch','suv','ute','van'])for(let c=0;c<8;c++)vs['car|'+k+'|'+c]=V(buildRoadCar(k,c));
     vs['logcar']=V(buildCar('logcar','steam',0));vs['ore']=V(buildCar('ore','diesel',0));vs['coal']=V(buildCar('coal','diesel',0));
     vs['gp9']=V(buildGP9());   // last, so the other vehicles' textures keep their numbers
+    vs['f7']=V(buildF7());for(const i of[0,1])vs['coach|f7|'+i]=V(buildCar('coach','f7',i));
     out={vehicles:vs,engines:ENGINES,jobs:JOBS};
   }
   out.meshes=meshes;out.textures=texs;

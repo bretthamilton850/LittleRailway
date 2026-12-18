@@ -257,6 +257,7 @@ static func atlas() -> ImageTexture:
 	_wr_paint(im)
 	_r4_paint(im)
 	_gp_paint(im)
+	_f7_paint(im)
 	im.generate_mipmaps()
 	_atlas = ImageTexture.create_from_image(im)
 	return _atlas
@@ -674,6 +675,7 @@ static func build(id: String, eye: Vector3) -> MeshInstance3D:
 		"zero": _zero(mb, eye)
 		"dda40x": _dda40x(mb, eye)
 		"gp9": _gp9(mb, eye)
+		"f7": _f7(mb, eye)
 		"ea": _ea(mb, eye)
 		"wclass": _tram_w(mb, eye)
 		"zclass": _tram_z(mb, eye)
@@ -699,6 +701,14 @@ static func build(id: String, eye: Vector3) -> MeshInstance3D:
 		em.mesh = eb.mesh_outdoor()
 		em.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.add_child(em)
+	if id == "f7":   # the nose seen through the windshield
+		var fb := MB.new()
+		_f7_nose(fb)
+		var fm := MeshInstance3D.new()
+		fm.mesh = fb.mesh_outdoor()
+		(fm.mesh.surface_get_material(0) as ShaderMaterial).set_shader_parameter("indoor", 1.0)
+		fm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.add_child(fm)
 	if id == "gp9":   # the hoods seen through the windows
 		var gb := MB.new()
 		_gp9_nose(gb)
@@ -2914,6 +2924,204 @@ static func _gp9(mb: MB, e: Vector3) -> void:
 		mb.box(sp + Vector3(0, 0.88, -0.26), Vector3(0.5, 0.6, 0.1), 0x6b4630, 0.7, 0, 0, 0.0, Basis(Vector3(1, 0, 0), 0.12))
 		mb.cyl(sp + Vector3(-0.25, 1.17, -0.3), sp + Vector3(0.25, 1.17, -0.3), 0.07, 0x704a33, 0.6, 0.0, 12)
 		mb.box(sp + Vector3(0, 0.84, -0.33), Vector3(0.2, 0.3, 0.04), 0x3a3a3a, 0.6, 0, 0, 0.4)
+
+# ---------- the F7's cab faces, in the right half of the atlas below the GP9's ----------
+const A_F7DASH := Rect2(0.5, 0.4375, 0.5, 0.25)        # F7: the engineer's dash panel
+const A_F7REC := Rect2(0.5, 0.6875, 0.125, 0.125)      # F7: the Barco speed recorder's face, 0-120
+const A_F7PLATE := Rect2(0.625, 0.6875, 0.125, 0.046875)   # F7: the recorder's maker's plate
+
+## the engineer's dash (512 by 256, over 1.2 m by .6 m): pale grey-green steel with screws round its edge, the load
+## meter's black arc with its green, yellow and red scale, a plain plate under it, the "GAUGE LIGHTS" plate; the gauges,
+## lamps and knobs are put on it as parts
+static func _f7_paint(im: Image) -> void:
+	var O := Vector2i(512, 448)
+	var bg := Color(0.31, 0.31, 0.31)
+	im.fill_rect(Rect2i(O, Vector2i(512, 256)), bg)
+	_gp_wear(im, Rect2i(O, Vector2i(512, 256)), 53, 0.03)
+	for e in [Rect2i(O.x, O.y, 512, 4), Rect2i(O.x, O.y + 252, 512, 4), Rect2i(O.x, O.y, 4, 256), Rect2i(O.x + 508, O.y, 4, 256)]:
+		im.fill_rect(e, Color(0.2, 0.2, 0.2))
+	for k in 9:
+		_dot(im, O + Vector2i(18 + k * 59, 12), 3, Color(0.16, 0.16, 0.16))
+		_dot(im, O + Vector2i(18 + k * 59, 244), 3, Color(0.16, 0.16, 0.16))
+	# the load meter: a black half-disc, its scale in an arc
+	var c := O + Vector2i(96, 92)
+	for y in range(-62, 1):
+		for x in range(-62, 63):
+			var d := sqrt(float(x * x + y * y))
+			if d <= 62.0:
+				var col := Color(0.06, 0.06, 0.06)
+				if d > 40.0 and d < 50.0:
+					var a := atan2(-float(y), float(x))   # 0 at the right, PI at the left
+					col = Color(0.75, 0.15, 0.1) if a < 0.5 else (Color(0.85, 0.75, 0.2) if a < 1.2 else Color(0.25, 0.6, 0.3))
+				im.set_pixel(c.x + x, c.y + y, col)
+	im.fill_rect(Rect2i(c.x - 64, c.y, 128, 6), Color(0.06, 0.06, 0.06))
+	for k in 9:
+		var a := PI * k / 8.0
+		im.fill_rect(Rect2i(c.x + int(cos(a) * 36) - 1, c.y - int(sin(a) * 36) - 1, 3, 3), Color(0.85, 0.85, 0.8))
+	im.fill_rect(Rect2i(c.x - 1, c.y - 34, 3, 34), Color(0.9, 0.9, 0.86))
+	im.fill_rect(Rect2i(O.x + 64, O.y + 116, 64, 30), Color(0.43, 0.43, 0.43))   # the plain plate
+	im.fill_rect(Rect2i(O.x + 186, O.y + 52, 66, 18), Color(0.6, 0.6, 0.58))  # GAUGE LIGHTS
+	im.fill_rect(Rect2i(O.x + 192, O.y + 57, 54, 4), Color(0.1, 0.1, 0.1))
+	im.fill_rect(Rect2i(O.x + 198, O.y + 64, 40, 2), Color(0.3, 0.3, 0.3))
+	_dot(im, O + Vector2i(200, 94), 8, Color(0.08, 0.08, 0.08))
+	im.fill_rect(Rect2i(O.x + 236, O.y + 206, 40, 26), Color(0.55, 0.42, 0.2))   # the brass bracket
+	# the speed recorder's face and its maker's plate
+	_dial(im, Rect2i(512, 704, 128, 128), Color(0.95, 0.95, 0.92), Color(0.06, 0.06, 0.06), Color(0.82, 0.1, 0.08), 0.92)
+	im.fill_rect(Rect2i(640, 704, 128, 48), Color(0.82, 0.82, 0.8))
+	im.fill_rect(Rect2i(644, 708, 120, 40), Color(0.7, 0.7, 0.68))
+	for i in 3:
+		im.fill_rect(Rect2i(652, 714 + i * 10, 104 - i * 24, 4), Color(0.12, 0.12, 0.12))
+
+## the F7's nose seen through the windshield, lit like the scenery (set `indoor` where it's built so the nose top
+## reads red, not the sky): the red nose top falling away and rolling over at the front, the yellow stripe down its
+## middle, the upper headlight's housing on it (F7 in engines.js)
+const F7_RD := 0x7c1a18
+const F7_YL := 0x9c7a10
+static func _f7_top(z: float) -> float:
+	if z <= 6.5:
+		return 3.62 - 0.24 * (z - 5.0) / 1.5
+	var s := minf(1.0, (z - 6.5) / 1.0)
+	return 1.4 + 1.98 * sqrt(maxf(0.0, 1.0 - s * s * s))
+static func _f7_w(z: float) -> float:
+	return 3.2 if z <= 6.2 else 3.2 - 2.0 * (1.7 - sqrt(maxf(0.0, 2.89 - (z - 6.2) * (z - 6.2))))
+static func _f7_nose(mb: MB) -> void:
+	var n := 30
+	for k in n:
+		var za := 5.0 + 2.45 * k / float(n)
+		var zb := 5.0 + 2.45 * (k + 1) / float(n)
+		var ya := _f7_top(za)
+		var yb := _f7_top(zb)
+		var c := Vector3(0, (ya + yb) / 2 - 0.03, (za + zb) / 2)
+		var b := Basis(Vector3(1, 0, 0), -atan2(yb - ya, zb - za))
+		var wd := _f7_w(c.z) * (0.9 - 0.25 * clampf((c.z - 5.6) / 1.8, 0, 1))
+		var ln := Vector2(zb - za, yb - ya).length() + 0.02
+		mb.box(c, Vector3(wd, 0.06, ln), F7_RD, 0.8, 0, 0, 0.0, b)
+		mb.box(c + b * Vector3(0, 0.032, 0), Vector3(0.62, 0.01, ln), F7_YL, 0.8, 0, 0, 0.0, b)
+		mb.box(c + b * Vector3(-0.1, 0.038, 0), Vector3(0.025, 0.01, ln), 0x111111, 0.8, 0, 0, 0.0, b)
+		mb.box(c + b * Vector3(0.1, 0.038, 0), Vector3(0.025, 0.01, ln), 0x111111, 0.8, 0, 0, 0.0, b)
+	var yU := _f7_top(5.32) + 0.08
+	mb.cyl(Vector3(0, yU, 5.15), Vector3(0, yU, 5.49), 0.17, F7_RD, 0.8, 0.0, 20)
+	mb.cyl(Vector3(0, yU, 5.49), Vector3(0, yU, 5.53), 0.19, 0x8a8e92, 0.3, 0.7, 20)
+	mb.box(Vector3(0, yU - 0.2, 5.32), Vector3(0.66, 0.05, 0.4), F7_YL, 0.8)
+
+## the F7's cab (from a photo of an F unit's cab): pale grey steel all round, the engineer on the right. The two
+## windshield panes lean back over the dash in black rubber with round corners, the wipers hanging from their tops,
+## the ribbed rubber along their foot. The dash in front of him: the load meter's black arc, a plate, the gauge
+## lights plate, two black signal lamps, four gauges in a row (the brake gauge white with a red hand), a row of pink
+## lamps, a chrome knob, a brass bracket; the red-handled independent brake reaching across from its valve on the
+## right. At his left the control stand: the domed controller with the chrome throttle lever reaching toward him and,
+## on it, the Barco speed recorder in its black case; the horn and bell cords with wooden handles hanging in front of
+## it; the radio handset on its side. The side window and the door's window on each side, maroon leather seats, the
+## engine-room door at the back.
+static func _f7(mb: MB, e: Vector3) -> void:
+	var fl := 2.62
+	var W := 1.48
+	var z0 := 2.9
+	var wt := 3.95
+	var top := 4.42
+	var gg := 0x80817f
+	var gl := 0x8b8c8a
+	var dk := 0x595a58
+	var rub := 0x121212
+	mb.box(Vector3(0, fl - 0.04, 3.95), Vector3(2 * W, 0.08, 2.2), 0x3e3e3c, 0.9, 6)
+	# the ceiling's arch back from the windshield's top, the side walls with their windows, the back wall
+	for k in 10:
+		var a0 := -PI / 2 + PI * k / 10.0
+		var a1 := -PI / 2 + PI * (k + 1) / 10.0
+		var p0 := Vector2(W * sin(a0), wt + (top - wt) * cos(a0))
+		var p1 := Vector2(W * sin(a1), wt + (top - wt) * cos(a1))
+		var cc := (p0 + p1) / 2
+		mb.box(Vector3(cc.x, cc.y, (z0 + 4.48) / 2), Vector3((p1 - p0).length() + 0.04, 0.05, 4.48 - z0), gl, 0.75, 6, 0, 0, Basis(Vector3(0, 0, 1), atan2(p1.y - p0.y, p1.x - p0.x)))
+		mb.box(Vector3(cc.x, (wt + cc.y) / 2, z0), Vector3(absf(p1.x - p0.x) + 0.01, cc.y - wt + 0.02, 0.05), gg, 0.75, 6)
+	mb.box(Vector3(0, top - 0.04, 3.7), Vector3(0.3, 0.04, 0.3), 0xf6f0dc, 0.3, 0, 0.9)
+	for sx in [-1, 1]:
+		wall(mb, "x", sx * W, z0, 4.98, fl, wt, [[3.93, 4.51, 3.57, 4.1], [3.02, 3.38, 3.36, 3.94]], gg, 0.75, 6, 0.05, rub)
+		mb.box(Vector3(sx * (W - 0.005), 3.83, 4.22), Vector3(0.05, 0.54, 0.03), 0xb4b9bc, 0.3, 0, 0, 0.7)   # the sliding sash's bar
+		mb.box(Vector3(sx * (W - 0.06), 3.5, 4.2), Vector3(0.1, 0.05, 0.75), 0x2a2a2a, 0.8)                # the arm rest
+		for z in [2.98, 3.42]:
+			mb.box(Vector3(sx * (W - 0.008), (fl + 4.0) / 2, z), Vector3(0.02, 4.0 - fl - 0.1, 0.02), dk, 0.7)
+	wall(mb, "z", z0, -W, W, fl, wt, [], gg, 0.75, 6, 0.05, rub)
+	mb.box(Vector3(0.1, (fl + 3.9) / 2, z0 + 0.03), Vector3(0.66, 3.9 - fl, 0.02), dk, 0.7)
+	mb.box(Vector3(0.1, (fl + 3.9) / 2, z0 + 0.035), Vector3(0.62, 3.9 - fl - 0.04, 0.02), gg, 0.75, 6)
+	mb.box(Vector3(0.36, 3.2, z0 + 0.07), Vector3(0.04, 0.14, 0.05), 0xb4b9bc, 0.3, 0, 0, 0.7)
+	# the windshield: a sloping wall from its foot (z 5.0, y 3.62) up to the ceiling, two panes in it
+	var tn := Vector3(0, 0.7, -0.55).normalized()   # up the slope
+	var nn := Vector3(0, 0.55, 0.7).normalized()    # out of it, forward and up
+	var B := Basis(Vector3(1, 0, 0), tn, nn)
+	var o := Vector3(0, 3.62, 5.0)
+	var L := 0.89
+	var t0 := 0.073
+	var t1 := 0.855
+	var wp := func(x: float, t: float) -> Vector3: return o + Vector3(x, 0, 0) + tn * t
+	for piece in [[-W, W, 0.0, t0], [-W, W, t1, L], [-0.107, 0.107, t0, t1], [-W, -1.213, t0, t1], [1.213, W, t0, t1]]:
+		var c: Vector3 = wp.call((piece[0] + piece[1]) / 2, (piece[2] + piece[3]) / 2) - nn * 0.03
+		mb.box(c, Vector3(piece[1] - piece[0], piece[3] - piece[2], 0.05), gl, 0.75, 6, 0, 0, B)
+	for sx in [-1, 1]:
+		var xa: float = sx * 0.107
+		var xb: float = sx * 1.213
+		var xm := (xa + xb) / 2
+		for t in [t0, t1]:
+			mb.box(wp.call(xm, t) - nn * 0.01, Vector3(absf(xb - xa), 0.03, 0.04), rub, 0.6, 0, 0, 0, B)
+		for x in [xa, xb]:
+			mb.box(wp.call(x, (t0 + t1) / 2) - nn * 0.01, Vector3(0.03, t1 - t0, 0.04), rub, 0.6, 0, 0, 0, B)
+		for x in [xa, xb]:   # round the panes' corners
+			for t in [t0, t1]:
+				var ix: float = x + (0.05 if x == min(xa, xb) else -0.05)
+				var it: float = t + (0.05 if t == t0 else -0.05)
+				mb.box(wp.call(ix, it) - nn * 0.01, Vector3(0.09, 0.09, 0.045), rub, 0.6, 0, 0, 0, B * Basis(Vector3(0, 0, 1), PI / 4))
+		_wiper(wp.call(xm - sx * 0.15, t1 - 0.02) + nn * 0.05, Vector3(1, 0, 0), -tn, 0.62, sx * 0.1, -sx * 0.7)
+		_pane(wp.call(xm, (t0 + t1) / 2) + nn * 0.03, absf(xb - xa), t1 - t0)
+	# the windshield's foot: a ledge of ribbed rubber over the dash
+	mb.box(Vector3(0, 3.6, 4.96), Vector3(2 * W, 0.05, 0.1), rub, 0.7)
+	for k in 40:
+		mb.box(Vector3(-1.4 + k * 0.071, 3.628, 4.93), Vector3(0.03, 0.012, 0.03), 0x2a2a2a, 0.7)
+	# the dash: the engineer's panel with its gauges, the fireman's plain
+	var dz := 4.93
+	mb.box(Vector3(0, 3.27, dz + 0.04), Vector3(2 * W, 0.66, 0.06), gg, 0.7, 6)
+	mb.quad(Vector3(-0.82, 3.27, dz), Vector3(-0.6, 0, 0), Vector3(0, 0.3, 0), A_F7DASH, 0.0, 0.5)
+	var dp := func(u: float, v: float) -> Vector3: return Vector3(-0.22 - u * 1.2, 3.57 - v * 0.6, dz)
+	var faces := [A_GPG3, A_GPG3, A_GPG4, A_GPG3]
+	for k in 4:
+		mb.gauge(dp.call(0.47 + k * 0.105, 0.6), Vector3(0, 0, -1), 0.05, faces[k], [0.3, 1.1, -0.4, 0.6][k], 0x2a2c2a)
+	for k in 2:
+		mb.cyl(dp.call(0.71 + k * 0.1, 0.35), dp.call(0.71 + k * 0.1, 0.35) + Vector3(0, 0, -0.03), 0.04, 0x0e0e0e, 0.2, 0.2, 14)
+	for k in 7:
+		_btn(mb, dp.call(0.45 + k * 0.06 + (0.03 if k > 3 else 0.0), 0.86), Vector3(0, 0, -1), 0.016, 0xe05a8a, 0.35)
+	var kn: Vector3 = dp.call(0.12, 0.84)
+	mb.cyl(kn, kn + Vector3(0, 0, -0.02), 0.05, 0xc8cacc, 0.25, 0.9, 16)
+	mb.cyl(kn + Vector3(0, 0, -0.02), kn + Vector3(0, 0, -0.05), 0.025, 0xeeeeea, 0.4, 0.1, 12)
+	mb.box(Vector3(-1.0, 3.14, dz - 0.05), Vector3(0.12, 0.1, 0.1), 0x151515, 0.5, 0, 0, 0.3)   # the independent brake
+	mb.cyl(Vector3(-1.0, 3.14, dz - 0.1), Vector3(-0.72, 3.13, dz - 0.16), 0.022, 0x151515, 0.5, 0.3, 8)
+	mb.cyl(Vector3(-0.85, 3.13, dz - 0.13), Vector3(-0.66, 3.13, dz - 0.17), 0.03, 0xb0141a, 0.4, 0.1, 10)
+	mb.box(Vector3(-1.32, 3.0, 4.78), Vector3(0.24, 0.6, 0.3), 0x2a2a2a, 0.6)   # its valve body
+	# the control stand at his left: the domed controller, the throttle lever, the speed recorder in its black case
+	var sc := Vector3(0.0, fl, 4.68)
+	mb.box(sc + Vector3(0, 0.3, 0), Vector3(0.46, 0.6, 0.42), gg, 0.6, 6)
+	mb.cyl(sc + Vector3(0, 0.6, 0), sc + Vector3(0, 0.78, 0), 0.24, gl, 0.5, 0.15, 24)
+	mb.cyl(sc + Vector3(0, 0.78, 0), sc + Vector3(0, 0.84, 0), 0.2, gl, 0.5, 0.15, 24)
+	mb.box(sc + Vector3(0, 0.845, -0.02), Vector3(0.3, 0.01, 0.06), 0x1a1a1a, 0.6)
+	mb.cyl(sc + Vector3(-0.05, 0.74, -0.12), sc + Vector3(-0.36, 0.75, -0.2), 0.022, 0xc8cacc, 0.2, 0.9, 10)
+	mb.ball(sc + Vector3(-0.37, 0.75, -0.2), 0.03, 0xdedede, 0.3, 0.5)
+	var rc := sc + Vector3(-0.02, 1.08, 0.12)
+	mb.box(rc, Vector3(0.32, 0.46, 0.14), 0x151617, 0.4, 0, 0, 0.2)
+	mb.gauge(rc + Vector3(0.02, -0.04, -0.075), Vector3(0, 0, -1), 0.11, A_F7REC, -0.5, 0xcfd2d4)
+	mb.quad(rc + Vector3(0, 0.18, -0.072), Vector3(-0.13, 0, 0), Vector3(0, 0.045, 0), A_F7PLATE, 0.0, 0.4)
+	mb.cyl(rc + Vector3(0.09, -0.19, -0.07), rc + Vector3(0.09, -0.19, -0.1), 0.03, 0x111111, 0.5, 0.0, 12)
+	mb.box(sc + Vector3(0.26, 0.95, -0.05), Vector3(0.06, 0.24, 0.1), 0x111111, 0.5)   # the radio handset
+	# the horn and bell cords from the ceiling, wooden handles on them
+	for k in 2:
+		var cx := -0.2 - k * 0.14
+		var cz := 4.55
+		var hy := 3.42 - k * 0.12
+		mb.cyl(Vector3(cx, top - 0.05, cz), Vector3(cx, hy + 0.15, cz), 0.004, 0xb8b4a8, 0.8, 0.0, 5)
+		mb.cyl(Vector3(cx, hy + 0.15, cz), Vector3(cx, hy - 0.12, cz), 0.025, 0x6a3a1e, 0.5, 0.0, 10)
+		mb.cyl(Vector3(cx, hy - 0.12, cz), Vector3(cx, hy - 0.32, cz), 0.004, 0xb8b4a8, 0.8, 0.0, 5)
+	# the seats: maroon leather on pedestals
+	for sx in [-1, 1]:
+		var sp := Vector3(sx * 0.68, fl, 3.75)
+		mb.cyl(sp, sp + Vector3(0, 0.45, 0), 0.05, 0x2a2a2a, 0.4, 0.6, 10)
+		mb.box(sp + Vector3(0, 0.53, 0), Vector3(0.5, 0.13, 0.48), 0x7a2228, 0.55)
+		mb.box(sp + Vector3(0, 0.9, -0.26), Vector3(0.5, 0.62, 0.12), 0x7a2228, 0.55, 0, 0, 0.0, Basis(Vector3(1, 0, 0), 0.12))
 
 static func _dda40x_nose(mb: MB) -> void:
 	var rot := Basis(Vector3(1, 0, 0), 0.25)
