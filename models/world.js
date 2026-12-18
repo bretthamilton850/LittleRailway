@@ -14,7 +14,7 @@ const CATS={passenger:'Passenger',freight:'Freight',commuter:'Commuter',highspee
 /* platform length (m) for each category: MAX_WAGONS of the longest engine in it, plus a few metres to stop in.
    passenger: InterCity 125, 2 power cars + 10 Mk3 coaches = 264 m;  commuter (six cars at most): Re 460 + 6 EW IV coaches + Bt = 207 m;
    bullet: Shinkansen, 2 end cars + 10 = 306 m.  tools/check_platforms.py checks these against the exported trains. */
-const PLATFORM={passenger:272,commuter:212,highspeed:314,tram:36};   // a tram stop: the G class (about 25 m) and room to stop
+const PLATFORM={passenger:272,commuter:212,highspeed:314,tram:72};   // a tram stop: twice the G class (about 25 m) and more, so there's room to stop without backing up
 function platLen(jobId){return PLATFORM[JOBS.find(j=>j.id===jobId).cat]}
 const ENGINES=[
  {id:'steam',cat:'passenger',wagons:4,name:'LNER A3 – "Flying Scotsman"',type:'Steam engine',blurb:'LNER A3 Flying Scotsman as BR No. 60103: Brunswick green, smoke deflectors and a double chimney. Top speed 145 km/h.',vmax:40.28,acc:.5,brk:1.1,dial:160,sp:48,pw:70},
