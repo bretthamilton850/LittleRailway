@@ -2142,17 +2142,17 @@ function tgvPowerCar(joint){const{TOP,Wd,NOSE,len}=TGV,h=len/2,v=newV(len,7.0),g
    bellows between cars */
 const TGVC_ATLAS=()=>{const or=linCss(TGV.OR),bd=linCss(TGV.BD),wh=linCss(TGV.WH);return atlas({
   band:[1024,96,(x,w,h)=>{x.fillStyle=bd;x.fillRect(0,0,w,h);const n=9;for(let k=0;k<n;k++){const a=k*w/n+10,ww=w/n-20;x.fillStyle='#4b5157';rrect(x,a-3,12,ww+6,h-24,12);x.fill();x.fillStyle='#141a20';rrect(x,a,15,ww,h-30,10);x.fill();x.fillStyle='rgba(255,255,255,.1)';x.fillRect(a+10,19,10,h-38)}}],
-  door:[128,320,(x,w,h)=>{x.fillStyle=or;x.fillRect(0,0,w,h);const Y=v=>(2.9-v)/1.95*h;x.fillStyle=wh;x.fillRect(0,Y(1.75),w,Y(1.55)-Y(1.75));x.strokeStyle='#8a4a12';x.lineWidth=3;x.strokeRect(14,Y(2.85),w-28,Y(1.0)-Y(2.85));
-    x.fillStyle='#141a20';rrect(x,30,Y(2.7),w-60,Y(2.05)-Y(2.7),10);x.fill();x.fillStyle='#8a4a12';x.fillRect(w-34,Y(1.95),10,26)}]})};
+  door:[128,320,(x,w,h)=>{x.fillStyle=or;x.fillRect(0,0,w,h);const Y=v=>(3.1-v)/2.15*h;x.fillStyle=wh;x.fillRect(0,Y(1.62),w,Y(1.36)-Y(1.62));x.strokeStyle='#8a4a12';x.lineWidth=3;x.strokeRect(14,Y(3.05),w-28,Y(1.0)-Y(3.05));
+    x.fillStyle='#141a20';rrect(x,30,Y(2.9),w-60,Y(2.2)-Y(2.9),10);x.fill();x.fillStyle='#8a4a12';x.fillRect(w-34,Y(1.95),10,26)}]})};
 function tgvCoach(idx){const len=18.2,h=len/2,v=newV(len,h+.25),g=v.g,D=v.dc;const A=TGVC_ATLAS();v.atlas=A.tex;
-  const TOP=3.42,BOT=.95,Wd=2.81,or=lin(TGV.OR),dk=lin(0x26292c);
+  const TOP=4.0,BOT=.95,Wd=2.81,or=lin(TGV.OR),dk=lin(0x26292c);
   const rings=[];for(const z of[-h+.02,-h+.4,0,h-.4,h-.02])rings.push({z,w:Wd,bot:BOT,top:TOP,shape:'c43',round:.3});
   g.add(profLoftP(rings,56,q=>q[1]<BOT+.04?[dk,.7,.2,0]:[or,.34,.1,0],true,true));
-  g.add(lowerSkin(rings,()=>1.75,TGV.OR,TGV.WH,.2,{r:.34,m:.1,M:16,off:.012}));
-  g.add(topSkin(rings,(rg,atY)=>atY(rg,3.12),TGV.GY,{r:.4,m:.35,M:30}));
+  g.add(lowerSkin(rings,()=>1.62,TGV.OR,TGV.WH,.26,{r:.34,m:.1,M:16,off:.012}));
+  g.add(topSkin(rings,(rg,atY)=>atY(rg,3.7),TGV.GY,{r:.4,m:.35,M:30}));
   const RG=rings[2];
-  for(const sx of[-1,1]){curvedDecal(D,RG,sx,1.78,2.84,-.55,len-2.3,A.R.band,4,{r:.3,m:.3},.016);curvedDecal(D,RG,sx,1.0,2.9,h-.82,.95,A.R.door,6,{r:.34,m:.1},.016);
+  for(const sx of[-1,1]){curvedDecal(D,RG,sx,1.8,3.08,-.55,len-2.3,A.R.band,4,{r:.3,m:.3},.016);curvedDecal(D,RG,sx,1.0,3.1,h-.82,.95,A.R.door,6,{r:.34,m:.1},.016);
     for(let k=0;k<2;k++)g.box(.36,.04,.5,{c:0x202326,r:.7,at:[sx*(Wd/2-.16),.5+k*.25,h-.82]});g.box(.02,.25,len-1.0,{c:0x2a2d30,r:.6,at:[sx*(Wd/2-.03),.86,0]})}
-  for(const s of[1,-1])g.box(1.7,2.3,.3,{c:0x1b1c1d,r:.9,at:[0,2.05,s*(h+.1)]});
+  for(const s of[1,-1])g.box(1.7,2.8,.3,{c:0x1b1c1d,r:.9,at:[0,2.3,s*(h+.1)]});
   for(const z of[-3,3])g.box(1.4,.05,1.0,{c:0x8f969c,r:.4,m:.5,at:[0,TOP+.01,z]});
   r4Bogie(v,-(h+.25));v.kind='coach';return v}
