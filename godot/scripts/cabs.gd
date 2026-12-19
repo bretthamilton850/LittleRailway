@@ -258,6 +258,7 @@ static func atlas() -> ImageTexture:
 	_r4_paint(im)
 	_gp_paint(im)
 	_f7_paint(im)
+	_tgv_paint(im)
 	im.generate_mipmaps()
 	_atlas = ImageTexture.create_from_image(im)
 	return _atlas
@@ -676,6 +677,7 @@ static func build(id: String, eye: Vector3) -> MeshInstance3D:
 		"dda40x": _dda40x(mb, eye)
 		"gp9": _gp9(mb, eye)
 		"f7": _f7(mb, eye)
+		"tgv": _tgv(mb, eye)
 		"ea": _ea(mb, eye)
 		"wclass": _tram_w(mb, eye)
 		"zclass": _tram_z(mb, eye)
@@ -701,6 +703,14 @@ static func build(id: String, eye: Vector3) -> MeshInstance3D:
 		em.mesh = eb.mesh_outdoor()
 		em.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.add_child(em)
+	if id == "tgv":   # the long orange nose seen through the windscreen
+		var tb := MB.new()
+		_tgv_nose(tb)
+		var tm := MeshInstance3D.new()
+		tm.mesh = tb.mesh_outdoor()
+		(tm.mesh.surface_get_material(0) as ShaderMaterial).set_shader_parameter("indoor", 1.0)
+		tm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.add_child(tm)
 	if id == "f7":   # the nose seen through the windshield
 		var fb := MB.new()
 		_f7_nose(fb)
@@ -3122,6 +3132,181 @@ static func _f7(mb: MB, e: Vector3) -> void:
 		mb.cyl(sp, sp + Vector3(0, 0.45, 0), 0.05, 0x2a2a2a, 0.4, 0.6, 10)
 		mb.box(sp + Vector3(0, 0.53, 0), Vector3(0.5, 0.13, 0.48), 0x7a2228, 0.55)
 		mb.box(sp + Vector3(0, 0.9, -0.26), Vector3(0.5, 0.62, 0.12), 0x7a2228, 0.55, 0, 0, 0.0, Basis(Vector3(1, 0, 0), 0.12))
+
+# ---------- the TGV's cab faces ----------
+const A_TGVPLATE := Rect2(0.75, 0.6875, 0.125, 0.0625)      # TGV: "TGV 23031 / VITESSE LIMITE / 270 km/h"
+const A_TGVSPEED := Rect2(0.875, 0.6875, 0.125, 0.125)      # TGV: the speedometer, black
+const A_TGVBARS := Rect2(0.75, 0.75, 0.125, 0.0625)         # TGV: the row of upright meters
+const A_TGVKEYS := Rect2(0.5, 0.8125, 0.125, 0.09375)       # TGV: the switch box's face
+
+static func _tgv_paint(im: Image) -> void:
+	# the plate: white, black lettering in three lines, a thin border
+	var P := Vector2i(768, 704)
+	im.fill_rect(Rect2i(P, Vector2i(128, 64)), Color(0.12, 0.1, 0.09))
+	im.fill_rect(Rect2i(P.x + 4, P.y + 6, 120, 52), Color(0.86, 0.86, 0.84))
+	im.fill_rect(Rect2i(P.x + 7, P.y + 9, 114, 46), Color(0.94, 0.94, 0.92))
+	for r in [[12, 13, 86, 7], [27, 22, 70, 5], [40, 34, 50, 6]]:
+		im.fill_rect(Rect2i(P.x + r[1], P.y + r[0], r[2], r[3]), Color(0.08, 0.08, 0.08))
+	# the speedometer: black, white figures, an orange band near the top of its range
+	_dial(im, Rect2i(896, 704, 128, 128), Color(0.06, 0.06, 0.07), Color(0.9, 0.9, 0.86), Color(0.95, 0.5, 0.1), 0.9)
+	# four upright meters: black housings, pale windows with a scale and a red pointer
+	var B := Vector2i(768, 768)
+	im.fill_rect(Rect2i(B, Vector2i(128, 64)), Color(0.05, 0.05, 0.05))
+	for k in 4:
+		var x := B.x + 6 + k * 31
+		im.fill_rect(Rect2i(x, B.y + 6, 26, 52), Color(0.16, 0.16, 0.17))
+		im.fill_rect(Rect2i(x + 4, B.y + 10, 18, 44), Color(0.75, 0.74, 0.7))
+		for t in 6:
+			im.fill_rect(Rect2i(x + 5, B.y + 13 + t * 7, 7, 1), Color(0.1, 0.1, 0.1))
+		im.fill_rect(Rect2i(x + 4, B.y + 20 + k * 6, 18, 2), Color(0.85, 0.1, 0.05))
+	# the switch box: dark brown, rows of small black toggles with pale tips, a strip of labels
+	var K := Vector2i(512, 832)
+	im.fill_rect(Rect2i(K, Vector2i(128, 96)), Color(0.24, 0.17, 0.13))
+	for r in 3:
+		im.fill_rect(Rect2i(K.x + 6, K.y + 8 + r * 29, 116, 5), Color(0.55, 0.52, 0.48))
+		for c in 9:
+			var x := K.x + 9 + c * 12
+			im.fill_rect(Rect2i(x, K.y + 16 + r * 29, 8, 12), Color(0.02, 0.02, 0.02))
+			im.fill_rect(Rect2i(x + 2, K.y + 17 + r * 29 + (0 if (r + c) % 3 else 6), 4, 4), Color(0.8, 0.8, 0.78))
+
+## the TGV's nose seen through the windscreen, lit like the scenery (set `indoor` where it's built): the orange nose
+## falling away from the windscreen to the brow, the headlights' black housings on it (TGV in engines.js)
+const TGV_OR := 0xa35a1c
+const TGV_ZT := 11.055
+const TGV_P := [[0.0, 1.42], [0.2, 1.62], [0.4, 1.8], [1.0, 2.05], [2.0, 2.35], [3.0, 2.6], [3.9, 2.82]]
+const TGV_W := [[0.0, 2.52], [0.15, 2.66], [0.5, 2.75], [1.2, 2.79], [2.5, 2.81], [3.9, 2.81]]
+static func _tgv_lerp(t: Array, d: float) -> float:
+	for k in t.size() - 1:
+		if d <= t[k + 1][0]:
+			return lerpf(t[k][1], t[k + 1][1], (d - t[k][0]) / (t[k + 1][0] - t[k][0]))
+	return t[t.size() - 1][1]
+static func _tgv_nose(mb: MB) -> void:
+	var n := 26
+	for k in n:
+		var da := 3.95 * k / float(n)
+		var db := 3.95 * (k + 1) / float(n)
+		var ya := _tgv_lerp(TGV_P, da) - 0.02
+		var yb := _tgv_lerp(TGV_P, db) - 0.02
+		var za := TGV_ZT - da
+		var zb := TGV_ZT - db
+		var c := Vector3(0, (ya + yb) / 2 - 0.03, (za + zb) / 2)
+		var b := Basis(Vector3(1, 0, 0), atan2(ya - yb, za - zb) * -1.0)
+		var wd := _tgv_lerp(TGV_W, (da + db) / 2) * 0.9
+		mb.box(c, Vector3(wd, 0.06, Vector2(za - zb, ya - yb).length() + 0.02), TGV_OR, 0.8, 0, 0, 0.0, b)
+	for sx in [-1, 1]:
+		mb.box(Vector3(sx * 0.6, _tgv_lerp(TGV_P, 0.33) + 0.01, TGV_ZT - 0.33), Vector3(0.7, 0.05, 0.3), 0x1c1f22, 0.4, 0, 0, 0.0, Basis(Vector3(1, 0, 0), -0.6))
+
+## the TGV Sud-Est's cab (from photos of the cabs of 23031, 23088 and 23002): the driver in the middle under the wide
+## raked windscreen. A broad chocolate-brown desk; on it in front of him the big controller wheel lying flat, its ring
+## bound in brown leather, the brown cover on its hub; to his left the switch box angled toward him, a small lever and
+## the red emergency button; to his right a black plate and yellow and red buttons. The fascia rising to the glass:
+## the white plate "TGV 23031 · VITESSE LIMITE · 270 km/h" on the left, two white gauges and a digital display in the
+## middle, the black speedometer and a speaker grille on the right, the row of upright meters at the far right. Dark
+## grey walls round the side windows, a dark ceiling with the roller blind over the glass, an orange cloth seat.
+static func _tgv(mb: MB, e: Vector3) -> void:
+	var ZT := TGV_ZT
+	var fl := 1.78
+	var W := 1.33
+	var z0 := ZT - 7.0
+	var top := 3.78
+	var wall_c := 0x6a6d70
+	var ceil := 0x5a5d60
+	var brown := 0x6e5c50
+	var dbrown := 0x574940
+	var rub := 0x0e0f10
+	mb.box(Vector3(0, fl - 0.04, ZT - 5.2), Vector3(2 * W, 0.08, 3.8), 0x5a5c5e, 0.9, 6)
+	mb.box(Vector3(0, top, (z0 + ZT - 4.95) / 2), Vector3(2 * W, 0.05, ZT - 4.95 - z0), ceil, 0.8)
+	for sx in [-1, 1]:
+		wall(mb, "x", sx * W, z0, ZT - 3.9, fl, top, [[ZT - 5.4, ZT - 4.6, 2.98, 3.36], [ZT - 6.13, ZT - 5.64, 2.98, 3.4]], wall_c, 0.75, 6, 0.05, rub)
+	wall(mb, "z", z0, -W, W, fl, top, [], wall_c, 0.75, 6, 0.05, rub)
+	mb.box(Vector3(0.0, (fl + 3.6) / 2, z0 + 0.03), Vector3(0.66, 3.6 - fl, 0.02), 0x45484b, 0.7)
+	mb.box(Vector3(0.26, 2.75, z0 + 0.06), Vector3(0.04, 0.14, 0.05), 0x9aa1a8, 0.3, 0, 0, 0.7)
+	# the windscreen: a sloping wall from its foot (d 3.95) to the ceiling (d 4.95), the wide opening in it
+	var o := Vector3(0, 2.83, ZT - 3.95)
+	var tn := Vector3(0, 0.64, -1.0).normalized()
+	var nn := Vector3(0, 1.0, 0.64).normalized()
+	var B := Basis(Vector3(1, 0, 0), tn, nn)
+	var L := Vector2(1.0, 0.95).length()
+	var t0 := 0.07
+	var t1 := L - 0.06
+	var wp := func(x: float, t: float) -> Vector3: return o + Vector3(x, 0, 0) + tn * t
+	for piece in [[-W, W, 0.0, t0, rub], [-W, W, t1, L, ceil], [-W, -1.08, t0, t1, wall_c], [1.08, W, t0, t1, wall_c], [-0.03, 0.03, t0, t1, rub]]:
+		mb.box(wp.call((piece[0] + piece[1]) / 2, (piece[2] + piece[3]) / 2) - nn * 0.03, Vector3(piece[1] - piece[0], piece[3] - piece[2], 0.05), piece[4], 0.6, 0, 0, 0, B)
+	for x in [-1.1, 1.1]:   # the rubber round the glass
+		mb.box(wp.call(x, (t0 + t1) / 2) - nn * 0.01, Vector3(0.04, t1 - t0, 0.04), rub, 0.6, 0, 0, 0, B)
+	mb.box(wp.call(0, t1) - nn * 0.01, Vector3(2.2, 0.04, 0.04), rub, 0.6, 0, 0, 0, B)
+	for sx in [-1, 1]:
+		var xm: float = sx * 0.55
+		_wiper(wp.call(xm + sx * 0.4, t1 - 0.03) + nn * 0.05, Vector3(1, 0, 0), -tn, 0.8, -sx * 0.25, sx * 0.9)
+		_pane(wp.call(xm, (t0 + t1) / 2) + nn * 0.03, 1.05, t1 - t0)
+	mb.cyl(wp.call(-1.0, L - 0.02) - nn * 0.08, wp.call(1.0, L - 0.02) - nn * 0.08, 0.05, 0x1c1d1e, 0.6, 0.2, 12)   # the roller blind
+	# the desk: its top, the front under it, the fascia rising to the glass
+	var dy := 2.5
+	var dz0 := ZT - 5.35
+	var dz1 := ZT - 4.55
+	mb.box(Vector3(0, dy - 0.03, (dz0 + dz1) / 2), Vector3(2 * W - 0.04, 0.06, dz1 - dz0), brown, 0.55, 6)
+	mb.box(Vector3(0, (fl + dy) / 2, dz0 + 0.25), Vector3(2 * W - 0.04, dy - fl, 0.04), dbrown, 0.7, 6)
+	mb.box(Vector3(0, dy - 0.02, dz0 - 0.02), Vector3(2 * W - 0.04, 0.05, 0.06), 0x4a382c, 0.5)
+	var fo := Vector3(0, dy, dz1)
+	var ft := Vector3(0, 0.34, 0.55).normalized()
+	var fn := Vector3(0, 0.55, -0.34).normalized()
+	var FB := Basis(Vector3(1, 0, 0), ft, -fn)
+	var FL := Vector2(0.55, 0.34).length()
+	mb.box(fo + ft * FL / 2 + fn * -0.03, Vector3(2 * W - 0.04, FL, 0.05), brown, 0.55, 6, 0, 0, FB)
+	var fp := func(x: float, t: float) -> Vector3: return fo + Vector3(x, 0, 0) + ft * t * FL + fn * 0.003
+	# on the fascia, left to right as the driver sees it (left is +x)
+	mb.quad(fp.call(0.7, 0.55), Vector3(-0.15, 0, 0), ft * 0.075, A_TGVPLATE, 0.0, 0.4)
+	mb.box(fp.call(0.7, 0.33), Vector3(0.18, 0.012, 0.05), 0xe8c020, 0.5, 0, 0, 0.0, FB)
+	mb.gauge(fp.call(0.42, 0.7), fn, 0.045, A_GPG2, 0.4, 0x1a1a1a)
+	for k in 2:
+		mb.gauge(fp.call(0.16 - k * 0.13, 0.72), fn, 0.055, A_GPG1, [0.6, -0.3][k], 0x1a1a1a)
+	mb.box(fp.call(0.04, 0.95) + fn * 0.01, Vector3(0.16, 0.012, 0.04), 0x2ea84a, 0.5, 0, 0.4, 0.0, FB)
+	mb.box(fp.call(-0.16, 0.45) + fn * 0.01, Vector3(0.12, 0.012, 0.05), 0x120808, 0.4, 0, 0.0, 0.0, FB)
+	mb.box(fp.call(-0.13, 0.45) + fn * 0.015, Vector3(0.03, 0.012, 0.035), 0xff3010, 0.4, 0, 1.2, 0.0, FB)
+	for k in 7:
+		mb.box(fp.call(0.31, 0.25 + k * 0.08) + fn * 0.005, Vector3(0.16, 0.012, 0.015), 0x0a0a0a, 0.6, 0, 0, 0.0, FB)
+	mb.gauge(fp.call(-0.42, 0.5), fn, 0.1, A_TGVSPEED, -0.6, 0x1a1a1a)
+	for r in 5:
+		for c in 5:
+			mb.cyl(fp.call(-0.6 + c * 0.025, 0.4 + r * 0.06), fp.call(-0.6 + c * 0.025, 0.4 + r * 0.06) + fn * 0.004, 0.006, 0x050505, 0.6, 0.0, 6)
+	mb.quad(fp.call(-0.92, 0.5) + fn * 0.01, Vector3(-0.17, 0, 0), ft * 0.085, A_TGVBARS, 0.0, 0.4)
+	for k in 4:
+		_btn(mb, fp.call(0.9 - k * 0.06, 0.2), fn, 0.012, [0xe02020, 0x2ea84a, 0xe0c020, 0xffffff][k], 0.4)
+	# the controller wheel lying on the desk in front of him: the leather-bound ring, its spokes, the cover on the hub
+	var wc := Vector3(0, dy + 0.08, ZT - 4.95)
+	var n := 28
+	for k in n:
+		var a0 := TAU * k / n
+		var a1 := TAU * (k + 1) / n
+		mb.cyl(wc + Vector3(cos(a0) * 0.27, 0, sin(a0) * 0.22), wc + Vector3(cos(a1) * 0.27, 0, sin(a1) * 0.22), 0.022, 0x7e5440, 0.5, 0.0, 8)
+	for a in [PI * 0.5, PI * 1.15, PI * 1.85]:
+		mb.cyl(wc, wc + Vector3(cos(a) * 0.26, -0.01, sin(a) * 0.21), 0.01, 0x8a8c8e, 0.3, 0.8, 6)
+	mb.cyl(wc + Vector3(0, -0.08, 0), wc, 0.05, 0x1a1a1a, 0.5, 0.4, 12)
+	mb.box(wc + Vector3(0, 0.035, 0.02), Vector3(0.42, 0.045, 0.28), 0x705444, 0.5, 0, 0, 0.0, Basis(Vector3(1, 0, 0), 0.08))
+	mb.box(wc + Vector3(0, 0.06, 0.0), Vector3(0.36, 0.005, 0.2), 0x5e4638, 0.5, 0, 0, 0.0, Basis(Vector3(1, 0, 0), 0.08))
+	# at his left: the switch box angled toward him, the small lever, the red emergency button, a few toggles
+	var kb := Basis(Vector3(0, 1, 0), -0.35) * Basis(Vector3(1, 0, 0), -0.6)
+	var kc := Vector3(0.5, dy + 0.06, ZT - 5.15)
+	mb.box(kc, Vector3(0.3, 0.2, 0.12), dbrown, 0.6, 0, 0, 0.0, kb)
+	mb.quad(kc + kb * Vector3(0, 0, -0.061), kb * Vector3(-0.14, 0, 0), kb * Vector3(0, 0.09, 0), A_TGVKEYS, 0.0, 0.5)
+	mb.cyl(Vector3(0.62, dy, ZT - 4.85), Vector3(0.62, dy + 0.14, ZT - 4.82), 0.012, 0x111111, 0.5, 0.3, 8)
+	mb.ball(Vector3(0.62, dy + 0.15, ZT - 4.82), 0.022, 0x111111, 0.5)
+	mb.cyl(Vector3(0.95, dy, ZT - 4.8), Vector3(0.95, dy + 0.04, ZT - 4.8), 0.035, 0x1a1a1a, 0.5, 0.2, 12)
+	mb.cyl(Vector3(0.95, dy + 0.04, ZT - 4.8), Vector3(0.95, dy + 0.07, ZT - 4.8), 0.045, 0xd81a14, 0.4, 0.0, 14)
+	for k in 3:
+		_toggle(mb, Vector3(0.78 + k * 0.05, dy + 0.01, ZT - 5.0), Vector3.UP, Vector3(0, 0, 1))
+	# at his right: the black plate with its round knob, yellow and red buttons
+	mb.box(Vector3(-0.55, dy + 0.01, ZT - 4.95), Vector3(0.3, 0.015, 0.28), 0x101010, 0.6)
+	mb.cyl(Vector3(-0.55, dy + 0.01, ZT - 4.95), Vector3(-0.55, dy + 0.035, ZT - 4.95), 0.05, 0x1a1a1a, 0.5, 0.3, 14)
+	mb.cyl(Vector3(-0.25, dy, ZT - 5.2), Vector3(-0.25, dy + 0.035, ZT - 5.2), 0.025, 0xe8c020, 0.4, 0.0, 12)
+	mb.cyl(Vector3(-0.7, dy, ZT - 5.22), Vector3(-0.7, dy + 0.012, ZT - 5.22), 0.04, 0xc8281e, 0.4, 0.0, 12)
+	mb.cyl(Vector3(-0.7, dy + 0.012, ZT - 5.22), Vector3(-0.7, dy + 0.05, ZT - 5.22), 0.022, 0x111111, 0.4, 0.0, 12)
+	# the seat: orange cloth on a pedestal, the assistant's folded against the wall
+	var sp := Vector3(0, fl, ZT - 6.2)
+	mb.cyl(sp, sp + Vector3(0, 0.45, 0), 0.05, 0x2a2a2a, 0.4, 0.6, 10)
+	mb.box(sp + Vector3(0, 0.52, 0), Vector3(0.52, 0.12, 0.5), 0x7a5246, 0.85)
+	mb.box(sp + Vector3(0, 0.95, -0.27), Vector3(0.52, 0.72, 0.12), 0x7a5246, 0.85, 0, 0, 0.0, Basis(Vector3(1, 0, 0), 0.12))
+	mb.box(Vector3(1.15, fl + 0.6, ZT - 6.3), Vector3(0.3, 0.5, 0.12), 0x7a5246, 0.85)
 
 static func _dda40x_nose(mb: MB) -> void:
 	var rot := Basis(Vector3(1, 0, 0), 0.25)

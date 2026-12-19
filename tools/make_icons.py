@@ -295,7 +295,16 @@ circ(d,8,52,2.0,col=A)
 wheels(d,[18,28],77,4.0); wheels(d,[70,80],77,4.0)
 save(im,'f7')
 
-o=Image.new('RGBA',(106*27+10,110),(13,17,22,255))
-for i,n in enumerate(['logging','mining','country','mountain','sydney','steam','diesel','electric','shinkansen','bigboy','hst','dda40x','ea','qj','zero','hudson','coal','re460','wclass','zclass','gclass','melbourne','highlands','sanfrancisco','cablecar','gp9','f7']):
+# tgv: the long sloping nose under the windscreen, the white stripe, the grey panel on the power car, a trailer behind
+im,d=new(); rails(d)
+d.polygon([tuple(P(x,y)) for x,y in [(92,40),(40,40),(32,42),(24,48),(14,54),(6,58),(3,62),(3,68),(92,68)]],fill=C)
+d.polygon([tuple(P(x,y)) for x,y in [(31,43),(39,41),(39,47),(24,48)]],fill=T)
+line(d,[(8,61),(92,61)],2.0,col=A)
+rr(d,(50,45,88,56),1.5,col=T)
+wheels(d,[18,28],77,3.8); wheels(d,[66,76],77,3.8)
+save(im,'tgv')
+
+o=Image.new('RGBA',(106*28+10,110),(13,17,22,255))
+for i,n in enumerate(['logging','mining','country','mountain','sydney','steam','diesel','electric','shinkansen','bigboy','hst','dda40x','ea','qj','zero','hudson','coal','re460','wclass','zclass','gclass','melbourne','highlands','sanfrancisco','cablecar','gp9','f7','tgv']):
     o.alpha_composite(Image.open(f'/home/claude/littlerailway/godot/data/ui/icon_{n}.pngd'),(i*106,7))
 o.resize((o.width*2,o.height*2)).save('/tmp/icons.png')

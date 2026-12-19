@@ -2065,3 +2065,94 @@ function atsfCoach(idx){const len=21.5,h=len/2,v=newV(len,7.6),g=v.g,D=v.dc;cons
   for(const s of[1,-1])g.box(1.3,2.6,.25,{c:0x1b1b1b,r:.9,at:[0,2.6,s*(h+.05)]});
   g.box(2.4,.4,len-7,{c:0x26282b,r:.7,at:[0,.85,0]});for(const sx of[-1,1])g.cz(.2,3.0,{c:0x2a2c2f,r:.6,at:[sx*.7,.75,-1.5]},12);
   bogie(v,7.6,2.6,.46);bogie(v,-7.6,2.6,.46);wheels(v,[7.6-1.3,7.6+1.3,-7.6-1.3,-7.6+1.3],.46,0,false);couplers(v,'none');v.kind='coach';return v}
+
+/* ---------- Alsthom TGV Sud-Est (1981), from photos of sets 16, 82 and others in the original orange: a power car at
+   each end and articulated trailers between, sharing a bogie at each joint. The power car's long nose falls gently
+   from the raked windscreen to a rounded brow over the front, the two lozenge headlights either side of a little
+   grille just above the crease, under it the bumper band with "SNCF" on its dark grille; the windscreen's two panes
+   and the side windows in black under the light grey visor that runs back as the roof; a white stripe along the
+   side; the cab door with its number; behind it the big grey panel with "TGV"; the roof fairing and two single-arm
+   pantographs. ---------- */
+const TGV={OR:0xf49a3c,GY:0xb9c0c7,WH:0xf2f2ee,BD:0x7f868d,len:22.15,TOP:4.0,Wd:2.81,NOSE:7.2,
+  P:pchip([[0,1.42],[.08,1.5],[.2,1.62],[.4,1.8],[1.0,2.05],[2.0,2.35],[3.0,2.6],[3.9,2.82],[5.0,3.5],[5.5,3.78],[6.2,3.96],[6.8,4.0],[7.2,4.0]]),
+  B:pchip([[0,.55],[.4,.56],[1.4,.62],[2.4,1.0],[7.2,1.0]]),
+  W:pchip([[0,2.52],[.15,2.66],[.5,2.75],[1.2,2.79],[2.5,2.81],[7.2,2.81]]),
+  R:pchip([[0,.38],[.4,.34],[1.2,.28],[2.5,.22],[7.2,.22]])};
+const TGV_ATLAS=()=>{const or=linCss(TGV.OR),bd=linCss(TGV.BD),wh=linCss(TGV.WH),bk='#0d0f11';
+  const glass=(x,a,b,w,h,r)=>{x.fillStyle=bk;rrect(x,a,b,w,h,r);x.fill();const gr=x.createLinearGradient(a,b,a+w*.6,b+h);gr.addColorStop(0,'#4a5b6b');gr.addColorStop(.5,'#141b22');gr.addColorStop(1,'#1e2830');x.fillStyle=gr;rrect(x,a+5,b+5,w-10,h-10,Math.max(1,r-4));x.fill();
+    x.fillStyle='rgba(255,255,255,.12)';x.beginPath();x.moveTo(a+w*.12,b+7);x.lineTo(a+w*.24,b+7);x.lineTo(a+w*.1,b+h-7);x.lineTo(a+w*.04,b+h-7);x.fill()};
+  return atlas({
+  /* the windscreen (x -1.15..1.15 over d 3.95..4.95): two panes in a black frame, a thin bar between */
+  ws:[512,224,(x,w,h)=>{x.fillStyle=or;x.fillRect(0,0,w,h);x.fillStyle=bk;rrect(x,4,6,w-8,h-12,18);x.fill();glass(x,12,14,w/2-16,h-28,12);glass(x,w/2+4,14,w/2-16,h-28,12)}],
+  /* the headlights on the brow (x -1.15..1.15, d .12..0.55): two lozenge lenses, the little grille between */
+  lamps:[512,128,(x,w,h)=>{x.fillStyle=or;x.fillRect(0,0,w,h);const X=v=>(v+1.15)/2.3*w;
+    for(const s of[-1,1]){const a=X(s*.22),b=X(s*.98),l=Math.min(a,b),r=Math.max(a,b);x.fillStyle='#22262a';x.beginPath();x.moveTo(l+10,h*.18);x.lineTo(r-4,h*.18);x.quadraticCurveTo(r+6,h*.5,r-4,h*.82);x.lineTo(l+10,h*.82);x.quadraticCurveTo(l-6,h*.5,l+10,h*.18);x.fill();
+      x.fillStyle='#d8dde2';x.beginPath();x.moveTo(l+14,h*.24);x.lineTo(r-8,h*.24);x.quadraticCurveTo(r,h*.5,r-8,h*.76);x.lineTo(l+14,h*.76);x.quadraticCurveTo(l+2,h*.5,l+14,h*.24);x.fill()}
+    x.fillStyle='#3a2e22';x.fillRect(X(-.18),h*.22,X(.18)-X(-.18),h*.56);x.fillStyle=or;for(let k=0;k<7;k++)x.fillRect(X(-.16)+k*(X(.16)-X(-.16))/7,h*.26,5,h*.48)}],
+  /* the dark grille across the bumper with SNCF */
+  sncf:[512,112,(x,w,h)=>{x.fillStyle='#3e4246';rrect(x,0,0,w,h,10);x.fill();for(let k=0;k<6;k++){x.fillStyle='#24272a';x.fillRect(10,10+k*16,w-20,8)}
+    x.fillStyle='#c9ced2';x.font='italic 900 78px "DejaVu Sans", Arial, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('SNCF',w/2,h*.56)}],
+  /* the cab door: its outline, the number, a handle */
+  door:[128,320,(x,w,h)=>{x.fillStyle=or;x.fillRect(0,0,w,h);x.strokeStyle='#8a4a12';x.lineWidth=3;x.beginPath();x.moveTo(14,h-8);x.lineTo(14,30);x.quadraticCurveTo(14,8,40,8);x.lineTo(w-14,8);x.lineTo(w-14,h-8);x.stroke();
+    x.fillStyle='#ffffff';x.font='700 44px "DejaVu Sans", Arial, sans-serif';x.textAlign='center';x.fillText('82',w/2+6,h*.33);x.fillStyle='#8a4a12';x.fillRect(w-34,h*.46,10,30)}],
+  /* the big grey panel along the power car's side, edged in white */
+  gp:[1024,128,(x,w,h)=>{x.fillStyle=or;x.fillRect(0,0,w,h);x.fillStyle=wh;rrect(x,2,2,w-4,h-4,8);x.fill();x.fillStyle=bd;rrect(x,7,7,w-14,h-14,6);x.fill();x.fillStyle='rgba(255,255,255,.06)';for(let k=0;k<w;k+=64)x.fillRect(k,8,2,h-16)}],
+  tgv:[256,128,(x,w,h)=>{x.fillStyle=bd;x.fillRect(0,0,w,h);x.fillStyle='#f4f4f0';x.font='italic 900 88px "DejaVu Sans", Arial, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('TGV',w/2,h/2+4)}],
+  /* the roof fairing's grilles */
+  grl:[512,64,(x,w,h)=>{x.fillStyle='#5e646a';x.fillRect(0,0,w,h);for(let k=6;k<w-6;k+=9){x.fillStyle='#1e2124';x.fillRect(k,8,5,h-16)}}],
+  num:[192,40,(x,w,h)=>{x.fillStyle=or;x.fillRect(0,0,w,h);x.fillStyle='#5a3410';x.font='600 15px "DejaVu Sans", Arial, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('TGV 23164',w/2,h*.32);x.fillText('PSE  ·  SNCF',w/2,h*.75)}]})};
+function tgvPowerCar(joint){const{TOP,Wd,NOSE,len}=TGV,h=len/2,v=newV(len,7.0),g=v.g,G=v.gl,D=v.dc,F=v.fg;const A=TGV_ATLAS();v.atlas=A.tex;
+  const zt=h-.02,or=lin(TGV.OR),dk=lin(0x26292c);
+  const ringAt=z=>{const d=zt-z;if(d>=NOSE)return{z,w:Wd,bot:1.0,top:TOP,shape:'c43',round:.22,t:-1,d};const dd=Math.max(0,d);return{z,w:TGV.W(dd),bot:TGV.B(dd),top:TGV.P(dd),shape:'c43',round:TGV.R(dd),t:dd,d}};
+  const ds=[0,.01,.025,.05,.08,.12,.16,.2,.25,.3,.36,.44,.52,.6,.7,.8,.9,1.0,1.15,1.3,1.5,1.7,2.0,2.3,2.6,3.0,3.4,3.7,3.9,4.1,4.3,4.5,4.7,4.9,5.0,5.15,5.3,5.5,5.75,6.0,6.3,6.6,6.9,7.2];
+  const zs=ds.map(d=>zt-d);for(let k=1;k<=10;k++)zs.push(zt-NOSE-(zt-NOSE+h)*k/10);zs.push(-h+.01);
+  const rings=[...new Set(zs.map(z=>+z.toFixed(4)))].sort((a,b)=>a-b).map(ringAt);
+  g.add(profLoftP(rings,84,(q,rg)=>q[1]<rg.bot+.02?[dk,.7,.2,0]:[or,.34,.1,0],true,true));
+  /* the white stripe along the side, back from the nose; the light grey visor over the cab and the roof */
+  g.add(lowerSkin(rings.filter(rg=>rg.d>=.95),()=>1.62,TGV.OR,TGV.WH,.26,{r:.34,m:.1,M:20,off:.012}));
+  g.add(topSkin(rings.filter(rg=>rg.top>3.74),(rg,atY)=>atY(rg,3.72),TGV.GY,{r:.4,m:.35,M:36}));
+  /* the windscreen, the headlights on the brow; the side windows; the SNCF grille on the bumper */
+  surfDecal(D,ringAt,zt-4.95,zt-3.95,-1.15,1.15,A.R.ws,.012,16,10,{r:.1,m:.25});
+  surfDecal(D,ringAt,zt-.55,zt-.12,-1.15,1.15,A.R.lamps,.014,20,8,{r:.3,m:.15});
+  for(const sx of[-1,1]){sidePatch(g,ringAt,sx,[[zt-5.4,2.95],[zt-4.35,2.95],[zt-4.95,3.38],[zt-5.4,3.38]],{c:0x0c0e10,r:.1,m:.3},null,.012);
+    sidePatch(g,ringAt,sx,[[zt-6.15,2.95],[zt-5.62,2.95],[zt-5.62,3.42],[zt-6.15,3.42]],{c:0x0c0e10,r:.1,m:.3},null,.012);
+    for(const[a,b]of[[5.42,5.6],[6.17,6.25]])sidePatch(g,ringAt,sx,[[zt-b,2.92],[zt-a,2.92],[zt-a,3.44],[zt-b,3.44]],{c:0x9aa1a8,r:.3,m:.6},null,.016)}
+  decal(D,[0,.98,zt+.006],[1,0,0],[0,1,0],1.55,.34,A.R.sncf,{r:.4,m:.5});
+  for(const sx of[-1,1]){g.cz(.08,.03,{c:0xfff6dc,e:.6,r:.1,at:[sx*.62,TGV.P(.3)+.02,zt-.26]},12);v.lamps.push([sx*.62,TGV.P(.3),zt-.2,.1])}
+  /* the cab door, its number, steps and grab rails; the grey panel with TGV; small lettering */
+  const RG={w:Wd,bot:1.0,top:TOP,shape:'c43',round:.22};
+  for(const sx of[-1,1]){curvedDecal(D,RG,sx,1.66,3.5,zt-6.85,.72,A.R.door,6,{r:.34,m:.1},.014);
+    curvedDecal(D,RG,sx,1.85,3.42,(zt-7.9+(-h+.7))/2,(zt-7.9)-(-h+.7),A.R.gp,4,{r:.34,m:.2},.014);
+    curvedDecal(D,RG,sx,2.3,2.95,zt-9.1,1.3,A.R.tgv,3,{r:.34,m:.2},.02);
+    decal(D,[sx*(Wd/2+.012),1.2,zt-6.85],[0,0,-sx],[0,1,0],.8,.17,A.R.num,{r:.34,m:.1});
+    for(const y of[.55,.85])g.box(.4,.04,.36,{c:0x202326,r:.7,at:[sx*(Wd/2-.18),y,zt-6.85]});
+    for(const dz of[-.42,.42])F.tube([sx*(Wd/2+.05),1.2,zt-6.85+dz],[sx*(Wd/2+.05),2.6,zt-6.85+dz],.015,.015,{c:0xb8bcc0,r:.3,m:.7},6)}
+  /* the roof: the fairing over the equipment with grilles along its sides, two single-arm pantographs at the back */
+  {const z0=-h+1.2,z1=zt-7.4,zc=(z0+z1)/2,L=z1-z0;g.box(2.2,.22,L,{c:TGV.GY,r:.4,m:.35,at:[0,TOP+.1,zc]});for(const sx of[-1,1])decal(D,[sx*1.106,TOP+.1,zc],[0,0,-sx],[0,1,0],L-.4,.16,A.R.grl,{r:.5,m:.3});
+    g.box(1.4,.04,3.0,{c:0x7c838a,r:.4,m:.5,at:[0,TOP+.23,zc+2.5]})}
+  re4Pantograph(g,-h+3.6,false,TOP+.22);re4Pantograph(g,-h+6.2,true,TOP+.22);
+  /* the bumper's dark skirt and plough; the bogies; the joint bogie behind for the first trailer */
+  g.add(loftP([{z:zt-1.5,w:2.4,h:.3,yc:.42,e:3},{z:zt-.3,w:2.0,h:.28,yc:.4,e:3},{z:zt+.04,w:1.0,h:.22,yc:.36,e:3}],16,()=>[lin(0x2a2d30),.6,.3,0],true,true));
+  r4Bogie(v,7.0);r4Bogie(v,-7.0);if(joint)r4Bogie(v,-(h+.25));
+  g.box(1.6,2.2,.3,{c:0x1b1c1d,r:.9,at:[0,2.2,-h-.05]});
+  F.box(.04,.25,.7,{c:0x9aa1a8,r:.3,m:.6,at:[Wd/2,2.1,zt-6.2]});
+  v.cab=[0,3.08,zt-5.75];v.kind='tgv';return v}
+/* the TGV's articulated trailers: shorter cars on a bogie shared at each joint (their pivots at the joints); orange
+   below, the white stripe, the grey window band, orange over it under the light grey roof; a door at one end, the
+   bellows between cars */
+const TGVC_ATLAS=()=>{const or=linCss(TGV.OR),bd=linCss(TGV.BD),wh=linCss(TGV.WH);return atlas({
+  band:[1024,96,(x,w,h)=>{x.fillStyle=bd;x.fillRect(0,0,w,h);const n=9;for(let k=0;k<n;k++){const a=k*w/n+10,ww=w/n-20;x.fillStyle='#4b5157';rrect(x,a-3,12,ww+6,h-24,12);x.fill();x.fillStyle='#141a20';rrect(x,a,15,ww,h-30,10);x.fill();x.fillStyle='rgba(255,255,255,.1)';x.fillRect(a+10,19,10,h-38)}}],
+  door:[128,320,(x,w,h)=>{x.fillStyle=or;x.fillRect(0,0,w,h);const Y=v=>(2.9-v)/1.95*h;x.fillStyle=wh;x.fillRect(0,Y(1.75),w,Y(1.55)-Y(1.75));x.strokeStyle='#8a4a12';x.lineWidth=3;x.strokeRect(14,Y(2.85),w-28,Y(1.0)-Y(2.85));
+    x.fillStyle='#141a20';rrect(x,30,Y(2.7),w-60,Y(2.05)-Y(2.7),10);x.fill();x.fillStyle='#8a4a12';x.fillRect(w-34,Y(1.95),10,26)}]})};
+function tgvCoach(idx){const len=18.2,h=len/2,v=newV(len,h+.25),g=v.g,D=v.dc;const A=TGVC_ATLAS();v.atlas=A.tex;
+  const TOP=3.42,BOT=.95,Wd=2.81,or=lin(TGV.OR),dk=lin(0x26292c);
+  const rings=[];for(const z of[-h+.02,-h+.4,0,h-.4,h-.02])rings.push({z,w:Wd,bot:BOT,top:TOP,shape:'c43',round:.3});
+  g.add(profLoftP(rings,56,q=>q[1]<BOT+.04?[dk,.7,.2,0]:[or,.34,.1,0],true,true));
+  g.add(lowerSkin(rings,()=>1.75,TGV.OR,TGV.WH,.2,{r:.34,m:.1,M:16,off:.012}));
+  g.add(topSkin(rings,(rg,atY)=>atY(rg,3.12),TGV.GY,{r:.4,m:.35,M:30}));
+  const RG=rings[2];
+  for(const sx of[-1,1]){curvedDecal(D,RG,sx,1.78,2.84,-.55,len-2.3,A.R.band,4,{r:.3,m:.3},.016);curvedDecal(D,RG,sx,1.0,2.9,h-.82,.95,A.R.door,6,{r:.34,m:.1},.016);
+    for(let k=0;k<2;k++)g.box(.36,.04,.5,{c:0x202326,r:.7,at:[sx*(Wd/2-.16),.5+k*.25,h-.82]});g.box(.02,.25,len-1.0,{c:0x2a2d30,r:.6,at:[sx*(Wd/2-.03),.86,0]})}
+  for(const s of[1,-1])g.box(1.7,2.3,.3,{c:0x1b1c1d,r:.9,at:[0,2.05,s*(h+.1)]});
+  for(const z of[-3,3])g.box(1.4,.05,1.0,{c:0x8f969c,r:.4,m:.5,at:[0,TOP+.01,z]});
+  r4Bogie(v,-(h+.25));v.kind='coach';return v}
