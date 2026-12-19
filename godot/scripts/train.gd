@@ -132,7 +132,7 @@ func set_propel(on: bool) -> void:
 			ahead += v.len + 0.5
 
 ## trains with a driving cab at the far end too: a power car, a second end car or the Re 460's Bt driving trailer
-const PUSH_PULL := ["shinkansen", "hst", "zero", "re460"]
+const PUSH_PULL := ["shinkansen", "hst", "zero", "re460", "tgv"]
 
 var grip: Node3D = null   # the cable car's grip lever (Cabs.cc_grip)
 
