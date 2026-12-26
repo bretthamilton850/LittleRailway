@@ -10,8 +10,14 @@ static var route_id := ""
 static var force := ""        # tests can pin it
 static var night_now := 0.0   # 0 by day .. 1 at night, for the headlights
 static var clock := 12.0      # "clock" lines: the hour now
+static var hour_now := 12.0   # the hour now on any line with a day cycle
+static var ret := false       # the container run: the boxes are on the ship and the train is on its way home
 
-const ROUTES: Array[String] = ["highlands"]
+const ROUTES: Array[String] = ["highlands", "container"]
+## lines where the whole run, out and back, is one day or one night (the container run): progress runs 0 at the yard to
+## 1 at the port, then on to 2 back at the yard; 70% of runs leave at dawn (the port at dusk, home in the dark), the rest
+## at dusk (through the night, the port at dawn, home in the morning). The lamps follow the sun.
+const TRIP := ["container"]
 ## lines on a running clock (the cable car goes round and round, no legs): a run starts at a random hour (morning,
 ## midday, afternoon, golden hour, dusk or night) and the clock runs on at CLOCK_RATE times real time
 const CLOCK := ["sanfrancisco"]
@@ -23,6 +29,10 @@ const KEYS := {
 	"highlands": {
 		"day": [[0.0, 7.2], [0.25, 10.0], [0.5, 13.5], [0.8, 17.6], [1.0, 19.9]],
 		"night": [[0.0, 19.6], [0.15, 20.8], [0.4, 24.0], [0.75, 28.2], [1.0, 30.25]],
+	},
+	"container": {
+		"day": [[0.0, 5.3], [0.07, 5.85], [0.5, 12.5], [1.0, 19.1], [1.5, 21.0], [2.0, 22.4]],
+		"night": [[0.0, 18.4], [0.07, 18.95], [0.5, 24.5], [1.0, 29.9], [1.5, 31.4], [2.0, 32.6]],
 	},
 }
 const RISE := 6.0
@@ -49,7 +59,8 @@ static func roll(route: String) -> void:
 	if not route in ROUTES:
 		return
 	var k: Dictionary = KEYS[route]
-	mode = force if k.has(force) else ("day" if randf() < 0.5 else "night")
+	ret = false
+	mode = force if k.has(force) else ("day" if randf() < (0.7 if route in TRIP else 0.5) else "night")
 
 static func active() -> bool:
 	return mode != ""
@@ -59,7 +70,16 @@ static func is_night_leg() -> bool:
 
 ## is it dark now (headlights on)?
 static func dark() -> bool:
+	if trip():
+		return _elev(hour_now) < 0.03
 	return mode == "night" or (mode == "clock" and _elev(clock) < 0.03)
+
+## the lamps go on and off with the sun on this line (a running clock, or the container run)
+static func lamps_follow() -> bool:
+	return mode == "clock" or trip()
+
+static func trip() -> bool:
+	return route_id in TRIP and mode != ""
 
 ## the clock lines' clock runs on with the game
 static func tick(dt: float) -> void:
@@ -79,7 +99,10 @@ func setup(world: Node) -> void:
 	base = {"top": LRData.lin(s.top), "hor": LRData.lin(s.hor), "gnd": LRData.lin(s.gnd), "sunC": LRData.lin(s.sunC),
 		"sun_e": world.sun_energy, "fill_e": world.fill_energy, "amb": world.amb_base, "fog": world.fog_col}
 	var st: Array = world.stations
-	if st.size() >= 2:
+	if trip():   # from the yard to the port's cranes
+		p0 = 0.0
+		p1 = float(world.sites.unload.c)
+	elif st.size() >= 2:
 		p0 = float(st[0].s)
 		p1 = float(st[st.size() - 1].s)
 	apply(world, p0)
@@ -88,7 +111,7 @@ static func _hour_at(f: float) -> float:
 	if mode == "clock":
 		return clock
 	var k: Array = KEYS[route_id][mode]
-	f = clampf(f, 0.0, 1.0)
+	f = clampf(f, 0.0, 2.0 if trip() else 1.0)
 	for i in k.size() - 1:
 		if f <= k[i + 1][0]:
 			var t: float = (f - k[i][0]) / (k[i + 1][0] - k[i][0])
@@ -117,7 +140,10 @@ func apply(world: Node, s: float) -> void:
 	if not active():
 		return
 	var f := (s - p0) / (p1 - p0) if absf(p1 - p0) > 1.0 else 0.0   # (p1 < p0 on a leg run back down the line)
+	if trip():
+		f = clampf(2.0 - f, 1.0, 2.0) if ret else clampf(f, 0.0, 1.0)
 	hour = clock if mode == "clock" else _hour_at(f)
+	hour_now = hour
 	var e := _elev(hour)
 	var morning := fmod(hour, 24.0) < 12.0
 	# the low sun sits ahead of the train, to the right, whether rising or setting; it climbs high to the south by day
@@ -144,7 +170,7 @@ func apply(world: Node, s: float) -> void:
 	world.sun.light_color = sunc.linear_to_srgb() if e > -0.02 else Color(0.62, 0.7, 0.95)
 	world.sun_energy = base.sun_e * (sun_k * (1.0 - 0.35 * gold) + moon * 0.12)
 	world.fill_energy = base.fill_e * (1.0 - 0.75 * night)
-	var glow := 0.3 if mode == "clock" else 0.0   # a city's own light: the streets never go fully dark
+	var glow := 0.3 if mode == "clock" else (0.34 if trip() else 0.0)   # a city's own light: the streets never go fully dark
 	world.amb_base = base.amb * (1.0 - (0.72 - glow) * night - 0.2 * dusk)
 	world.fog_col = (hor * lerpf(0.9, 1.0, dull)).linear_to_srgb()
 	world.amb_col = (top * 0.55 + hor * 0.45).linear_to_srgb()

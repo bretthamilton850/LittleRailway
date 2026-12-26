@@ -304,7 +304,16 @@ rr(d,(50,45,88,56),1.5,col=T)
 wheels(d,[18,28],77,3.8); wheels(d,[66,76],77,3.8)
 save(im,'tgv')
 
-o=Image.new('RGBA',(106*28+10,110),(13,17,22,255))
-for i,n in enumerate(['logging','mining','country','mountain','sydney','steam','diesel','electric','shinkansen','bigboy','hst','dda40x','ea','qj','zero','hudson','coal','re460','wclass','zclass','gclass','melbourne','highlands','sanfrancisco','cablecar','gp9','f7','tgv']):
+# container: a gantry crane over a stack of containers, one lifted on its spreader
+im,d=new()
+line(d,[(10,86),(10,18)],3.0); line(d,[(86,86),(86,18)],3.0); rr(d,(4,14,92,21),1.4)
+rr(d,(48,21,62,26),1,col=A); line(d,[(55,26),(55,36)],1.4,col=A)
+rr(d,(40,36,70,48),1.2,col=A)
+rr(d,(18,62,49,73),1.2); rr(d,(52,62,83,73),1.2); rr(d,(18,75,49,86),1.2); rr(d,(52,75,83,86),1.2)
+line(d,[(2,90),(94,90)],2.4)
+save(im,'container')
+
+o=Image.new('RGBA',(106*29+10,110),(13,17,22,255))
+for i,n in enumerate(['logging','mining','country','mountain','sydney','steam','diesel','electric','shinkansen','bigboy','hst','dda40x','ea','qj','zero','hudson','coal','re460','wclass','zclass','gclass','melbourne','highlands','sanfrancisco','cablecar','gp9','f7','tgv','container']):
     o.alpha_composite(Image.open(f'/home/claude/littlerailway/godot/data/ui/icon_{n}.pngd'),(i*106,7))
 o.resize((o.width*2,o.height*2)).save('/tmp/icons.png')

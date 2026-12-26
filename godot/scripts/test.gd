@@ -639,3 +639,123 @@ func cab_look(yaw: float, pitch: float) -> bool:
 	g.cy = yaw
 	g.cp = pitch
 	return true
+
+# ---------- the container run: drive it through by script ----------
+const DC := preload("res://scripts/daycycle.gd")
+
+func ct_state() -> Array:
+	return [j.phase, j.obj, snappedf(g.s, 0.1), g.dir, tr.route, g.train.route, j.cut != null, j.stop_i, snappedf(DC.hour_now, 0.01), j.act != null, Headlights.on, g.train.vehs.size()]
+
+## drive the front of the train to s = target (either way), no faster than vmax
+func auto_to(target: float, vmax: float) -> Array:
+	for k in 30000:
+		var d := target - g.s
+		if absf(d) < 0.5 and absf(g.v) < 0.1:
+			break
+		var want_gear := 1 if d * g.dir > 0 else -1
+		var want := minf(vmax, sqrt(2.0 * 0.3 * absf(d)) + 0.2)
+		g.brk_hold = false
+		if g.gear != want_gear and absf(g.v) > 0.05:
+			g.thr = 0.0
+		else:
+			g.gear = want_gear
+			g.thr = clampf(want / LR.eng.vmax, 0.0, 1.0) if absf(d) > 0.5 else 0.0
+		g.sim_step(0.05)
+	g.thr = 0.0
+	for k in 40:
+		g.sim_step(0.05)
+	return ct_state()
+
+## back gently until the engine couples up (cut gone)
+func auto_couple(gear: int) -> Array:
+	for k in 6000:
+		if j.cut == null:
+			break
+		g.gear = gear
+		g.thr = 0.9 / LR.eng.vmax
+		g.sim_step(0.05)
+	g.thr = 0.0
+	for k in 20:
+		g.sim_step(0.05)
+	return ct_state()
+
+## let the cranes work until the train may go again
+func work(max_s: float) -> Array:
+	var t := 0.0
+	while t < max_s and j.phase in ["loading", "unloading"]:
+		g.sim_step(0.05)
+		t += 0.05
+	return ct_state() + [snappedf(t, 1)]
+
+func press() -> bool:
+	j.press_action()
+	return true
+
+func pts_to(r: int) -> Array:
+	for k in 4:
+		if tr.route == r:
+			break
+		j.switch_points()
+	return ct_state()
+
+## far end: turn the engine, run round on the loop line and couple up again, by script
+func ct_runround() -> Array:
+	var t = w.turntables()[1]
+	auto_to(t.end - 0.8, 10.0)
+	j.uncouple()
+	for k in 40:
+		g.sim_step(0.05)
+	var log := [ct_state()]
+	if j.act == null:
+		return log + ["no turn action"]
+	j.press_action()
+	for k in 400:
+		g.sim_step(0.05)
+		if j.turn == null:
+			break
+	log.append(["turned", j.ra.stage if j.ra else "none"])
+	j.switch_points()
+	for k in 8000:
+		if j.ra == null or j.ra.stage == "main":
+			break
+		g.gear = 1
+		g.thr = 4.0 / LR.eng.vmax
+		g.sim_step(0.05)
+	g.thr = 0
+	for k in 80:
+		g.sim_step(0.05)
+	log.append(["main", j.ra.stage if j.ra else "none", snappedf(g.s, 0.1)])
+	j.switch_points()
+	for k in 8000:
+		if j.ra == null:
+			break
+		g.gear = -1
+		g.thr = 1.0 / LR.eng.vmax
+		g.sim_step(0.05)
+	g.thr = 0
+	for k in 20:
+		g.sim_step(0.05)
+	return log + [ct_state()]
+
+## put the empties at the home end as if just turned there: the engine at their top end facing up the line
+func ct_home_turned() -> Array:
+	var T: Train = g.train
+	j.cut = null
+	tr.route = 0
+	g.train.route = 0
+	T.length = 0.0
+	for v in T.vehs:
+		T.length += v.len
+	T.length += (T.vehs.size() - 1) * 0.5
+	g.dir = 1
+	g.s = 60.0 + T.length
+	g.v = 0
+	DC.ret = true
+	for v in j.wagons():
+		v.load = 0.0
+		v.update_parts()
+	g.place()
+	g.snap = true
+	j.phase = "yardIn"
+	j.set_obj("Pull the flatcars up the yard, past the points", float(tr.yard.sp) + T.length + 10.0, null)
+	return ct_state()

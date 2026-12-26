@@ -50,6 +50,8 @@ window.__EXP=function(kind,arg){
     const hf={GX0,GZ0,GNX,GNZ,TST,HF:put(F32(HF)),GRASSW:put(F32(GRASSW)),DTF:put(F32(DTF))};
     const statics=STATIC.map(s=>({m:mesh(s.m),M:A(s.M)}));
     const anims=ANIMS.map(a=>{
+      if(a.gantry)return{type:'gantry',look:a.look,s:a.s,x:a.x,Ht:a.Ht,hookY:a.hookY,still:!!a.still,mb:mesh(a.mb),mt:mesh(a.mt),mg:mesh(a.mg),rope:mesh(a.rope),ml:a.ml.map(mesh),picks:a.picks};
+      if(a.ship)return{type:'ship',F:Fr(a.F),mesh:mesh(a.mesh),ml:a.ml.map(mesh),bays:a.bays,rows:a.rows,y0:a.y0};
       if(a.deck)return{type:'tt',s:a.s,end:a.end,C:A(a.C),F:Fr(a.F),deck:mesh(a.deck)};
       if(a.mh)return{type:'crane',s:a.s,lat:a.lat,th:a.th,Ht:a.Ht,Rch:a.Rch,sg:a.sg,hookY:a.hookY,mb:mesh(a.mb),mh:mesh(a.mh),mg:mesh(a.mg),ml:mesh(a.ml),rope:mesh(a.rope)};
       if(a.stacks)return{type:'barge',F:Fr(a.F),s0:a.s0,mesh:mesh(a.mesh),ml:mesh(a.ml)};
@@ -80,6 +82,7 @@ window.__EXP=function(kind,arg){
     vs['gp9']=V(buildGP9());   // last, so the other vehicles' textures keep their numbers
     vs['f7']=V(buildF7());for(const i of[0,1])vs['coach|f7|'+i]=V(buildCar('coach','f7',i));
     vs['tgv']=V(tgvPowerCar(true));vs['rearcab_tgv']=V(flipV(tgvPowerCar(false)));for(const i of[0,1])vs['coach|tgv|'+i]=V(buildCar('coach','tgv',i));
+    for(let k=0;k<6;k++)vs['flat|'+k]=V(buildCar('flat','diesel',k));vs['flat']=vs['flat|0'];   // the container run's flatcars, one per container colour
     out={vehicles:vs,engines:ENGINES,jobs:JOBS};
   }
   out.meshes=meshes;out.textures=texs;
@@ -177,6 +180,7 @@ def chunk_meshes(W, bin_, items, meshes):
         P = np.concatenate(Ps); N = np.concatenate(Ns); C = np.concatenate(Cs); Mm = np.concatenate(Ms); U = np.concatenate(Us); I = np.concatenate(Is)
         cen = P[I].mean(axis=1)
         cell = np.floor(cen[:, [0, 2]] / CHUNK).astype(np.int64)
+        if key[-1]: cell[:] = 0   # far meshes (mountains, skylines, the far basin) are never culled: keep each whole
         ids = cell[:, 0] * 100003 + cell[:, 1]
         r0 = lst[0][6]
         for cid in np.unique(ids):
@@ -213,8 +217,10 @@ def finish(name, js, bin_, world):
         used = set([js['water']] + js['trees'] + [b['m'] for b in js['boats']])
         if js['people']: used |= {js['people']['a'], js['people']['b']}
         for a in js['anims']:
-            for k in ('deck', 'mb', 'mh', 'mg', 'ml', 'rope', 'mesh', 'ship', 'hold', 'lumps'):
-                if k in a: used.add(a[k])
+            for k in ('deck', 'mb', 'mh', 'mg', 'mt', 'ml', 'rope', 'mesh', 'ship', 'hold', 'lumps'):
+                if k in a:
+                    if isinstance(a[k], list): used |= set(a[k])   # the container ship and cranes: a mesh per container colour
+                    else: used.add(a[k])
         out['meshes'] = [copy_mesh(W, bin_, r) if k in used else None for k, r in enumerate(meshes)]
     else:
         out = {k: v for k, v in js.items() if k not in ('meshes', 'textures')}
@@ -230,7 +236,7 @@ def finish(name, js, bin_, world):
 async def main():
     os.makedirs(OUT, exist_ok=True)
     only = sys.argv[1:]
-    jobs = ['vehicles', 'logging', 'country', 'mining', 'mountain', 'sydney', 'shinkansen', 'coal', 'melbourne', 'highlands', 'sanfrancisco']
+    jobs = ['vehicles', 'logging', 'country', 'mining', 'mountain', 'sydney', 'shinkansen', 'coal', 'melbourne', 'highlands', 'sanfrancisco', 'container']
     bad = [j for j in only if j not in jobs]
     if bad: sys.exit(f'unknown part {bad}; choose from {jobs}')
     async with async_playwright() as p:

@@ -941,7 +941,7 @@ func tick(dt: float, cam: Vector3, time: float) -> void:
 		weather.tick(dt, self, LR.game != null and LR.game.cam_mode == 1)
 	if daycycle and DayCycle.active() and LR.game:
 		DayCycle.tick(dt)
-		if DayCycle.mode == "clock" and DayCycle.dark() != was_dark:   # lamps on at dusk, off in the morning
+		if DayCycle.lamps_follow() and DayCycle.dark() != was_dark:   # lamps on at dusk, off in the morning
 			was_dark = DayCycle.dark()
 			Headlights.on = was_dark
 		day_t -= dt

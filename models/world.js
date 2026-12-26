@@ -1,7 +1,7 @@
 'use strict';
 /* ---------- engines and jobs ----------
    Every engine and every route has a category; a route is worked by the engines of its category.
-     passenger: country, mountain, highlands       freight: logging, mining, coal
+     passenger: country, mountain, highlands       freight: logging, mining, coal, container
      commuter:  sydney                             highspeed: shinkansen
      tram:      melbourne, sanfrancisco (each job's `engs` limits it to its own engines)
    An engine's `wagons` is how many coaches or wagons it hauls (power cars, tenders and rear driving cars aren't counted).
@@ -45,6 +45,8 @@ const JOBS=[
   blurb:'Fill the hoppers at the mine in the red Pilbara, cross the spinifex country and drop the ore onto the conveyor to the ship at the port.'},
  {id:'coal',cat:'freight',eng:'qj',name:'Hunter Valley Coal Line',kind:'freight',car:'coal',cargo:'coal',loadFar:true,yard:true,
   blurb:'Steam-era Newcastle: pick up the empties in the yard by the harbour, climb up the Hunter Valley to the colliery, fill up under the bin and bring the coal back down to the yard hopper.'},
+ {id:'container',cat:'freight',eng:'dda40x',name:'Los Angeles Container Run',kind:'freight',car:'flat',cargo:'containers',yard:true,shed:true,
+  blurb:'Hobart Yard to the Port of Long Beach down the Alameda Corridor: take your engine out of the shed, back onto the empty flatcars, pick up containers at three warehouses, load them onto the ship at the port, then bring the empties home and put the engine away. Leave at dawn and reach the port at dusk, or run through the night.'},
  {id:'mountain',cat:'passenger',eng:'hst',name:'Rocky Mountaineer',kind:'loop',car:'coach',
   blurb:'From Vancouver up through the forests and snowy peaks of the Canadian Rockies to Banff, then back down a different way.'},
  {id:'highlands',cat:'passenger',eng:'steam',name:'Scottish Highlands',kind:'terminus',car:'coach',

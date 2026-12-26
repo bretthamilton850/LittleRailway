@@ -71,8 +71,16 @@ func start(job_id: String, eng_id := "") -> void:
 	# the engine sets how many wagons: the route sets what kind (coaches, log cars, ore hoppers)
 	var E: Dictionary = LR.engines.filter(func(e): return e.id == job.eng)[0]
 	job.cars = []
+	var last := -1
 	for k in int(E.wagons):
-		job.cars.append(job.car)
+		if job.car == "flat":   # the container flatcars: a box of a different colour on each, no two alike side by side
+			var c := randi() % 6
+			while c == last:
+				c = randi() % 6
+			last = c
+			job.cars.append("flat|%d" % c)
+		else:
+			job.cars.append(job.car)
 	load_l.text = "%s\nLaying the tracks…" % job.name
 	loading.visible = true
 	await get_tree().process_frame
