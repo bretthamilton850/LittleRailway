@@ -53,6 +53,8 @@ const JOBS=[
   blurb:'Fort William to Mallaig: along Loch Eil, over the curved Glenfinnan Viaduct and past the lochs to the harbour. By day, leaving in the morning and arriving after sunset, or as the night sleeper, arriving at dawn. Turn the engine at the end.'},
  {id:'sydney',cat:'commuter',eng:'electric',name:'T1 North Shore Line',kind:'metro',car:'coach',
   blurb:'Sydney Town Hall to Hornsby over the Harbour Bridge, stopping at 11 stations.'},
+ {id:'london',cat:'commuter',eng:'electric',name:'Liverpool Street to Chingford',kind:'metro',car:'coach',
+  blurb:'A London commuter line: out of Liverpool Street\'s great glass train shed, over the brick arches through Bethnal Green and Hackney, across the Lea marshes and through the terraced suburbs of Walthamstow to Chingford by Epping Forest. Trains run at any hour, by day or by night.'},
  {id:'melbourne',cat:'tram',eng:'wclass',engs:['wclass','zclass','gclass'],name:'Melbourne City Circle',kind:'loop',car:'coach',first:'Flinders Street Station',
   blurb:'Round Melbourne\'s CBD on the free City Circle: Flinders Street Station, Docklands, Melbourne Central, the State Library and Parliament House. Stop at the red lights, and watch for the traffic crossing your path.'},
  {id:'sanfrancisco',cat:'tram',eng:'cablecar',engs:['cablecar'],name:'Powell-Hyde Cable Car',kind:'loop',car:'coach',first:'Powell & Market',

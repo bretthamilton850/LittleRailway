@@ -20,9 +20,12 @@ const ROUTES: Array[String] = ["highlands", "container"]
 const TRIP := ["container"]
 ## lines on a running clock (the cable car goes round and round, no legs): a run starts at a random hour (morning,
 ## midday, afternoon, golden hour, dusk or night) and the clock runs on at CLOCK_RATE times real time
-const CLOCK := ["sanfrancisco"]
+const CLOCK := ["sanfrancisco", "london"]
 const CLOCK_RATE := 12.0
 const CLOCK_STARTS := [[7.4, 1.0], [10.0, 1.2], [13.0, 1.2], [15.5, 1.2], [17.9, 1.0], [19.4, 0.8], [21.5, 0.8]]
+## a line's own timetable of start hours (hour, weight): the London commuter line runs from the first train before dawn
+## through the rush hours to the last train after midnight
+const CLOCK_STARTS_BY := {"london": [[5.6, 0.7], [7.8, 1.2], [10.5, 0.9], [13.5, 0.9], [16.0, 0.9], [17.8, 1.2], [19.6, 1.0], [21.4, 1.0], [23.2, 0.8], [0.4, 0.5]]}
 const Weather := preload("res://scripts/weather.gd")
 # progress along the leg (0 at the first station, 1 at the last) -> hour of day (past 24 = next morning)
 const KEYS := {
@@ -46,14 +49,15 @@ static func roll(route: String) -> void:
 		if force.begins_with("h"):   # tests: "h17.5" starts at half past five
 			clock = force.substr(1).to_float()
 			return
+		var starts: Array = CLOCK_STARTS_BY.get(route, CLOCK_STARTS)
 		var tot := 0.0
-		for c in CLOCK_STARTS:
+		for c in starts:
 			tot += float(c[1])
 		var r := randf() * tot
-		for c in CLOCK_STARTS:
+		for c in starts:
 			r -= float(c[1])
 			if r <= 0.0:
-				clock = float(c[0]) + randf_range(-0.3, 0.3)
+				clock = fposmod(float(c[0]) + randf_range(-0.3, 0.3), 24.0)
 				break
 		return
 	if not route in ROUTES:
@@ -158,8 +162,9 @@ func apply(world: Node, s: float) -> void:
 	var gold := (clampf(1.0 - absf(e) / 0.28, 0.0, 1.0) if e > -0.05 else 0.0) * (1.0 - 0.85 * dull)
 	var dusk := clampf(1.0 - absf(e + 0.06) / 0.14, 0.0, 1.0) * (1.0 - 0.5 * dull)
 	var night := clampf((-e - 0.04) / 0.16, 0.0, 1.0)
-	var top: Color = base.top.lerp(Color(0.18, 0.26, 0.48), gold * 0.6).lerp(Color(0.1, 0.12, 0.3), dusk).lerp(Color(0.012, 0.018, 0.045), night)
-	var hor: Color = base.hor.lerp(Color(1.0, 0.55, 0.28), gold * 0.85).lerp(Color(0.55, 0.32, 0.4), dusk).lerp(Color(0.03, 0.045, 0.09), night)
+	var city := route_id == "london"   # London's night sky glows orange with the streetlights below it
+	var top: Color = base.top.lerp(Color(0.18, 0.26, 0.48), gold * 0.6).lerp(Color(0.1, 0.12, 0.3), dusk).lerp(Color(0.05, 0.05, 0.08) if city else Color(0.012, 0.018, 0.045), night)
+	var hor: Color = base.hor.lerp(Color(1.0, 0.55, 0.28), gold * 0.85).lerp(Color(0.55, 0.32, 0.4), dusk).lerp(Color(0.2, 0.13, 0.09) if city else Color(0.03, 0.045, 0.09), night)
 	var sunc: Color = base.sunC.lerp(Color(1.0, 0.55, 0.25), gold).lerp(Color(1.0, 0.35, 0.2), dusk)
 	var gnd: Color = base.gnd.lerp(Color(0.05, 0.05, 0.07), night)
 	var sun_k := clampf(e / 0.12, 0.0, 1.0)
@@ -170,7 +175,7 @@ func apply(world: Node, s: float) -> void:
 	world.sun.light_color = sunc.linear_to_srgb() if e > -0.02 else Color(0.62, 0.7, 0.95)
 	world.sun_energy = base.sun_e * (sun_k * (1.0 - 0.35 * gold) + moon * 0.12)
 	world.fill_energy = base.fill_e * (1.0 - 0.75 * night)
-	var glow := 0.3 if mode == "clock" else (0.34 if trip() else 0.0)   # a city's own light: the streets never go fully dark
+	var glow: float = (0.46 if route_id == "london" else 0.3) if mode == "clock" else (0.34 if trip() else 0.0)   # a city's own light: the streets never go fully dark
 	world.amb_base = base.amb * (1.0 - (0.72 - glow) * night - 0.2 * dusk)
 	world.fog_col = (hor * lerpf(0.9, 1.0, dull)).linear_to_srgb()
 	world.amb_col = (top * 0.55 + hor * 0.45).linear_to_srgb()

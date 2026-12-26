@@ -44,6 +44,8 @@ const CLIMATE := {
 	"sanfrancisco": {"w": {"fine": 0.42, "fog": 0.26, "thick": 0.16, "rain": 0.14, "storm": 0.02}, "dur": [150, 360], "night_fog": 1.7},
 	# Los Angeles to Long Beach: dry and sunny, the marine layer rolling in off the harbour at night and in the morning
 	# (mist and fog, thicker by the port), now and then winter rain, hardly ever a storm, never snow
+	# London: changeable, showers and drizzle more often than not, mist in the river valley at night, a little snow in winter
+	"london": {"w": {"fine": 0.42, "rain": 0.32, "fog": 0.12, "thick": 0.04, "storm": 0.05, "snow": 0.05}, "dur": [170, 400], "night_fog": 1.6},
 	"container": {"w": {"fine": 0.66, "fog": 0.15, "thick": 0.06, "rain": 0.11, "storm": 0.02}, "dur": [200, 460], "night_fog": 1.9},
 }
 # along some lines the climate changes: [from, to] as a share of the way along, and what to multiply the odds by
@@ -51,6 +53,7 @@ const ZONES := {
 	"mountain": [[0.0, 0.3, {"snow": 0.0, "rain": 2.2, "fog": 1.6}], [0.45, 1.0, {"snow": 1.8, "rain": 0.4}]],
 	"shinkansen": [[0.0, 0.62, {"snow": 0.0}], [0.62, 0.82, {"snow": 5.0, "fog": 1.5}], [0.82, 1.0, {"snow": 0.0}]],
 	"logging": [[0.0, 0.5, {"snow": 0.0}]],
+	"london": [[0.38, 0.62, {"fog": 1.8, "thick": 2.0}]],
 	"container": [[0.0, 0.45, {"fog": 0.6, "thick": 0.4}], [0.8, 1.0, {"fog": 1.6, "thick": 1.6}]],
 }
 # what tends to follow what

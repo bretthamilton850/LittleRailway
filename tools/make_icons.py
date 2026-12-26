@@ -313,7 +313,18 @@ rr(d,(18,62,49,73),1.2); rr(d,(52,62,83,73),1.2); rr(d,(18,75,49,86),1.2); rr(d,
 line(d,[(2,90),(94,90)],2.4)
 save(im,'container')
 
-o=Image.new('RGBA',(106*29+10,110),(13,17,22,255))
-for i,n in enumerate(['logging','mining','country','mountain','sydney','steam','diesel','electric','shinkansen','bigboy','hst','dda40x','ea','qj','zero','hudson','coal','re460','wclass','zclass','gclass','melbourne','highlands','sanfrancisco','cablecar','gp9','f7','tgv','container']):
+# london: a train on a row of brick arches
+im,d=new()
+rr(d,(4,30,92,46),2)
+rr(d,(8,34,20,40),1,col=T); rr(d,(26,34,38,40),1,col=T); rr(d,(44,34,56,40),1,col=T); rr(d,(62,34,74,40),1,col=T)
+d.rectangle([4*S,50*S,92*S,90*S],fill=C)
+for k in range(5):
+    x0=8+k*17.2; x1=x0+12.6
+    d.ellipse([x0*S,60*S,x1*S,(60+x1-x0)*S],fill=T); d.rectangle([x0*S,(60+(x1-x0)/2)*S,x1*S,90*S],fill=T)
+line(d,[(2,48),(94,48)],2.0,col=A)
+save(im,'london')
+
+o=Image.new('RGBA',(106*30+10,110),(13,17,22,255))
+for i,n in enumerate(['logging','mining','country','mountain','sydney','steam','diesel','electric','shinkansen','bigboy','hst','dda40x','ea','qj','zero','hudson','coal','re460','wclass','zclass','gclass','melbourne','highlands','sanfrancisco','cablecar','gp9','f7','tgv','container','london']):
     o.alpha_composite(Image.open(f'/home/claude/littlerailway/godot/data/ui/icon_{n}.pngd'),(i*106,7))
 o.resize((o.width*2,o.height*2)).save('/tmp/icons.png')
