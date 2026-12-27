@@ -111,7 +111,7 @@ func horn_on() -> void:
 		return
 	horn_held = true
 	# the bullet train's horn is the others' sound, pitched; the Big Boy has its own deep chime
-	var hid: String = {"bigboy": "bigboy", "shinkansen": "electric", "hst": "diesel", "gp9": "diesel", "f7": "diesel", "nrclass": "nrclass", "dda40x": "dda", "ea": "ea", "qj": "qj", "zero": "zero", "hudson": "hudson", "black5": "black5", "re460": "re460", "tgv": "re460", "class710": "re460", "wclass": "wclass", "zclass": "zclass", "gclass": "gclass"}.get(LR.eng.id, LR.eng.id)
+	var hid: String = {"bigboy": "bigboy", "shinkansen": "electric", "hst": "diesel", "gp9": "diesel", "f7": "diesel", "nrclass": "nrclass", "gp40": "gp40", "dda40x": "dda", "ea": "ea", "qj": "qj", "zero": "zero", "hudson": "hudson", "black5": "black5", "re460": "re460", "tgv": "re460", "class710": "re460", "wclass": "wclass", "zclass": "zclass", "gclass": "gclass"}.get(LR.eng.id, LR.eng.id)
 	horn_p.stream = clip("horn_" + hid)
 	horn_p.volume_db = vol("horn_" + hid, {"hudson": 1.6, "black5": 1.5, "qj": 1.6, "bigboy": 1.8}.get(hid, 0.85))
 	horn_p.pitch_scale = {"shinkansen": 1.18, "hst": 1.12, "class710": 1.1}.get(LR.eng.id, 1.0)
@@ -145,7 +145,7 @@ func grip(on: bool) -> void:
 
 ## the brake valve sounds come in three kinds: steam, diesel and electric
 func _brake_kind() -> String:
-	return {"bigboy": "steam", "qj": "steam", "hudson": "steam", "black5": "steam", "hst": "diesel", "gp9": "diesel", "f7": "diesel", "nrclass": "diesel", "dda40x": "diesel", "ea": "diesel", "shinkansen": "electric", "zero": "electric", "tgv": "electric", "re460": "electric", "class710": "electric", "wclass": "electric", "zclass": "electric", "gclass": "electric"}.get(LR.eng.id, LR.eng.id)
+	return {"bigboy": "steam", "qj": "steam", "hudson": "steam", "black5": "steam", "hst": "diesel", "gp9": "diesel", "f7": "diesel", "nrclass": "diesel", "gp40": "diesel", "dda40x": "diesel", "ea": "diesel", "shinkansen": "electric", "zero": "electric", "tgv": "electric", "re460": "electric", "class710": "electric", "wclass": "electric", "zclass": "electric", "gclass": "electric"}.get(LR.eng.id, LR.eng.id)
 
 func brake_apply() -> void:
 	play("brake_on_" + _brake_kind())
@@ -213,6 +213,10 @@ func update(dt: float) -> void:
 		e = "diesel"
 	var dd := e == "dda40x"   # the DDA40X: its own twin turbocharged engines, slower to rev
 	var wn := e == "ea"       # the EA: two Winton V12s, 275-750 rpm
+	var g40 := e == "gp40"   # the GP40: one turbocharged 645, the DDA40X's engine by itself
+	if g40:
+		e = "dda40x"
+		dd = true
 	var nr := e == "nrclass"   # the NR: a V16 GE 7FDL, a slow loping chug, 450-1050 rpm
 	if dd or wn or nr:
 		e = "diesel"

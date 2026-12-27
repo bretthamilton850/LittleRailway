@@ -86,6 +86,7 @@ window.__EXP=function(kind,arg){
     vs['class710']=V(class710Car(true));vs['rearcab_class710']=V(flipV(class710Car(true)));for(const i of[0,1])vs['coach|class710|'+i]=V(buildCar('coach','class710',i));
     vs['nrclass']=V(buildNR());for(const i of[0,1])vs['coach|nrclass|'+i]=V(buildCar('coach','nrclass',i));
     vs['black5']=V(buildBlackFive());vs['tender_black5']=V(buildBlackFiveTender());for(const i of[0,1])vs['coach|black5|'+i]=V(buildCar('coach','black5',i));
+    vs['gp40']=V(buildGP40());for(const i of[0,1])vs['coach|gp40|'+i]=V(buildCar('coach','gp40',i));
     out={vehicles:vs,engines:ENGINES,jobs:JOBS};
   }
   out.meshes=meshes;out.textures=texs;

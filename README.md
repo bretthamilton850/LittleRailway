@@ -9,7 +9,7 @@ Pick a job type, then a route, then an engine, and drive it: load and unload, st
 | Job type | Routes | Engines |
 | --- | --- | --- |
 | **Freight** | Pacific Northwest Logging Line, Pilbara Iron Ore Mine, Hunter Valley Coal Line | EMD FT103, Big Boy, DDA40X "Centennial", Datong QJ |
-| **Passenger** | The Flying Scotsman (London to Edinburgh), Indian Pacific (Perth to Sydney), The Jacobite (Fort William to Mallaig); Rocky Mountaineer is waiting for its own engine | A3 "Flying Scotsman" and HST "InterCity 125" on the Flying Scotsman, NR27 on the Indian Pacific, LMS "Black Five" on The Jacobite |
+| **Passenger** | The Flying Scotsman (London to Edinburgh), Indian Pacific (Perth to Sydney), The Jacobite (Fort William to Mallaig), Rocky Mountaineer (Vancouver to Banff) | A3 "Flying Scotsman" and HST "InterCity 125" on the Flying Scotsman, NR27 on the Indian Pacific, LMS "Black Five" on The Jacobite, GP40-3 on the Rocky Mountaineer |
 | **Commuter** | Sydney T1 North Shore Line | Waratah A set, SBB Re 460 |
 | **High-Speed** | Tōkaidō Shinkansen (Tokyo to Shin-Osaka) | 500 Series, 0 Series |
 | **Tram** | Melbourne City Circle, San Francisco Powell-Hyde cable car | W8, Z3 and G class trams in Melbourne; the cable car in San Francisco |

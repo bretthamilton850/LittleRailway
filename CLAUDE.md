@@ -11,7 +11,7 @@ Every engine and every route (job) has a category, set in `models/world.js` (`EN
 
 | Category  | Routes             | Engines (id)                                                        |
 |-----------|--------------------|---------------------------------------------------------------------|
-| passenger | scotsman, mountain, highlands, indianpacific | LNER A3 "Flying Scotsman" (steam) and BREL Class 43 (HST) "InterCity 125" (hst) on scotsman only; Goninan NR class NR27 (nrclass) on indianpacific only, LMS Class 5 "Black Five" (black5) on highlands only (`engs`). Parked for later, on no route: EMC EA/EB B&O 51 (ea), ALCO J-3a "Dreyfuss Hudson" (hudson), EMD F7 "Warbonnet" (f7). mountain waits for an engine of its own (`engs:[]`) |
+| passenger | scotsman, mountain, highlands, indianpacific | LNER A3 "Flying Scotsman" (steam) and BREL Class 43 (HST) "InterCity 125" (hst) on scotsman only; Goninan NR class NR27 (nrclass) on indianpacific only, LMS Class 5 "Black Five" (black5) on highlands only, EMD GP40-3 "Rocky Mountaineer" (gp40) on mountain only (`engs`). Parked for later, on no route: EMC EA/EB B&O 51 (ea), ALCO J-3a "Dreyfuss Hudson" (hudson), EMD F7 "Warbonnet" (f7). |
 | freight   | logging, mining, coal, container | EMD FT103 (diesel), ALCO 4000 class "Big Boy" (bigboy), EMD DDA40X "Centennial" (dda40x), Datong QJ "Qianjin" (qj), EMD GP9 "Geep" (gp9) |
 | commuter  | sydney, london     | Downer/CRRC A set "Waratah" (electric) on sydney only, Bombardier Class 710 "Aventra" (class710) on london only (`engs`), SBB/SLM/ABB Re 460 (re460) on both |
 | highspeed | shinkansen, tgvalpes | Hitachi/Kawasaki Shinkansen 500 Series (shinkansen), Hitachi/Kawasaki et al. 0 Series "Dango-bana" (zero), Alsthom TGV Sud-Est (tgv) |
@@ -85,6 +85,15 @@ Route names live in `JOBS` (world.js) and the menu's `SHORT`/`WHERE` (menu.gd); 
 - Cab (cabs.gd `_nrclass`, screens in `_nr_paint`, `A_NR*`, from two photos): the driver on the left; one moulded blue desk in straight pieces round a curve (`pts`), three screens in black frames, the brake stand with its red grip on the left wall, the console with the throttle at his right hand; on the second side the kettle, the hotplate in its tray, the switches and socket. The blue is set much paler and greyer than the photo: the cab's light deepens it.
 - Sounds: the DDA40X's engine clips pitched down, its own five-chime horn (`horn_nrclass`). A trip takes just under 8 minutes.
 
+## The GP40-3 (Rocky Mountaineer)
+- Drawn as 8021 (`models/gp40.js`: `buildGP40`, `rmCoach`, `RM`, `RMC`, `GP40_ATLAS`, from photos of 8021 and 8020), run alone. All flat plates with hard edges (`plate`): the tall square nose with cut corners, the cab's shoulders sloping in to a flat top, the brow over the windows in a shallow V with a number board each side of the stacked headlights, the battery boxes beside the nose, the flared dynamic brake housing, five fans, the bevelled tank, the snowplough.
+- The livery is painted from curves of height against z (`RM.GL` the gold's lower edge, `WL` the white sweep's, `AO`/`AG`/`AB` the arc over the cab's foot) by `rmSide`, one picture per side so the lettering reads right on both; the hood, the cab and the battery boxes each take their stretch, so the curves run on across them.
+- The badge (`rmBadge`, `rmShield`: a snow-capped peak, a sun, two firs and the line) is our own design: the train's real shield is a trade mark, so don't draw that one.
+- Colours for the game's light: the navy `NV` 0x33447c, the gold `GD` 0xd6ab68 (a stronger gold turns orange in the shade).
+- Coaches: single-level dome cars as tall as the engine (`TOP` 4.66), navy, a white wave, gold round two rows of glass; idx even and odd have the wave the other way round; 56 seats (`PAX_CAR`).
+- Cab (cabs.gd `_gp40`, `_gp40_nose`, from two photos): tan walls, the engineer on the right behind the tall door window, the black control stand turned toward him, the brake column with the radio, the cream-handled automatic brake and the red-handled independent. The shared cab atlas is full, so its faces are on one of their own (`_gp40_atlas`, `A_40*`, 512 square; `Cabs.own_atlas` tells `MB.mesh` which to use): do the same for the next cab.
+- Sounds: the DDA40X's 645 clips, its own five-chime horn (`horn_gp40`). A trip takes about 7.5 minutes.
+
 ## The Black Five
 - Drawn as 45407 (`models/blackfive.js`: `buildBlackFive`, `buildBlackFiveTender`, `mk1Coach`, `B5`, `B5_ATLAS`, `MK1`, from photos of 45407 and 45110): the tapered boiler (`rr(z)`) with red-lined bands, the Belpaire firebox (`SHAPES.belp`), the top feed's casing ahead of the dome, the flared chimney, steam pipes sloping to the cylinders, the high running plate (`rp` 2.0) sweeping down to the red buffer beam (`cv`, lined cream and red) with a stay either side (`slabP`, a flat plate from a [z, y] outline), the long ejector pipe on the driver's (left) side, lubricators on the right; the blue number plate, the "45 J / S C" shed plate, white lamps. No smoke deflectors.
 - The blacks are set far paler than they look (`BK` 0x36383d, the frames and smokebox paler still): the game's light crushes a true black to a silhouette. The same goes for the cab's black, dark red and copper.
@@ -142,7 +151,7 @@ Route names live in `JOBS` (world.js) and the menu's `SHORT`/`WHERE` (menu.gd); 
 
 ## Names and top speeds
 Use the full name in `name` and the real top speed in `vmax` (m/s), with a speedometer `dial` a little above it:
-EMD FT103 105 km/h, EMD GP9 105 km/h, Class 43 HST 200 km/h, A3 145 km/h, Big Boy 110 km/h, 500 Series 300 km/h, Waratah 115 km/h, Class 710 120 km/h, DDA40X 110 km/h, EMC EA 145 km/h, EMD F7 145 km/h, NR class 115 km/h, Black Five 145 km/h, QJ 80 km/h, 0 Series 220 km/h, TGV Sud-Est 270 km/h, J-3a Hudson 150 km/h, Re 460 200 km/h, W8 40 km/h (the City Circle limit), Z3 70 km/h, G class 80 km/h, cable car 15 km/h (the cable's speed). The trams use the electric (digital) HUD; the cable car has its own (below).
+EMD FT103 105 km/h, EMD GP9 105 km/h, Class 43 HST 200 km/h, A3 145 km/h, Big Boy 110 km/h, 500 Series 300 km/h, Waratah 115 km/h, Class 710 120 km/h, DDA40X 110 km/h, EMC EA 145 km/h, EMD F7 145 km/h, NR class 115 km/h, Black Five 145 km/h, GP40-3 105 km/h, QJ 80 km/h, 0 Series 220 km/h, TGV Sud-Est 270 km/h, J-3a Hudson 150 km/h, Re 460 200 km/h, W8 40 km/h (the City Circle limit), Z3 70 km/h, G class 80 km/h, cable car 15 km/h (the cable's speed). The trams use the electric (digital) HUD; the cable car has its own (below).
 The Godot HUD shows a numbered dial face `gauge_<look>_<dial>` (`godot/data/ui/`) where there is one for the dial range, else the plain `gauge_<look>` face (hud.gd). The steam faces carry no railway's name, since every steam engine shares them. Faces exist for steam 100, 120, 160 and diesel 120, 160, 240; a new range needs a new face drawn to match.
 
 ## Wagons
@@ -157,6 +166,7 @@ The Godot HUD shows a numbered dial face `gauge_<look>_<dial>` (`godot/data/ui/`
   | EMD DDA40X "Centennial" | 10 | the most powerful single-unit diesel |
   | Goninan NR class (NR27) | 10 | 4,020 hp, the Indian Pacific's long train; run alone |
   | EMD FT103 | 8 | heavy freight diesel |
+  | EMD GP40-3 "Rocky Mountaineer" | 8 | 3,000 hp, the Rocky Mountaineer's dome coaches; run alone |
   | Datong QJ "Qianjin" | 7 | 2-10-2 freight steam |
   | EMD GP9 "Geep" | 5 | 1,750 hp road switcher, branch-line freight |
   | Shinkansen 500 Series | 6 | high-capacity bullet train |

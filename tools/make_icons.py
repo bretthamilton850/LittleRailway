@@ -373,7 +373,17 @@ line(d,[(26,68),(39,74),(69,74)],2,col=A)
 for x in (83,90): circ(d,x,74.5,4); circ(d,x,74.5,1.4,col=T)
 save(im,'black5')
 
-o=Image.new('RGBA',(106*35+10,110),(13,17,22,255))
-for i,n in enumerate(['logging','mining','scotsman','mountain','sydney','steam','diesel','electric','shinkansen','bigboy','hst','dda40x','ea','qj','zero','hudson','coal','re460','wclass','zclass','gclass','melbourne','highlands','sanfrancisco','cablecar','gp9','f7','tgv','container','london','tgvalpes','indianpacific','class710','nrclass','black5']):
+# gp40: a tall-nosed road switcher: the square nose with the shield on its railing, the cab, the long hood with its sweep, fans on top
+im,d=new(); rails(d)
+rr(d,(6,36,60,64),2); d.polygon([(6*S,56*S),(24*S,45*S),(60*S,42*S),(60*S,46*S),(26*S,50*S),(6*S,62*S)],fill=A)
+d.polygon([(56*S,33*S),(60*S,28*S),(74*S,28*S),(77*S,33*S),(77*S,64*S),(56*S,64*S)],fill=C); rr(d,(61,35,71,43),1,col=T); d.rectangle([77*S,42*S,88*S,64*S],fill=C)
+for x in (10,19,28): rr(d,(x,32,x+7,35),1)
+d.rectangle([4*S,64*S,92*S,68*S],fill=A); d.polygon([(82*S,48*S),(94*S,48*S),(94*S,56*S),(88*S,61*S),(82*S,56*S)],fill=A); d.polygon([(88*S,69*S),(94*S,69*S),(95*S,82*S),(88*S,79*S)],fill=C)
+rr(d,(36,69,58,76),2)
+for x in (14,26,68,80): circ(d,x,75,5.6); circ(d,x,75,2,col=T)
+save(im,'gp40')
+
+o=Image.new('RGBA',(106*36+10,110),(13,17,22,255))
+for i,n in enumerate(['logging','mining','scotsman','mountain','sydney','steam','diesel','electric','shinkansen','bigboy','hst','dda40x','ea','qj','zero','hudson','coal','re460','wclass','zclass','gclass','melbourne','highlands','sanfrancisco','cablecar','gp9','f7','tgv','container','london','tgvalpes','indianpacific','class710','nrclass','black5','gp40']):
     o.alpha_composite(Image.open(f'/home/claude/littlerailway/godot/data/ui/icon_{n}.pngd'),(i*106,7))
 o.resize((o.width*2,o.height*2)).save('/tmp/icons.png')

@@ -167,7 +167,7 @@ class MB:
 			if cheap:
 				tm.set_shader_parameter("flat_lit", 1.0)
 				tm.set_shader_parameter("proc_far", 0.0)
-			tm.set_shader_parameter("tex", Cabs.atlas())
+			tm.set_shader_parameter("tex", Cabs._gp40_atlas() if Cabs.own_atlas == "gp40" else Cabs.atlas())
 			tm.set_shader_parameter("use_tex", true)
 			tm.set_shader_parameter("indoor", 1.0)
 			m.surface_set_material(1, tm)
@@ -666,8 +666,10 @@ static func build(id: String, eye: Vector3) -> MeshInstance3D:
 	var mb := MB.new()
 	wipers = []
 	panes = []
+	own_atlas = id
 	match id:
 		"steam": _steam(mb, eye)
+		"gp40": _gp40(mb, eye)
 		"bigboy": _bigboy(mb, eye)
 		"qj": _qj(mb, eye)
 		"hudson": _hudson(mb, eye)
@@ -727,6 +729,14 @@ static func build(id: String, eye: Vector3) -> MeshInstance3D:
 		(fm.mesh.surface_get_material(0) as ShaderMaterial).set_shader_parameter("indoor", 1.0)
 		fm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.add_child(fm)
+	if id == "gp40":   # the nose, the boxes and railings, and the long hood seen through the windows
+		var qb := MB.new()
+		_gp40_nose(qb)
+		var qm := MeshInstance3D.new()
+		qm.mesh = qb.mesh_outdoor()
+		(qm.mesh.surface_get_material(0) as ShaderMaterial).set_shader_parameter("indoor", 1.0)
+		qm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.add_child(qm)
 	if id == "gp9":   # the hoods seen through the windows
 		var gb := MB.new()
 		_gp9_nose(gb)
@@ -2926,7 +2936,19 @@ const A_GPSTEN := Rect2(0.5, 0.25, 0.125, 0.0625)    # GP9: "7225" stencilled on
 const A_GPLABEL := Rect2(0.5, 0.3125, 0.125, 0.046875)   # GP9: a white label
 
 ## five-by-seven letters for the stencils
-const GP_FONT := {"7": ["11111", "00001", "00010", "00100", "01000", "01000", "01000"], "2": ["01110", "10001", "00001", "00010", "00100", "01000", "11111"],
+const GP_FONT := {
+	"W": ["10001", "10001", "10001", "10101", "10101", "11011", "10001"],
+	"F": ["11111", "10000", "10000", "11110", "10000", "10000", "10000"],
+	"G": ["01110", "10001", "10000", "10111", "10001", "10001", "01110"],
+	"B": ["11110", "10001", "10001", "11110", "10001", "10001", "11110"],
+	"L": ["10000", "10000", "10000", "10000", "10000", "10000", "11111"],
+	"V": ["10001", "10001", "10001", "10001", "10001", "01010", "00100"],
+	"Y": ["10001", "10001", "01010", "00100", "00100", "00100", "00100"],
+	"6": ["01110", "10000", "10000", "11110", "10001", "10001", "01110"],
+	"8": ["01110", "10001", "10001", "01110", "10001", "10001", "01110"],
+	"9": ["01110", "10001", "10001", "01111", "00001", "00001", "01110"],
+	".": ["00000", "00000", "00000", "00000", "00000", "00000", "00100"],
+	"-": ["00000", "00000", "00000", "11111", "00000", "00000", "00000"],"7": ["11111", "00001", "00010", "00100", "01000", "01000", "01000"], "2": ["01110", "10001", "00001", "00010", "00100", "01000", "11111"],
 	"5": ["11111", "10000", "11110", "00001", "00001", "10001", "01110"], "C": ["01110", "10001", "10000", "10000", "10000", "10001", "01110"],
 	"1": ["00100", "01100", "00100", "00100", "00100", "00100", "01110"], "0": ["01110", "10001", "10011", "10101", "11001", "10001", "01110"], "3": ["11111", "00010", "00100", "00010", "00001", "10001", "01110"], "4": ["00010", "00110", "01010", "10010", "11111", "00010", "00010"], "A": ["01110", "10001", "10001", "11111", "10001", "10001", "10001"], "D": ["11110", "10001", "10001", "10001", "10001", "10001", "11110"], "E": ["11111", "10000", "10000", "11110", "10000", "10000", "11111"], "H": ["10001", "10001", "10001", "11111", "10001", "10001", "10001"], "I": ["01110", "00100", "00100", "00100", "00100", "00100", "01110"], "K": ["10001", "10010", "10100", "11000", "10100", "10010", "10001"], "M": ["10001", "11011", "10101", "10101", "10001", "10001", "10001"], "P": ["11110", "10001", "10001", "11110", "10000", "10000", "10000"], "S": ["01111", "10000", "10000", "01110", "00001", "00001", "11110"], "U": ["10001", "10001", "10001", "10001", "10001", "10001", "01110"], "X": ["10001", "01010", "00100", "00100", "00100", "01010", "10001"], "(": ["00010", "00100", "01000", "01000", "01000", "00100", "00010"], ")": ["01000", "00100", "00010", "00010", "00010", "00100", "01000"], "/": ["00001", "00010", "00010", "00100", "01000", "01000", "10000"], 
 	"R": ["11110", "10001", "10001", "11110", "10100", "10010", "10001"], "T": ["11111", "00100", "00100", "00100", "00100", "00100", "00100"], "O": ["01110", "10001", "10001", "10001", "10001", "10001", "01110"], "N": ["10001", "11001", "10101", "10011", "10001", "10001", "10001"], " ": ["00000", "00000", "00000", "00000", "00000", "00000", "00000"]}
@@ -3232,6 +3254,384 @@ static func _gp9(mb: MB, e: Vector3) -> void:
 		mb.box(sp + Vector3(0, 0.88, -0.26), Vector3(0.5, 0.6, 0.1), 0x6b4630, 0.7, 0, 0, 0.0, Basis(Vector3(1, 0, 0), 0.12))
 		mb.cyl(sp + Vector3(-0.25, 1.17, -0.3), sp + Vector3(0.25, 1.17, -0.3), 0.07, 0x704a33, 0.6, 0.0, 12)
 		mb.box(sp + Vector3(0, 0.84, -0.33), Vector3(0.2, 0.3, 0.04), 0x3a3a3a, 0.6, 0, 0, 0.4)
+
+# ---------- the GP40-3's cab: its faces are on an atlas of their own (the shared one is full) ----------
+static var own_atlas := ""       # the engine whose cab is being built (MB.mesh picks its atlas)
+static var _g40_tex: ImageTexture
+const A_40G1 := Rect2(0, 0, 0.21875, 0.21875)              # main reservoir, green
+const A_40G2 := Rect2(0.21875, 0, 0.21875, 0.21875)        # brake cylinder, green
+const A_40G3 := Rect2(0.4375, 0, 0.21875, 0.21875)         # the air flow indicator
+const A_40G4 := Rect2(0.65625, 0, 0.21875, 0.21875)        # the load meter: BRAKE and POWER
+const A_40CTL := Rect2(0, 0.21875, 0.5625, 0.4375)         # the control face: lamps, switches, plates
+const A_40RAD := Rect2(0.5625, 0.21875, 0.4375, 0.1640625) # the radio
+const A_40EVT := Rect2(0.5625, 0.3828125, 0.4375, 0.1640625)   # the event recorder
+const A_40SPD := Rect2(0.5625, 0.546875, 0.21875, 0.21875) # the speed indicator, white
+const A_40STEP := Rect2(0.78125, 0.546875, 0.078125, 0.1875)   # the STEP arrow
+const A_40SAND := Rect2(0.859375, 0.546875, 0.140625, 0.09375) # SAND, LEAD TRUCK
+const A_40P1 := Rect2(0, 0.65625, 0.28125, 0.0546875)      # the plates under the gauges
+const A_40P2 := Rect2(0.28125, 0.65625, 0.28125, 0.0546875)
+static func _gp40_atlas() -> ImageTexture:
+	if _g40_tex:
+		return _g40_tex
+	var im := Image.create(512, 512, false, Image.FORMAT_RGBA8)
+	im.fill(Color(0.17, 0.18, 0.2))
+	var ink := Color(0.9, 0.93, 0.9)
+	var face := func(o: Vector2i, bg: Color, n: int, step: int):   # a round face: ticks round 270 degrees, figures inside
+		for y in 112:
+			for x in 112:
+				if Vector2(x - 56, y - 56).length() < 56.0:
+					im.set_pixel(o.x + x, o.y + y, bg)
+		for k in n * 5 + 1:
+			var a := PI * 0.75 + PI * 1.5 * k / (n * 5.0)
+			for r in range(43 if k % 5 == 0 else 47, 52):
+				_dot(im, o + Vector2i(56 + int(cos(a) * r), 56 + int(sin(a) * r)), 1 if k % 5 == 0 else 0, ink if bg.v < 0.7 else Color(0.05, 0.05, 0.05))
+		for k in n + 1:
+			var a := PI * 0.75 + PI * 1.5 * k / float(n)
+			var t := str(k * step)
+			_gp_text(im, o + Vector2i(56 + int(cos(a) * 33) - t.length() * 3, 56 + int(sin(a) * 33) - 3), t, 1, ink if bg.v < 0.7 else Color(0.05, 0.05, 0.05))
+	var gr := Color(0.12, 0.23, 0.2)
+	face.call(Vector2i(0, 0), gr, 8, 20)
+	face.call(Vector2i(112, 0), gr, 8, 20)
+	for y in 112:   # the air flow indicator: a pale dial over a green half
+		for x in 112:
+			if Vector2(x - 56, y - 56).length() < 56.0:
+				im.set_pixel(224 + x, y, Color(0.2, 0.31, 0.28) if y < 56 else gr)
+	for k in 13:
+		var a := PI + PI * k / 12.0
+		_dot(im, Vector2i(280 + int(cos(a) * 47), 56 + int(sin(a) * 47)), 1, ink)
+	_gp_text(im, Vector2i(268, 28), "CFM", 1, ink)
+	_gp_text(im, Vector2i(241, 66), "AFM INDICATOR", 1, ink)
+	for y in 112:   # the load meter: black, amber for the brake, green for power, red at the end
+		for x in 112:
+			var d := Vector2(x - 56, y - 56)
+			if d.length() < 56.0:
+				var c := Color(0.035, 0.04, 0.045)
+				if d.length() > 36 and d.length() < 41:
+					var a := fposmod(atan2(d.y, d.x) - PI * 0.9, TAU) / (PI * 1.4)
+					if a < 0.36:
+						c = Color(0.85, 0.5, 0.12)
+					elif a < 0.8:
+						c = Color(0.15, 0.6, 0.25)
+					elif a < 1.0:
+						c = Color(0.8, 0.14, 0.1)
+				im.set_pixel(336 + x, y, c)
+	for k in 29:
+		var a := PI * 0.9 + PI * 1.4 * k / 28.0
+		_dot(im, Vector2i(392 + int(cos(a) * 48), 56 + int(sin(a) * 48)), 1 if k % 4 == 0 else 0, ink)
+	_gp_text(im, Vector2i(364, 40), "BRAKE", 1, ink)
+	_gp_text(im, Vector2i(394, 48), "POWER", 1, ink)
+	_gp_text(im, Vector2i(371, 78), "AMPS DC", 1, Color(0.7, 0.72, 0.7))
+	# the control face, 288 by 224: six lamps, the switches under them, the operating plate, the yellow caution, the
+	# handles' plates and their slots, another bank of switches down the right
+	var C := Vector2i(0, 112)
+	im.fill_rect(Rect2i(C, Vector2i(288, 224)), Color(0.17, 0.18, 0.2))
+	_gp_wear(im, Rect2i(C, Vector2i(288, 224)), 77, 0.02)
+	im.fill_rect(Rect2i(C.x + 8, C.y + 14, 84, 58), Color(0.05, 0.052, 0.058))
+	var lc := [Color(0.72, 0.76, 0.74), Color(0.75, 0.13, 0.1), Color(0.75, 0.13, 0.1), Color(0.62, 0.68, 0.66), Color(0.72, 0.76, 0.74), Color(0.62, 0.68, 0.66)]
+	for k in 6:
+		im.fill_rect(Rect2i(C.x + 13 + (k % 3) * 26, C.y + 19 + (k / 3) * 26, 21, 20), lc[k])
+	_gp_text(im, C + Vector2i(15, 22), "WHL", 1, Color(0.1, 0.1, 0.1))
+	_gp_text(im, C + Vector2i(15, 30), "SLP", 1, Color(0.1, 0.1, 0.1))
+	_gp_text(im, C + Vector2i(41, 22), "PCS", 1, Color(0.9, 0.85, 0.8))
+	_gp_text(im, C + Vector2i(41, 30), "OPN", 1, Color(0.9, 0.85, 0.8))
+	_gp_text(im, C + Vector2i(67, 22), "BRK", 1, Color(0.9, 0.85, 0.8))
+	_gp_text(im, C + Vector2i(38, 52), "SAND", 1, Color(0.1, 0.1, 0.1))
+	for k in 3:
+		im.fill_rect(Rect2i(C.x + 18 + k * 27, C.y + 86, 14, 26), Color(0.03, 0.03, 0.03))
+		im.fill_rect(Rect2i(C.x + 20 + k * 27, C.y + 88, 10, 12), Color(0.6, 0.6, 0.56))
+		im.fill_rect(Rect2i(C.x + 14 + k * 27, C.y + 116, 22, 6), Color(0.6, 0.6, 0.58))
+	im.fill_rect(Rect2i(C.x + 100, C.y + 10, 138, 34), Color(0.2, 0.15, 0.1))
+	_gp_text(im, C + Vector2i(108, 13), "CONTROLLER OPERATION", 1, Color(0.8, 0.74, 0.62))
+	for i in 3:
+		for j in 3:
+			im.fill_rect(Rect2i(C.x + 105 + i * 45, C.y + 24 + j * 6, 38 - j * 6, 2), Color(0.66, 0.6, 0.48))
+	im.fill_rect(Rect2i(C.x + 184, C.y + 48, 62, 34), Color(0.74, 0.66, 0.2))
+	_gp_text(im, C + Vector2i(194, 51), "CAUTION", 1, Color(0.08, 0.08, 0.05))
+	for j in 3:
+		im.fill_rect(Rect2i(C.x + 188, C.y + 62 + j * 6, 52 - j * 8, 2), Color(0.15, 0.13, 0.05))
+	im.fill_rect(Rect2i(C.x + 118, C.y + 56, 56, 20), Color(0.72, 0.6, 0.55))
+	_gp_text(im, C + Vector2i(125, 58), "DYNAMIC", 1, Color(0.1, 0.1, 0.1))
+	_gp_text(im, C + Vector2i(131, 67), "BRAKE", 1, Color(0.1, 0.1, 0.1))
+	im.fill_rect(Rect2i(C.x + 178, C.y + 108, 58, 20), Color(0.55, 0.7, 0.66))
+	_gp_text(im, C + Vector2i(192, 110), "POWER", 1, Color(0.1, 0.1, 0.1))
+	_gp_text(im, C + Vector2i(184, 119), "THROTTLE", 1, Color(0.1, 0.1, 0.1))
+	for r in [Rect2i(100, 82, 82, 14), Rect2i(146, 136, 94, 14), Rect2i(160, 172, 74, 12)]:
+		im.fill_rect(Rect2i(C + r.position, r.size), Color(0.018, 0.018, 0.02))
+	for k in 6:
+		im.fill_rect(Rect2i(C.x + 252, C.y + 14 + k * 34, 12, 22), Color(0.03, 0.03, 0.03))
+		im.fill_rect(Rect2i(C.x + 254, C.y + 16 + k * 34, 8, 10), Color(0.6, 0.6, 0.56))
+		im.fill_rect(Rect2i(C.x + 268, C.y + 20 + k * 34, 15, 5), Color(0.6, 0.6, 0.58))
+	_gp_text(im, C + Vector2i(14, 172), "8021", 3, Color(0.86, 0.87, 0.84))
+	for p in [Vector2i(5, 5), Vector2i(282, 5), Vector2i(5, 218), Vector2i(282, 218), Vector2i(96, 5), Vector2i(96, 218), Vector2i(244, 218)]:
+		_dot(im, C + p, 3, Color(0.22, 0.2, 0.18))
+	# the radio: the speaker's slots, the green keys, the display, the yellow buttons
+	var R := Vector2i(288, 112)
+	im.fill_rect(Rect2i(R, Vector2i(224, 84)), Color(0.13, 0.135, 0.145))
+	for k in 12:
+		im.fill_rect(Rect2i(R.x + 6, R.y + 8 + k * 6, 26, 2), Color(0.015, 0.015, 0.015))
+	for k in 16:
+		im.fill_rect(Rect2i(R.x + 40 + (k % 4) * 17, R.y + 10 + (k / 4) * 17, 14, 13), Color(0.08, 0.3, 0.24))
+		_dot(im, R + Vector2i(47 + (k % 4) * 17, 16 + (k / 4) * 17), 1, Color(0.6, 0.85, 0.75))
+	im.fill_rect(Rect2i(R.x + 114, R.y + 6, 104, 44), Color(0.02, 0.03, 0.035))
+	_gp_text(im, R + Vector2i(138, 18), "16", 2, Color(0.25, 0.85, 0.6))
+	_gp_text(im, R + Vector2i(174, 18), "16", 2, Color(0.25, 0.85, 0.6))
+	im.fill_rect(Rect2i(R.x + 186, R.y + 40, 20, 4), Color(0.85, 0.4, 0.1))
+	for k in 5:
+		im.fill_rect(Rect2i(R.x + 116 + k * 21, R.y + 56, 16, 20), Color(0.72, 0.62, 0.2) if k in [2, 4] else Color(0.1, 0.1, 0.11))
+	# the event recorder: its display, a paper label, thumbwheels, red buttons
+	var E := Vector2i(288, 196)
+	im.fill_rect(Rect2i(E, Vector2i(224, 84)), Color(0.15, 0.155, 0.165))
+	im.fill_rect(Rect2i(E.x + 8, E.y + 22, 48, 50), Color(0.09, 0.09, 0.1))
+	im.fill_rect(Rect2i(E.x + 70, E.y + 4, 74, 24), Color(0.68, 0.68, 0.64))
+	for j in 3:
+		im.fill_rect(Rect2i(E.x + 75, E.y + 8 + j * 6, 60 - j * 10, 2), Color(0.2, 0.2, 0.2))
+	for r in [Rect2i(66, 36, 46, 14), Rect2i(120, 36, 30, 14), Rect2i(66, 58, 60, 14)]:
+		im.fill_rect(Rect2i(E + r.position, r.size), Color(0.015, 0.016, 0.02))
+	im.fill_rect(Rect2i(E.x + 158, E.y + 12, 46, 14), Color(0.02, 0.02, 0.02))
+	_gp_text(im, E + Vector2i(164, 16), "386400", 1, Color(0.8, 0.8, 0.76))
+	for p in [Vector2i(30, 60), Vector2i(140, 64), Vector2i(166, 42), Vector2i(166, 62)]:
+		_dot(im, E + p, 6, Color(0.4, 0.4, 0.4))
+		_dot(im, E + p, 4, Color(0.6, 0.12, 0.1))
+	im.fill_rect(Rect2i(E.x + 186, E.y + 34, 14, 36), Color(0.7, 0.14, 0.08))
+	# the speed indicator, the STEP arrow, the sander's plate, the plates under the gauges
+	face.call(Vector2i(288, 280), Color(0.86, 0.87, 0.84), 6, 20)
+	_gp_text(im, Vector2i(335, 364), "KMH", 1, Color(0.05, 0.05, 0.05))
+	im.fill_rect(Rect2i(400, 280, 40, 96), Color(0.13, 0.14, 0.15))
+	im.fill_rect(Rect2i(411, 284, 18, 62), Color(0.88, 0.74, 0.16))
+	for k in 16:
+		im.fill_rect(Rect2i(404 + k, 346 + k, 32 - 2 * k, 2), Color(0.88, 0.74, 0.16))
+	for k in 4:
+		_gp_text(im, Vector2i(416, 288 + k * 14), "STEP"[k], 2, Color(0.75, 0.15, 0.1))
+	im.fill_rect(Rect2i(440, 280, 72, 48), Color(0.36, 0.14, 0.13))
+	_gp_text(im, Vector2i(456, 285), "SANDING", 1, Color(0.8, 0.72, 0.68))
+	_gp_text(im, Vector2i(446, 316), "LEAD TRUCK", 1, Color(0.8, 0.72, 0.68))
+	for q in [[0, "RED-MAIN RESERVOIR", "WHITE-EQLG RES"], [144, "RED-BRAKE CYLINDER", "WHITE-BRAKE PIPE"]]:
+		im.fill_rect(Rect2i(q[0], 336, 144, 28), Color(0.03, 0.03, 0.033))
+		im.fill_rect(Rect2i(q[0] + 2, 338, 140, 24), Color(0.6, 0.61, 0.6))
+		im.fill_rect(Rect2i(q[0] + 4, 340, 136, 20), Color(0.05, 0.05, 0.055))
+		_gp_text(im, Vector2i(q[0] + 18, 342), q[1], 1, ink)
+		_gp_text(im, Vector2i(q[0] + 30, 351), q[2], 1, ink)
+	im.generate_mipmaps()
+	_g40_tex = ImageTexture.create_from_image(im)
+	return _g40_tex
+
+## what the GP40-3's windows look out on, lit like the cab: the tall navy nose, the boxes beside it, the gold railings
+## and the back of the shield; the walkways and the long hood behind (RM in models/gp40.js)
+static func _gp40_nose(mb: MB) -> void:
+	var nv := 0x2a3658
+	var gd := 0x947c54
+	mb.box(Vector3(0, 2.44, 6.95), Vector3(1.9, 1.68, 1.72), nv, 0.8)
+	mb.box(Vector3(0, 2.44, 7.9), Vector3(1.5, 1.68, 0.2), nv, 0.8)
+	mb.cyl(Vector3(0.55, 3.28, 6.6), Vector3(0.55, 3.44, 6.6), 0.1, 0x8a7c58, 0.4, 0.5, 12)
+	for x in [-0.3, 0.3]:
+		mb.cyl(Vector3(x, 3.26, 7.7), Vector3(x, 3.33, 7.7), 0.012, 0xb8babc, 0.4, 0.1, 5)
+	mb.cyl(Vector3(-0.3, 3.33, 7.7), Vector3(0.3, 3.33, 7.7), 0.012, 0xb8babc, 0.4, 0.1, 5)
+	mb.box(Vector3(0, 1.59, 0), Vector3(3.04, 0.04, 17.7), 0x44464a, 0.9)
+	mb.box(Vector3(0, 2.88, -2.4), Vector3(1.9, 2.55, 11.7), nv, 0.8)
+	mb.box(Vector3(0, 3.95, -2.4), Vector3(1.92, 0.52, 11.7), 0x94733a, 0.8)
+	mb.box(Vector3(0, 3.95, 2.38), Vector3(2.04, 0.9, 2.05), 0x202225, 0.8)
+	for sx in [-1, 1]:
+		var x: float = sx * 1.47
+		mb.box(Vector3(sx * 1.25, 2.01, 6.8), Vector3(0.5, 0.82, 1.5), nv, 0.8)
+		for q in [[Vector3(x, 1.6, 7.57), Vector3(x, 3.12, 7.57)], [Vector3(x, 3.14, 7.55), Vector3(x, 3.16, 6.1)],
+				[Vector3(sx * 1.49, 0.62, 7.72), Vector3(sx * 1.49, 2.2, 7.72)], [Vector3(sx * 1.49, 2.2, 7.72), Vector3(sx * 1.42, 2.95, 7.66)], [Vector3(sx * 1.42, 2.95, 7.66), Vector3(sx * 1.2, 3.0, 7.66)],
+				[Vector3(sx * 1.47, 0.62, 8.86), Vector3(sx * 1.47, 1.7, 8.86)], [Vector3(sx * 1.47, 1.7, 8.86), Vector3(sx * 1.2, 2.6, 8.78)], [Vector3(sx * 1.2, 2.6, 8.78), Vector3(0, 2.62, 8.78)],
+				[Vector3(x, 2.64, -8.25), Vector3(x, 2.64, 2.3)], [Vector3(x, 2.64, 2.3), Vector3(x, 3.15, 3.25)]]:
+			mb.cyl(q[0], q[1], 0.022, gd, 0.6, 0.1, 8)
+		for k in 5:
+			mb.cyl(Vector3(x, 1.6, 2.3 - k * 1.32), Vector3(x, 2.64, 2.3 - k * 1.32), 0.022, gd, 0.6, 0.1, 6)
+	mb.box(Vector3(0, 2.4, 8.8), Vector3(0.9, 1.0, 0.03), 0x5a5d62, 0.6)
+
+## the GP40-3's cab, from two photos of the same family of cab: tan steel walls streaked with wear and a sloping
+## ceiling, black rubber round the windows. The engineer sits on the right behind the tall window in his door; at his
+## left the black control stand turned toward him: four gauges in a row (three green, the load meter black) on the
+## leaning panel, the control face under it with its lamps, plates and switches, the dynamic brake, throttle and
+## reverser handles standing out of their slots. Beyond it the brake column: the radio, the cream-handled automatic
+## brake, the grey independent brake valve with its red handle. The speed indicator in its box on a shelf between the
+## windows, the event recorder on the stand, the grey heater under his window, sun visors, wiper motors, black seats.
+static func _gp40(mb: MB, e: Vector3) -> void:
+	var fl := 1.85
+	var W := 1.44
+	var z0 := 3.56
+	var z1 := 5.98
+	var ev := 3.95
+	var top := 4.52
+	var rx := 0.86
+	var tan := 0x847e74
+	var tan2 := 0x6e685e
+	var bk := 0x5e6269
+	var rub := 0x1a1b1d
+	var alu := 0x84888c
+	var st := 0xa6aaad
+	var fine := LR.quality >= 1
+	mb.box(Vector3(0, fl - 0.04, (z0 + z1) / 2), Vector3(2 * W, 0.08, z1 - z0), 0x4a4a4b, 0.9, 3)
+	# the ceiling: flat in the middle, sloping down to the walls, with the seams' strips
+	mb.box(Vector3(0, top, (z0 + z1) / 2), Vector3(2 * rx + 0.04, 0.04, z1 - z0), tan, 0.75, 6)
+	for sx in [-1, 1]:
+		var c := Vector3(sx * (W + rx) / 2, (ev + top) / 2, (z0 + z1) / 2)
+		var b := Basis(Vector3(0, 0, 1), -sx * atan2(top - ev, W - rx))
+		mb.box(c, Vector3(Vector2(W - rx, top - ev).length() + 0.04, 0.04, z1 - z0), tan, 0.75, 6, 0, 0, b)
+		for z in [z0 + 0.1, z0 + 0.95, z1 - 0.08]:
+			mb.box(c + b * Vector3(0, -0.03, z - c.z), Vector3(Vector2(W - rx, top - ev).length(), 0.02, 0.05), tan2, 0.7, 0, 0, 0, b)
+		mb.box(Vector3(sx * (W - 0.03), ev, (z0 + z1) / 2), Vector3(0.05, 0.06, z1 - z0), tan2, 0.7)
+		mb.box(c + b * Vector3(0, -0.035, -0.35), Vector3(0.3, 0.03, 0.46), tan2, 0.7, 0, 0, 0, b)        # the ceiling lamp
+		mb.box(c + b * Vector3(0, -0.052, -0.3), Vector3(0.18, 0.02, 0.24), 0xe8e4d4, 0.4, 0, 0.5, 0, b)
+	# walls: the sliding side windows in aluminium, the front's two middle windows and the door windows in black rubber
+	for sx in [-1, 1]:
+		wall(mb, "x", sx * W, z0, z1, fl, ev, [[4.0, 5.12, 3.1, 3.8]], tan, 0.75, 6, 0.05, alu)
+		mb.box(Vector3(sx * (W - 0.01), 3.45, 4.56), Vector3(0.05, 0.7, 0.04), alu, 0.35, 0, 0, 0.5)
+		mb.box(Vector3(sx * (W - 0.04), 3.14, 4.62), Vector3(0.03, 0.03, 0.06), rub, 0.5)
+		mb.box(Vector3(sx * (W - 0.08), 3.03, 4.5), Vector3(0.1, 0.06, 1.0), 0x2c2d30, 0.8)
+		mb.box(Vector3(sx * (W - 0.03), 2.95, (z0 + z1) / 2), Vector3(0.015, 0.02, z1 - z0), tan2, 0.7)
+		for z in [3.95, 5.22]:
+			mb.box(Vector3(sx * (W - 0.03), 2.4, z), Vector3(0.015, 1.1, 0.02), tan2, 0.7)
+		if fine:
+			rivets(mb, Vector3(sx * (W - 0.03), 2.9, z0 + 0.1), Vector3(sx * (W - 0.03), 2.9, z1 - 0.1), 16, Vector3(-sx, 0, 0), tan2)
+		# the folded sun visors over the side windows
+		for z in [4.28, 4.86]:
+			mb.box(Vector3(sx * (W - 0.09), 3.88, z), Vector3(0.03, 0.13, 0.46), 0x4c4e53, 0.6, 0, 0, 0, Basis(Vector3(0, 0, 1), sx * 0.5))
+			mb.cyl(Vector3(sx * (W - 0.06), 3.93, z - 0.24), Vector3(sx * (W - 0.06), 3.93, z + 0.2), 0.009, st, 0.35, 0.6, 6)
+	wall(mb, "z", z1, -W, W, fl, ev, [[-0.85, -0.07, 3.42, 3.88], [0.07, 0.85, 3.42, 3.88], [-1.4, -1.0, 2.96, 3.86], [1.0, 1.4, 2.96, 3.86]], tan, 0.75, 6, 0.05, rub)
+	wall(mb, "z", z0, -W, W, fl, ev, [[-1.4, -1.04, 3.16, 3.84], [1.04, 1.4, 3.16, 3.84]], tan, 0.75, 6, 0.05, rub)
+	for z in [z0, z1]:   # the end walls under the ceiling's slope
+		mb.box(Vector3(0, (ev + top) / 2, z), Vector3(2 * rx, top - ev, 0.05), tan, 0.75, 6)
+		for sx in [-1, 1]:
+			for k in 6:
+				var x0 := rx + (W - rx) * k / 6.0
+				var hh: float = (top - ev) * (1.0 - (k + 0.5) / 6.0)
+				mb.box(Vector3(sx * (x0 + (W - rx) / 12.0), ev + hh / 2, z), Vector3((W - rx) / 6.0 + 0.002, hh, 0.05), tan, 0.75, 6)
+	for q in [[-0.85, -0.07, 3.42, 3.88], [0.07, 0.85, 3.42, 3.88], [-1.4, -1.0, 2.96, 3.86], [1.0, 1.4, 2.96, 3.86]]:   # the windows' round corners
+		for cx in [q[0], q[1]]:
+			for cy in [q[2], q[3]]:
+				mb.box(Vector3(cx + (0.018 if cx == q[0] else -0.018), cy + (0.018 if cy == q[2] else -0.018), z1 - 0.012), Vector3(0.05, 0.05, 0.05), rub, 0.6, 0, 0, 0, Basis(Vector3(0, 0, 1), PI / 4))
+	for q in [[-0.46, 0.78, 0.46, 3.65, 0.5], [0.46, 0.78, 0.46, 3.65, 0.5], [-1.2, 0.4, 0.9, 3.41, 0.62], [1.2, 0.4, 0.9, 3.41, 0.62]]:
+		var p := Vector3(q[0], q[3] + q[2] / 2 + 0.03, z1 + 0.05)
+		_wiper(p, Vector3(1, 0, 0), Vector3(0, -1, 0), q[4], 0.2 * signf(q[0]), -0.55 * signf(q[0]))
+		_pane(Vector3(q[0], q[3], z1 + 0.03), q[1], q[2])
+		mb.box(Vector3(q[0], q[3] + q[2] / 2 + 0.1, z1 - 0.07), Vector3(0.2 if q[1] < 0.5 else 0.34, 0.09, 0.09), 0x4c4e53, 0.6)   # the wiper motor
+		mb.cyl(Vector3(q[0] + 0.05, q[3] + q[2] / 2 + 0.14, z1 - 0.06), Vector3(q[0] + 0.05, 4.2, z1 - 0.04), 0.01, 0x55524a, 0.5, 0.3, 5)
+	for q in [[-0.5, -0.1], [0.42, 0.25]]:   # two visors on their arms over the middle windows
+		mb.box(Vector3(q[0], 3.93, z1 - 0.2), Vector3(0.5, 0.02, 0.16), 0x4a4c50, 0.6, 0, 0, 0, Basis(Vector3(1, 0, 0), 0.5) * Basis(Vector3(0, 0, 1), q[1]))
+		mb.cyl(Vector3(q[0] - 0.2, 3.99, z1 - 0.04), Vector3(q[0] + 0.1, 3.95, z1 - 0.16), 0.011, st, 0.3, 0.7, 6)
+		mb.cyl(Vector3(q[0] + 0.1, 3.95, z1 - 0.16), Vector3(q[0] + 0.12, 3.9, z1 - 0.2), 0.018, st, 0.3, 0.7, 8)
+	# the step's sign by the middle window, the door into the nose under it
+	mb.quad(Vector3(0.93, 3.52, z1 - 0.03), Vector3(-0.045, 0, 0), Vector3(0, 0.11, 0), A_40STEP, 0.0, 0.6)
+	mb.box(Vector3(0.62, 2.55, z1 - 0.03), Vector3(0.56, 1.36, 0.02), tan2, 0.7)
+	mb.box(Vector3(0.62, 2.55, z1 - 0.036), Vector3(0.52, 1.32, 0.02), tan, 0.75, 6)
+	mb.box(Vector3(0.42, 2.5, z1 - 0.07), Vector3(0.04, 0.16, 0.05), st, 0.35, 0, 0, 0.5)
+	# the control stand, turned toward the engineer: work in its own frame (x to his left, y up, z away from him)
+	var B := Basis(Vector3(0, 1, 0), 0.36)
+	var O := Vector3(-0.38, 0, 5.36)
+	var P := func(x: float, y: float, z: float) -> Vector3: return O + B * Vector3(x, y, z)
+	mb.box(P.call(0, (fl + 2.98) / 2, 0.2), Vector3(0.8, 2.98 - fl, 0.38), bk, 0.55, 0, 0, 0.15, B)
+	mb.box(P.call(0, 2.99, 0.16), Vector3(0.84, 0.03, 0.44), 0x72767e, 0.45, 0, 0, 0.2, B)
+	var LB := B * Basis(Vector3(1, 0, 0), 0.2)      # the control face leans back a little
+	var cf: Vector3 = P.call(0, 2.68, 0.0)
+	mb.box(cf + LB * Vector3(0, 0, 0.05), Vector3(0.8, 0.62, 0.1), bk, 0.55, 0, 0, 0.15, LB)
+	mb.quad(cf + LB * Vector3(0, 0, -0.003), LB * Vector3(-0.4, 0, 0), LB * Vector3(0, 0.31, 0), A_40CTL, 0.0, 0.5)
+	var on := func(u: float, v: float, d: float) -> Vector3: return cf + LB * Vector3(0.4 - u * 0.8, 0.31 - v * 0.62, -d)   # across and down the face's picture
+	# the handles: a curved shelf round each slot, a shank, a fat black grip slanting down toward him
+	for q in [[0.35, 0.60, 0.47, 0.36, 0.33, 0.62], [0.52, 0.83, 0.64, 0.64, 0.55, 0.88]]:
+		mb.box(on.call((q[0] + q[1]) / 2, q[2] - 0.05 if q[2] < 0.5 else q[2] - 0.03, 0.02), Vector3((q[1] - q[0]) * 0.8 + 0.05, 0.016, 0.06), 0x767a82, 0.4, 0, 0, 0.3, LB)
+		mb.box(on.call((q[0] + q[1]) / 2, q[2] + 0.02, 0.02), Vector3((q[1] - q[0]) * 0.8 + 0.05, 0.016, 0.06), 0x767a82, 0.4, 0, 0, 0.3, LB)
+		var a: Vector3 = on.call(q[3], q[2] - 0.02, 0.03)
+		var b2: Vector3 = on.call(q[4], q[5], 0.17)
+		mb.cyl(a, b2, 0.013, 0x55595f, 0.4, 0.4, 8)
+		mb.cyl(a.lerp(b2, 0.3), b2, 0.024, 0x4a4d53, 0.45, 0.0, 12)
+		mb.ball(b2, 0.025, 0x54575d, 0.4)
+	mb.cyl(on.call(0.74, 0.79, 0.0), on.call(0.86, 0.85, 0.09), 0.013, 0x54575d, 0.4, 0.2, 8)   # the reverser
+	mb.box(on.call(0.87, 0.855, 0.1), Vector3(0.09, 0.024, 0.03), 0x54575d, 0.4, 0, 0, 0.0, LB)
+	# the gauge panel above, leaning back, its face black with brass-coloured screws
+	var GB := B * Basis(Vector3(1, 0, 0), 0.42)
+	var gc: Vector3 = P.call(0, 3.14, 0.1)
+	mb.box(gc + GB * Vector3(0, 0, 0.05), Vector3(0.84, 0.3, 0.1), bk, 0.5, 0, 0, 0.15, GB)
+	mb.box(P.call(0, 3.09, 0.24), Vector3(0.84, 0.3, 0.18), bk, 0.5, 0, 0, 0.15, B)
+	var gn := GB * Vector3(0, 0, -1)
+	var gs := [[0.305, A_40G1, 0.092, -0.9], [0.09, A_40G2, 0.092, 0.7], [-0.12, A_40G3, 0.084, -0.6], [-0.31, A_40G4, 0.074, 0.1]]
+	for q in gs:
+		var p := gc + GB * Vector3(q[0], 0.022, -0.004)
+		mb.gauge(p, gn, q[2], q[1], q[3], 0x9a8c62)
+		if q[3] in [-0.9, 0.7]:   # the second, red hand
+			var u := gn.cross(Vector3.UP).normalized() * -1.0
+			var v := u.cross(gn) * -1.0
+			mb.cyl(p + gn * 0.013, p + gn * 0.013 + (u * sin(q[3] + 1.9) + v * cos(q[3] + 1.9)) * q[2] * 0.75, 0.0045, 0xb02a1c, 0.5, 0.0, 4)
+	mb.quad(gc + GB * Vector3(0.305, -0.116, -0.004), GB * Vector3(-0.085, 0, 0), GB * Vector3(0, 0.0165, 0), A_40P1, 0.0, 0.4)
+	mb.quad(gc + GB * Vector3(0.09, -0.116, -0.004), GB * Vector3(-0.085, 0, 0), GB * Vector3(0, 0.0165, 0), A_40P2, 0.0, 0.4)
+	for x in [0.4, 0.2, -0.015, -0.215, -0.4]:
+		for y in [0.13, -0.135]:
+			mb.cyl(gc + GB * Vector3(x, y, 0), gc + GB * Vector3(x, y, -0.008), 0.009, 0x8a6a50, 0.4, 0.5, 6)
+	# the event recorder on top of the stand
+	var ec: Vector3 = P.call(0.1, 3.36, 0.26)
+	mb.box(ec, Vector3(0.42, 0.13, 0.2), 0x5a5d64, 0.55, 0, 0, 0.1, B)
+	mb.quad(ec + B * Vector3(0, 0, -0.102), B * Vector3(-0.205, 0, 0), Vector3(0, 0.06, 0), A_40EVT, 0.0, 0.5)
+	# the speed indicator: a dark box on a bracket between the windows, its white dial turned toward him
+	var SB := Basis(Vector3(0, 1, 0), 0.1)
+	var sc := Vector3(-0.9, 3.36, z1 - 0.2)
+	mb.box(sc, Vector3(0.2, 0.21, 0.16), 0x666b75, 0.5, 0, 0, 0.2, SB)
+	mb.box(sc + SB * Vector3(0, 0, -0.085), Vector3(0.18, 0.19, 0.01), 0x555a63, 0.5, 0, 0, 0.2, SB)
+	mb.gauge(sc + SB * Vector3(0, 0, -0.092), SB * Vector3(0, 0, -1), 0.072, A_40SPD, -2.0, 0x565b64)
+	mb.box(sc + Vector3(0, -0.115, 0.03), Vector3(0.28, 0.015, 0.26), 0x7a7e82, 0.45, 0, 0, 0.4)
+	mb.cyl(sc + SB * Vector3(0.1, 0, 0), sc + SB * Vector3(0.13, 0, 0), 0.022, rub, 0.5, 0.0, 10)
+	mb.cyl(sc + Vector3(0, 0.1, 0.05), Vector3(-0.92, 3.98, z1 - 0.04), 0.012, 0x3a3b3d, 0.6, 0.0, 6)
+	for x in [-0.06, 0.06]:
+		mb.cyl(sc + Vector3(x, -0.12, 0.05), sc + Vector3(x, -0.4, 0.12), 0.01, 0x7a7e82, 0.5, 0.3, 6)
+	# the brake column beyond the stand: the radio, the automatic brake's cream handle, the sander's switch, and the
+	# independent brake valve in grey iron with its long red handle
+	var CB := Basis(Vector3(0, 1, 0), 0.62)
+	var co := Vector3(0.24, 0, 5.2)
+	var Q := func(x: float, y: float, z: float) -> Vector3: return co + CB * Vector3(x, y, z)
+	mb.box(Q.call(0, (fl + 3.36) / 2, 0.17), Vector3(0.44, 3.36 - fl, 0.34), bk, 0.55, 0, 0, 0.15, CB)
+	mb.box(Q.call(0, 3.37, 0.16), Vector3(0.46, 0.03, 0.36), 0x72767e, 0.45, 0, 0, 0.2, CB)
+	mb.quad(Q.call(0, 3.23, -0.004), CB * Vector3(-0.21, 0, 0), Vector3(0, 0.08, 0), A_40RAD, 0.12, 0.4)
+	mb.quad(Q.call(0.11, 2.86, -0.004), CB * Vector3(-0.07, 0, 0), Vector3(0, 0.047, 0), A_40SAND, 0.0, 0.5)
+	mb.cyl(Q.call(0.11, 2.86, 0), Q.call(0.11, 2.84, -0.05), 0.008, st, 0.3, 0.7, 6)
+	var ab: Vector3 = Q.call(-0.14, 2.83, 0.0)
+	mb.cyl(ab, ab + CB * Vector3(0, 0, -0.03), 0.065, 0x6a4c34, 0.5, 0.3, 16)
+	mb.box(ab + CB * Vector3(0, 0.02, -0.06), Vector3(0.05, 0.09, 0.05), st, 0.35, 0, 0, 0.5, CB)
+	mb.cyl(ab + CB * Vector3(0, 0.05, -0.07), ab + CB * Vector3(0, 0.13, -0.1), 0.02, st, 0.35, 0.5, 10)
+	mb.cyl(ab + CB * Vector3(0, 0.12, -0.1), ab + CB * Vector3(0, 0.31, -0.13), 0.024, 0xc4bda4, 0.4, 0.0, 14, 0.0, 0.03)
+	mb.ball(ab + CB * Vector3(0, 0.31, -0.13), 0.03, 0xc4bda4, 0.4)
+	mb.box(Q.call(0.03, 2.5, -0.012), Vector3(0.36, 0.5, 0.024), 0x7c8084, 0.5, 6, 0, 0.35, CB)
+	var iv: Vector3 = Q.call(0.05, 2.42, -0.12)
+	mb.cyl(iv - Vector3(0, 0.17, 0), iv + Vector3(0, 0.1, 0), 0.075, 0x8c9094, 0.5, 0.35, 16)
+	mb.cyl(iv + Vector3(0, 0.06, 0), iv + Vector3(0, 0.1, 0), 0.09, 0x9a9ea2, 0.45, 0.35, 16)
+	mb.cyl(iv + Vector3(0, 0.1, 0), iv + Vector3(0, 0.15, 0), 0.03, 0x4a4d50, 0.4, 0.5, 10)
+	mb.cyl(iv + Vector3(0, 0.15, 0), iv + Vector3(0, 0.2, 0), 0.05, 0x9a9ea2, 0.45, 0.35, 6)
+	var i2 := iv + CB * Vector3(-0.12, 0.14, -0.1)
+	mb.cyl(iv + Vector3(0, 0.16, 0), i2, 0.02, 0x3a3c40, 0.45, 0.4, 10)
+	mb.cyl(i2, i2 + CB * Vector3(-0.2, -0.05, -0.1), 0.022, 0xb0342a, 0.4, 0.0, 12)
+	mb.ball(i2 + CB * Vector3(-0.2, -0.05, -0.1), 0.023, 0xb0342a, 0.4)
+	for q in [[-0.13, 0.7], [0.19, 0.7], [-0.13, 0.28], [0.19, 0.28]]:
+		mb.cyl(Q.call(q[0], 2.0 + q[1], -0.024), Q.call(q[0], 2.0 + q[1], -0.036), 0.016, st, 0.4, 0.5, 6)
+	# the heater under his window: a grey box with a sloping lid, its bolts and switch; the hose into the wall
+	var hb := Vector3(-1.2, 0, 5.72)
+	mb.box(hb + Vector3(0, 2.2, 0.0), Vector3(0.42, 0.7, 0.42), 0x6e706e, 0.6, 6, 0, 0.1)
+	mb.box(hb + Vector3(0, 2.6, 0.02), Vector3(0.44, 0.02, 0.48), 0x787a78, 0.5, 6, 0, 0.1, Basis(Vector3(1, 0, 0), -0.32))
+	for x in [-0.18, 0.18]:
+		for z in [-0.17, 0.17]:
+			mb.cyl(hb + Vector3(x, 2.6 + z * 0.33, z), hb + Vector3(x, 2.63 + z * 0.33, z), 0.014, st, 0.4, 0.5, 6)
+	mb.cyl(hb + Vector3(-0.08, 2.4, -0.21), hb + Vector3(-0.08, 2.4, -0.225), 0.05, 0x3a3c3e, 0.5, 0.2, 14)
+	mb.box(hb + Vector3(-0.08, 2.4, -0.235), Vector3(0.015, 0.05, 0.02), st, 0.4, 0, 0, 0.4)
+	mb.cyl(hb + Vector3(0.2, 2.3, 0.05), hb + Vector3(0.34, 2.3, 0.1), 0.05, 0x2c2d2f, 0.7, 0.0, 12)
+	mb.box(hb + Vector3(0, 1.91, 0), Vector3(0.44, 0.1, 0.44), 0x55564f, 0.8)
+	# seats: black, high-backed, with arm rests, on a post; the heating pipes along the fireman's wall
+	for sx in [-1, 1]:
+		var sp := Vector3(sx * 1.02, fl, 4.02)
+		mb.cyl(sp, sp + Vector3(0, 0.46, 0), 0.05, 0x55585c, 0.45, 0.4, 10)
+		mb.box(sp + Vector3(0, 0.54, 0.02), Vector3(0.5, 0.14, 0.5), 0x4a4d53, 0.75)
+		mb.box(sp + Vector3(0, 0.98, -0.25), Vector3(0.48, 0.76, 0.12), 0x4a4d53, 0.75, 0, 0, 0, Basis(Vector3(1, 0, 0), 0.1))
+		mb.cyl(sp + Vector3(-0.2, 1.36, -0.29), sp + Vector3(0.2, 1.36, -0.29), 0.06, 0x50535a, 0.75, 0.0, 12)
+		for ax in [-0.28, 0.28]:
+			mb.box(sp + Vector3(ax, 0.8, 0.02), Vector3(0.07, 0.06, 0.38), 0x50535a, 0.7)
+	for y in [2.2, 2.3]:
+		mb.cyl(Vector3(W - 0.08, y, z0 + 0.1), Vector3(W - 0.08, y, z1 - 0.1), 0.02, 0xa6aaad, 0.4, 0.4, 8)
+	# the engine-room door and the electrical cabinet at the back, a fire extinguisher
+	mb.box(Vector3(0, 2.9, z0 + 0.03), Vector3(1.7, 2.0, 0.03), tan2, 0.7)
+	for x in [-0.42, 0.42]:
+		mb.box(Vector3(x, 2.9, z0 + 0.04), Vector3(0.8, 1.92, 0.03), tan, 0.75, 6)
+		mb.box(Vector3(x - signf(x) * 0.32, 2.9, z0 + 0.075), Vector3(0.03, 0.2, 0.04), st, 0.4, 0, 0, 0.4)
+	mb.cyl(Vector3(1.3, fl, z1 - 0.2), Vector3(1.3, fl + 0.5, z1 - 0.2), 0.08, 0xa8281c, 0.4, 0.1, 14)
+	mb.cyl(Vector3(1.3, fl + 0.5, z1 - 0.2), Vector3(1.3, fl + 0.6, z1 - 0.2), 0.03, 0x2a2a2a, 0.5, 0.2, 8)
 
 # ---------- the F7's cab faces, in the right half of the atlas below the GP9's ----------
 const A_F7DASH := Rect2(0.5, 0.4375, 0.5, 0.25)        # F7: the engineer's dash panel
