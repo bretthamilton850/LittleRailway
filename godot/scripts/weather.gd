@@ -24,9 +24,9 @@ const CLIMATE := {
 	# the Cascades: grey and wet off the Pacific, sea fog in the valleys, now and then snow up by the volcano
 	"logging": {"w": {"fine": 0.33, "rain": 0.34, "storm": 0.03, "fog": 0.16, "thick": 0.08, "snow": 0.04}, "dur": [180, 420]},
 	# Vancouver to Banff: coastal rain and fog at the start, snow once up in the mountains (ZONES)
-	"mountain": {"w": {"fine": 0.35, "snow": 0.22, "rain": 0.18, "storm": 0.04, "fog": 0.13, "thick": 0.05}, "dur": [180, 420]},
-	# England: showers, mist and fog, a little snow
-	"country": {"w": {"fine": 0.40, "rain": 0.32, "fog": 0.14, "thick": 0.08, "snow": 0.03, "storm": 0.03}, "dur": [160, 380]},
+	"mountain": {"w": {"fine": 0.5, "snow": 0.16, "rain": 0.18, "storm": 0.05, "fog": 0.09, "thick": 0.02}, "dur": [130, 300]},
+	# London to Edinburgh: changeable, showers, haar (sea mist) along the coast (ZONES), a little snow
+	"scotsman": {"w": {"fine": 0.52, "rain": 0.28, "fog": 0.1, "thick": 0.02, "snow": 0.04, "storm": 0.04}, "dur": [130, 300]},
 	# the Pilbara: dry and clear for long spells, now and then a summer thunderstorm
 	"mining": {"w": {"fine": 0.86, "storm": 0.08, "rain": 0.04, "fog": 0.02}, "dur": [300, 700]},
 	# the Hunter: hot, afternoon storms, fog lying in the valley
@@ -54,7 +54,8 @@ const CLIMATE := {
 }
 # along some lines the climate changes: [from, to] as a share of the way along, and what to multiply the odds by
 const ZONES := {
-	"mountain": [[0.0, 0.3, {"snow": 0.0, "rain": 2.2, "fog": 1.6}], [0.45, 1.0, {"snow": 1.8, "rain": 0.4}]],
+	"mountain": [[0.0, 0.22, {"snow": 0.0, "rain": 2.0, "fog": 1.6}], [0.22, 0.5, {"snow": 0.0, "rain": 0.35, "fog": 0.2, "thick": 0.0, "fine": 1.4}], [0.5, 1.0, {"snow": 1.6, "rain": 0.5}]],
+	"scotsman": [[0.62, 0.9, {"fog": 2.0}], [0.0, 0.5, {"snow": 0.4}]],
 	"shinkansen": [[0.0, 0.62, {"snow": 0.0}], [0.62, 0.82, {"snow": 5.0, "fog": 1.5}], [0.82, 1.0, {"snow": 0.0}]],
 	"logging": [[0.0, 0.5, {"snow": 0.0}]],
 	"london": [[0.38, 0.62, {"fog": 1.8, "thick": 2.0}]],

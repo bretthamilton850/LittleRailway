@@ -30,7 +30,7 @@ const Weather := preload("res://scripts/weather.gd")
 # progress along the leg (0 at the first station, 1 at the last) -> hour of day (past 24 = next morning)
 const KEYS := {
 	"highlands": {
-		"day": [[0.0, 7.2], [0.25, 10.0], [0.5, 13.5], [0.8, 17.6], [1.0, 19.9]],
+		"day": [[0.0, 10.25], [0.5, 13.5], [0.8, 17.6], [1.0, 19.9]],   # the Jacobite: away at a quarter past ten
 		"night": [[0.0, 19.6], [0.15, 20.8], [0.4, 24.0], [0.75, 28.2], [1.0, 30.25]],
 	},
 	"container": {
@@ -46,12 +46,30 @@ const TIMETABLE := {
 		"day": [[0.0, 7.2], [1.0, 12.0], [2.0, 18.45], [2.12, 20.0], [2.5, 29.4], [3.0, 35.0], [4.0, 42.5], [4.1, 44.0], [4.34, 53.7], [4.5, 54.4], [5.0, 55.4]],
 		"night": [[0.0, 14.8], [0.45, 18.4], [0.88, 29.6], [1.0, 30.7], [2.0, 39.2], [2.5, 42.7], [2.9, 53.6], [3.0, 54.7], [4.0, 60.5], [5.0, 65.2]],
 	},
+	# the ten o'clock from King's Cross, and from Edinburgh the other way
+	"scotsman": {
+		"day": [[0.0, 10.0], [1.0, 12.75], [2.0, 14.5], [3.0, 17.0]],
+		"night": [[0.0, 10.0], [1.0, 12.5], [2.0, 14.25], [3.0, 17.0]],
+	},
+	# the Rocky Mountaineer, travelling by daylight: these leave out the night in Kamloops (SLEEP)
+	"mountain": {
+		"day": [[0.0, 8.0], [1.0, 18.25], [2.0, 26.0], [3.0, 28.25]],
+		"night": [[0.0, 8.0], [1.0, 9.75], [2.0, 18.25], [3.0, 28.5]],
+	},
 }
+## a line whose passengers spend a night in a hotel on the way: the station, and the hours the clock runs on while the
+## train stands there (SLEEP_T seconds, from the last passenger off to the first one on)
+const SLEEP := {"mountain": [1, 12.75]}
+const SLEEP_T := 9.0
+static var slept := 0.0       # 0 before the night in the hotel .. 1 the next morning
+static var asleep := false    # the night is passing
+## timetable lines under the southern sky (the sun in the north at noon)
+const SOUTH := ["indianpacific"]
 static var stns: Array = []       # a timetable line's stations as [middle, how far past it the train's front stops]
 static var stops: Array = []      # where the train's front stops at each, on this leg
 static var table: Array = []      # the leg's timetable as [progress 0..1, hour]
 ## lines whose nights are lifted (0..1): brighter ambient, moon and fill, a lighter night sky
-const NIGHT_LIFT := {"london": 1.0, "container": 0.6, "sanfrancisco": 0.3, "indianpacific": 1.0}
+const NIGHT_LIFT := {"london": 1.0, "container": 0.6, "sanfrancisco": 0.3, "indianpacific": 1.0, "mountain": 1.0, "highlands": 0.5}
 const RISE := 6.0
 const SET := 19.0
 
@@ -59,6 +77,8 @@ static func roll(route: String) -> void:
 	mode = ""
 	route_id = route
 	table = []
+	slept = 0.0
+	asleep = false
 	if TIMETABLE.has(route):
 		mode = "day"
 		hour_now = TIMETABLE[route].day[0][1]
@@ -119,18 +139,28 @@ static func _lay_table() -> void:
 		var f: float = (lerpf(stops[i], stops[i + 1], u - i) - a) / span
 		table.append([f if mode == "day" else 1.0 - f, k[1]])
 
-## when the train is due at station i on this leg: "midday", "tomorrow, 11:00 am"
+## when the train is due at station i on this leg: "Day 2, 11:00 am", or "12:45 pm" on a line that takes one day
 static func due(i: int) -> String:
-	if table.is_empty():
+	if stops.is_empty() or not (timed() or KEYS.has(route_id)):
 		return ""
 	var a: float = stops[0]
 	var f: float = (float(stops[i]) - a) / (float(stops[stops.size() - 1]) - a)
-	return clock_text(_hour_at(f if mode == "day" else 1.0 - f))
+	var h := _hour_at(f if mode == "day" else 1.0 - f)
+	if SLEEP.has(route_id):   # after the night in the hotel
+		var k: int = SLEEP[route_id][0]
+		if (i > k and mode == "day") or (i < k and mode == "night"):
+			h += float(SLEEP[route_id][1])
+	return clock_text(h)
+
+## the passengers go to their hotel here (and the night hasn't passed yet)
+static func sleeps_at(i: int) -> bool:
+	return SLEEP.has(route_id) and SLEEP[route_id][0] == i and slept == 0.0 and not asleep
 
 static func clock_text(h: float) -> String:
 	var m := int(round(h * 12.0)) * 5   # to the nearest five minutes
 	var hh := (m / 60) % 24
-	return "Day %d, %d:%02d %s" % [m / 1440 + 1, 12 if hh % 12 == 0 else hh % 12, m % 60, "am" if hh < 12 else "pm"]
+	var t := "%d:%02d %s" % [12 if hh % 12 == 0 else hh % 12, m % 60, "am" if hh < 12 else "pm"]
+	return "Day %d, %s" % [m / 1440 + 1, t] if route_id in ["indianpacific", "mountain"] else t
 
 static func trip() -> bool:
 	return route_id in TRIP and mode != ""
@@ -139,6 +169,10 @@ static func trip() -> bool:
 static func tick(dt: float) -> void:
 	if mode == "clock":
 		clock = fmod(clock + dt * CLOCK_RATE / 3600.0, 24.0)
+	if asleep:
+		slept = minf(slept + dt / SLEEP_T, 1.0)
+		if slept >= 1.0:
+			asleep = false
 
 var base := {}   # the route's own fine-day colours
 var hour := 12.0
@@ -159,10 +193,14 @@ func setup(world: Node) -> void:
 	elif st.size() >= 2:
 		p0 = float(st[0].s)
 		p1 = float(st[st.size() - 1].s)
-	if timed():
-		stns = []
+	stns = []
+	stops = []
+	for q in st:
+		stns.append([float(q.s), float(q.PL) / 2.0 - 4.0])
+	if not timed():
 		for q in st:
-			stns.append([float(q.s), float(q.PL) / 2.0 - 4.0])
+			stops.append(float(q.s))
+	else:
 		_lay_table()
 		p0 = stops[0]
 		p1 = stops[stops.size() - 1]
@@ -195,6 +233,8 @@ func next_leg(world: Node, s: float) -> void:
 	var t := p0
 	p0 = p1
 	p1 = t
+	slept = 0.0
+	asleep = false
 	if timed():
 		_lay_table()
 		p0 = stops[0] if mode == "day" else stops[stops.size() - 1]
@@ -208,6 +248,8 @@ func apply(world: Node, s: float) -> void:
 	if trip():
 		f = clampf(2.0 - f, 1.0, 2.0) if ret else clampf(f, 0.0, 1.0)
 	hour = clock if mode == "clock" else _hour_at(f)
+	if SLEEP.has(route_id) and slept > 0.0:
+		hour += float(SLEEP[route_id][1]) * smoothstep(0.0, 1.0, slept)
 	hour_now = hour
 	var e := _elev(hour)
 	var morning := fmod(hour, 24.0) < 12.0
@@ -218,9 +260,9 @@ func apply(world: Node, s: float) -> void:
 	if mode == "clock":   # the real sun: rising in the east, south at noon, setting in the west (x east, z south)
 		var th := (fmod(hour, 24.0) - 6.0) / 12.0 * PI
 		d = Vector3(cos(th) * cos(el), sin(el), sin(th) * cos(el) * 0.8 + 0.25).normalized()
-	if timed():   # the same under the southern sky: rising in the east, north at noon, setting in the west
+	if timed():   # the same, north at noon under the southern sky
 		var th := (fmod(hour, 24.0) - 6.0) / 13.0 * PI
-		d = Vector3(cos(th) * cos(el), sin(el), -(sin(th) * cos(el) * 0.8 + 0.25)).normalized()
+		d = Vector3(cos(th) * cos(el), sin(el), (sin(th) * cos(el) * 0.8 + 0.25) * (-1.0 if route_id in SOUTH else 1.0)).normalized()
 	# colours: day, golden hour, dusk, night
 	var dull := maxf(float(Weather.cur.cloud), float(Weather.cur.fog))   # under cloud there's no golden hour, a dim grey dusk
 	var gold := (clampf(1.0 - absf(e) / 0.28, 0.0, 1.0) if e > -0.05 else 0.0) * (1.0 - 0.85 * dull)

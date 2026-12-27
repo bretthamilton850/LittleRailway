@@ -323,6 +323,11 @@ func hide_group(name: String, on: bool) -> bool:
 					c.visible = not on
 	return true
 
+## the night in the hotel is over (1) or still to come (0)
+func set_slept(k: float) -> bool:
+	preload("res://scripts/daycycle.gd").slept = k
+	return true
+
 func set_daymode(k: String) -> bool:
 	preload("res://scripts/daycycle.gd").force = k
 	return true
@@ -703,6 +708,10 @@ func drive_to(target: float, b: float) -> Array:
 			braking = true
 		g.thr = 0.0 if braking else 1.0
 		g.brk_hold = braking and (d < 0.0 or need >= b * 0.95)
+		var lim: float = LR.derail.limit_info()[0] / 3.6   # keeping to the limit sign
+		if g.v > lim - 1.0:
+			g.thr = 0.0
+			g.brk_hold = g.brk_hold or g.v > lim
 		if braking and absf(g.v) < 0.05:
 			if d < 25.0:
 				break
@@ -725,9 +734,9 @@ func pts_to(r: int) -> Array:
 	return ct_state()
 
 ## far end: turn the engine, run round on the loop line and couple up again, by script
-func ct_runround() -> Array:
-	var t = w.turntables()[1]
-	auto_to(t.end - 0.8, 10.0)
+func ct_runround(end := 1) -> Array:
+	var t = w.turntables()[end]
+	auto_to(t.end + (0.8 if end == 0 else -0.8), 10.0)
 	j.uncouple()
 	for k in 40:
 		g.sim_step(0.05)

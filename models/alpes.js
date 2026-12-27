@@ -105,11 +105,11 @@ function taParis(st,R){const g=new GB(),gl=new GB(),lt=new GB();const sc=st.s;co
   taHaussmann(frS(1700,-560,0).at,560,yaw,5);taHaussmann(frS(1800,600,0).at,560,yaw,5)}
 /* Haussmann's Paris (and old Lyon, and the Savoy towns smaller): perimeter blocks of cream stone flats round
    courtyards, grey zinc mansard roofs, balconies' dark lines, lit windows at night (mode 9); streets between */
-function taHaussmann(c,rad,yaw,floors){const g=new GB(),rd=new GB();const R=rng(Math.round(c[0]*3+c[2]));const BX=86,BZ=64,ST=22,D=13;const RR=eul([0,yaw,0]),co=Math.cos(yaw),sn=Math.sin(yaw);
+function taHaussmann(c,rad,yaw,floors,cols=[0xe6dcc4,0xeae2ce,0xdcd0b4,0xe2d6bc]){const g=new GB(),rd=new GB();const R=rng(Math.round(c[0]*3+c[2]));const BX=86,BZ=64,ST=22,D=13;const RR=eul([0,yaw,0]),co=Math.cos(yaw),sn=Math.sin(yaw);
   const W=(u,v)=>[c[0]+u*co+v*sn,c[2]-u*sn+v*co];
   for(let i=-Math.ceil(rad/(BX+ST));i<=Math.ceil(rad/(BX+ST));i++)for(let j=-Math.ceil(rad/(BZ+ST));j<=Math.ceil(rad/(BZ+ST));j++){const u=i*(BX+ST),v=j*(BZ+ST);if(Math.hypot(u,v)>rad)continue;
     const[x,z]=W(u,v);const pts=[[-1,-1],[1,-1],[-1,1],[1,1],[0,0]].map(([a,b])=>W(u+a*BX/2,v+b*BZ/2));if(!pts.every(([px,pz])=>okPlace(px,pz,4)&&nearestTrack(px,pz)[0]>26&&(!TAB||taBrNear(px,pz)[0]>26)))continue;
-    if(R()<.06)continue;const y=Math.min(...pts.map(([px,pz])=>heightAt(px,pz)))-.4;const H=floors*3.3+(R()-.5)*2;const col=[0xe6dcc4,0xeae2ce,0xdcd0b4,0xe2d6bc][R()*4|0];
+    if(R()<.06)continue;const y=Math.min(...pts.map(([px,pz])=>heightAt(px,pz)))-.4;const H=floors*3.3+(R()-.5)*2;const col=cols[R()*4|0];
     const P=lp=>{const q=W(u+lp[0],v+lp[2]);return[q[0],y+lp[1],q[1]]};
     for(const[w,d,lx,lz]of[[BX,D,0,-BZ/2+D/2],[BX,D,0,BZ/2-D/2],[D,BZ-2*D,-BX/2+D/2,0],[D,BZ-2*D,BX/2-D/2,0]]){g.box(w,H,d,{c:col,r:.65,mode:9,R:RR,at:P([lx,H/2,lz])});
       g.box(w+.6,.4,d+.6,{c:0xd8ccb0,r:.7,R:RR,at:P([lx,H-1.2,lz])});const along=w>d;g.add(roofP(),{c:0x5a6470,r:.55,m:.3,mode:8,s:along?[d+.4,3.6,w+.4]:[d+.4,3.6,w+.4],R:along?mulR(RR,eul([0,PI/2,0])):RR,at:P([lx,H,lz])})}

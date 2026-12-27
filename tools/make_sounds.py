@@ -490,6 +490,12 @@ i0 = int(.22 * SR); gf[i0:] += impact(ng - i0, cc_rng, lo=70, hi=700, tau=.07, w
 i1 = int(.42 * SR); gf[i1:] += ticks(ng - i1, [0, .05], 300, 1800, .03, [1.3, .8]) * 2
 clips['cc_grip_off'] = save('cc_grip_off', gf, 0.8, rms=0.3)
 
+# the photo stop: the camera's mirror going up, the shutter, the film winding on
+ph_rng = np.random.default_rng(1898); nph = int(.75 * SR)
+ph = ticks(nph, [0, .055], 700, 5200, .008, [1, .85]) * 2
+i0 = int(.16 * SR); ph[i0:] += ticks(nph - i0, [k * .024 for k in range(16)], 1500, 4800, .004, [.22] * 16) * 2
+clips['shutter'] = save('shutter', ph, 0.7, rms=0.2)
+
 meta_p = os.path.join(OUT, 'sounds.json')
 meta = json.load(open(meta_p))
 for k in clips:

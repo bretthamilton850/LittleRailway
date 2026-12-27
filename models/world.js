@@ -1,7 +1,7 @@
 'use strict';
 /* ---------- engines and jobs ----------
    Every engine and every route has a category; a route is worked by the engines of its category.
-     passenger: country, mountain, highlands, indianpacific       freight: logging, mining, coal, container
+     passenger: scotsman, mountain, highlands, indianpacific       freight: logging, mining, coal, container
      commuter:  sydney                             highspeed: shinkansen
      tram:      melbourne, sanfrancisco (each job's `engs` limits it to its own engines)
    An engine's `wagons` is how many coaches or wagons it hauls (power cars, tenders and rear driving cars aren't counted).
@@ -40,18 +40,18 @@ const ENGINES=[
 const JOBS=[
  {id:'logging',cat:'freight',eng:'bigboy',name:'Pacific Northwest Logging Line',kind:'freight',car:'logcar',cargo:'logs',
   blurb:'Load Douglas fir at the camp in the Cascade foothills, run down through the rainforest to the Puget Sound dock and unload onto a barge.'},
- {id:'country',cat:'passenger',eng:'steam',name:'English Countryside Loop',kind:'loop',car:'coach',
-  blurb:'A loop through green English hills, hedgerows and village churches, stopping at every station to swap passengers.'},
+ {id:'scotsman',cat:'passenger',eng:'steam',name:'The Flying Scotsman',kind:'terminus',car:'coach',pull:1.7,
+  blurb:'The ten o\'clock from London King\'s Cross: York and its Minster, Durham on its hill, over the Tyne to Newcastle, then beside the North Sea past Bamburgh and Lindisfarne, over the border and into Edinburgh under the castle by teatime.'},
  {id:'mining',cat:'freight',eng:'diesel',name:'Pilbara Iron Ore Mine',kind:'freight',car:'ore',cargo:'ore',
   blurb:'Fill the hoppers at the mine in the red Pilbara, cross the spinifex country and drop the ore onto the conveyor to the ship at the port.'},
  {id:'coal',cat:'freight',eng:'qj',name:'Hunter Valley Coal Line',kind:'freight',car:'coal',cargo:'coal',loadFar:true,yard:true,
   blurb:'Steam-era Newcastle: pick up the empties in the yard by the harbour, climb up the Hunter Valley to the colliery, fill up under the bin and bring the coal back down to the yard hopper.'},
  {id:'container',cat:'freight',eng:'dda40x',name:'Los Angeles Container Run',kind:'freight',car:'flat',cargo:'containers',yard:true,shed:true,
   blurb:'Hobart Yard to the Port of Long Beach down the Alameda Corridor: take your engine out of the shed, back onto the empty flatcars, pick up containers at three warehouses, load them onto the ship at the port, then bring the empties home and put the engine away. Leave at dawn and reach the port at dusk, or run through the night.'},
- {id:'mountain',cat:'passenger',eng:'hst',name:'Rocky Mountaineer',kind:'loop',car:'coach',
-  blurb:'From Vancouver up through the forests and snowy peaks of the Canadian Rockies to Banff, then back down a different way.'},
- {id:'highlands',cat:'passenger',eng:'steam',name:'Scottish Highlands',kind:'terminus',car:'coach',
-  blurb:'Fort William to Mallaig: along Loch Eil, over the curved Glenfinnan Viaduct and past the lochs to the harbour. By day, leaving in the morning and arriving after sunset, or as the night sleeper, arriving at dawn. Turn the engine at the end.'},
+ {id:'mountain',cat:'passenger',eng:'ea',name:'Rocky Mountaineer',kind:'terminus',car:'coach',pull:1.7,
+  blurb:'Two days through the Rockies, all of it in daylight: Vancouver, the Fraser Canyon and a night in Kamloops, then the Spiral Tunnel, Lake Louise and Morant\'s Curve to Banff.'},
+ {id:'highlands',cat:'passenger',eng:'steam',name:'The Jacobite',kind:'terminus',car:'coach',
+  blurb:'The West Highland Line from Fort William to Mallaig: by day the Jacobite steam run along Loch Eil, over the Glenfinnan Viaduct (have your camera ready) and past the lochs to the harbour; or the night sleeper, arriving at dawn.'},
  {id:'indianpacific',cat:'passenger',eng:'f7',name:'Indian Pacific',kind:'terminus',car:'coach',pull:2.2,
   blurb:'Australia from ocean to ocean in under eight minutes: leave Perth in the morning, Kalgoorlie at midday, dinner under the stars at Rawlinna on the Nullarbor, Adelaide the next day, Broken Hill that evening and Sydney the morning after. Then take the train back to Perth.'},
  {id:'sydney',cat:'commuter',eng:'electric',engs:['electric','re460'],name:'T1 North Shore Line',kind:'metro',car:'coach',

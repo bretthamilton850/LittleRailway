@@ -31,14 +31,16 @@ for x in (36,48,60): line(d,[(x,46),(x,62)],2.6,col=T)
 wheels(d,[26,70],76)
 save(im,'mining')
 
-# country passenger: a coach with passengers in the windows
+# scotsman: Edinburgh Castle on its rock, the line passing below
 im,d=new(); rails(d)
-rr(d,(6,32,90,72),7)
-for x in (16,32,64,80):
-    rr(d,(x-6,40,x+6,56),2,col=T); circ(d,x,46,3.2,col=A); rr(d,(x-4,50,x+4,56),2,col=A)
-rr(d,(42,40,54,68),2,col=T)
-wheels(d,[22,74],77)
-save(im,'country')
+d.polygon([(8*S,72*S),(20*S,48*S),(30*S,42*S),(72*S,42*S),(80*S,54*S),(88*S,72*S)],fill=C)
+for x,y,w in ((26,30,14),(42,18,14),(58,26,16)):
+    d.rectangle([x*S,y*S,(x+w)*S,43*S],fill=C)
+    for k in range(3):
+        cw=w/5; d.rectangle([(x+2*k*cw)*S,(y-4)*S,(x+(2*k+1)*cw)*S,(y+1)*S],fill=C)
+for x,y in ((33,36),(49,26),(49,36),(66,33)): rr(d,(x-2,y-3,x+2,y+3),1.5,col=A)
+line(d,[(49,14),(49,5)],1.6,col=T); d.polygon([(49*S,5*S),(60*S,8*S),(49*S,11*S)],fill=A)
+save(im,'scotsman')
 
 # mountain: snowy peak with the line climbing round it
 im,d=new()
@@ -352,6 +354,6 @@ line(d,[(50,36),(59,47)],1.6)
 save(im,'class710')
 
 o=Image.new('RGBA',(106*33+10,110),(13,17,22,255))
-for i,n in enumerate(['logging','mining','country','mountain','sydney','steam','diesel','electric','shinkansen','bigboy','hst','dda40x','ea','qj','zero','hudson','coal','re460','wclass','zclass','gclass','melbourne','highlands','sanfrancisco','cablecar','gp9','f7','tgv','container','london','tgvalpes','indianpacific','class710']):
+for i,n in enumerate(['logging','mining','scotsman','mountain','sydney','steam','diesel','electric','shinkansen','bigboy','hst','dda40x','ea','qj','zero','hudson','coal','re460','wclass','zclass','gclass','melbourne','highlands','sanfrancisco','cablecar','gp9','f7','tgv','container','london','tgvalpes','indianpacific','class710']):
     o.alpha_composite(Image.open(f'/home/claude/littlerailway/godot/data/ui/icon_{n}.pngd'),(i*106,7))
 o.resize((o.width*2,o.height*2)).save('/tmp/icons.png')

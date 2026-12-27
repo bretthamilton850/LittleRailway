@@ -37,7 +37,9 @@ var cpos := Vector3.ZERO
 var snap := true
 var ts = null
 var in_tun := false
-var free_cam = null    # [eye, target] for tests
+var free_cam = null    # [eye, target]: the photo stops (sights.gd) and tests
+const Sights := preload("res://scripts/sights.gd")
+var sights: Node = null
 var ly := 0.0          # pan / tilt added to the trackside and tunnel views
 var lp := 0.0
 var touches := {}      # finger index -> position, for fingers that started on the 3D view
@@ -77,6 +79,11 @@ func start(job: Dictionary) -> void:
 	var dr := Derail.new()
 	add_child(dr)
 	dr.setup()
+	sights = null
+	if world.sites.has("sights"):
+		sights = Sights.new()
+		add_child(sights)
+		sights.setup(world.sites.sights)
 	cam = Camera3D.new()
 	cam.far = Settings.pick(3500.0, 4200.0, 5000.0) * maxf(Weather.vis_k(), 0.6)
 	add_child(cam)
@@ -212,6 +219,8 @@ func physics(dt: float) -> void:
 			v = 0
 	if LR.jobs:
 		LR.jobs.yard_step(dt)
+	if sights:
+		sights.step(dt)
 	if LR.branch:
 		LR.branch.step(dt)
 	if cutd != null:
