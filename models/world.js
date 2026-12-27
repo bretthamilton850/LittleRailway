@@ -1,27 +1,26 @@
 'use strict';
 /* ---------- engines and jobs ----------
-   Every engine and every route has a category; a route is worked by the engines of its category.
-     passenger: scotsman, mountain, highlands, indianpacific       freight: logging, mining, coal, container
-     commuter:  sydney                             highspeed: shinkansen
-     tram:      melbourne, sanfrancisco (each job's `engs` limits it to its own engines)
+   Every engine and every route has a category (passenger, freight, tram); a route is worked by the engines of its
+   category, or only those in its own `engs`. Commuter and high-speed trains are passenger ones with a `fit`.
    An engine's `wagons` is how many coaches or wagons it hauls (power cars, tenders and rear driving cars aren't counted).
    A route's `car` is the kind of wagon it uses: coaches, log cars or ore hoppers.
    Stations, platforms and freight sidings are built for up to MAX_WAGONS of the longest engine in the category. */
 const MAX_WAGONS=10;
 const MAX_CAT={commuter:6,tram:0};   // the most cars a category may run: commuter trains six, trams as built
-const maxWagons=cat=>MAX_CAT[cat]??MAX_WAGONS;
-const CATS={passenger:'Passenger',freight:'Freight',commuter:'Commuter',highspeed:'High-Speed',tram:'Tram'};
+const maxWagons=fit=>MAX_CAT[fit]??MAX_WAGONS;
+const CATS={passenger:'Passenger',freight:'Freight',tram:'Tram'};
+const fitOf=x=>x.fit||x.cat;   // commuter and high-speed trains are passenger trains with a `fit` of their own: it sets the platforms, the most cars, and how fast they take a curve
 /* platform length (m) for each category: MAX_WAGONS of the longest engine in it, plus a few metres to stop in.
    passenger: InterCity 125, 2 power cars + 10 Mk3 coaches = 264 m;  commuter (six cars at most): Re 460 + 6 EW IV coaches + Bt = 207 m;
    bullet: Shinkansen, 2 end cars + 10 = 306 m.  tools/check_platforms.py checks these against the exported trains. */
 const PLATFORM={passenger:272,commuter:212,highspeed:314,tram:72};   // a tram stop: twice the G class (about 25 m) and more, so there's room to stop without backing up
-function platLen(jobId){return PLATFORM[JOBS.find(j=>j.id===jobId).cat]}
+function platLen(jobId){return PLATFORM[fitOf(JOBS.find(j=>j.id===jobId))]}
 const ENGINES=[
  {id:'steam',cat:'passenger',wagons:4,name:'LNER A3 – "Flying Scotsman"',type:'Steam engine',blurb:'LNER A3 Flying Scotsman as BR No. 60103: Brunswick green, smoke deflectors and a double chimney. Top speed 145 km/h.',vmax:40.28,acc:.5,brk:1.1,dial:160,sp:48,pw:70},
  {id:'diesel',cat:'freight',wagons:8,name:'EMD FT103',type:'Diesel engine',blurb:'FT 103, the 1939 demonstrator that sold the diesel to America\'s freight railroads: dark blue and yellow, the GM shield on its bulldog nose. Top speed 105 km/h.',vmax:29.17,acc:.75,brk:1.3,dial:120,sp:35,pw:95},
- {id:'electric',cat:'commuter',wagons:4,name:'Downer/CRRC A set – "Waratah"',type:'Electric train',blurb:'Sydney\'s silver and yellow double-decker. Top speed 115 km/h.',vmax:31.94,acc:1.7,brk:1.5,dial:140,sp:38,pw:85},
+ {id:'electric',cat:'passenger',fit:'commuter',wagons:4,name:'Downer/CRRC A set – "Waratah"',type:'Electric train',blurb:'Sydney\'s silver and yellow double-decker. Top speed 115 km/h.',vmax:31.94,acc:1.7,brk:1.5,dial:140,sp:38,pw:85},
  {id:'bigboy',cat:'freight',wagons:10,name:'ALCO 4000 class – "Big Boy"',type:'Steam engine',blurb:'Union Pacific 4014: a 4-8-8-4 articulated giant, the biggest steam engine ever built. Top speed 110 km/h.',vmax:30.56,acc:.5,brk:1.1,dial:120,sp:37,pw:100},
- {id:'hst',cat:'passenger',wagons:5,name:'BREL Class 43 (HST) – "InterCity 125"',type:'Diesel high-speed train',blurb:'British Rail\'s InterCity 125: Class 43 power cars at each end, Mark 3 coaches between, in InterCity Executive grey. Top speed 200 km/h.',vmax:55.56,acc:.75,brk:1.2,dial:240,sp:67,pw:85},
+ {id:'hst',cat:'passenger',wagons:5,name:'BREL Class 43 (HST) – "InterCity 125"',type:'Diesel high-speed train',blurb:'British Rail\'s InterCity 125: Class 43 power cars at each end, Mark 3 coaches between, in the original blue and yellow. Top speed 200 km/h.',vmax:55.56,acc:.75,brk:1.2,dial:240,sp:67,pw:85},
  {id:'ea',cat:'passenger',wagons:4,name:'EMC EA/EB – B&O 51',type:'Diesel engine',blurb:'The Baltimore & Ohio\'s first streamlined diesel, 1937: an EA cab unit and its EB booster, 3,600 hp from four Winton V12s, in royal blue, grey and gold. Top speed 145 km/h.',vmax:40.28,acc:.65,brk:1.2,dial:160,sp:44,pw:85},
  {id:'hudson',cat:'passenger',wagons:5,name:'ALCO J-3a – "Dreyfuss Hudson"',type:'Steam engine',blurb:'New York Central 5450, 1938: a 4-6-4 under Henry Dreyfuss\'s streamlined shroud, built to haul the 20th Century Limited. 79-inch disc drivers, a booster under the cab. Top speed 150 km/h.',vmax:41.67,acc:.55,brk:1.1,dial:160,sp:50,pw:85},
  {id:'qj',cat:'freight',wagons:7,name:'Datong QJ – "Qianjin"',type:'Steam engine',blurb:'China Railways\' 2-10-2 heavy freight engine, "Forward": 4,700 built at Datong and elsewhere, 1956-88, the last steam class in mass production anywhere. Top speed 80 km/h.',vmax:22.22,acc:.45,brk:1.0,dial:100,sp:28,pw:80},
@@ -31,15 +30,15 @@ const ENGINES=[
  {id:'black5',cat:'passenger',wagons:5,name:'LMS Class 5 – "Black Five"',type:'Steam engine',blurb:'Stanier\'s go-anywhere 4-6-0 of 1934: 842 were built. 45407 is a regular on the Jacobite, in lined black with maroon Mark 1 coaches. Top speed 145 km/h.',vmax:40.28,acc:.55,brk:1.1,dial:160,sp:40,pw:70},
  {id:'gp40',cat:'passenger',wagons:8,name:'EMD GP40-3 – "Rocky Mountaineer"',type:'Diesel engine',blurb:'A 3,000 hp road switcher, first built in the 1960s and since rebuilt. 8021 wears the Rocky Mountaineer\'s navy, white and gold, with eight glass-domed coaches behind it. Top speed 105 km/h.',vmax:29.17,acc:.75,brk:1.2,dial:120,sp:35,pw:85},
  {id:'gp9',cat:'freight',wagons:5,name:'EMD GP9 – "Geep"',type:'Diesel engine',blurb:'EMD\'s 1,750 hp general-purpose road switcher, 1954: a long hood, a cab and a short hood on one frame, the engine that replaced steam on branch lines everywhere. Canadian National 7225 in red and black. Top speed 105 km/h.',vmax:29.17,acc:.8,brk:1.3,dial:120,sp:35,pw:90},
- {id:'zero',cat:'highspeed',wagons:5,name:'Hitachi/Kawasaki et al. 0 Series – "Dango-bana"',type:'Bullet train',blurb:'The first bullet train, 1964: ivory and blue, a round "dumpling" nose with a glowing cap, every axle motored. Top speed 220 km/h.',vmax:61.11,acc:.8,brk:1.4,dial:240,sp:73,pw:95},
- {id:'class710',cat:'commuter',wagons:2,name:'Bombardier Class 710 "Aventra"',type:'Electric train',blurb:'London Overground\'s four-car electric, built in Derby and at work out of Liverpool Street since 2020: walk-through cars, orange doors and a big raked windscreen. Top speed 120 km/h.',vmax:33.33,acc:1.7,brk:1.5,dial:140,sp:40,pw:85},
- {id:'re460',cat:'commuter',wagons:6,name:'SBB/SLM/ABB Re 460',type:'Electric locomotive',blurb:'Swiss Federal Railways\' Lok 2000, 1991: a 6,100 kW Bo\'Bo\' styled by Pininfarina, in SBB red, hauling EW IV InterCity coaches with a driving trailer at the far end. Top speed 200 km/h.',vmax:55.56,acc:.85,brk:1.3,dial:240,sp:67,pw:90},
+ {id:'zero',cat:'passenger',fit:'highspeed',wagons:5,name:'Hitachi/Kawasaki et al. 0 Series – "Dango-bana"',type:'Bullet train',blurb:'The first bullet train, 1964: ivory and blue, a round "dumpling" nose with a glowing cap, every axle motored. Top speed 220 km/h.',vmax:61.11,acc:.8,brk:1.4,dial:240,sp:73,pw:95},
+ {id:'class710',cat:'passenger',fit:'commuter',wagons:2,name:'Bombardier Class 710 "Aventra"',type:'Electric train',blurb:'London Overground\'s four-car electric, built in Derby and at work out of Liverpool Street since 2020: walk-through cars, orange doors and a big raked windscreen. Top speed 120 km/h.',vmax:33.33,acc:1.7,brk:1.5,dial:140,sp:40,pw:85},
+ {id:'re460',cat:'passenger',fit:'commuter',wagons:6,name:'SBB/SLM/ABB Re 460',type:'Electric locomotive',blurb:'Swiss Federal Railways\' Lok 2000, 1991: a 6,100 kW Bo\'Bo\' styled by Pininfarina, in SBB red, hauling EW IV InterCity coaches with a driving trailer at the far end. Top speed 200 km/h.',vmax:55.56,acc:.85,brk:1.3,dial:240,sp:67,pw:90},
  {id:'wclass',cat:'tram',wagons:0,name:'MMTB W class (W8)',type:'Tram',blurb:'Melbourne\'s icon, 1923-56: a drop-centre bogie tram in green and gold with cream, its varnished saloons and sliding doors. Restored as W8s for the City Circle. Top speed 40 km/h on the City Circle.',vmax:11.11,acc:.9,brk:1.4,dial:60,sp:14,pw:35},
  {id:'zclass',cat:'tram',wagons:0,name:'Comeng Z class (Z3)',type:'Tram',blurb:'Comeng\'s 1979 Z3 from Dandenong: a 16.6 m single-unit bogie tram with AEG chopper control, three doors a side, in Yarra Trams white and green. Top speed 70 km/h.',vmax:19.44,acc:1.4,brk:1.6,dial:80,sp:24,pw:55},
  {id:'gclass',cat:'tram',wagons:0,name:'Alstom Flexity 2 – "G class"',type:'Tram',blurb:'Melbourne\'s next generation tram, built by Alstom in Dandenong from 2024: three low-floor sections, about 25 m long, four doors a side, 420 kW. Top speed 80 km/h.',vmax:22.22,acc:1.3,brk:1.6,dial:80,sp:27,pw:60},
  {id:'cablecar',cat:'tram',wagons:0,name:'San Francisco cable car (Powell-Hyde)',type:'Cable car',blurb:'Hallidie\'s idea of 1873, still climbing Nob Hill: no motor at all. The gripman pulls the grip lever to clamp the car onto the steel cable running under the street at 15 km/h, and lets go to stop. Top speed 15 km/h, the speed of the cable.',vmax:4.17,acc:1.0,brk:1.6,dial:20,sp:5,pw:20},
- {id:'tgv',cat:'highspeed',wagons:6,name:'Alsthom TGV Sud-Est',type:'High-speed train',blurb:'France\'s first TGV, 1981: a power car at each end and articulated trailers between them, in the orange of the Paris-Lyon line. It set a world record of 380 km/h. Top speed 270 km/h.',vmax:75.0,acc:.9,brk:1.5,dial:300,sp:90,pw:100},
- {id:'shinkansen',cat:'highspeed',wagons:6,name:'Hitachi/Kawasaki Shinkansen 500 Series',type:'Bullet train',blurb:'JR West\'s 500 series: a 15 m kingfisher-beak nose, a round body and a fighter-jet cockpit. Top speed 300 km/h.',vmax:83.33,acc:1.0,brk:1.6,dial:320,sp:100,pw:100}];
+ {id:'tgv',cat:'passenger',fit:'highspeed',wagons:6,name:'Alsthom TGV Sud-Est',type:'High-speed train',blurb:'France\'s first TGV, 1981: a power car at each end and articulated trailers between them, in the orange of the Paris-Lyon line. It set a world record of 380 km/h. Top speed 270 km/h.',vmax:75.0,acc:.9,brk:1.5,dial:300,sp:90,pw:100},
+ {id:'shinkansen',cat:'passenger',fit:'highspeed',wagons:6,name:'Hitachi/Kawasaki Shinkansen 500 Series',type:'Bullet train',blurb:'JR West\'s 500 series: a 15 m kingfisher-beak nose, a round body and a fighter-jet cockpit. Top speed 300 km/h.',vmax:83.33,acc:1.0,brk:1.6,dial:320,sp:100,pw:100}];
 const JOBS=[
  {id:'logging',cat:'freight',eng:'bigboy',name:'Pacific Northwest Logging Line',kind:'freight',car:'logcar',cargo:'logs',
   blurb:'Load Douglas fir at the camp in the Cascade foothills, run down through the rainforest to the Puget Sound dock and unload onto a barge.'},
@@ -60,17 +59,17 @@ const JOBS=[
  {id:'limiteds',cat:'passenger',eng:'hudson',engs:['ea','hudson'],name:'The Chicago Limiteds',kind:'terminus',car:'coach',pull:1.1,
   scenes:{ea:'capitol',hudson:'century'},names:{ea:'Capitol Limited',hudson:'20th Century Limited'},
   blurb:'Two great trains of 1938 on one line out of Chicago. In Ohio it divides: the B&O diesel takes the Capitol Limited to Washington by Pittsburgh and Harpers Ferry; the Hudson takes the 20th Century Limited to New York along Lake Erie and down the Hudson River. By day, or overnight.'},
- {id:'sydney',cat:'commuter',eng:'electric',engs:['electric','re460'],name:'T1 North Shore Line',kind:'metro',car:'coach',
+ {id:'sydney',cat:'passenger',fit:'commuter',eng:'electric',engs:['electric'],name:'T1 North Shore Line',kind:'metro',car:'coach',
   blurb:'Sydney Town Hall to Hornsby over the Harbour Bridge, stopping at 11 stations.'},
- {id:'london',cat:'commuter',eng:'class710',engs:['class710','re460'],name:'Liverpool Street to Chingford',kind:'metro',car:'coach',
+ {id:'london',cat:'passenger',fit:'commuter',eng:'class710',engs:['class710'],name:'Liverpool Street to Chingford',kind:'metro',car:'coach',
   blurb:'A London commuter line: out of Liverpool Street\'s great glass train shed, over the brick arches through Bethnal Green and Hackney, across the Lea marshes and through the terraced suburbs of Walthamstow to Chingford by Epping Forest. Trains run at any hour, by day or by night.'},
- {id:'tgvalpes',cat:'highspeed',eng:'tgv',name:'TGV Paris to the Alps',kind:'metro',car:'coach',
+ {id:'tgvalpes',cat:'passenger',fit:'highspeed',eng:'tgv',engs:['tgv'],name:'TGV Paris to the Alps',kind:'metro',car:'coach',
   blurb:'From Paris Gare de Lyon across the farmland of Burgundy and over the Saône viaduct to the junction. Set the points: straight on climbs into the snowy Alps to Bourg-Saint-Maurice, the other way runs down to Lyon Part-Dieu.'},
  {id:'melbourne',cat:'tram',eng:'wclass',engs:['wclass','zclass','gclass'],name:'Melbourne City Circle',kind:'loop',car:'coach',first:'Flinders Street Station',
   blurb:'Round Melbourne\'s CBD on the free City Circle: Flinders Street Station, Docklands, Melbourne Central, the State Library and Parliament House. Stop at the red lights, and watch for the traffic crossing your path.'},
  {id:'sanfrancisco',cat:'tram',eng:'cablecar',engs:['cablecar'],name:'Powell-Hyde Cable Car',kind:'loop',car:'coach',first:'Powell & Market',
   blurb:'San Francisco\'s cable car from Powell & Market: up Powell St past Union Square and over Nob Hill, past the Cable Car Barn, up Hyde St over Russian Hill and down past Lombard Street to Fisherman\'s Wharf and Aquatic Park. Turn the car on the turntable and ride back.'},
- {id:'shinkansen',cat:'highspeed',eng:'shinkansen',name:'Tōkaidō Shinkansen',kind:'metro',car:'coach',
+ {id:'shinkansen',cat:'passenger',fit:'highspeed',eng:'shinkansen',engs:['shinkansen','zero'],name:'Tōkaidō Shinkansen',kind:'metro',car:'coach',
   blurb:'Tokyo to Shin-Osaka by day: past Mount Fuji and over the Sekigahara pass to Kyoto, then along the Yodo river into Osaka.'}];
 
 /* the engines that can work a route, and the wagons a run with one of them hauls */

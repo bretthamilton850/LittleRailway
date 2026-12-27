@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check that every station fits the longest train its route can see.
 
-Each engine and route has a category (passenger, freight, commuter, highspeed, tram). A route is worked by every engine
+Each engine and route has a category (passenger, freight, tram). A route is worked by every engine
 of its category, and stations must take MAX_WAGONS coaches behind the longest of them. Reads the exported data
 in godot/data, so run tools/export_godot.py first.
 
@@ -13,7 +13,7 @@ import numpy as np
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, 'godot', 'data')
 MAX_WAGONS = 10
-MAX_BY_CAT = {'commuter': 6, 'tram': 0}   # world.js MAX_CAT: commuter trains are capped at six cars, trams run as built
+MAX_BY_FIT = {'commuter': 6, 'tram': 0}   # world.js MAX_CAT: commuter trains are capped at six cars, trams run as built
 GAP = 0.5   # coupler gap between vehicles
 
 
@@ -105,7 +105,7 @@ def main():
         need = 0
         for e in engs:
             usual = train_len(V, e['id'], j['car'], e['wagons'])
-            full = train_len(V, e['id'], j['car'], MAX_BY_CAT.get(j['cat'], MAX_WAGONS))
+            full = train_len(V, e['id'], j['car'], MAX_BY_FIT.get(j.get('fit', j['cat']), MAX_WAGONS))
             need = max(need, full)
             print('%-11s %-11s %-12s %7.0fm %8.0fm' % (j['id'], j['cat'], e['id'], usual, full))
         for rid in j.get('scenes', {'': j['id']}).values():   # one scene, or one for each engine (the Chicago limiteds)

@@ -2,19 +2,26 @@
 
 A kid-friendly 3D train driving game for Android phones and tablets, made in [Godot 4.3](https://godotengine.org).
 
-Pick a job type, then a route, then an engine, and drive it: load and unload, stop at stations, work the points and turntables, and watch from outside, from the cab or from the trackside. The weather and the time of day change as you go, and a train taken too fast round a curve comes off the rails (this can be turned off in the pause menu).
+Pick passenger, freight or tram, flick through the engines, and drive one: load and unload, stop at stations, work the points and turntables, and watch from outside, from the cab or from the trackside. The weather and the time of day change as you go, and a train taken too fast round a curve comes off the rails (this can be turned off in the pause menu).
 
 ## Jobs, routes and engines
 
-| Job type | Routes | Engines |
+| | Engine | Line |
 | --- | --- | --- |
-| **Freight** | Pacific Northwest Logging Line, Pilbara Iron Ore Mine, Hunter Valley Coal Line | EMD FT103, Big Boy, DDA40X "Centennial", Datong QJ |
-| **Passenger** | The Flying Scotsman (London to Edinburgh), Indian Pacific (Perth to Sydney), The Jacobite (Fort William to Mallaig), Rocky Mountaineer (Vancouver to Banff), The Chicago Limiteds (Chicago to Washington, or to New York) | A3 "Flying Scotsman" and HST "InterCity 125" on the Flying Scotsman, NR27 on the Indian Pacific, B&O 51 and the streamlined Hudson on the Chicago Limiteds, LMS "Black Five" on The Jacobite, GP40-3 on the Rocky Mountaineer |
-| **Commuter** | Sydney T1 North Shore Line | Waratah A set, SBB Re 460 |
-| **High-Speed** | Tōkaidō Shinkansen (Tokyo to Shin-Osaka) | 500 Series, 0 Series |
-| **Tram** | Melbourne City Circle, San Francisco Powell-Hyde cable car | W8, Z3 and G class trams in Melbourne; the cable car in San Francisco |
+| **Passenger** | A3 "Flying Scotsman", InterCity 125 | The Flying Scotsman (London to Edinburgh) |
+| | GP40-3 | Rocky Mountaineer (Vancouver to Banff) |
+| | LMS "Black Five" | The Jacobite (Fort William to Mallaig) |
+| | B&O 51 / J-3a Hudson | The Chicago Limiteds (to Washington / to New York) |
+| | NR27 | Indian Pacific (Perth to Sydney) |
+| | Waratah A set | Sydney T1 North Shore Line |
+| | Class 710 | London, Liverpool Street to Chingford |
+| | Shinkansen 500 Series and 0 Series | Tōkaidō Shinkansen (Tokyo to Shin-Osaka) |
+| | TGV Sud-Est | Paris to the Alps, or Lyon |
+| **Freight** | Big Boy, DDA40X "Centennial", EMD FT103, Datong QJ, EMD GP9 | any of: Pacific Northwest logging, Pilbara iron ore, Hunter Valley coal, Los Angeles containers |
+| **Tram** | W8, Z3, G class | Melbourne City Circle |
+| | Cable car | San Francisco, Powell-Hyde |
 
-Freight engines load at one end and unload at the other (logs onto a barge, ore into a ship, coal at the colliery), then turn on the turntable and run round their wagons. Passenger, commuter and high-speed trains stop at every station to let people off and on. The trams stop at the tram stops and give way at the traffic lights.
+Freight engines load at one end and unload at the other (logs onto a barge, ore into a ship, coal at the colliery), then turn on the turntable and run round their wagons. Passenger trains stop at every station to let people off and on. The trams stop at the tram stops and give way at the traffic lights.
 
 ## Get it on your phone
 

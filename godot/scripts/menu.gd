@@ -1,6 +1,7 @@
 class_name Menu
 extends Control
-## Choose a job, then the engine for it. A full-screen render of the selection sits behind a dark list panel.
+## Two screens: the kind of line (passenger, freight, tram), then its engines, one full-screen picture at a time. An
+## engine with more than one line (the freight engines) has them as little pictures over the Start button.
 
 signal start_job(id: String, eng: String)
 
@@ -10,41 +11,46 @@ const MUT := Color("#9aa5b4")
 const ACC := Color("#f0b429")
 const LINE := Color(1, 1, 1, 0.09)
 
-## the order jobs are listed in (any job not named here goes on the end)
-const CATS := {"passenger": "Passenger", "freight": "Freight", "commuter": "Commuter", "highspeed": "High-Speed", "tram": "Tram"}
-## the first menu: the kinds of job, in this order, each shown by the picture of one of its engines
-const CAT_ORDER := ["freight", "passenger", "commuter", "highspeed", "tram"]
-const CAT_PIC := {"freight": "bigboy", "passenger": "steam", "commuter": "re460", "highspeed": "shinkansen", "tram": "wclass"}
-const CAT_BLURB := {"freight": "Haul logs, iron ore, coal and containers. Load up, turn the engine on the turntable, run round the wagons and bring the load home.",
-	"passenger": "Express trains through the countryside and over the mountains. Stop at each platform, let the passengers on and keep to time.",
-	"commuter": "Electric commuter and InterCity trains under the wires: city stations, tunnels and the Harbour Bridge.",
-	"highspeed": "Japan's Shinkansen at up to 300 km/h, stopping at the big city stations.",
-	"tram": "Melbourne's trams and San Francisco's cable cars in the street with the traffic: ring the bell, stop at the red lights and pick up passengers round the city."}
+const CATS := {"passenger": "Passenger", "freight": "Freight", "tram": "Tram"}
+## the first screen: the kinds of line in this order, each with an icon and the picture behind it
+const CAT_ORDER := ["passenger", "freight", "tram"]
+const CAT_ICON := {"passenger": "steam", "freight": "logging", "tram": "wclass"}
+const CAT_PIC := {"passenger": "steam", "freight": "bigboy", "tram": "wclass"}
+## the order the lines are listed in (any not named here goes on the end); the engines come in the order of their lines
 const ORDER := ["logging", "mining", "coal", "container", "scotsman", "mountain", "highlands", "limiteds", "indianpacific", "sydney", "london", "shinkansen", "tgvalpes", "melbourne", "sanfrancisco"]
 const SHORT := {"logging": "Pacific Northwest Logging", "mining": "Pilbara Iron Ore", "coal": "Hunter Valley Coal", "container": "LA Container Run", "scotsman": "The Flying Scotsman", "mountain": "Rocky Mountaineer", "highlands": "The Jacobite", "limiteds": "The Chicago Limiteds", "indianpacific": "Indian Pacific", "sydney": "T1 North Shore Line", "london": "London Commuter Line", "shinkansen": "Tōkaidō Shinkansen", "tgvalpes": "TGV Paris to the Alps", "melbourne": "Melbourne City Circle", "sanfrancisco": "Powell-Hyde Cable Car"}
 const WHERE := {"logging": "Cascade foothills → Puget Sound dock", "mining": "Pilbara mine → Port Hedland", "coal": "Newcastle yard → Hunter Valley colliery", "container": "Hobart Yard → Port of Long Beach · dawn or dusk", "scotsman": "London King's Cross → York → Edinburgh",
 	"mountain": "Vancouver → Kamloops → Banff · two days", "highlands": "Fort William → Mallaig · steam by day, or the sleeper", "limiteds": "Chicago → Washington, or New York · 1938", "indianpacific": "Perth → Nullarbor → Sydney · two nights", "london": "Liverpool Street → Chingford · day or night", "sydney": "Town Hall → Hornsby · 11 stations", "tgvalpes": "Paris → the snowy Alps, or Lyon", "shinkansen": "Tokyo → Kyoto → Shin-Osaka", "melbourne": "Flinders St → Docklands → La Trobe St → Parliament", "sanfrancisco": "Union Square → Nob Hill → Fisherman's Wharf"}
 
-var step := 0
-var cat_id := "freight"
-var job_id := "logging"
+## where a train goes when its engine has a road of its own on the line
+const WHERE_ENG := {"ea": "Chicago → Pittsburgh → Washington · 1938", "hudson": "Chicago → Albany → New York · 1938"}
+
+var step := 0              # 0: the kind of line, 1: the engines
+var cat_id := "passenger"
+var job_id := "scotsman"
 var eng_id := "steam"
+var seen := {}             # the engine last looked at in each category
 var tex := {}
 var icons := {}
 var hero: TextureRect
 var hero_prev: TextureRect
-var crumbs: HBoxContainer
-var title: Label
-var sub: Label
-var list: GridContainer
+var shade0: Control
+var shade1: Control
+var root: MarginContainer
+var page0: VBoxContainer
+var page1: VBoxContainer
+var list: HBoxContainer    # the category tiles
+var count: Label
+var dots: HBoxContainer
 var d_name: Label
 var d_meta: Label
 var d_blurb: Label
 var d_stats: VBoxContainer
+var lines: HBoxContainer   # the lines to choose from
+var line_l: Label
 var back_b: Button
 var go_b: Button
-var root: MarginContainer
-var cols: HBoxContainer
+var press_x := INF
 var f_bold: FontVariation
 var f_semi: FontVariation
 var f_reg: FontVariation
@@ -101,102 +107,163 @@ func _ready() -> void:
 	add_child(bg)
 	hero_prev = _hero_rect()
 	hero = _hero_rect()
-	# shade: dark on the left behind the list, a soft fade at the bottom behind the details
-	add_child(_grad(Vector2(0, 0), Vector2(1, 0), [0.0, 0.34, 0.62, 1.0], [Color(BG, 0.97), Color(BG, 0.9), Color(BG, 0.25), Color(BG, 0.05)]))
-	add_child(_grad(Vector2(0, 0), Vector2(0, 1), [0.0, 0.6, 1.0], [Color(BG, 0.35), Color(BG, 0.0), Color(BG, 0.75)]))
-
+	# shade: dark all over behind the tiles; only the top and the bottom behind an engine's picture
+	shade0 = _grad(Vector2(0, 0), Vector2(0, 1), [0.0, 0.5, 1.0], [Color(BG, 0.78), Color(BG, 0.6), Color(BG, 0.85)])
+	add_child(shade0)
+	shade1 = _grad(Vector2(0, 0), Vector2(0, 1), [0.0, 0.2, 0.55, 0.8, 1.0], [Color(BG, 0.6), Color(BG, 0.0), Color(BG, 0.0), Color(BG, 0.8), Color(BG, 0.95)])
+	add_child(shade1)
 	root = MarginContainer.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	for m in ["margin_left", "margin_right"]:
-		root.add_theme_constant_override(m, 26)
-	root.add_theme_constant_override("margin_top", 16)
-	root.add_theme_constant_override("margin_bottom", 16)
 	add_child(root)
-	cols = HBoxContainer.new()
-	cols.add_theme_constant_override("separation", 24)
-	root.add_child(cols)
+	_build_page0()
+	_build_page1()
+	get_viewport().size_changed.connect(_fit)
+	render()
 
-	# left: brand, steps, title, the list
-	var left := VBoxContainer.new()
-	left.custom_minimum_size = Vector2(330, 0)
-	left.add_theme_constant_override("separation", 0)
-	cols.add_child(left)
+func _gap(h: float) -> Control:
+	var c := Control.new()
+	c.custom_minimum_size = Vector2(0, h)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return c
+
+func _spring() -> Control:
+	var c := Control.new()
+	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	c.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return c
+
+## the first screen: three big tiles
+func _build_page0() -> void:
+	page0 = VBoxContainer.new()
+	page0.alignment = BoxContainer.ALIGNMENT_CENTER
+	page0.add_theme_constant_override("separation", 0)
+	root.add_child(page0)
 	var brand := HBoxContainer.new()
+	brand.alignment = BoxContainer.ALIGNMENT_CENTER
 	brand.add_theme_constant_override("separation", 10)
-	left.add_child(brand)
+	page0.add_child(brand)
 	var mark := Panel.new()
 	mark.custom_minimum_size = Vector2(16, 16)
 	mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	mark.add_theme_stylebox_override("panel", _box(ACC, 4))
 	brand.add_child(mark)
 	brand.add_child(_label("TRAINS", f_caps, 13, TXT))
-	var sp1 := Control.new()
-	sp1.custom_minimum_size = Vector2(0, 14)
-	left.add_child(sp1)
-	crumbs = HBoxContainer.new()
-	crumbs.add_theme_constant_override("separation", 8)
-	left.add_child(crumbs)
-	var sp2 := Control.new()
-	sp2.custom_minimum_size = Vector2(0, 6)
-	left.add_child(sp2)
-	title = _label("", f_bold, 26, TXT)
-	left.add_child(title)
-	sub = _label("", f_reg, 13, MUT)
-	left.add_child(sub)
-	var sp3 := Control.new()
-	sp3.custom_minimum_size = Vector2(0, 10)
-	left.add_child(sp3)
-	list = GridContainer.new()
-	list.columns = 3
-	list.add_theme_constant_override("h_separation", 8)
-	list.add_theme_constant_override("v_separation", 8)
-	left.add_child(list)
+	page0.add_child(_gap(12))
+	var t := _label("What would you like to drive?", f_bold, 28, TXT)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	page0.add_child(t)
+	page0.add_child(_gap(22))
+	list = HBoxContainer.new()
+	list.alignment = BoxContainer.ALIGNMENT_CENTER
+	list.add_theme_constant_override("separation", 18)
+	page0.add_child(list)
 
-	# right: details card pinned to the bottom
-	var right := VBoxContainer.new()
-	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	cols.add_child(right)
-	var push := Control.new()
-	push.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	right.add_child(push)
-	var card := PanelContainer.new()
-	card.size_flags_horizontal = Control.SIZE_SHRINK_END
-	card.custom_minimum_size = Vector2(350, 0)
-	var cs := _box(Color(0.06, 0.08, 0.11, 0.82), 14, Color(1, 1, 1, 0.1), 18)
-	card.add_theme_stylebox_override("panel", cs)
-	right.add_child(card)
-	var cv := VBoxContainer.new()
-	cv.add_theme_constant_override("separation", 4)
-	card.add_child(cv)
+## the second screen: the engine's picture fills it, an arrow at each side, what it is and Start along the bottom
+func _build_page1() -> void:
+	page1 = VBoxContainer.new()
+	page1.add_theme_constant_override("separation", 0)
+	root.add_child(page1)
+	var top := HBoxContainer.new()
+	page1.add_child(top)
+	back_b = _button("←  Back", false)
+	back_b.custom_minimum_size = Vector2(120, 40)
+	back_b.pressed.connect(func():
+		step = 0
+		render())
+	for st in ["normal", "hover", "pressed", "focus"]:
+		back_b.add_theme_stylebox_override(st, _box(Color(BG, 0.8 if st == "pressed" else 0.6), 10, Color(1, 1, 1, 0.22), 14))
+	top.add_child(back_b)
+	top.add_child(_spring())
+	dots = HBoxContainer.new()
+	dots.alignment = BoxContainer.ALIGNMENT_CENTER
+	dots.add_theme_constant_override("separation", 7)
+	dots.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.add_child(dots)
+	top.add_child(_spring())
+	count = _label("", f_caps, 12, TXT)
+	count.custom_minimum_size = Vector2(120, 0)   # near enough as wide as Back, to keep the dots in the middle
+	count.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	top.add_child(count)
+	var mid := HBoxContainer.new()
+	mid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	page1.add_child(mid)
+	mid.add_child(_arrow("‹", -1))
+	mid.add_child(_spring())
+	mid.add_child(_arrow("›", 1))
+	var bot := HBoxContainer.new()
+	bot.add_theme_constant_override("separation", 30)
+	page1.add_child(bot)
+	var info := VBoxContainer.new()
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info.size_flags_vertical = Control.SIZE_SHRINK_END
+	info.add_theme_constant_override("separation", 3)
+	bot.add_child(info)
 	d_meta = _label("", f_caps, 11, ACC)
-	cv.add_child(d_meta)
-	d_name = _label("", f_bold, 20, TXT)
-	cv.add_child(d_name)
-	d_blurb = _label("", f_reg, 13, MUT)
+	info.add_child(d_meta)
+	d_name = _label("", f_bold, 24, TXT)
+	info.add_child(d_name)
+	d_blurb = _label("", f_reg, 13, Color("#c3cbd6"))
 	d_blurb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	d_blurb.custom_minimum_size = Vector2(314, 0)
-	cv.add_child(d_blurb)
+	d_blurb.custom_minimum_size = Vector2(420, 56)
+	d_blurb.max_lines_visible = 3
+	info.add_child(d_blurb)
+	var act := VBoxContainer.new()
+	act.custom_minimum_size = Vector2(230, 0)
+	act.alignment = BoxContainer.ALIGNMENT_END
+	act.add_theme_constant_override("separation", 6)
+	bot.custom_minimum_size = Vector2(0, 184)   # one height for every engine, so the arrows stay where they are
+	var card := PanelContainer.new()
+	card.size_flags_vertical = Control.SIZE_SHRINK_END
+	card.mouse_filter = Control.MOUSE_FILTER_PASS
+	card.add_theme_stylebox_override("panel", _box(Color(BG, 0.78), 14, Color(1, 1, 1, 0.12), 12))
+	card.add_child(act)
+	bot.add_child(card)
+	line_l = _label("", f_semi, 12, TXT)
+	act.add_child(line_l)
+	lines = HBoxContainer.new()
+	lines.add_theme_constant_override("separation", 6)
+	act.add_child(lines)
 	d_stats = VBoxContainer.new()
 	d_stats.add_theme_constant_override("separation", 4)
-	cv.add_child(d_stats)
-	var sp4 := Control.new()
-	sp4.custom_minimum_size = Vector2(0, 8)
-	cv.add_child(sp4)
-	var btns := HBoxContainer.new()
-	btns.add_theme_constant_override("separation", 10)
-	btns.alignment = BoxContainer.ALIGNMENT_END
-	cv.add_child(btns)
-	back_b = _button("Back", false)
-	back_b.pressed.connect(func():
-		step = maxi(step - 1, 0)
-		render())
-	btns.add_child(back_b)
-	go_b = _button("", true)
+	act.add_child(d_stats)
+	go_b = _button("Start  →", true)
 	go_b.pressed.connect(_next)
-	btns.add_child(go_b)
-	d_blurb.max_lines_visible = 4
-	get_viewport().size_changed.connect(_fit)
-	render()
+	act.add_child(go_b)
+
+func _arrow(t: String, d: int) -> Button:
+	var b := _button(t, false)
+	b.custom_minimum_size = Vector2(58, 76)
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	b.add_theme_font_size_override("font_size", 38)
+	for st in ["normal", "hover", "pressed", "focus"]:
+		b.add_theme_stylebox_override(st, _box(Color(BG, 0.75 if st == "pressed" else 0.5), 14, Color(1, 1, 1, 0.22), 6))
+	b.pressed.connect(cycle.bind(d))
+	return b
+
+## the next engine along, round and round
+func cycle(d: int) -> void:
+	var ok := engines_in(cat_id)
+	_select_eng(ok[posmod(ok.find(eng_id) + d, ok.size())])
+
+## a swipe across the picture turns to the next one
+func _gui_input(ev: InputEvent) -> void:
+	if step != 1 or not (ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT):
+		return
+	if ev.pressed:
+		press_x = ev.global_position.x
+	elif press_x != INF:
+		var dx: float = ev.global_position.x - press_x
+		press_x = INF
+		if absf(dx) > 50.0:
+			cycle(-1 if dx > 0 else 1)
+
+func _unhandled_key_input(ev: InputEvent) -> void:
+	if visible and step == 1 and ev.is_pressed():
+		if ev.is_action("ui_left"):
+			cycle(-1)
+		elif ev.is_action("ui_right"):
+			cycle(1)
 
 ## fit the whole menu on the screen: keep clear of the phone's rounded corners, cut-out and gesture bar (the safe
 ## area), and scale it all down when the screen is too short for it
@@ -214,7 +281,7 @@ func _fit() -> void:
 		mr = maxf(mr, (win.x - sa.end.x) * k + 8)
 		mt = maxf(mt, sa.position.y * k + 6)
 		mb = maxf(mb, (win.y - sa.end.y) * k + 8)
-	var need := cols.get_combined_minimum_size()
+	var need := (page0 if step == 0 else page1).get_combined_minimum_size()
 	var sc := minf(1.0, minf((vp.y - mt - mb) / maxf(need.y, 1.0), (vp.x - ml - mr) / maxf(need.x, 1.0)))
 	root.scale = Vector2(sc, sc)
 	root.position = Vector2.ZERO
@@ -273,7 +340,7 @@ func _button(t: String, primary: bool) -> Button:
 		b.add_theme_color_override(c, fg)
 	return b
 
-## the engines that work a job: every engine of the job's category (passenger, freight, commuter, high-speed, tram)
+## the engines that work a line: every engine of its category, or only those in its own list (`engs`)
 func engines_for(id: String) -> Array:
 	var J := _job(id)
 	var cat: String = J.cat
@@ -299,26 +366,27 @@ func jobs_in(cat: String) -> Array:
 	# a line whose own engines aren't built yet (an empty `engs`) isn't offered
 	return _order().filter(func(id): return _job(id).cat == cat and not engines_for(id).is_empty())
 
+## the lines an engine works
+func jobs_of(eng: String) -> Array:
+	return jobs_in(_eng(eng).cat).filter(func(id): return engines_for(id).has(eng))
+
+## the engines of a category that have a line to run on, in the order of their lines
+func engines_in(cat: String) -> Array:
+	var o: Array = []
+	for j in jobs_in(cat):
+		var es := engines_for(j)
+		var first: String = _job(j).eng   # the line's own engine first
+		if es.has(first) and not o.has(first):
+			o.append(first)
+		for e in es:
+			if not o.has(e):
+				o.append(e)
+	return o
+
 func _next() -> void:
-	if step == 0:
-		if _job(job_id).cat != cat_id:
-			job_id = jobs_in(cat_id)[0]
-		step = 1
-		render()
-	elif step == 1:
-		var ok: Array = engines_for(job_id)
-		if ok.is_empty():
-			return
-		if not ok.has(eng_id):
-			eng_id = ok[0]
-		step = 2
-		render()
-	else:
-		if not engines_for(job_id).has(eng_id):   # never start a job with an engine that doesn't work it
-			eng_id = engines_for(job_id)[0]
+	if jobs_of(eng_id).has(job_id):   # never start a line with an engine that doesn't work it
 		start_job.emit(job_id, eng_id)
 
-## one row of the list: a flat button with a name, a quiet detail on the right, an accent bar when selected
 func _icon(name: String, sz: float, alpha := 1.0) -> TextureRect:
 	var t := TextureRect.new()
 	t.texture = icons.get(name)
@@ -330,69 +398,50 @@ func _icon(name: String, sz: float, alpha := 1.0) -> TextureRect:
 	t.modulate.a = alpha
 	return t
 
-## a tile with a big picture of the job or engine and, for jobs, little pictures of the engines that can work it
-func _row(id: String, name: String, small: Array, cb: Callable, pic := "", cap := "") -> Control:
+func _tile_style(b: Button, sel: bool, r := 18) -> void:
+	for st in ["normal", "hover", "pressed", "focus"]:
+		var c := Color(1, 1, 1, 0.2) if st == "pressed" else (Color(1, 1, 1, 0.13) if sel or st == "hover" else Color(1, 1, 1, 0.07))
+		var sb := _box(c, r, Color(ACC, 0.95) if sel or st == "pressed" else Color(1, 1, 1, 0.2), 4)
+		if sel:
+			sb.set_border_width_all(2)
+		b.add_theme_stylebox_override(st, sb)
+
+## a kind of line: its icon and name; a tap opens its engines
+func _cat_tile(id: String) -> Button:
 	var b := Button.new()
-	b.custom_minimum_size = Vector2(104, 96)
+	b.custom_minimum_size = Vector2(204, 200)
 	b.focus_mode = Control.FOCUS_NONE
-	b.tooltip_text = name
 	b.set_meta("id", id)
+	_tile_style(b, false)
 	var v := VBoxContainer.new()
-	v.name = "V"
 	v.add_theme_constant_override("separation", 2)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	b.add_child(v)
-	var big := _icon(pic if pic != "" else id, 62)
-	big.name = "Big"
-	big.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	v.add_child(big)
-	var h := HBoxContainer.new()
-	h.alignment = BoxContainer.ALIGNMENT_CENTER
-	h.add_theme_constant_override("separation", 4)
-	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	h.custom_minimum_size = Vector2(0, 20)
-	for e in small:
-		h.add_child(_icon(e, 20, 0.7))
-	if cap != "":
-		var l := _label(cap, f_semi, 11, TXT)
+	var ic := _icon(CAT_ICON[id], 104)
+	ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(ic)
+	var n: int = engines_in(id).size()
+	for l in [_label(CATS[id], f_bold, 21, TXT), _label("%d %s" % [n, "trams" if id == "tram" else "engines"], f_reg, 13, MUT)]:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		h.add_child(l)
-	if small.size() > 0 or cap != "":
-		v.add_child(h)
-	b.pressed.connect(cb)
+		v.add_child(l)
+	b.pressed.connect(_select_cat.bind(id), CONNECT_DEFERRED)   # (deferred: the tiles are laid out afresh)
 	return b
 
-func _style_rows(sel_id: String) -> void:
-	for b in list.get_children():
-		var sel: bool = b.get_meta("id") == sel_id
-		for st in ["normal", "hover", "pressed", "focus"]:
-			var c := Color(1, 1, 1, 0.1) if sel else Color(1, 1, 1, 0.035)
-			if st == "pressed":
-				c = Color(1, 1, 1, 0.16)
-			elif st == "hover" and not sel:
-				c = Color(1, 1, 1, 0.06)
-			var sb := _box(c, 12, Color(ACC, 0.95) if sel else LINE, 6)
-			if sel:
-				sb.set_border_width_all(2)
-			b.add_theme_stylebox_override(st, sb)
-		b.get_node("V/Big").modulate = Color(1, 1, 1, 1.0 if sel else 0.8)
-
-func _crumb(n: int, t: String, on: bool, done: bool) -> Control:
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 6)
-	var c := PanelContainer.new()
-	var s := _box(ACC if on else (Color(ACC, 0.25) if done else Color(1, 1, 1, 0.08)), 9)
-	c.add_theme_stylebox_override("panel", s)
-	c.custom_minimum_size = Vector2(18, 18)
-	var l := _label(str(n), f_bold, 11, Color("#16130a") if on else TXT)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	c.add_child(l)
-	h.add_child(c)
-	h.add_child(_label(t, f_semi, 12, TXT if on else MUT))
-	return h
+## a little picture of a line to choose
+func _line_tile(id: String) -> Button:
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(53, 50)
+	b.focus_mode = Control.FOCUS_NONE
+	b.tooltip_text = SHORT.get(id, _job(id).name)
+	b.set_meta("id", id)
+	_tile_style(b, id == job_id, 10)
+	var ic := _icon(id, 40, 1.0 if id == job_id else 0.75)
+	ic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 5)
+	b.add_child(ic)
+	b.pressed.connect(_select_job.bind(id), CONNECT_DEFERRED)
+	return b
 
 func _stat(name: String, v: float) -> Control:
 	var row := HBoxContainer.new()
@@ -424,7 +473,8 @@ func _set_hero(t: Texture2D) -> void:
 
 func _select_cat(id: String) -> void:
 	cat_id = id
-	_details()
+	step = 1
+	render()
 
 func _select_job(id: String) -> void:
 	job_id = id
@@ -432,75 +482,65 @@ func _select_job(id: String) -> void:
 
 func _select_eng(id: String) -> void:
 	eng_id = id
+	seen[cat_id] = id
 	_details()
 
 func render() -> void:
-	for c in crumbs.get_children():
-		c.queue_free()
-	crumbs.add_child(_crumb(1, "Type", step == 0, step > 0))
-	crumbs.add_child(_label("—", f_reg, 12, Color(MUT, 0.5)))
-	crumbs.add_child(_crumb(2, "Track", step == 1, step > 1))
-	crumbs.add_child(_label("—", f_reg, 12, Color(MUT, 0.5)))
-	crumbs.add_child(_crumb(3, "Engine", step == 2, false))
-	for c in list.get_children():
-		list.remove_child(c)
-		c.queue_free()
+	page0.visible = step == 0
+	shade0.visible = step == 0
+	page1.visible = step == 1
+	shade1.visible = step == 1
+	press_x = INF
 	if step == 0:
-		title.text = "Choose a job"
-		sub.text = "What kind of train today?"
+		for c in list.get_children():
+			list.remove_child(c)
+			c.queue_free()
 		for id in CAT_ORDER:
 			if jobs_in(id).size() > 0:
-				list.add_child(_row(id, CATS[id], [], _select_cat.bind(id), CAT_PIC[id], CATS[id]))
-	elif step == 1:
-		title.text = "Choose a track"
-		sub.text = "%s lines" % String(CATS.get(cat_id, ""))
-		if _job(job_id).cat != cat_id:
-			job_id = jobs_in(cat_id)[0]
-		for id in jobs_in(cat_id):
-			list.add_child(_row(id, SHORT.get(id, _job(id).name), [], _select_job.bind(id)))
-	else:
-		title.text = "Choose an engine"
-		var ok: Array = engines_for(job_id)
-		var short: String = SHORT.get(job_id, _job(job_id).name)
-		sub.text = ("Only the %s runs %s" % [_eng(ok[0]).name, short if short.begins_with("The ") else "the " + short]) if ok.size() == 1 else "%s engines for %s" % [String(CATS.get(_job(job_id).cat, "")), short if short.begins_with("The ") else "the " + short]
-		if not ok.has(eng_id):
-			eng_id = ok[0]
-		for id in ok:
-			var E := _eng(id)
-			list.add_child(_row(id, E.name, [], _select_eng.bind(id)))
+				list.add_child(_cat_tile(id))
+		_set_hero(tex[CAT_PIC[cat_id]])
+		call_deferred("_fit")
+		return
+	var ok := engines_in(cat_id)
+	if not ok.has(eng_id):
+		eng_id = seen.get(cat_id, ok[0])
 	_details()
 
-## everything that changes when the selection changes (the list itself stays put)
+## the engine being looked at
 func _details() -> void:
-	call_deferred("_fit")
-	for c in d_stats.get_children():
-		c.queue_free()
+	for box in [d_stats, lines, dots]:
+		for c in box.get_children():
+			box.remove_child(c)
+			c.queue_free()
+	var ok := engines_in(cat_id)
+	var js := jobs_of(eng_id)
+	if not js.has(job_id):
+		job_id = js[0]
+	var E := _eng(eng_id)
 	var J := _job(job_id)
-	if step == 0:
-		_style_rows(cat_id)
-		_set_hero(tex[CAT_PIC[cat_id]])
-		var n: int = jobs_in(cat_id).size()
-		d_meta.text = ("%d %s  ·  %d %s" % [n, "track" if n == 1 else "tracks", LR.engines.filter(func(e): return e.cat == cat_id).size(), "engines"]).to_upper()
-		d_name.text = String(CATS[cat_id])
-		d_blurb.text = String(CAT_BLURB.get(cat_id, ""))
-		back_b.visible = false
-		go_b.text = "Choose track  →"
-	elif step == 1:
-		_style_rows(job_id)
-		_set_hero(tex[job_id])
-		d_meta.text = ("%s  ·  %s" % [CATS.get(J.cat, ""), WHERE.get(job_id, "")]).to_upper()
-		d_name.text = J.name
-		d_blurb.text = J.blurb
-		back_b.visible = true
-		go_b.text = "Choose engine  →"
+	_set_hero(tex[eng_id])
+	count.text = ("%s  ·  %d of %d" % [CATS[cat_id], ok.find(eng_id) + 1, ok.size()]).to_upper()
+	for id in ok:
+		var p := Panel.new()
+		p.custom_minimum_size = Vector2(18 if id == eng_id else 7, 7)
+		p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		p.add_theme_stylebox_override("panel", _box(ACC if id == eng_id else Color(1, 1, 1, 0.45), 4))
+		dots.add_child(p)
+	var short: String = J.names[eng_id] if J.has("names") else String(SHORT.get(job_id, J.name))
+	d_meta.text = E.type.to_upper() + ("  ·  %d %s" % [E.wagons, "COACHES" if J.car == "coach" else "WAGONS"] if int(E.wagons) > 0 else "")
+	d_name.text = E.name
+	d_blurb.text = E.blurb
+	line_l.text = short
+	lines.visible = js.size() > 1
+	if js.size() > 1:
+		for id in js:
+			lines.add_child(_line_tile(id))
 	else:
-		_style_rows(eng_id)
-		var E := _eng(eng_id)
-		_set_hero(tex[eng_id])
-		d_meta.text = ("%s  ·  %d %s  ·  %s" % [E.type, E.wagons, "coaches" if J.car == "coach" else "wagons", SHORT.get(job_id, J.name)]).to_upper()
-		d_name.text = E.name
-		d_blurb.text = E.blurb
-		d_stats.add_child(_stat("Speed", E.sp))
-		d_stats.add_child(_stat("Power", E.pw))
-		back_b.visible = true
-		go_b.text = "Start  →"
+		var w := _label(WHERE_ENG.get(eng_id, WHERE.get(job_id, "")), f_reg, 12, Color("#c3cbd6"))
+		w.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		w.custom_minimum_size = Vector2(230, 0)
+		d_stats.add_child(w)
+	d_stats.add_child(_stat("Speed", E.sp))
+	d_stats.add_child(_stat("Power", E.pw))
+	call_deferred("_fit")

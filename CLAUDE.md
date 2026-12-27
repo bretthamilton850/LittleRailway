@@ -7,17 +7,27 @@
 - Run the exporter with an installed Chrome by setting `CHROME=/path/to/chrome` when Playwright's own Chromium isn't there.
 
 ## Categories
-Every engine and every route (job) has a category, set in `models/world.js` (`ENGINES` and `JOBS`). A route is worked by every engine of its category; the Godot menu (`engines_for` in `godot/scripts/menu.gd`) reads the categories, so nothing else needs editing.
+Every engine and every route (job) has a category (`cat`: `passenger`, `freight` or `tram`), set in `models/world.js` (`ENGINES` and `JOBS`). A route is worked by every engine of its category, or only those in its `engs`; the Godot menu reads both, so nothing else needs editing.
 
-| Category  | Routes             | Engines (id)                                                        |
+Commuter and high-speed trains and lines are passenger ones with a `fit` (`commuter`, `highspeed`) that keeps what is particular to them: the platforms' length (`PLATFORM`), the most cars (`MAX_CAT`, `MAX_BY_FIT` in check_platforms.py) and how fast they take a curve (derail.gd `A_OFF`). `fitOf(x)` is the `fit`, or the category where there is none.
+
+| Category  | Route              | Engines (id)                                                        |
 |-----------|--------------------|---------------------------------------------------------------------|
-| passenger | scotsman, mountain, highlands, indianpacific, limiteds | LNER A3 "Flying Scotsman" (steam) and BREL Class 43 (HST) "InterCity 125" (hst) on scotsman only; Goninan NR class NR27 (nrclass) on indianpacific only, LMS Class 5 "Black Five" (black5) on highlands only, EMD GP40-3 "Rocky Mountaineer" (gp40) on mountain only (`engs`). EMC EA/EB B&O 51 (ea) and ALCO J-3a "Dreyfuss Hudson" (hudson) on limiteds only. Parked for later, on no route: EMD F7 "Warbonnet" (f7). |
-| freight   | logging, mining, coal, container | EMD FT103 (diesel), ALCO 4000 class "Big Boy" (bigboy), EMD DDA40X "Centennial" (dda40x), Datong QJ "Qianjin" (qj), EMD GP9 "Geep" (gp9) |
-| commuter  | sydney, london     | Downer/CRRC A set "Waratah" (electric) on sydney only, Bombardier Class 710 "Aventra" (class710) on london only (`engs`), SBB/SLM/ABB Re 460 (re460) on both |
-| highspeed | shinkansen, tgvalpes | Hitachi/Kawasaki Shinkansen 500 Series (shinkansen), Hitachi/Kawasaki et al. 0 Series "Dango-bana" (zero), Alsthom TGV Sud-Est (tgv) |
-| tram      | melbourne, sanfrancisco | MMTB W class W8 (wclass), Comeng Z class Z3 (zclass), Alstom Flexity 2 "G class" (gclass) on melbourne (`engs`); San Francisco cable car, Powell-Hyde (cablecar) alone on sanfrancisco |
+| passenger | scotsman           | LNER A3 "Flying Scotsman" (steam), BREL Class 43 (HST) "InterCity 125" (hst) |
+|           | mountain           | EMD GP40-3 "Rocky Mountaineer" (gp40) |
+|           | highlands          | LMS Class 5 "Black Five" (black5) |
+|           | indianpacific      | Goninan NR class NR27 (nrclass) |
+|           | limiteds           | EMC EA/EB B&O 51 (ea), ALCO J-3a "Dreyfuss Hudson" (hudson) |
+|           | sydney (commuter)  | Downer/CRRC A set "Waratah" (electric) |
+|           | london (commuter)  | Bombardier Class 710 "Aventra" (class710) |
+|           | shinkansen (highspeed) | Hitachi/Kawasaki Shinkansen 500 Series (shinkansen), Hitachi/Kawasaki et al. 0 Series "Dango-bana" (zero) |
+|           | tgvalpes (highspeed) | Alsthom TGV Sud-Est (tgv) |
+|           | none, parked for later | EMD F7 "Warbonnet" (f7), SBB/SLM/ABB Re 460 (re460) |
+| freight   | logging, mining, coal, container | EMD FT103 (diesel), ALCO 4000 class "Big Boy" (bigboy), EMD DDA40X "Centennial" (dda40x), Datong QJ "Qianjin" (qj), EMD GP9 "Geep" (gp9), each on all four |
+| tram      | melbourne          | MMTB W class W8 (wclass), Comeng Z class Z3 (zclass), Alstom Flexity 2 "G class" (gclass) |
+|           | sanfrancisco       | San Francisco cable car, Powell-Hyde (cablecar) |
 
-A job with an `engs` list is worked only by those engines (world.js `enginesFor`, menu.gd `engines_for`, check_platforms.py). There is no preview mode: a track with no engine of its own isn't offered (menu.gd `jobs_in` leaves out a job whose `engs` is empty; add the new engine's id there to bring it back).
+An engine on no route isn't shown in the menu; put its id in a route's `engs` to bring it back (then `tools/patch_jobs.py`). A job with an `engs` list is worked only by those engines (world.js `enginesFor`, menu.gd `engines_for`, check_platforms.py). There is no preview mode: a track with no engine of its own isn't offered (menu.gd `jobs_in` leaves out a job whose `engs` is empty; add the new engine's id there to bring it back).
 
 ## Routes and their settings
 Route names live in `JOBS` (world.js) and the menu's `SHORT`/`WHERE` (menu.gd); weather odds per route in `weather.gd` `CHANCE`. Re-export `vehicles` after renaming (it carries the job names). To change only the jobs (a new route) without redrawing every vehicle atlas, `python3 tools/patch_jobs.py` copies `ENGINES`/`JOBS` into `vehicles.json`.
@@ -201,7 +211,7 @@ The Godot HUD shows a numbered dial face `gauge_<look>_<dial>` (`godot/data/ui/`
 - Points are shown without words: a dashed green strip lies on the road they're set for (`_glow_strip`), a lamp board by them lights that road's lamp (`_lamp_board`), and the HUD Points button draws a little track plan with that road in green (`points_diagram`, hud `_draw_pts`).
 
 ## Stations take up to 10 wagons (commuter 6)
-- Stations, platforms and freight yards must fit `MAX_WAGONS` (10) behind the longest engine of their category; commuter trains are capped at six cars (`MAX_CAT`/`maxWagons` in world.js, `MAX_BY_CAT` in check_platforms.py), so commuter platforms are 212 m (the Re 460, six EW IV coaches and its Bt).
+- Stations, platforms and freight yards must fit `MAX_WAGONS` (10) behind the longest engine of their category; commuter trains are capped at six cars (`MAX_CAT`/`maxWagons` in world.js, `MAX_BY_FIT` in check_platforms.py), so commuter platforms are 212 m (the Re 460, six EW IV coaches and its Bt).
 - Platform lengths come from `PLATFORM` in `world.js`. Platforms must stand on solid ground: no bridges or viaducts, and no tunnels except underground stations.
 - After changing a train or a route, re-export and run:
 
@@ -258,9 +268,9 @@ The Godot HUD shows a numbered dial face `gauge_<look>_<dial>` (`godot/data/ui/`
 - Sounds: `re460_hum` (16.7 Hz transformer), `re460_conv` (GTO converters, stepped), `re460_motor`, `re460_fan`, `horn_re460`.
 
 ## Menu
-- Five job types (category ids `freight`, `passenger`, `commuter`, `highspeed`, `tram`; shown as Freight, Passenger, Commuter, High-Speed, Tram).
-- The menu fits itself to the screen (`_fit`): margins clear of the phone's safe area (rounded corners, cut-out, gesture bar), and the whole layout scales down if the screen is too short. The blurb shows at most 4 lines.
-- Three levels (menu.gd): job type (`CAT_ORDER`, each shown by one engine's picture, `CAT_PIC`, with a caption and `CAT_BLURB`), then the track (`jobs_in(cat)`, pictures only, no little engines), then the engine. A new category needs `CATS`, `CAT_ORDER`, `CAT_PIC` and `CAT_BLURB` entries.
+- Two screens (menu.gd). First, three tiles: passenger, freight, tram (`CAT_ORDER`, `CAT_ICON`, `CAT_PIC` the picture behind); a tap opens the second. Second, the category's engines one at a time (`engines_in`, in the order of their lines, `ORDER`), each one's hero picture filling the screen: arrows, a swipe (`_gui_input`) or the arrow keys turn to the next (`cycle`), dots along the top. An engine with several lines (the freight engines, `jobs_of`) has them as little icons over Start; the others show where their line goes (`WHERE`, `WHERE_ENG`).
+- The menu fits itself to the screen (`_fit`): margins clear of the phone's safe area (rounded corners, cut-out, gesture bar), and the whole layout scales down if the screen is too short. The blurb shows at most 3 lines.
+- A new category needs `CATS`, `CAT_ORDER`, `CAT_ICON` and `CAT_PIC` entries.
 
 ## Station ground
 - Station flats (`flat:[[lat,r],...]`) are laid .75 m under the lowest rail within ±16 m, so the ground never clips the track and the platform never reads as a bridge (`check_platforms.py`).

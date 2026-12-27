@@ -203,3 +203,6 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		if game and game.running and not game.paused:
 			hud.open_pause()
+		elif what == NOTIFICATION_WM_GO_BACK_REQUEST and menu and menu.visible and menu.step == 1:   # the phone's back gesture: back to the kinds of line
+			menu.step = 0
+			menu.render()

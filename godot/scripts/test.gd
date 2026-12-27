@@ -132,6 +132,17 @@ func drag(dx: float, dy: float) -> Array:
 	Input.parse_input_event(t)
 	return [g.yaw, g.pitch, g.cy, g.cp, g.ly, g.lp]
 
+## a finger drawn across the screen, through the real input path
+func swipe(x0: float, y0: float, x1: float, y1: float) -> bool:
+	for p in [[true, x0, y0], [false, x1, y1]]:
+		var ev := InputEventMouseButton.new()
+		ev.button_index = MOUSE_BUTTON_LEFT
+		ev.pressed = p[0]
+		ev.position = Vector2(p[1], p[2])
+		ev.global_position = ev.position
+		main.get_viewport().push_input(ev, true)
+	return true
+
 func sfx_state() -> Array:
 	var playing := []
 	for k in LR.sfx.loops:
