@@ -150,6 +150,8 @@ func build(job: Dictionary) -> void:
 		keys.append("tender_qj")
 	elif id == "hudson":
 		keys.append("tender_hudson")
+	elif id == "black5":
+		keys.append("tender_black5")
 	elif id == "ea":
 		keys.append("booster_ea")
 	elif id == "gclass":   # the G class: its middle section and the cab section at the far end

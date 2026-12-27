@@ -462,7 +462,7 @@ func render() -> void:
 		title.text = "Choose an engine"
 		var ok: Array = engines_for(job_id)
 		var short: String = SHORT.get(job_id, _job(job_id).name)
-		sub.text = ("Only the %s runs the %s" % [_eng(ok[0]).name, short]) if ok.size() == 1 else "%s engines for %s" % [String(CATS.get(_job(job_id).cat, "")), short if short.begins_with("The ") else "the " + short]
+		sub.text = ("Only the %s runs %s" % [_eng(ok[0]).name, short if short.begins_with("The ") else "the " + short]) if ok.size() == 1 else "%s engines for %s" % [String(CATS.get(_job(job_id).cat, "")), short if short.begins_with("The ") else "the " + short]
 		if not ok.has(eng_id):
 			eng_id = ok[0]
 		for id in ok:

@@ -500,6 +500,9 @@ clips['shutter'] = save('shutter', ph, 0.7, rms=0.2)
 clips['horn_nrclass'] = save('horn_nrclass', horn([293.7, 349.2, 440.0, 523.3, 587.3], 4.0, 0.06, 0.07, [1, 0.85, 0.7, 0.55, 0.42, 0.32, 0.22, 0.15, 0.1, 0.07],
                                            0.04, [(850, 1.6, 7), (1800, 2, 5), (3000, 2.5, 3)], vib=(3.2, 0.0012), rough=0.12), rms=0.3)
 
+# the Black Five: Stanier's low hooter, one deep hoarse note (with the overtones a phone speaker needs)
+clips['horn_black5'] = save('horn_black5', steam_whistle([261.6, 264.0], harm=(1, 0.9, 0.7, 0.5, 0.36, 0.22, 0.12), breath_k=0.9), rms=0.3)
+
 meta_p = os.path.join(OUT, 'sounds.json')
 meta = json.load(open(meta_p))
 for k in clips:

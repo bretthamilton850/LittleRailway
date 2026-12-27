@@ -75,10 +75,16 @@ function buildGlenfinnanViaduct(R,o={}){const[s0,s1]=o.range||SITES.viaduct;if(!
     if(hgt>.5){const P=lp=>placeIn(F,lp);g.box(W+(end?.6:.4),hgt,pw,{...(k%2?C0:C1),R:F.R,at:[P([0,0,0])[0],(top+gy-1.5)/2,P([0,0,0])[2]]});
       g.box(W+.7,.35,pw+.3,{...CAP,R:F.R,at:[P([0,0,0])[0],ys+.25,P([0,0,0])[2]]})}
     if(k===n)break;
-    // the arch: the spandrel filled in slices down to the round arch, an arch ring standing proud on both faces
-    const NS=32;for(let q=0;q<NS;q++){const u=-r+(q+.5)*(2*r/NS);const ue=Math.abs(u)+r/NS;const sm=s+step/2+u;const Fm=frS(sm,0,0);const pm=trackAt(sm);
-      const yi=ys+Math.sqrt(Math.max(0,r*r-ue*ue));   /* the slice's outer edge, so the steps sit inside the curve */const ybm=deckB(sm);const hh=ybm-yi;if(hh>.05)g.box(W,hh,2*r/NS+.04,{...(k%2?C0:C1),R:Fm.R,at:[pm[0],(ybm+yi)/2,pm[2]]});
-      for(const sx of[-1,1]){const fa=placeIn(Fm,[sx*(W/2+.06),0,0]);g.box(.14,.55,2*r/NS+.05,{...CAP,R:Fm.R,at:[fa[0],yi+.27,fa[2]]})}}}
+    // the arch: smooth walls from the deck down to the round arch and out over half of each pier, the soffit under it,
+    // and an arch ring standing proud on both faces. Points come from the line itself (frS steps from sample to sample)
+    const NS=28,at=(sm,lat,y)=>{const a=trackAt(sm-.6),b=trackAt(sm+.6),q=trackAt(sm),dx=b[0]-a[0],dz=b[2]-a[2],l=Math.hypot(dx,dz)||1;return[q[0]+dz/l*lat,y,q[2]-dx/l*lat]};
+    const mid=s+step/2,yA=t=>ys+Math.sin(t)*r,uA=t=>-Math.cos(t)*r,M=k%2?C0:C1;
+    const quad=(a,b,c,d,out,m)=>{const e1=sub3(b,a),e2=sub3(d,a);let n=nrm3(cross3(e1,e2));let pts=[a,b,c,d];if(n[0]*out[0]+n[1]*out[1]+n[2]*out[2]<0){pts=[a,d,c,b];n=[-n[0],-n[1],-n[2]]}g.add({p:pts.flat(),n:[...n,...n,...n,...n],i:[0,1,2,0,2,3]},m)};
+    const us=[[-r-PW/2,ys],[-r,ys]];for(let q=1;q<NS;q++){const t=q/NS*PI;us.push([uA(t),yA(t)])}us.push([r,ys],[r+PW/2,ys]);
+    for(let q=0;q<us.length-1;q++){const[u0,y0]=us[q],[u1,y1]=us[q+1],s0_=mid+u0,s1_=mid+u1;for(const sx of[-1,1]){const L=sx*W/2,o=sub3(at(s0_,L,0),at(s0_,0,0));quad(at(s0_,L,y0),at(s1_,L,y1),at(s1_,L,deckB(s1_)),at(s0_,L,deckB(s0_)),o,M)}
+      if(q>0&&q<us.length-2)quad(at(s0_,-W/2,y0),at(s1_,-W/2,y1),at(s1_,W/2,y1),at(s0_,W/2,y0),[0,-1,0],M)}
+    for(let q=0;q<NS;q++){const t0=q/NS*PI,t1=(q+1)/NS*PI,R1=r+.5,P=(t,rr,lat)=>at(mid-Math.cos(t)*rr,lat,ys+Math.sin(t)*rr);
+      for(const sx of[-1,1]){const L=sx*(W/2+.12),L0=sx*W/2,o=sub3(at(mid,L,0),at(mid,0,0));quad(P(t0,r,L),P(t1,r,L),P(t1,R1,L),P(t0,R1,L),o,CAP);quad(P(t0,r,L0),P(t1,r,L0),P(t1,r,L),P(t0,r,L),[0,-1,0],CAP);quad(P(t0,R1,L0),P(t1,R1,L0),P(t1,R1,L),P(t0,R1,L),[0,1,0],CAP)}}}
   // the deck edge and the parapets along the whole length
   for(let s=s0;s<s1;s+=2){const F=frS(s+1,0,0);const p=trackAt(s+1);const yb=deckB(s+1);
     g.box(W+.5,.45,2.05,{...CAP,R:F.R,at:[p[0],yb-.2,p[2]]});

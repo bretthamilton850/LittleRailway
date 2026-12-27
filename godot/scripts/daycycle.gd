@@ -69,7 +69,7 @@ static var stns: Array = []       # a timetable line's stations as [middle, how 
 static var stops: Array = []      # where the train's front stops at each, on this leg
 static var table: Array = []      # the leg's timetable as [progress 0..1, hour]
 ## lines whose nights are lifted (0..1): brighter ambient, moon and fill, a lighter night sky
-const NIGHT_LIFT := {"london": 1.0, "container": 0.6, "sanfrancisco": 0.3, "indianpacific": 1.0, "mountain": 1.0, "highlands": 0.5}
+const NIGHT_LIFT := {"london": 1.0, "container": 0.6, "sanfrancisco": 0.3, "indianpacific": 1.0, "mountain": 1.0, "highlands": 2.0}
 const RISE := 6.0
 const SET := 19.0
 
@@ -145,7 +145,11 @@ static func due(i: int) -> String:
 		return ""
 	var a: float = stops[0]
 	var f: float = (float(stops[i]) - a) / (float(stops[stops.size() - 1]) - a)
-	var h := _hour_at(f if mode == "day" else 1.0 - f)
+	var out := mode == "day"
+	if KEYS.has(route_id) and LR.game != null and LR.jobs != null:   # its day and night legs run either way: from the end the train set out from, to where its front stops
+		out = LR.game.dir > 0
+		f = clampf((float(LR.jobs.st_front(LR.world.stations[i])) - a) / (float(stops[stops.size() - 1]) - a), 0.0, 1.0)
+	var h := _hour_at(f if out else 1.0 - f)
 	if SLEEP.has(route_id):   # after the night in the hotel
 		var k: int = SLEEP[route_id][0]
 		if (i > k and mode == "day") or (i < k and mode == "night"):

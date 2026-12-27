@@ -28,6 +28,8 @@ def train_len(V, eng, car, n):
         keys.append('tender_qj')
     elif eng == 'hudson':
         keys.append('tender_hudson')
+    elif eng == 'black5':
+        keys.append('tender_black5')
     elif eng == 'ea':
         keys.append('booster_ea')
     elif eng == 'gclass':

@@ -363,7 +363,17 @@ for x in (66,71,76): line(d,[(x,32),(x+4,27)],2.2)
 for x in (16,25,34,64,73,82): d.ellipse([(x-4.4)*S,69*S,(x+4.4)*S,78*S],fill=C); circ(d,x,73.4,1.6,col=T)
 save(im,'nrclass')
 
-o=Image.new('RGBA',(106*34+10,110),(13,17,22,255))
-for i,n in enumerate(['logging','mining','scotsman','mountain','sydney','steam','diesel','electric','shinkansen','bigboy','hst','dda40x','ea','qj','zero','hudson','coal','re460','wclass','zclass','gclass','melbourne','highlands','sanfrancisco','cablecar','gp9','f7','tgv','container','london','tgvalpes','indianpacific','class710','nrclass']):
+# black5: a 4-6-0 from the side: short flared chimney, the top feed and dome, the square-shouldered firebox, the high tender
+im,d=new(); rails(d)
+rr(d,(12,36,50,58),3); d.polygon([(46*S,34*S),(64*S,34*S),(64*S,60*S),(46*S,60*S)],fill=C); d.polygon([(13*S,24*S),(25*S,24*S),(22*S,28*S),(22*S,37*S),(16*S,37*S),(16*S,28*S)],fill=C)
+rr(d,(30,31,42,40),4); rr(d,(64,28,76,60),2); rr(d,(67,33,73,42),1,col=T); d.rectangle([8*S,58*S,77*S,62*S],fill=A); rr(d,(79,34,92,66),3); d.rectangle([5*S,60*S,11*S,67*S],fill=A)
+for x in (15,25): circ(d,x,74,4.6); circ(d,x,74,1.6,col=T)
+for x in (39,54,69): circ(d,x,70.5,8.2); circ(d,x,70.5,4.6,col=T); circ(d,x,70.5,1.8)
+line(d,[(26,68),(39,74),(69,74)],2,col=A)
+for x in (83,90): circ(d,x,74.5,4); circ(d,x,74.5,1.4,col=T)
+save(im,'black5')
+
+o=Image.new('RGBA',(106*35+10,110),(13,17,22,255))
+for i,n in enumerate(['logging','mining','scotsman','mountain','sydney','steam','diesel','electric','shinkansen','bigboy','hst','dda40x','ea','qj','zero','hudson','coal','re460','wclass','zclass','gclass','melbourne','highlands','sanfrancisco','cablecar','gp9','f7','tgv','container','london','tgvalpes','indianpacific','class710','nrclass','black5']):
     o.alpha_composite(Image.open(f'/home/claude/littlerailway/godot/data/ui/icon_{n}.pngd'),(i*106,7))
 o.resize((o.width*2,o.height*2)).save('/tmp/icons.png')
