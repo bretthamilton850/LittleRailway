@@ -83,6 +83,7 @@ window.__EXP=function(kind,arg){
     vs['f7']=V(buildF7());for(const i of[0,1])vs['coach|f7|'+i]=V(buildCar('coach','f7',i));
     vs['tgv']=V(tgvPowerCar(true));vs['rearcab_tgv']=V(flipV(tgvPowerCar(false)));for(const i of[0,1])vs['coach|tgv|'+i]=V(buildCar('coach','tgv',i));
     for(let k=0;k<6;k++)vs['flat|'+k]=V(buildCar('flat','diesel',k));vs['flat']=vs['flat|0'];   // the container run's flatcars, one per container colour
+    vs['class710']=V(class710Car(true));vs['rearcab_class710']=V(flipV(class710Car(true)));for(const i of[0,1])vs['coach|class710|'+i]=V(buildCar('coach','class710',i));
     out={vehicles:vs,engines:ENGINES,jobs:JOBS};
   }
   out.meshes=meshes;out.textures=texs;

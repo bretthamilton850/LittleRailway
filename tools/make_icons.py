@@ -342,7 +342,16 @@ for y,h,w in ((62,1.6,7),(68,2.2,13),(76,3,21),(86,4,31)): d.rectangle([(48-w)*S
 d.polygon([tuple(P(x,y)) for x,y in [(48,28),(38,18),(24,12),(6,14),(14,17),(12,21),(20,21),(20,25),(29,24),(38,28),(44,31),(43,38),(48,35),(53,38),(52,31),(58,28),(67,24),(76,25),(76,21),(84,21),(82,17),(90,14),(72,12),(58,18)]],fill=C)
 save(im,'indianpacific')
 
-o=Image.new('RGBA',(106*32+10,110),(13,17,22,255))
-for i,n in enumerate(['logging','mining','country','mountain','sydney','steam','diesel','electric','shinkansen','bigboy','hst','dda40x','ea','qj','zero','hudson','coal','re460','wclass','zclass','gclass','melbourne','highlands','sanfrancisco','cablecar','gp9','f7','tgv','container','london','tgvalpes','indianpacific']):
+# class710: the Aventra's face: the big rounded windscreen in its arch, a lamp cluster either side, the skirt cut away
+im,d=new(); rails(d)
+rr(d,(20,12,76,76),20); d.rectangle([20*S,46*S,76*S,76*S],fill=C)
+rr(d,(27,19,69,49),10,col=T); rr(d,(36,22,60,26),1.5,col=A)
+for x in (28,68): rr(d,(x-4,53,x+4,65),4,col=T); d.ellipse([(x-2.6)*S,59*S,(x+2.6)*S,64*S],fill=A)
+rr(d,(39,55,57,62),1.5,col=T); d.rectangle([20*S,67*S,76*S,69*S],fill=A); rr(d,(38,71,58,78),1.5,col=T)
+line(d,[(50,36),(59,47)],1.6)
+save(im,'class710')
+
+o=Image.new('RGBA',(106*33+10,110),(13,17,22,255))
+for i,n in enumerate(['logging','mining','country','mountain','sydney','steam','diesel','electric','shinkansen','bigboy','hst','dda40x','ea','qj','zero','hudson','coal','re460','wclass','zclass','gclass','melbourne','highlands','sanfrancisco','cablecar','gp9','f7','tgv','container','london','tgvalpes','indianpacific','class710']):
     o.alpha_composite(Image.open(f'/home/claude/littlerailway/godot/data/ui/icon_{n}.pngd'),(i*106,7))
 o.resize((o.width*2,o.height*2)).save('/tmp/icons.png')

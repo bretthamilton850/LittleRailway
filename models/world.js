@@ -29,6 +29,7 @@ const ENGINES=[
  {id:'f7',cat:'passenger',wagons:4,name:'EMD F7 – "Warbonnet"',type:'Diesel engine',blurb:'EMD\'s F7, 1949: the bulldog-nosed cab unit that pulled America\'s streamliners, 1,500 hp from a 16-567B. Santa Fe 315 in the red, yellow and silver "Warbonnet" of the Super Chief. Top speed 145 km/h.',vmax:40.28,acc:.7,brk:1.2,dial:160,sp:44,pw:85},
  {id:'gp9',cat:'freight',wagons:5,name:'EMD GP9 – "Geep"',type:'Diesel engine',blurb:'EMD\'s 1,750 hp general-purpose road switcher, 1954: a long hood, a cab and a short hood on one frame, the engine that replaced steam on branch lines everywhere. Canadian National 7225 in red and black. Top speed 105 km/h.',vmax:29.17,acc:.8,brk:1.3,dial:120,sp:35,pw:90},
  {id:'zero',cat:'highspeed',wagons:5,name:'Hitachi/Kawasaki et al. 0 Series – "Dango-bana"',type:'Bullet train',blurb:'The first bullet train, 1964: ivory and blue, a round "dumpling" nose with a glowing cap, every axle motored. Top speed 220 km/h.',vmax:61.11,acc:.8,brk:1.4,dial:240,sp:73,pw:95},
+ {id:'class710',cat:'commuter',wagons:2,name:'Bombardier Class 710 "Aventra"',type:'Electric train',blurb:'London Overground\'s four-car electric, built in Derby and at work out of Liverpool Street since 2020: walk-through cars, orange doors and a big raked windscreen. Top speed 120 km/h.',vmax:33.33,acc:1.7,brk:1.5,dial:140,sp:40,pw:85},
  {id:'re460',cat:'commuter',wagons:6,name:'SBB/SLM/ABB Re 460',type:'Electric locomotive',blurb:'Swiss Federal Railways\' Lok 2000, 1991: a 6,100 kW Bo\'Bo\' styled by Pininfarina, in SBB red, hauling EW IV InterCity coaches with a driving trailer at the far end. Top speed 200 km/h.',vmax:55.56,acc:.85,brk:1.3,dial:240,sp:67,pw:90},
  {id:'wclass',cat:'tram',wagons:0,name:'MMTB W class (W8)',type:'Tram',blurb:'Melbourne\'s icon, 1923-56: a drop-centre bogie tram in green and gold with cream, its varnished saloons and sliding doors. Restored as W8s for the City Circle. Top speed 40 km/h on the City Circle.',vmax:11.11,acc:.9,brk:1.4,dial:60,sp:14,pw:35},
  {id:'zclass',cat:'tram',wagons:0,name:'Comeng Z class (Z3)',type:'Tram',blurb:'Comeng\'s 1979 Z3 from Dandenong: a 16.6 m single-unit bogie tram with AEG chopper control, three doors a side, in Yarra Trams white and green. Top speed 70 km/h.',vmax:19.44,acc:1.4,brk:1.6,dial:80,sp:24,pw:55},
@@ -53,9 +54,9 @@ const JOBS=[
   blurb:'Fort William to Mallaig: along Loch Eil, over the curved Glenfinnan Viaduct and past the lochs to the harbour. By day, leaving in the morning and arriving after sunset, or as the night sleeper, arriving at dawn. Turn the engine at the end.'},
  {id:'indianpacific',cat:'passenger',eng:'f7',name:'Indian Pacific',kind:'terminus',car:'coach',pull:2.2,
   blurb:'Australia from ocean to ocean in under eight minutes: leave Perth in the morning, Kalgoorlie at midday, dinner under the stars at Rawlinna on the Nullarbor, Adelaide the next day, Broken Hill that evening and Sydney the morning after. Then take the train back to Perth.'},
- {id:'sydney',cat:'commuter',eng:'electric',name:'T1 North Shore Line',kind:'metro',car:'coach',
+ {id:'sydney',cat:'commuter',eng:'electric',engs:['electric','re460'],name:'T1 North Shore Line',kind:'metro',car:'coach',
   blurb:'Sydney Town Hall to Hornsby over the Harbour Bridge, stopping at 11 stations.'},
- {id:'london',cat:'commuter',eng:'electric',name:'Liverpool Street to Chingford',kind:'metro',car:'coach',
+ {id:'london',cat:'commuter',eng:'class710',engs:['class710','re460'],name:'Liverpool Street to Chingford',kind:'metro',car:'coach',
   blurb:'A London commuter line: out of Liverpool Street\'s great glass train shed, over the brick arches through Bethnal Green and Hackney, across the Lea marshes and through the terraced suburbs of Walthamstow to Chingford by Epping Forest. Trains run at any hour, by day or by night.'},
  {id:'tgvalpes',cat:'highspeed',eng:'tgv',name:'TGV Paris to the Alps',kind:'metro',car:'coach',
   blurb:'From Paris Gare de Lyon across the farmland of Burgundy and over the Saône viaduct to the junction. Set the points: straight on climbs into the snowy Alps to Bourg-Saint-Maurice, the other way runs down to Lyon Part-Dieu.'},
@@ -536,7 +537,7 @@ function buildWorld(job){freeRL(RL);RL={b:[],v:[],t:[]};STATIC.length=0;TREES=[]
   if(SC.water>-50){const g=new GB();const cx=GX0+GNX*TST/2,cz=GZ0+GNZ*TST/2;const WE=Math.max(9000,GNX*TST/2+2000,GNZ*TST/2+2000);g.add({p:[-1,0,-1,1,0,-1,1,0,1,-1,0,1].map((v,i)=>i%3===1?0:v*WE),n:[0,1,0,0,1,0,0,1,0,0,1,0],i:[0,2,1,0,3,2]},{at:[cx,SC.water,cz]});WATER=g.mesh({water:true,cast:false,col:lin(SC.water3||0x14404a),sh:lin(SC.wshallow||0x4a8a7a)})}
   for(const st of SC.stations||[])buildStation(st)
   if(SC.decorate)SC.decorate(R);
-  buildTrackBed();buildBridges();buildTunnels();WIRES=job.eng==='electric'||job.eng==='shinkansen'||job.eng==='tgv';if(WIRES)buildWires();
+  buildTrackBed();buildBridges();buildTunnels();WIRES=job.eng==='electric'||job.eng==='class710'||job.eng==='shinkansen'||job.eng==='tgv';if(WIRES)buildWires();
   if(SC.rocks)buildRocks(SC.rocks,R);buildTrees(SC.trees,R);for(const o of occupied)clearGrassDisc(o[0],o[1],o[2]*.7);
   buildPeople(R);
   const W=GNX+1,hd=new Float32Array(W*(GNZ+1)*4);for(let k=0;k<W*(GNZ+1);k++){hd[k*4]=HF[k];hd[k*4+1]=GRASSW[k];hd[k*4+2]=DTF[k];hd[k*4+3]=0}

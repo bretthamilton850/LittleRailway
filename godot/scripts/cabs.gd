@@ -259,6 +259,7 @@ static func atlas() -> ImageTexture:
 	_gp_paint(im)
 	_f7_paint(im)
 	_tgv_paint(im)
+	_c71_paint(im)
 	im.generate_mipmaps()
 	_atlas = ImageTexture.create_from_image(im)
 	return _atlas
@@ -678,6 +679,7 @@ static func build(id: String, eye: Vector3) -> MeshInstance3D:
 		"gp9": _gp9(mb, eye)
 		"f7": _f7(mb, eye)
 		"tgv": _tgv(mb, eye)
+		"class710": _class710(mb, eye)
 		"ea": _ea(mb, eye)
 		"wclass": _tram_w(mb, eye)
 		"zclass": _tram_z(mb, eye)
@@ -2631,6 +2633,7 @@ const A_GPLABEL := Rect2(0.5, 0.3125, 0.125, 0.046875)   # GP9: a white label
 ## five-by-seven letters for the stencils
 const GP_FONT := {"7": ["11111", "00001", "00010", "00100", "01000", "01000", "01000"], "2": ["01110", "10001", "00001", "00010", "00100", "01000", "11111"],
 	"5": ["11111", "10000", "11110", "00001", "00001", "10001", "01110"], "C": ["01110", "10001", "10000", "10000", "10000", "10001", "01110"],
+	"1": ["00100", "01100", "00100", "00100", "00100", "00100", "01110"], "0": ["01110", "10001", "10011", "10101", "11001", "10001", "01110"], "3": ["11111", "00010", "00100", "00010", "00001", "10001", "01110"], "4": ["00010", "00110", "01010", "10010", "11111", "00010", "00010"], "A": ["01110", "10001", "10001", "11111", "10001", "10001", "10001"], "D": ["11110", "10001", "10001", "10001", "10001", "10001", "11110"], "E": ["11111", "10000", "10000", "11110", "10000", "10000", "11111"], "H": ["10001", "10001", "10001", "11111", "10001", "10001", "10001"], "I": ["01110", "00100", "00100", "00100", "00100", "00100", "01110"], "K": ["10001", "10010", "10100", "11000", "10100", "10010", "10001"], "M": ["10001", "11011", "10101", "10101", "10001", "10001", "10001"], "P": ["11110", "10001", "10001", "11110", "10000", "10000", "10000"], "S": ["01111", "10000", "10000", "01110", "00001", "00001", "11110"], "U": ["10001", "10001", "10001", "10001", "10001", "10001", "01110"], "X": ["10001", "01010", "00100", "00100", "00100", "01010", "10001"], "(": ["00010", "00100", "01000", "01000", "01000", "00100", "00010"], ")": ["01000", "00100", "00010", "00010", "00010", "00100", "01000"], "/": ["00001", "00010", "00010", "00100", "01000", "01000", "10000"], 
 	"N": ["10001", "11001", "10101", "10011", "10001", "10001", "10001"], " ": ["00000", "00000", "00000", "00000", "00000", "00000", "00000"]}
 static func _gp_text(im: Image, at: Vector2i, txt: String, px: int, col: Color) -> void:
 	var x := at.x
@@ -3134,6 +3137,284 @@ static func _f7(mb: MB, e: Vector3) -> void:
 		mb.box(sp + Vector3(0, 0.9, -0.26), Vector3(0.5, 0.62, 0.12), 0x7a2228, 0.55, 0, 0, 0.0, Basis(Vector3(1, 0, 0), 0.12))
 
 # ---------- the TGV's cab faces ----------
+const A_71DMI := Rect2(0.625, 0.8125, 0.125, 0.0859375)      # Class 710: the driver's screen, a speed dial and the line ahead
+const A_71TMS := Rect2(0.75, 0.8125, 0.125, 0.0859375)       # Class 710: the train management screen, four cars and their doors
+const A_71CCTV := Rect2(0.875, 0.8125, 0.125, 0.0859375)     # Class 710: the platform cameras' screen
+const A_71LINT := Rect2(0.625, 0.8984375, 0.25, 0.046875)    # Class 710: the number and top speed over the windscreen
+const A_71SW := Rect2(0.875, 0.8984375, 0.125, 0.1015625)    # Class 710: the panel of rotary switches at the left
+const A_71POD := Rect2(0.625, 0.9453125, 0.125, 0.0546875)   # Class 710: the radio's display and keys on the right-hand pod
+const A_71BTN := Rect2(0.75, 0.9453125, 0.125, 0.0546875)    # Class 710: a panel of coloured push buttons
+
+static func _c71_paint(im: Image) -> void:
+	var ink := Color(0.86, 0.9, 0.94)
+	var bg := Color(0.05, 0.08, 0.13)
+	for k in 3:
+		im.fill_rect(Rect2i(640 + k * 128, 832, 128, 88), Color(0.03, 0.03, 0.04))
+		im.fill_rect(Rect2i(644 + k * 128, 836, 120, 80), bg)
+	# the driver's screen: the speed dial with its figure in the middle, a planning strip of the line ahead
+	var c := Vector2(686, 876)
+	for y in range(838, 915):
+		for x in range(646, 726):
+			var d := Vector2(x, y).distance_to(c)
+			var a := fposmod(atan2(x - c.x, -(y - c.y)) + PI, TAU) / TAU
+			if a < 0.12 or a > 0.88:
+				continue
+			var t := (a - 0.12) / 0.76
+			if d > 34 and d < 37:
+				im.set_pixel(x, y, Color(0.3, 0.8, 0.4) if t < 0.7 else Color(0.35, 0.4, 0.46))
+			elif d > 26 and d < 33 and absf(fmod(t * 12.0 + 0.5, 1.0) - 0.5) < 0.08:
+				im.set_pixel(x, y, ink)
+	_dot(im, Vector2i(c), 9, ink)
+	im.fill_rect(Rect2i(684, 872, 5, 9), bg)
+	for k in 5:
+		im.fill_rect(Rect2i(732, 842 + k * 14, 26 - (k * 7) % 15, 4), Color(0.2, 0.42, 0.72) if k % 2 == 0 else ink)
+	# the train management screen: a title, the four cars with their doors green, two lines of text, soft keys
+	im.fill_rect(Rect2i(772, 836, 120, 11), Color(0.12, 0.26, 0.5))
+	im.fill_rect(Rect2i(776, 840, 44, 3), ink)
+	for k in 4:
+		im.fill_rect(Rect2i(776 + k * 28, 854, 25, 14), Color(0.66, 0.7, 0.74))
+		for q in 2:
+			im.fill_rect(Rect2i(780 + k * 28 + q * 11, 856, 6, 10), Color(0.15, 0.7, 0.3))
+	for k in 3:
+		im.fill_rect(Rect2i(776, 876 + k * 8, 86 - k * 22, 3), ink * 0.8)
+	for k in 5:
+		im.fill_rect(Rect2i(775 + k * 23, 904, 19, 9), Color(0.2, 0.32, 0.5))
+	# the platform cameras: four grey pictures, the platform edge a yellow line across each
+	for k in 4:
+		var x0 := 902 + (k % 2) * 59
+		var y0 := 839 + (k / 2) * 38
+		im.fill_rect(Rect2i(x0, y0, 56, 35), Color(0.16, 0.18, 0.2))
+		im.fill_rect(Rect2i(x0, y0, 56, 11), Color(0.34, 0.38, 0.42))
+		for q in 28:
+			im.fill_rect(Rect2i(x0 + q * 2, y0 + 30 - q / 2, 2, 2), Color(0.85, 0.72, 0.2))
+	# over the windscreen: the unit and car numbers, the top speed
+	im.fill_rect(Rect2i(640, 920, 256, 48), Color(0.3, 0.31, 0.31))
+	var dk := Color(0.1, 0.11, 0.12)
+	_gp_text(im, Vector2i(650, 926), "710 122", 2, dk)
+	_gp_text(im, Vector2i(650, 946), "432122", 2, dk)
+	_gp_text(im, Vector2i(740, 926), "MAX SPEED", 2, dk)
+	_gp_text(im, Vector2i(740, 946), "120KM/H", 2, dk)
+	# the panel of rotary switches: grey knobs with a white pointer, a ring of ticks, a label over each
+	im.fill_rect(Rect2i(896, 920, 128, 104), Color(0.15, 0.19, 0.22))
+	for row in 3:
+		for col in 3:
+			var p := Vector2i(918 + col * 42, 940 + row * 34)
+			_dot(im, p, 12, Color(0.62, 0.66, 0.68))
+			_dot(im, p, 10, Color(0.15, 0.19, 0.22))
+			_dot(im, p, 7, Color(0.05, 0.05, 0.06))
+			im.fill_rect(Rect2i(p.x - 1, p.y - 7, 2, 7), ink)
+			im.fill_rect(Rect2i(p.x - 10, p.y - 18, 20, 3), ink)
+	# the radio: a bright blue display over two rows of keys
+	im.fill_rect(Rect2i(640, 968, 128, 56), Color(0.12, 0.14, 0.16))
+	im.fill_rect(Rect2i(648, 973, 74, 27), Color(0.2, 0.42, 0.72))
+	for k in 3:
+		im.fill_rect(Rect2i(653, 977 + k * 7, 52 - k * 13, 3), Color(0.05, 0.12, 0.25))
+	for k in 9:
+		im.fill_rect(Rect2i(646 + k * 13, 1006, 10, 11), Color(0.55, 0.6, 0.63) if k % 4 else Color(0.2, 0.75, 0.35))
+	for k in 6:
+		im.fill_rect(Rect2i(730 + (k % 3) * 12, 975 + (k / 3) * 13, 9, 9), Color(0.55, 0.6, 0.63))
+	# coloured push buttons in black bezels with a white label over each
+	im.fill_rect(Rect2i(768, 968, 128, 56), Color(0.13, 0.16, 0.18))
+	var bc := [Color(0.95, 0.75, 0.1), Color(0.95, 0.5, 0.1), Color(0.85, 0.12, 0.1), Color(0.25, 0.5, 0.95), Color(0.2, 0.7, 0.35), Color(0.9, 0.9, 0.88)]
+	for row in 2:
+		for col in 5:
+			var p := Vector2i(782 + col * 25, 984 + row * 27)
+			_dot(im, p, 9, Color(0.03, 0.03, 0.03))
+			_dot(im, p, 7, bc[(row * 5 + col * 2) % 6])
+			im.fill_rect(Rect2i(p.x - 8, p.y - 14, 16, 2), ink)
+
+## London Overground Class 710, from two photos of 710 261's cab: the driver left of the middle under a big raked
+## windscreen with a navy blind across its top; the slate desk wrapped round him: at his left a panel of rotary
+## switches and two screens turned toward him over a sloping panel, and below them the arm-rest console with the
+## power/brake controller; two screens in front with a row of buttons under them; at the right a raised pod with the
+## handset on its curly lead, the radio and its keys; beyond it the second side's console with two cup holders over
+## grey cupboards, the red fire extinguisher under it; pale grey walls and thick pillars, the quarter lights raked like
+## the outside's, white ceiling with loudspeakers and the number and top speed on the lintel; the navy seat on its bellows.
+const C71_P := [[0, 1.5], [0.04, 1.7], [0.1, 1.88], [0.45, 2.5], [0.8, 2.99], [1.15, 3.37], [1.55, 3.63], [2.1, 3.8]]   # the outside's roof line
+
+static func _class710(mb: MB, e: Vector3) -> void:
+	var zt := e.z + 1.75             # the front of the nose (the outside's zt)
+	var P := func(x: float, y: float, d: float) -> Vector3: return Vector3(x, y, zt - d)
+	var top := func(d: float) -> float: return 3.8 if d >= 2.1 else _pchip(C71_P, d)
+	var fl := e.y - 1.3
+	var W := 1.3
+	var dB := 2.75
+	var wall_c := 0x7c8182
+	var pale := 0x8b9091
+	var white := 0xa2a5a4
+	var slate := 0x55595d
+	var edge := 0x656a6e
+	var blk := 0x1c1f22
+	var grey := 0x747b7d
+	var navy := 0x454960
+	# a board of width w from a to b (in the y-z plane, or skewed), its thickness across
+	var strip := func(a: Vector3, b: Vector3, w: float, th: float, col: int, rough: float) -> void:
+		var f := (b - a).normalized()
+		var r := Vector3.UP.cross(f).normalized()
+		mb.box((a + b) / 2, Vector3(w, th, a.distance_to(b) + 0.01), col, rough, 0, 0, 0, Basis(r, f.cross(r), f))
+	# a panel turned by yaw toward the driver and leaning back by lean: a slate case with a painted face
+	var panel := func(c: Vector3, yaw: float, lean: float, w: float, h: float, rect, em: float, depth: float, col: int) -> Basis:
+		var B := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, lean)
+		mb.box(c - B * Vector3(0, 0, -depth / 2), Vector3(w + 0.03, h + 0.03, depth), col, 0.55, 0, 0, 0, B)
+		if rect != null:
+			mb.quad(c + B * Vector3(0, 0, -0.004), B * Vector3(-w / 2, 0, 0), B * Vector3(0, h / 2, 0), rect, em)
+		return B
+	# ---- the shell ----
+	mb.box(P.call(0, fl - 0.04, (0.2 + dB) / 2), Vector3(2 * W, 0.08, dB - 0.2), 0x4a4e50, 0.9)
+	mb.box(P.call(0, 3.62, (1.62 + dB) / 2), Vector3(2 * W, 0.05, dB - 1.62), white, 0.7)
+	for x in [-0.43, 0.43]:   # the ceiling's panel seams
+		mb.box(P.call(x, 3.592, 2.2), Vector3(0.012, 0.006, 1.0), 0x8d9090, 0.8)
+	mb.box(P.call(0, 3.59, 2.45), Vector3(0.8, 0.02, 0.22), 0xfffcf2, 0.3, 0, 1.0)
+	for k in 4:   # the loudspeakers' perforated discs
+		var sc: Vector3 = P.call(0.45 - k * 0.24, 3.592, 1.78)
+		mb.cyl(sc, sc - Vector3(0, 0.008, 0), 0.085, 0x8f9292, 0.8, 0.0, 20)
+		for q in 12:
+			var a := q * TAU / 12
+			mb.box(sc + Vector3(cos(a) * 0.055, -0.01, sin(a) * 0.055), Vector3(0.012, 0.004, 0.012), 0x3a3c3e, 0.9)
+	# the lintel over the glass, leaning with the windscreen, lettered
+	var l0: Vector3 = P.call(0, top.call(1.02) - 0.08, 1.02)
+	var l1: Vector3 = P.call(0, 3.62, 1.64)
+	strip.call(l0, l1, 2 * W, 0.05, white, 0.7)
+	var ln := (l1 - l0).normalized()
+	var lnn := Vector3(0, ln.z, -ln.y).normalized()
+	if lnn.y > 0:
+		lnn = -lnn
+	mb.quad(l0.lerp(l1, 0.36) + lnn * 0.03, Vector3(-0.56, 0, 0), ln * 0.105, A_71LINT, 0.12)
+	# the windscreen: thick pale pillars following the rake, black rubber, the navy blind drawn down over its top
+	var g0: Vector3 = P.call(0, top.call(0.14), 0.14)
+	var g1: Vector3 = P.call(0, top.call(1.05), 1.05)
+	var prev := 0.12
+	for k in 7:
+		var d := 0.12 + (1.16 - 0.12) * (k + 1) / 7.0
+		for sx in [-1, 1]:
+			var xa := 1.02 + 0.12 * minf(prev, 1.0)
+			var xb := 1.02 + 0.12 * minf(d, 1.0)
+			strip.call(P.call(sx * (xa + 0.05), top.call(prev) - 0.1, prev + 0.02), P.call(sx * (xb + 0.05), top.call(d) - 0.1, d + 0.02), 0.2, 0.14, pale, 0.7)
+			strip.call(P.call(sx * (xa - 0.06), top.call(prev) - 0.05, prev), P.call(sx * (xb - 0.06), top.call(d) - 0.05, d), 0.04, 0.05, blk, 0.6)
+		prev = d
+	mb.box(g0 + Vector3(0, -0.04, 0), Vector3(2.1, 0.06, 0.1), blk, 0.7)
+	var bl0: Vector3 = P.call(0, top.call(0.74) - 0.09, 0.74)
+	var bl1: Vector3 = P.call(0, top.call(1.06) - 0.09, 1.06)
+	strip.call(bl0, bl1, 2.08, 0.012, 0x363a4e, 0.95)
+	mb.cyl(bl0 + Vector3(-1.04, 0, 0), bl0 + Vector3(1.04, 0, 0), 0.014, 0x15181f, 0.5, 0.2, 8)
+	mb.cyl(bl1 + Vector3(-1.05, -0.02, 0), bl1 + Vector3(1.05, -0.02, 0), 0.04, 0x15181f, 0.6, 0.0, 12)
+	var gv := (g1 - g0).normalized()
+	var gn := Vector3(1, 0, 0).cross(gv)
+	_wiper(g0 + Vector3(-0.3, 0.02, 0) - gn * 0.02, Vector3(1, 0, 0), gv, 0.9, -0.55, 1.05)
+	_pane((g0 + g1) / 2 - gn * 0.02, 2.0, (g1 - g0).length())
+	# side walls with the quarter lights, their front edge the raked pillar; the corners beside the desk; the doors behind
+	for sx in [-1, 1]:
+		wall(mb, "x", sx * W, zt - dB, zt - 0.62, fl, 3.66, [[zt - 1.72, zt - 0.8, 2.12, 3.14]], wall_c, 0.7, 0, 0.06, 0x2a2d30)
+		strip.call(P.call(sx * (W - 0.05), 1.98, 0.5), P.call(sx * (W - 0.05), 3.3, 1.42), 0.1, 0.34, pale, 0.7)   # the wide pillar round the quarter light
+		mb.box(P.call(sx * 1.2, 1.5, 0.42), Vector3(0.05, 1.3, 0.62), wall_c, 0.7, 0, 0, 0, Basis(Vector3.UP, -sx * 0.32))
+		mb.box(P.call(sx * (W - 0.03), 1.62, 0.6), Vector3(0.1, 1.3, 0.8), wall_c, 0.7)      # behind the foot of the pillar
+		strip.call(P.call(sx * (W - 0.01), 1.9, 0.36), P.call(sx * (W - 0.01), 3.2, 1.12), 0.05, 0.42, pale, 0.7)
+		mb.box(P.call(sx * (W - 0.05), 3.5, 1.9), Vector3(0.2, 0.05, 1.7), white, 0.7, 0, 0, 0, Basis(Vector3(0, 0, 1), sx * 0.8))
+		mb.box(P.call(sx * (W - 0.045), 1.85, 1.95), Vector3(0.03, 0.3, 0.1), blk, 0.6)      # the door release in its black plate
+		_btn(mb, P.call(sx * (W - 0.06), 1.9, 1.95), Vector3(-sx, 0, 0), 0.02, 0xc8ccd0, 0.1)
+		mb.box(P.call(sx * (W - 0.045), 2.3, 1.95), Vector3(0.025, 0.12, 0.12), 0xb4b6b4, 0.5)   # a socket
+		for d in [1.84, 2.62]:
+			mb.box(P.call(sx * (W - 0.035), (fl + 3.3) / 2, d), Vector3(0.012, 3.3 - fl, 0.014), 0x4a4e50, 0.8)
+	var pb: Vector3 = P.call(-(W - 0.05), 2.62, 1.95)   # the red plunger on the right-hand wall
+	mb.box(pb, Vector3(0.03, 0.16, 0.12), blk, 0.6)
+	mb.cyl(pb, pb + Vector3(0.07, 0, 0), 0.03, 0xd01c14, 0.4, 0.0, 14)
+	wall(mb, "z", zt - dB, -W, W, fl, 3.62, [[-0.4, 0.4, fl, fl + 2.0]], wall_c, 0.7)
+	mb.box(P.call(0, fl + 1.0, dB - 0.02), Vector3(0.79, 2.0, 0.04), 0x6e7475, 0.6)
+	mb.box(P.call(0, fl + 1.5, dB - 0.05), Vector3(0.34, 0.6, 0.02), 0x1a2228, 0.1, 0, 0, 0.3)
+	mb.box(P.call(0.3, fl + 1.0, dB - 0.07), Vector3(0.04, 0.16, 0.05), STEEL, 0.3, 0, 0, 0.8)
+	# ---- the desk ----
+	mb.box(P.call(0, 1.9, 0.36), Vector3(2.0, 0.05, 0.46), slate, 0.75)                              # the top, under the glass
+	mb.box(P.call(-0.1, 1.42, 0.62), Vector3(2.3, 0.86, 0.06), slate, 0.8)                            # the desk front, down to the foot well
+	mb.box(P.call(-0.1, 1.05, 0.6), Vector3(2.3, 0.5, 0.05), 0x404447, 0.85)
+	mb.box(P.call(0.98, 1.66, 0.86), Vector3(0.6, 0.62, 0.3), slate, 0.8, 0, 0, 0, Basis(Vector3.UP, 0.7))   # the desk carried round the corner
+	# in front of him: two screens in one long fascia, switches at its left, buttons along its foot
+	var fc: Vector3 = P.call(0.3, 1.86, 0.72)
+	var FB: Basis = panel.call(fc, 0.0, 0.5, 0.86, 0.34, null, 0.0, 0.12, slate)
+	var on := func(c: Vector3, B: Basis, x: float, y: float) -> Vector3: return c + B * Vector3(-x, y, -0.006)   # x to his right
+	var fn := FB * Vector3(0, 0, -1)
+	for k in 2:
+		var q: Vector3 = on.call(fc, FB, -0.12 + k * 0.3, 0.035)
+		mb.box(q, Vector3(0.25, 0.2, 0.012), blk, 0.4, 0, 0, 0, FB)
+		mb.quad(q + fn * 0.009, FB * Vector3(-0.112, 0, 0), FB * Vector3(0, 0.086, 0), A_71DMI if k == 0 else A_71TMS, 0.6)
+	mb.quad(on.call(fc, FB, -0.355, 0.03), FB * Vector3(-0.06, 0, 0), FB * Vector3(0, 0.1, 0), A_71BTN, 0.35)
+	for k in 7:
+		_btn(mb, on.call(fc, FB, -0.2 + k * 0.075, -0.125), fn, 0.02 if k == 5 else 0.013, [0xf0a020, 0xe87818, 0x2a2c2e, 0xf0a020, 0xe87818, 0xf4c81c, 0x2a2c2e][k], 0.25)
+	var em: Vector3 = on.call(fc, FB, 0.375, 0.1)                                                    # the red isolating switch
+	mb.cyl(em, em + fn * 0.03, 0.034, 0xc8201a, 0.4, 0.0, 14)
+	mb.box(em + fn * 0.036, Vector3(0.012, 0.06, 0.012), 0xe03a30, 0.4, 0, 0, 0, FB)
+	mb.cyl(on.call(fc, FB, 0.375, 0.0), on.call(fc, FB, 0.375, 0.0) + fn * 0.025, 0.018, 0x1a1c1e, 0.5, 0.0, 12)
+	# at his left: rotary switches and two screens turned in over a sloping panel; the arm-rest console and controller
+	panel.call(P.call(1.06, 2.16, 1.22), 1.2, 0.12, 0.26, 0.32, A_71SW, 0.2, 0.12, edge)
+	panel.call(P.call(0.98, 2.17, 0.95), 0.95, 0.12, 0.25, 0.3, A_71CCTV, 0.4, 0.12, slate)
+	panel.call(P.call(0.8, 2.15, 0.76), 0.55, 0.12, 0.24, 0.28, A_71TMS, 0.45, 0.12, slate)
+	var lb: Basis = panel.call(P.call(0.96, 1.86, 1.12), 1.1, 0.75, 0.42, 0.24, null, 0.0, 0.06, edge)
+	mb.quad(P.call(0.96, 1.86, 1.12) + lb * Vector3(0.1, 0.0, -0.005), lb * Vector3(-0.09, 0, 0), lb * Vector3(0, 0.05, 0), A_71BTN, 0.35)
+	mb.quad(P.call(0.96, 1.86, 1.12) + lb * Vector3(-0.1, 0.0, -0.005), lb * Vector3(-0.085, 0, 0), lb * Vector3(0, 0.085, 0), A_71POD, 0.5)
+	mb.box(P.call(1.06, 1.66, 1.35), Vector3(0.46, 0.1, 0.9), grey, 0.7)                              # the console, its rounded nose, the leg below
+	mb.box(P.call(1.06, 1.715, 1.35), Vector3(0.42, 0.02, 0.86), 0x4d565b, 0.6)
+	mb.box(P.call(1.14, 1.36, 1.3), Vector3(0.3, 0.52, 0.8), grey, 0.75)
+	var cc: Vector3 = P.call(0.95, 1.73, 1.3)
+	mb.box(cc, Vector3(0.1, 0.014, 0.3), blk, 0.6)
+	mb.cyl(cc + Vector3(0, 0, 0.03), cc + Vector3(0, 0.12, 0.06), 0.014, 0x9aa0a4, 0.3, 0.8, 8)
+	mb.cyl(cc + Vector3(-0.055, 0.13, 0.062), cc + Vector3(0.055, 0.13, 0.062), 0.024, 0x101214, 0.5, 0.0, 12)
+	mb.box(P.call(0.98, 1.755, 1.6), Vector3(0.13, 0.05, 0.3), 0x16181a, 0.8)                         # the arm rest
+	# at his right: the raised pod turned in, the black handset on its curly lead, the radio and its keys
+	var pc: Vector3 = P.call(-0.3, 1.92, 0.8)
+	var PB: Basis = panel.call(pc, -0.5, 0.55, 0.42, 0.42, null, 0.0, 0.16, slate)
+	var pn := PB * Vector3(0, 0, -1)
+	mb.quad(on.call(pc, PB, -0.12, 0.07), PB * Vector3(-0.075, 0, 0), PB * Vector3(0, 0.075, 0), A_71BTN, 0.35)
+	mb.quad(on.call(pc, PB, 0.13, 0.05), PB * Vector3(-0.07, 0, 0), PB * Vector3(0, 0.11, 0), A_71POD, 0.8)
+	mb.box(on.call(pc, PB, -0.13, -0.11), Vector3(0.07, 0.1, 0.012), blk, 0.5, 0, 0, 0, PB)
+	_btn(mb, on.call(pc, PB, -0.05, -0.13), pn, 0.014, 0xd01c14, 0.3)
+	var hs: Vector3 = on.call(pc, PB, 0.015, 0.0) + pn * 0.045
+	mb.box(hs, Vector3(0.048, 0.24, 0.035), 0x101214, 0.3, 0, 0, 0, PB)
+	for y in [-0.1, 0.1]:
+		mb.box(hs + PB * Vector3(0, y, 0.012), Vector3(0.062, 0.065, 0.05), 0x101214, 0.3, 0, 0, 0, PB)
+	var ca := hs + PB * Vector3(0, -0.13, 0)
+	var cp := ca
+	for k in 26:   # the curly lead, hanging in a loop and back up to the desk
+		var u := (k + 1) / 26.0
+		var q := ca + Vector3(-0.02 - 0.09 * u, -0.42 * sin(u * PI) + 0.04 * u, -0.05 * sin(u * PI)) + Vector3(cos(k * 2.1), 0, sin(k * 2.1)) * 0.008
+		mb.cyl(cp, q, 0.005, 0x1a1c1e, 0.6, 0.0, 5)
+		cp = q
+	# the second side: the slate console with two cup holders and a tray, cupboards under it, the fire extinguisher
+	mb.box(P.call(-0.92, 1.78, 0.95), Vector3(0.72, 0.09, 0.86), edge, 0.6)
+	mb.box(P.call(-0.92, 1.74, 1.39), Vector3(0.72, 0.13, 0.05), slate, 0.6)
+	mb.box(P.call(-1.0, 1.832, 0.74), Vector3(0.44, 0.02, 0.3), slate, 0.6)
+	for k in 2:
+		var cu: Vector3 = P.call(-0.74 - k * 0.2, 1.822, 1.24)
+		mb.cyl(cu, cu + Vector3(0, 0.012, 0), 0.066, 0x4d575e, 0.5, 0.0, 20)
+		mb.cyl(cu + Vector3(0, 0.012, 0), cu + Vector3(0, 0.014, 0), 0.054, 0x0c0e10, 0.8, 0.0, 20)
+	mb.box(P.call(-1.04, 1.42, 0.98), Vector3(0.5, 0.64, 0.72), grey, 0.75)
+	mb.box(P.call(-1.06, 1.46, 1.35), Vector3(0.36, 0.44, 0.02), 0x878d8e, 0.7)
+	for k in 6:
+		mb.box(P.call(-1.06, 1.3 + k * 0.022, 1.362), Vector3(0.2, 0.008, 0.006), 0x2e3234, 0.9)
+	_btn(mb, P.call(-0.92, 1.6, 1.362), Vector3(0, 0, -1), 0.012, 0x3a3e40)
+	var ex: Vector3 = P.call(-0.68, fl, 1.18)
+	mb.cyl(ex, ex + Vector3(0, 0.4, 0), 0.075, 0xc4181a, 0.35, 0.1, 16)
+	mb.cyl(ex + Vector3(0, 0.4, 0), ex + Vector3(0, 0.45, 0), 0.075, 0xc4181a, 0.35, 0.1, 16, 0.0, 0.03)
+	mb.cyl(ex + Vector3(0, 0.45, 0), ex + Vector3(0, 0.53, 0), 0.022, 0x1a1a1a, 0.5, 0.2, 10)
+	mb.box(ex + Vector3(0, 0.22, -0.074), Vector3(0.09, 0.16, 0.008), 0xf0ead8, 0.6)
+	mb.cyl(ex + Vector3(0, 0.5, 0), ex + Vector3(0.09, 0.2, -0.02), 0.012, 0x141414, 0.7, 0.0, 6)
+	# the foot rest: chequer plate on a black frame, the vigilance pedal on it
+	mb.box(P.call(e.x, fl + 0.1, 0.92), Vector3(0.6, 0.03, 0.42), 0x4a4e50, 0.6, 0, 0, 0.4, Basis(Vector3.RIGHT, -0.32))
+	for k in 5:
+		for q in 7:
+			mb.box(P.call(e.x - 0.24 + q * 0.08, fl + 0.066 + 0.029 * k, 1.08 - k * 0.08), Vector3(0.035, 0.006, 0.01), 0x8a8f92, 0.4, 0, 0, 0.6, Basis(Vector3.UP, 0.7 if (k + q) % 2 else -0.7))
+	mb.box(P.call(e.x, fl + 0.19, 0.84), Vector3(0.2, 0.03, 0.16), 0x1a1c1e, 0.8, 0, 0, 0, Basis(Vector3.RIGHT, -0.45))
+	# ---- the seat: navy cloth, a tall back with side wings, a separate headrest, arm rests; black bellows below ----
+	var sp: Vector3 = P.call(e.x, fl, 2.02)
+	for k in 5:
+		mb.box(sp + Vector3(0, 0.06 + k * 0.06, 0), Vector3(0.44 - 0.02 * (k % 2), 0.05, 0.42 - 0.02 * (k % 2)), 0x141517, 0.9)
+	mb.box(sp + Vector3(0, 0.38, 0), Vector3(0.46, 0.05, 0.46), 0x1a1c1e, 0.7)
+	mb.box(sp + Vector3(0, 0.46, 0.02), Vector3(0.5, 0.12, 0.52), navy, 0.97)
+	var sb := Basis(Vector3.RIGHT, -0.14)
+	mb.box(sp + Vector3(0, 0.86, -0.27), Vector3(0.44, 0.72, 0.11), navy, 0.97, 0, 0, 0, sb)
+	for sx in [-1, 1]:
+		mb.box(sp + Vector3(sx * 0.225, 0.82, -0.235), Vector3(0.07, 0.6, 0.14), 0x50546c, 0.97, 0, 0, 0, sb)
+		mb.box(sp + Vector3(sx * 0.31, 0.7, -0.06), Vector3(0.07, 0.07, 0.34), 0x3a3d4e, 0.95)
+	mb.box(sp + Vector3(0, 1.33, -0.33), Vector3(0.3, 0.2, 0.1), navy, 0.97, 0, 0, 0, sb)
+
 const A_TGVPLATE := Rect2(0.75, 0.6875, 0.125, 0.0625)      # TGV: "TGV 23031 / VITESSE LIMITE / 270 km/h"
 const A_TGVSPEED := Rect2(0.875, 0.6875, 0.125, 0.125)      # TGV: the speedometer, black
 const A_TGVBARS := Rect2(0.75, 0.75, 0.125, 0.0625)         # TGV: the row of upright meters
