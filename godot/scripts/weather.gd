@@ -48,6 +48,8 @@ const CLIMATE := {
 	"london": {"w": {"fine": 0.42, "rain": 0.32, "fog": 0.12, "thick": 0.04, "storm": 0.05, "snow": 0.05}, "dur": [170, 400], "night_fog": 1.6},
 	# Paris to the Alps: changeable over the farmland, snow in the mountains, valley mist in the mornings and at night
 	"tgvalpes": {"w": {"fine": 0.5, "rain": 0.24, "fog": 0.1, "thick": 0.03, "storm": 0.05, "snow": 0.08}, "dur": [180, 420], "night_fog": 1.4},
+	# Perth to Sydney: mostly fine and dry, winter rain at the ends, summer storms, mist in the mountains; never snow
+	"indianpacific": {"w": {"fine": 0.8, "rain": 0.09, "storm": 0.04, "fog": 0.06, "thick": 0.01}, "dur": [110, 260], "night_fog": 1.2},
 	"container": {"w": {"fine": 0.66, "fog": 0.15, "thick": 0.06, "rain": 0.11, "storm": 0.02}, "dur": [200, 460], "night_fog": 1.9},
 }
 # along some lines the climate changes: [from, to] as a share of the way along, and what to multiply the odds by
@@ -57,6 +59,7 @@ const ZONES := {
 	"logging": [[0.0, 0.5, {"snow": 0.0}]],
 	"london": [[0.38, 0.62, {"fog": 1.8, "thick": 2.0}]],
 	"tgvalpes": [[0.0, 0.5, {"snow": 0.15}], [0.62, 1.0, {"snow": 5.0, "rain": 0.35, "fine": 0.8}]],
+	"indianpacific": [[0.12, 0.5, {"rain": 0.15, "storm": 0.5, "fog": 0.0, "thick": 0.0}], [0.68, 0.84, {"rain": 0.3, "fog": 0.0, "thick": 0.0}], [0.84, 0.94, {"fog": 3.0, "rain": 1.6}]],
 	"container": [[0.0, 0.45, {"fog": 0.6, "thick": 0.4}], [0.8, 1.0, {"fog": 1.6, "thick": 1.6}]],
 }
 # what tends to follow what

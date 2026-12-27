@@ -687,6 +687,32 @@ func work(max_s: float) -> Array:
 		t += 0.05
 	return ct_state() + [snappedf(t, 1)]
 
+## a timetable line's state: the clock, dark or not, the lamps, minutes since the run started
+func tt_state() -> Array:
+	return [DC.clock_text(DC.hour_now), DC.dark(), Headlights.on, snappedf(g.t / 60.0, 0.01), g.dir, j.next, j.phase, j.obj, LR.derail.off_rails()]
+
+## drive to a stop the way a player does: flat out, then one steady brake; returns [seconds, how far short]
+func drive_to(target: float, b: float) -> Array:
+	var t := 0.0
+	var braking := false
+	while t < 600.0:
+		var d := (target - g.s) * g.dir - 3.0
+		g.gear = 1
+		var need := g.v * g.v / (2.0 * maxf(d, 0.3))   # the braking it would take from here
+		if d < 0.0 or need >= b:
+			braking = true
+		g.thr = 0.0 if braking else 1.0
+		g.brk_hold = braking and (d < 0.0 or need >= b * 0.95)
+		if braking and absf(g.v) < 0.05:
+			if d < 25.0:
+				break
+			braking = false
+		g.sim_step(0.05)
+		t += 0.05
+	g.brk_hold = false
+	g.thr = 0.0
+	return [snappedf(t, 0.1), snappedf((target - g.s) * g.dir, 0.1)]
+
 func press() -> bool:
 	j.press_action()
 	return true

@@ -64,8 +64,8 @@ function sceneHighlands(){
 
 /* ---------- the Glenfinnan Viaduct: mass concrete, 21 round arches of 15 m on slender piers, curving across the
    valley; a plain parapet each side ---------- */
-function buildGlenfinnanViaduct(R){const[s0,s1]=SITES.viaduct;if(!(s1>s0))return;const g=new GB();
-  const C0={c:0x9c988f,r:.92,mode:3},C1={c:0x8f8b83,r:.92,mode:3},CAP={c:0xa8a49b,r:.9,mode:3};const SPAN=15,PW=2.2,W=5.6;
+function buildGlenfinnanViaduct(R,o={}){const[s0,s1]=SITES.viaduct;if(!(s1>s0))return;const g=new GB();
+  const C0={c:o.c0||0x9c988f,r:.92,mode:3},C1={c:o.c1||0x8f8b83,r:.92,mode:3},CAP={c:o.cap||0xa8a49b,r:.9,mode:3};const SPAN=15,PW=2.2,W=5.6;
   const n=Math.max(1,Math.round((s1-s0)/SPAN));const step=(s1-s0)/n,r=(step-PW)/2;   // the arches fill the span exactly
   const deckB=s=>trackAt(s)[1]-.72;   // underside of the ballast
   for(let k=0;k<=n;k++){const s=s0+k*step;const F=frS(s,0,0);const p=trackAt(s);const gy=heightAt(p[0],p[2]);const yb=deckB(s);const ys=yb-1.1-r;   // springing

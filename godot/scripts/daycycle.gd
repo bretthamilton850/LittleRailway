@@ -38,14 +38,31 @@ const KEYS := {
 		"night": [[0.0, 18.4], [0.07, 18.95], [0.5, 24.5], [1.0, 29.9], [1.5, 31.4], [2.0, 32.6]],
 	},
 }
+## lines that keep a timetable over several days (the Indian Pacific): [stations passed (1.5 = halfway from the second to
+## the third), hour] along the leg, "day" the run out and "night" the run back; hours past 24 are the next day. The clock
+## stands still at a station and runs with the train between them; the nights go by quicker than the days.
+const TIMETABLE := {
+	"indianpacific": {
+		"day": [[0.0, 7.2], [1.0, 12.0], [2.0, 18.45], [2.12, 20.0], [2.5, 29.4], [3.0, 35.0], [4.0, 42.5], [4.1, 44.0], [4.34, 53.7], [4.5, 54.4], [5.0, 55.4]],
+		"night": [[0.0, 14.8], [0.45, 18.4], [0.88, 29.6], [1.0, 30.7], [2.0, 39.2], [2.5, 42.7], [2.9, 53.6], [3.0, 54.7], [4.0, 60.5], [5.0, 65.2]],
+	},
+}
+static var stns: Array = []       # a timetable line's stations as [middle, how far past it the train's front stops]
+static var stops: Array = []      # where the train's front stops at each, on this leg
+static var table: Array = []      # the leg's timetable as [progress 0..1, hour]
 ## lines whose nights are lifted (0..1): brighter ambient, moon and fill, a lighter night sky
-const NIGHT_LIFT := {"london": 1.0, "container": 0.6, "sanfrancisco": 0.3}
+const NIGHT_LIFT := {"london": 1.0, "container": 0.6, "sanfrancisco": 0.3, "indianpacific": 1.0}
 const RISE := 6.0
 const SET := 19.0
 
 static func roll(route: String) -> void:
 	mode = ""
 	route_id = route
+	table = []
+	if TIMETABLE.has(route):
+		mode = "day"
+		hour_now = TIMETABLE[route].day[0][1]
+		return
 	if route in CLOCK:
 		mode = "clock"
 		if force.begins_with("h"):   # tests: "h17.5" starts at half past five
@@ -76,13 +93,44 @@ static func is_night_leg() -> bool:
 
 ## is it dark now (headlights on)?
 static func dark() -> bool:
-	if trip():
+	if trip() or timed():
 		return _elev(hour_now) < 0.03
 	return mode == "night" or (mode == "clock" and _elev(clock) < 0.03)
 
 ## the lamps go on and off with the sun on this line (a running clock, or the container run)
 static func lamps_follow() -> bool:
-	return mode == "clock" or trip()
+	return mode == "clock" or trip() or timed()
+
+static func timed() -> bool:
+	return TIMETABLE.has(route_id) and mode != ""
+
+## the leg's timetable, from station numbers to progress along the line
+static func _lay_table() -> void:
+	table = []
+	stops = []
+	for q in stns:
+		stops.append(float(q[0]) + (float(q[1]) if mode == "day" else -float(q[1])))
+	var n := stops.size()
+	var a: float = stops[0]
+	var span: float = float(stops[n - 1]) - a
+	for k in TIMETABLE[route_id][mode]:
+		var u: float = k[0] if mode == "day" else n - 1 - float(k[0])
+		var i := clampi(int(u), 0, n - 2)
+		var f: float = (lerpf(stops[i], stops[i + 1], u - i) - a) / span
+		table.append([f if mode == "day" else 1.0 - f, k[1]])
+
+## when the train is due at station i on this leg: "midday", "tomorrow, 11:00 am"
+static func due(i: int) -> String:
+	if table.is_empty():
+		return ""
+	var a: float = stops[0]
+	var f: float = (float(stops[i]) - a) / (float(stops[stops.size() - 1]) - a)
+	return clock_text(_hour_at(f if mode == "day" else 1.0 - f))
+
+static func clock_text(h: float) -> String:
+	var m := int(round(h * 12.0)) * 5   # to the nearest five minutes
+	var hh := (m / 60) % 24
+	return "Day %d, %d:%02d %s" % [m / 1440 + 1, 12 if hh % 12 == 0 else hh % 12, m % 60, "am" if hh < 12 else "pm"]
 
 static func trip() -> bool:
 	return route_id in TRIP and mode != ""
@@ -111,12 +159,19 @@ func setup(world: Node) -> void:
 	elif st.size() >= 2:
 		p0 = float(st[0].s)
 		p1 = float(st[st.size() - 1].s)
+	if timed():
+		stns = []
+		for q in st:
+			stns.append([float(q.s), float(q.PL) / 2.0 - 4.0])
+		_lay_table()
+		p0 = stops[0]
+		p1 = stops[stops.size() - 1]
 	apply(world, p0)
 
 static func _hour_at(f: float) -> float:
 	if mode == "clock":
 		return clock
-	var k: Array = KEYS[route_id][mode]
+	var k: Array = table if timed() else KEYS[route_id][mode]
 	f = clampf(f, 0.0, 2.0 if trip() else 1.0)
 	for i in k.size() - 1:
 		if f <= k[i + 1][0]:
@@ -140,6 +195,10 @@ func next_leg(world: Node, s: float) -> void:
 	var t := p0
 	p0 = p1
 	p1 = t
+	if timed():
+		_lay_table()
+		p0 = stops[0] if mode == "day" else stops[stops.size() - 1]
+		p1 = stops[stops.size() - 1] if mode == "day" else stops[0]
 	apply(world, s)
 
 func apply(world: Node, s: float) -> void:
@@ -159,6 +218,9 @@ func apply(world: Node, s: float) -> void:
 	if mode == "clock":   # the real sun: rising in the east, south at noon, setting in the west (x east, z south)
 		var th := (fmod(hour, 24.0) - 6.0) / 12.0 * PI
 		d = Vector3(cos(th) * cos(el), sin(el), sin(th) * cos(el) * 0.8 + 0.25).normalized()
+	if timed():   # the same under the southern sky: rising in the east, north at noon, setting in the west
+		var th := (fmod(hour, 24.0) - 6.0) / 13.0 * PI
+		d = Vector3(cos(th) * cos(el), sin(el), -(sin(th) * cos(el) * 0.8 + 0.25)).normalized()
 	# colours: day, golden hour, dusk, night
 	var dull := maxf(float(Weather.cur.cloud), float(Weather.cur.fog))   # under cloud there's no golden hour, a dim grey dusk
 	var gold := (clampf(1.0 - absf(e) / 0.28, 0.0, 1.0) if e > -0.05 else 0.0) * (1.0 - 0.85 * dull)

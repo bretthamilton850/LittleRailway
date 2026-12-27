@@ -1,7 +1,7 @@
 'use strict';
 /* ---------- engines and jobs ----------
    Every engine and every route has a category; a route is worked by the engines of its category.
-     passenger: country, mountain, highlands       freight: logging, mining, coal, container
+     passenger: country, mountain, highlands, indianpacific       freight: logging, mining, coal, container
      commuter:  sydney                             highspeed: shinkansen
      tram:      melbourne, sanfrancisco (each job's `engs` limits it to its own engines)
    An engine's `wagons` is how many coaches or wagons it hauls (power cars, tenders and rear driving cars aren't counted).
@@ -51,6 +51,8 @@ const JOBS=[
   blurb:'From Vancouver up through the forests and snowy peaks of the Canadian Rockies to Banff, then back down a different way.'},
  {id:'highlands',cat:'passenger',eng:'steam',name:'Scottish Highlands',kind:'terminus',car:'coach',
   blurb:'Fort William to Mallaig: along Loch Eil, over the curved Glenfinnan Viaduct and past the lochs to the harbour. By day, leaving in the morning and arriving after sunset, or as the night sleeper, arriving at dawn. Turn the engine at the end.'},
+ {id:'indianpacific',cat:'passenger',eng:'f7',name:'Indian Pacific',kind:'terminus',car:'coach',pull:2.2,
+  blurb:'Australia from ocean to ocean in under eight minutes: leave Perth in the morning, Kalgoorlie at midday, dinner under the stars at Rawlinna on the Nullarbor, Adelaide the next day, Broken Hill that evening and Sydney the morning after. Then take the train back to Perth.'},
  {id:'sydney',cat:'commuter',eng:'electric',name:'T1 North Shore Line',kind:'metro',car:'coach',
   blurb:'Sydney Town Hall to Hornsby over the Harbour Bridge, stopping at 11 stations.'},
  {id:'london',cat:'commuter',eng:'electric',name:'Liverpool Street to Chingford',kind:'metro',car:'coach',

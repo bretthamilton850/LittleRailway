@@ -697,7 +697,8 @@ const SYD=[['Central',-33.8832,151.2063,18],[null,-33.8790,151.2068,12],['Town H
   ['Milsons Point',-33.8461,151.2118,42],[null,-33.8433,151.2104,44],['North Sydney',-33.8406,151.2071,45],['Waverton',-33.8382,151.1978,42],['Wollstonecraft',-33.8323,151.1906,46],['St Leonards',-33.8231,151.1946,58],['Artarmon',-33.8090,151.1847,56],
   ['Chatswood',-33.7969,151.1810,62],['Roseville',-33.7838,151.1776,70],['Lindfield',-33.7759,151.1690,76],['Killara',-33.7660,151.1621,80],['Gordon',-33.7560,151.1540,82],['Pymble',-33.7443,151.1430,88],['Turramurra',-33.7329,151.1290,104],
   ['Warrawee',-33.7234,151.1211,108],['Wahroonga',-33.7181,151.1166,112],['Waitara',-33.7098,151.1039,110],['Hornsby',-33.7030,151.0990,104]];
-const SYK=.45,sydXY=(lat,lon)=>[(lon-151.2063)*92500*SYK,-(lat+33.8832)*110950*SYK],sydLL=(x,z)=>[-33.8832-z/(110950*SYK),151.2063+x/(92500*SYK)];
+let SYD_AT=[0,0];   // where Central stands: the origin on the North Shore line, moved to the end of the Indian Pacific's
+const SYK=.45,sydXY=(lat,lon)=>[SYD_AT[0]+(lon-151.2063)*92500*SYK,SYD_AT[1]-(lat+33.8832)*110950*SYK],sydLL=(x,z)=>[-33.8832-(z-SYD_AT[1])/(110950*SYK),151.2063+(x-SYD_AT[0])/(92500*SYK)];
 function harbourDepth(x,z){const[lat,lon]=sydLL(x,z);const south=lerp(-33.8592+.0010*Math.sin(lon*900)+.0006*Math.sin(lon*2300),-33.8566,1-sstep(.0010,.0028,Math.abs(lon-151.2086))),north=-33.8482-.0007*Math.sin(lon*700+1);
   let d=Math.min(lat-south,north-lat)*110950*SYK;const op=Math.hypot((lat+33.8578)*110950,(lon-151.2152)*92500)*SYK;if(op<70)d=Math.min(d,(op-70));const kp=Math.hypot((lat+33.8505)*110950,(lon-151.2150)*92500)*SYK;if(kp<140)d=Math.min(d,kp-140);return d}
 /* Sydney Harbour Bridge (1932): a two-hinged steel arch, 503 m between the bearings. Each of the two arch trusses
@@ -872,7 +873,7 @@ function buildSydneySkyline(){const g=new GB();const HS=.55,YAW=-.12;const out=[
   if(!g.empty)addStatic(g.mesh());return out}
 const SYD_SKIP=new Set(['Central','Milsons Point','Waverton','St Leonards','Roseville','Killara','Pymble','Warrawee','Waitara']);
 const SYD_BUSY={'Town Hall':34,Wynyard:34,'North Sydney':30,Chatswood:30,Hornsby:26};
-function sceneSydney(){URB=[['Central',650],['Town Hall',550],['Wynyard',550],['North Sydney',380],['St Leonards',260],['Chatswood',360],['Hornsby',240]].map(([n,r])=>{const q=SYD.find(e=>e[0]===n);const[x,z]=sydXY(q[1],q[2]);return[x,z,r]});const pts=SYD.map(([n,lat,lon,y])=>{const[x,z]=sydXY(lat,lon);return[x,y,z]});
+function sceneSydney(){SYD_AT=[0,0];URB=[['Central',650],['Town Hall',550],['Wynyard',550],['North Sydney',380],['St Leonards',260],['Chatswood',360],['Hornsby',240]].map(([n,r])=>{const q=SYD.find(e=>e[0]===n);const[x,z]=sydXY(q[1],q[2]);return[x,z,r]});const pts=SYD.map(([n,lat,lon,y])=>{const[x,z]=sydXY(lat,lon);return[x,y,z]});
   const stations=[];return{id:'sydney',closed:false,cell:24,margin:700,flatW:36,water:0,water3:0x0e4466,wshallow:0x2a8a9a,grass:true,
   sky:{top:0x2f7ad6,hor:0xc6def2,sun:[.45,.7,.5],sunC:0xfff2dc,gnd:0x6d7a50,cloud:.5,exp:.84,fog:1/3200},
   paveF(x,z){let w=0;for(const[cx,cz,r]of URB)w=Math.max(w,1-sstep(r*.55,r,Math.hypot(x-cx,z-cz)));return w*.45},grassK(x,z){let w=0;for(const[cx,cz,r]of URB)w=Math.max(w,1-sstep(r*.55,r,Math.hypot(x-cx,z-cz)));return 1-.6*w},
