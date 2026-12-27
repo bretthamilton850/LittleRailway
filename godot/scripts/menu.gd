@@ -296,7 +296,8 @@ func _eng(id: String) -> Dictionary:
 	return LR.engines.filter(func(e): return e.id == id)[0]
 
 func jobs_in(cat: String) -> Array:
-	return _order().filter(func(id): return _job(id).cat == cat)
+	# a line whose own engines aren't built yet (an empty `engs`) isn't offered
+	return _order().filter(func(id): return _job(id).cat == cat and not engines_for(id).is_empty())
 
 func _next() -> void:
 	if step == 0:

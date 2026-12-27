@@ -496,6 +496,10 @@ ph = ticks(nph, [0, .055], 700, 5200, .008, [1, .85]) * 2
 i0 = int(.16 * SR); ph[i0:] += ticks(nph - i0, [k * .024 for k in range(16)], 1500, 4800, .004, [.22] * 16) * 2
 clips['shutter'] = save('shutter', ph, 0.7, rms=0.2)
 
+# the NR class: five loud chimes, brassy and open, for the level crossings of the Nullarbor
+clips['horn_nrclass'] = save('horn_nrclass', horn([293.7, 349.2, 440.0, 523.3, 587.3], 4.0, 0.06, 0.07, [1, 0.85, 0.7, 0.55, 0.42, 0.32, 0.22, 0.15, 0.1, 0.07],
+                                           0.04, [(850, 1.6, 7), (1800, 2, 5), (3000, 2.5, 3)], vib=(3.2, 0.0012), rough=0.12), rms=0.3)
+
 meta_p = os.path.join(OUT, 'sounds.json')
 meta = json.load(open(meta_p))
 for k in clips:
