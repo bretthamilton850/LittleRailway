@@ -38,6 +38,8 @@ const KEYS := {
 		"night": [[0.0, 18.4], [0.07, 18.95], [0.5, 24.5], [1.0, 29.9], [1.5, 31.4], [2.0, 32.6]],
 	},
 }
+## lines whose nights are lifted (0..1): brighter ambient, moon and fill, a lighter night sky
+const NIGHT_LIFT := {"london": 1.0, "container": 0.6, "sanfrancisco": 0.3}
 const RISE := 6.0
 const SET := 19.0
 
@@ -163,8 +165,9 @@ func apply(world: Node, s: float) -> void:
 	var dusk := clampf(1.0 - absf(e + 0.06) / 0.14, 0.0, 1.0) * (1.0 - 0.5 * dull)
 	var night := clampf((-e - 0.04) / 0.16, 0.0, 1.0)
 	var city := route_id == "london"   # London's night sky glows orange with the streetlights below it
-	var top: Color = base.top.lerp(Color(0.18, 0.26, 0.48), gold * 0.6).lerp(Color(0.1, 0.12, 0.3), dusk).lerp(Color(0.05, 0.05, 0.08) if city else Color(0.012, 0.018, 0.045), night)
-	var hor: Color = base.hor.lerp(Color(1.0, 0.55, 0.28), gold * 0.85).lerp(Color(0.55, 0.32, 0.4), dusk).lerp(Color(0.2, 0.13, 0.09) if city else Color(0.03, 0.045, 0.09), night)
+	var lift: float = NIGHT_LIFT.get(route_id, 0.0)   # how much a line's night is lifted so the scenery stays readable
+	var top: Color = base.top.lerp(Color(0.18, 0.26, 0.48), gold * 0.6).lerp(Color(0.1, 0.12, 0.3), dusk).lerp(Color(0.09, 0.085, 0.12) if city else Color(0.012, 0.018, 0.045).lerp(Color(0.05, 0.07, 0.13), lift), night)
+	var hor: Color = base.hor.lerp(Color(1.0, 0.55, 0.28), gold * 0.85).lerp(Color(0.55, 0.32, 0.4), dusk).lerp(Color(0.34, 0.22, 0.15) if city else Color(0.03, 0.045, 0.09).lerp(Color(0.1, 0.12, 0.18), lift), night)
 	var sunc: Color = base.sunC.lerp(Color(1.0, 0.55, 0.25), gold).lerp(Color(1.0, 0.35, 0.2), dusk)
 	var gnd: Color = base.gnd.lerp(Color(0.05, 0.05, 0.07), night)
 	var sun_k := clampf(e / 0.12, 0.0, 1.0)
@@ -173,9 +176,9 @@ func apply(world: Node, s: float) -> void:
 	var ld: Vector3 = world.sun_dir_now
 	world.sun.transform = Transform3D(Basis.looking_at(-ld, Vector3.UP if absf(ld.y) < 0.99 else Vector3.FORWARD), Vector3.ZERO)
 	world.sun.light_color = sunc.linear_to_srgb() if e > -0.02 else Color(0.62, 0.7, 0.95)
-	world.sun_energy = base.sun_e * (sun_k * (1.0 - 0.35 * gold) + moon * 0.12)
-	world.fill_energy = base.fill_e * (1.0 - 0.75 * night)
-	var glow: float = (0.46 if route_id == "london" else 0.3) if mode == "clock" else (0.34 if trip() else 0.0)   # a city's own light: the streets never go fully dark
+	world.sun_energy = base.sun_e * (sun_k * (1.0 - 0.35 * gold) + moon * (0.12 + 0.2 * lift))
+	world.fill_energy = base.fill_e * (1.0 - (0.75 - 0.4 * lift) * night)
+	var glow: float = (0.3 if mode == "clock" else (0.34 if trip() else 0.0)) + 0.36 * lift   # a city's own light: the streets never go fully dark
 	world.amb_base = base.amb * (1.0 - (0.72 - glow) * night - 0.2 * dusk)
 	world.fog_col = (hor * lerpf(0.9, 1.0, dull)).linear_to_srgb()
 	world.amb_col = (top * 0.55 + hor * 0.45).linear_to_srgb()
