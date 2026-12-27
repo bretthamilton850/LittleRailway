@@ -691,6 +691,9 @@ static func build(id: String, eye: Vector3) -> MeshInstance3D:
 		_: _electric(mb, eye)
 	var mi := MeshInstance3D.new()
 	mi.mesh = mb.mesh()
+	if id in ["steam", "bigboy", "qj", "hudson", "black5"]:
+		for k in mi.mesh.get_surface_count():
+			(mi.mesh.surface_get_material(k) as ShaderMaterial).set_shader_parameter("footplate", 1.0 if id == "black5" else 0.4)   # the older cabs' copper is painted duller already
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# the cab and its lamps live on their own render layer: a lamp here lights only the cab, so the ground, track and
 	# train under it aren't drawn over again for every lamp. Low and Medium have no lamps at all (the cab's own fill
@@ -1094,7 +1097,7 @@ static func _black5(mb: MB, e: Vector3) -> void:
 		mb.box(c + Vector3(0, 0, 0.04), Vector3(0.09, 0.14, 0.12), BZ, 0.4, 0, 0, 0.8)
 		mb.cyl(c, c + Vector3(0, 0, -0.1), 0.013, BR, 0.3, 0.9, 6)
 		mb.wheel(c + Vector3(0, 0, -0.11), Vector3(0, 0.1, -1), 0.068, 0xc8bc9c, 5, 0.011)
-		mb.lever(c + Vector3(0, -0.06, -0.11), Vector3(0.1, -1, 0), 0.05, 0xc8bc9c, 0xc8bc9c, 0.008)
+		mb.lever(c + Vector3(0, -0.06, -0.11), Vector3(0.1, -1, 0), 0.05, 0xc8bc9c, 0x7c6c4c, 0.008)
 	# the regulator: its boss on the backhead, the flat steel arm slanting down to the driver, the round grip
 	var rp: Vector3 = on.call(0.02, 1.4, 0.12)
 	mb.cyl(rp + Vector3(0, 0, 0.13), rp + Vector3(0, 0, -0.03), 0.06, BZ, 0.35, 0.8, 14)
@@ -1118,11 +1121,11 @@ static func _black5(mb: MB, e: Vector3) -> void:
 		for q in [gt, gb]:
 			mb.cyl(q + Vector3(0, 0, 0.08), q, 0.022, BR, 0.3, 0.9, 8)
 			nut.call(q, Vector3(0, 1, 0), 0.034, 0.05, BR)
-			mb.lever(q + Vector3(-0.03, 0, -0.02), Vector3(-0.3, -1, -0.1), 0.09, BR, BR, 0.008)
+			mb.lever(q + Vector3(-0.03, 0, -0.02), Vector3(-0.3, -1, -0.1), 0.09, BR, 0x7c6c4c, 0.008)
 		mb.cyl(gt + Vector3(-0.07, 0.02, 0), gb + Vector3(-0.07, 0.0, 0), 0.007, ST, 0.3, 0.9, 6)
 		nut.call(gb + Vector3(0, -0.1, 0), Vector3(0, 1, 0), 0.026, 0.05, BR)
 		mb.cyl(gb, gb + Vector3(0, -0.12, 0), 0.015, BR, 0.3, 0.9, 6)
-		mb.lever(gb + Vector3(0, -0.09, -0.02), Vector3(-1, 0, 0), 0.08, BR, BR, 0.009)
+		mb.lever(gb + Vector3(0, -0.09, -0.02), Vector3(-1, 0, 0), 0.08, BR, 0x7c6c4c, 0.009)
 		pipe.call([gb + Vector3(0, -0.12, 0), on.call(gx + sx * 0.02, 0.95, 0.06), on.call(gx + sx * 0.12, 0.8, 0.07), on.call(gx + sx * 0.14, 0.1, 0.09)], 0.012, CU)
 	# the big copper pipes: two down the driver's side from the manifold, one each from the injector valves
 	pipe.call([on.call(0.56, 1.74, 0.13), on.call(0.64, 1.7, 0.12), on.call(0.66, 1.6, 0.12), on.call(0.66, 0.75, 0.1), on.call(0.58, 0.02, 0.16)], 0.024, CU)

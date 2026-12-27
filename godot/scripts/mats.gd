@@ -19,6 +19,7 @@ render_mode {RM};
 uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform float grime = 0.0;
 uniform float indoor = 0.0;
+uniform float footplate = 0.0;   // a steam engine's cab: pipes and brass shaded round, and the whole cab dimmer at night
 uniform float flat_lit = 0.0;
 uniform float paint = 0.0;   // rolling stock: a glossy coat that mirrors the sky and catches the sun
 global uniform vec3 env_top;
@@ -144,7 +145,13 @@ void fragment(){
     float glint = pow(max(dot(R, env_sun), 0.), 12. + 600.*gl*gl) * gl * lit;
     EMISSION += (env*fr*.85 + env_sunc*glint*.9 + env_top*alb*max(N.y,0.)*.12 + vec3(.05,.045,.04)*alb*max(-N.y,0.)) * paint * env_k;
   }
-  if(indoor > 0.0){ SPECULAR = .5 - .3*indoor*(1.-me); EMISSION += alb*1.3*indoor; }   // light bouncing round the cab   // inside a cab: much less of the blue sky mirrored in every surface
+  if(indoor > 0.0){ SPECULAR = .5 - .3*indoor*(1.-me); float fk = 1.;
+    if(footplate > 0.){   // the bounce light is the same from every side, which made bright metal look lit from within: shade it by the way it faces, and dim it all after dark
+      float fv = clamp(dot(N, normalize(CAMERA_POSITION_WORLD - P)), 0., 1.);
+      fk = mix(1., (.44 + .4*fv)*(.88 + .12*N.y), smoothstep(.25, .45, me)) * mix(1., .72, night_k);
+      fk = mix(1., fk, footplate);
+      if(flat_lit > 0.) ALBEDO *= fk; }
+    EMISSION += alb*1.3*indoor*fk; }   // light bouncing round the cab   // inside a cab: much less of the blue sky mirrored in every surface
   {TAIL}
 }
 """
