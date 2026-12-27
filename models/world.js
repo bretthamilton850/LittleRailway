@@ -57,6 +57,9 @@ const JOBS=[
   blurb:'The West Highland Line from Fort William to Mallaig: by day the Jacobite steam run along Loch Eil, over the Glenfinnan Viaduct (have your camera ready) and past the lochs to the harbour; or the night sleeper, arriving at dawn.'},
  {id:'indianpacific',cat:'passenger',eng:'nrclass',engs:['nrclass'],name:'Indian Pacific',kind:'terminus',car:'coach',pull:2.2,
   blurb:'Australia from ocean to ocean in under eight minutes: leave Perth in the morning, Kalgoorlie at midday, dinner under the stars at Rawlinna on the Nullarbor, Adelaide the next day, Broken Hill that evening and Sydney the morning after. Then take the train back to Perth.'},
+ {id:'limiteds',cat:'passenger',eng:'hudson',engs:['ea','hudson'],name:'The Chicago Limiteds',kind:'terminus',car:'coach',pull:1.1,
+  scenes:{ea:'capitol',hudson:'century'},names:{ea:'Capitol Limited',hudson:'20th Century Limited'},
+  blurb:'Two great trains of 1938 on one line out of Chicago. In Ohio it divides: the B&O diesel takes the Capitol Limited to Washington by Pittsburgh and Harpers Ferry; the Hudson takes the 20th Century Limited to New York along Lake Erie and down the Hudson River. By day, or overnight.'},
  {id:'sydney',cat:'commuter',eng:'electric',engs:['electric','re460'],name:'T1 North Shore Line',kind:'metro',car:'coach',
   blurb:'Sydney Town Hall to Hornsby over the Harbour Bridge, stopping at 11 stations.'},
  {id:'london',cat:'commuter',eng:'class710',engs:['class710','re460'],name:'Liverpool Street to Chingford',kind:'metro',car:'coach',
@@ -423,7 +426,8 @@ function buildDistrict(cx,cz,o={}){const g=new GB(),rd=new GB();const R=rng(Math
   const nI=Math.ceil(RAD/(BX+ST))+1,nJ=Math.ceil(RAD/(BZ+ST))+1;const used=new Map();
   const STY={glass:{cols:[0x5f7f98,0x6e8aa0,0x4f6f86,0x7d97a8,0x8fa3ae,0x6b8c8a],r:.16,m:.35},office:{cols:[0xc8c2b6,0xb9b2a4,0xd8d2c4,0x9aa3ab,0xa8a094,0xe0dcd2],r:.45,m:.12},
     sand:{cols:[0xd2b48a,0xc9a878,0xdcc29a,0xc4a06e],r:.82,m:0},brick:{cols:[0xa85a3c,0x9a5236,0xb7614a,0x8c4a32],r:.84,m:0}};
-  const pickT=f=>{const r=R();const tw=(o.towers??1)*(1-f);return r<.42*tw?'glass':r<.42*tw+.3?'office':r<.42*tw+.3+.18+.1*f?'sand':'brick'};
+  if(o.old){STY.stone={cols:[0xbdb198,0xc8bca0,0xa89a84,0xb0a08a],r:.72,m:0};STY.brick.cols=[0x80604e,0x74544a,0x8c6c5a,0x6c5046];STY.sand.cols=[0xb8a68a,0xa89274,0xc4b698,0x9c8670]}   // o.old: a city of the 1930s, stone and dull brick, no glass
+  const pickT=f=>{const r=R();if(o.old)return r<.3*(1-.5*f)?'stone':r<.55?'sand':'brick';const tw=(o.towers??1)*(1-f);return r<.42*tw?'glass':r<.42*tw+.3?'office':r<.42*tw+.3+.18+.1*f?'sand':'brick'};
   const piece=(u0,v0,u1,v1,y,col,mode,rough)=>{const[x,z]=W((u0+u1)/2,(v0+v1)/2);rd.box(Math.abs(u1-u0),.4,Math.abs(v1-v0),{c:col,r:rough,mode,R:RR,at:[x,y-.2,z]})};
   const okB=(i,j)=>{const key=i+','+j;if(used.has(key))return used.get(key);const u=i*(BX+ST),v=j*(BZ+ST);let ok=Math.hypot(u,v)<=RAD&&[[-1,-1],[1,-1],[-1,1],[1,1],[0,0]].every(([a,b])=>{const[x,z]=W(u+a*BX/2,v+b*BZ/2);
       return dry(x,z)&&freeOfTrack(x,z,a||b?14:BX*.25+8)&&x>GX0+30&&z>GZ0+30&&x<GX0+GNX*TST-30&&z<GZ0+GNZ*TST-30});
@@ -449,13 +453,13 @@ function buildDistrict(cx,cz,o={}){const g=new GB(),rd=new GB();const R=rng(Math
     for(let a=0;a<nu;a++)for(let b=0;b<nv;b++){const lw=BX/nu,ld=BZ/nv;const lu=u-BX/2+lw*(a+.5),lv=v-BZ/2+ld*(b+.5);const[x,z]=W(lu,lv);
       if(o.avoid&&o.avoid.some(([ax,az,ar])=>(ax-x)**2+(az-z)**2<(ar+Math.max(lw,ld)*.55)**2))continue;
       const T=pickT(f),S=STY[T],col=S.cols[R()*S.cols.length|0];const sb=3.2;const w=lw-sb,d=ld-sb;
-      let hh=T==='glass'?(45+Math.pow(R(),1.3)*(HM-45))*(1-.55*f):T==='office'?(22+R()*55)*(1-.4*f):T==='sand'?11+R()*16:9+R()*12;hh=Math.max(hh,8);
+      let hh=T==='glass'?(45+Math.pow(R(),1.3)*(HM-45))*(1-.55*f):T==='office'?(22+R()*55)*(1-.4*f):T==='stone'?(20+R()*(HM-14))*(1-.4*f):T==='sand'?11+R()*16:9+R()*12;hh=Math.max(hh,8);
       g.box(w,hh,d,{c:col,r:S.r,m:S.m,mode:9,R:RR,at:[x,y0+hh/2,z]});
       // shopfronts: a band of dark glass round the ground floor, and on older buildings a timber water tank on the roof
       if(hh>10)g.box(w+.16,3.3,d+.16,{c:0x26323c,r:.12,m:.4,R:RR,at:[x,y0+1.65,z]});
       if((T==='brick'||T==='sand')&&R()<.35){const[tx,tz]=W(lu+(R()-.5)*w*.4,lv+(R()-.5)*d*.4);g.cyl(1.5,1.5,2.4,10,{c:0x6b5a44,r:.85,mode:2,at:[tx,y0+hh+2.4,tz]});g.cyl(1.7,0,1.2,10,{c:0x4a4440,r:.7,at:[tx,y0+hh+4.2,tz]});
         for(const[a,b]of[[-1,-1],[1,1],[-1,1],[1,-1]])g.box(.14,1.4,.14,{c:0x3a3e42,r:.6,at:[tx+a*1.1,y0+hh+.7,tz+b*1.1]})}
-      if(T!=='glass'){const pc=T==='brick'?0xd8d0c0:T==='sand'?0xe2cca4:0x9a9fa4;g.box(w+.5,.9,d+.5,{c:pc,r:.8,mode:3,R:RR,at:[x,y0+hh+.2,z]});if(T==='sand')g.box(w+.3,.5,d+.3,{c:pc,r:.8,mode:3,R:RR,at:[x,y0+4.3,z]})}
+      if(T!=='glass'){const pc=o.old?0xb0a48e:T==='brick'?0xd8d0c0:T==='sand'?0xe2cca4:0x9a9fa4;g.box(w+.5,.9,d+.5,{c:pc,r:.8,mode:3,R:RR,at:[x,y0+hh+.2,z]});if(o.old)g.box(w-.7,.4,d-.7,{c:0x5c5750,r:.95,mode:3,R:RR,at:[x,y0+hh+.62,z]});if(T==='sand')g.box(w+.3,.5,d+.3,{c:pc,r:.8,mode:3,R:RR,at:[x,y0+4.3,z]})}
       else g.box(w-.4,1.2,d-.4,{c:0x8a8f94,r:.6,m:.3,R:RR,at:[x,y0+hh+.6,z]});
       if(T!=='glass'&&R()<.75){for(const side of[-1,1]){const[ax,az]=W(lu,lv+side*(d/2+1.3));g.box(w,.18,2.6,{c:0x3a3f44,r:.5,m:.3,R:RR,at:[ax,y0+3.6,az]})}}
       if(T==='glass'||T==='office'){if(R()<.7){const[px,pz]=W(lu+(R()-.5)*w*.3,lv+(R()-.5)*d*.3);g.box(w*.32,3.2,d*.28,{c:0x9aa0a6,r:.6,mode:6,R:RR,at:[px,y0+hh+1.6,pz]})}
@@ -468,6 +472,7 @@ function buildDistrict(cx,cz,o={}){const g=new GB(),rd=new GB();const R=rng(Math
 /* rows of city buildings lining the railway where it runs through town (s0..s1, only where w(s) says it is urban) */
 function buildTrackside(s0,s1,o={}){const g=new GB();const R=rng(Math.round(s0*13+s1)+23);const wf=o.w||(()=>1);
   const STY=[[[0xc8c2b6,0xb9b2a4,0xd8d2c4,0x9aa3ab],.45,.12],[[0xd2b48a,0xc9a878,0xdcc29a],.82,0],[[0xa85a3c,0x9a5236,0xb7614a],.84,0],[[0x5f7f98,0x6e8aa0,0x7d97a8],.16,.35]];
+  if(o.old){STY[0]=[[0xbdb198,0xc8bca0,0xa89a84],.72,0];STY[1][0]=[0xb8a68a,0xa89274,0x9c8670];STY[2][0]=[0x80604e,0x74544a,0x8c6c5a]}
   for(const side of[-1,1])for(let s=s0;s<s1;){const wd=14+R()*12;const sc=s+wd/2;s+=wd+2+R()*4;const k=sI(sc);if(TR.flag[k]&(F_TUN|F_BRIDGE|F_TT|F_NOBRIDGE))continue;{const p=TR.P[k];if(p[1]-heightAt(p[0],p[2])>2.5)continue}
     const ws=wf(sc);if(R()>ws)continue;const dep=14+R()*10,lat=side*((o.gap||24)+R()*6+dep/2);const F=frS(sc,lat,0);const x=F.at[0],z=F.at[2];
     if(!okPlace(x,z,Math.max(wd,dep)*.45))continue;const[dd]=nearestTrack(x,z);if(dd<(o.gap||24)-2)continue;

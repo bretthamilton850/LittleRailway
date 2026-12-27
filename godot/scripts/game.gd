@@ -62,7 +62,7 @@ func start(job: Dictionary) -> void:
 	preload("res://scripts/daycycle.gd").roll(job.id)
 	Headlights.on = preload("res://scripts/daycycle.gd").dark()   # night departures start with the lights on
 	WiperRig.on = false
-	world.build(job.id)
+	world.build(job.scenes[job.eng] if job.has("scenes") else job.id)   # (the Chicago limiteds: a scene for each engine's road)
 	LR.traffic = null
 	if world.sites.has("traffic"):
 		var tf := Traffic.new()

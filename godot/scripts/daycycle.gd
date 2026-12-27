@@ -13,11 +13,13 @@ static var clock := 12.0      # "clock" lines: the hour now
 static var hour_now := 12.0   # the hour now on any line with a day cycle
 static var ret := false       # the container run: the boxes are on the ship and the train is on its way home
 
-const ROUTES: Array[String] = ["highlands", "container"]
+const ROUTES: Array[String] = ["highlands", "container", "limiteds"]
 ## lines where the whole run, out and back, is one day or one night (the container run): progress runs 0 at the yard to
 ## 1 at the port, then on to 2 back at the yard; 70% of runs leave at dawn (the port at dusk, home in the dark), the rest
 ## at dusk (through the night, the port at dawn, home in the morning). The lamps follow the sun.
 const TRIP := ["container"]
+## lines with day and night legs whose overnight run sets out and arrives in daylight: the lamps go by the sun
+const LAMPS := ["limiteds"]
 ## lines on a running clock (the cable car goes round and round, no legs): a run starts at a random hour (morning,
 ## midday, afternoon, golden hour, dusk or night) and the clock runs on at CLOCK_RATE times real time
 const CLOCK := ["sanfrancisco", "london"]
@@ -32,6 +34,11 @@ const KEYS := {
 	"highlands": {
 		"day": [[0.0, 10.25], [0.5, 13.5], [0.8, 17.6], [1.0, 19.9]],   # the Jacobite: away at a quarter past ten
 		"night": [[0.0, 19.6], [0.15, 20.8], [0.4, 24.0], [0.75, 28.2], [1.0, 30.25]],
+	},
+	# out of Chicago: by day, in after dark; or overnight as in 1938, away in the afternoon and in the next morning
+	"limiteds": {
+		"day": [[0.0, 7.6], [0.4, 12.5], [0.7, 17.0], [0.86, 18.9], [1.0, 20.6]],
+		"night": [[0.0, 15.75], [0.17, 18.8], [0.3, 20.5], [0.62, 28.6], [0.7, 30.0], [1.0, 32.4]],
 	},
 	"container": {
 		"day": [[0.0, 5.3], [0.07, 5.85], [0.5, 12.5], [1.0, 19.1], [1.5, 21.0], [2.0, 22.4]],
@@ -69,7 +76,7 @@ static var stns: Array = []       # a timetable line's stations as [middle, how 
 static var stops: Array = []      # where the train's front stops at each, on this leg
 static var table: Array = []      # the leg's timetable as [progress 0..1, hour]
 ## lines whose nights are lifted (0..1): brighter ambient, moon and fill, a lighter night sky
-const NIGHT_LIFT := {"london": 1.0, "container": 0.6, "sanfrancisco": 0.3, "indianpacific": 1.0, "mountain": 1.0, "highlands": 2.0}
+const NIGHT_LIFT := {"london": 1.0, "container": 0.6, "sanfrancisco": 0.3, "indianpacific": 1.0, "mountain": 1.0, "highlands": 2.0, "limiteds": 1.4}
 const RISE := 6.0
 const SET := 19.0
 
@@ -113,13 +120,13 @@ static func is_night_leg() -> bool:
 
 ## is it dark now (headlights on)?
 static func dark() -> bool:
-	if trip() or timed():
+	if trip() or timed() or route_id in LAMPS:
 		return _elev(hour_now) < 0.03
 	return mode == "night" or (mode == "clock" and _elev(clock) < 0.03)
 
 ## the lamps go on and off with the sun on this line (a running clock, or the container run)
 static func lamps_follow() -> bool:
-	return mode == "clock" or trip() or timed()
+	return mode == "clock" or trip() or timed() or (route_id in LAMPS and mode != "")
 
 static func timed() -> bool:
 	return TIMETABLE.has(route_id) and mode != ""

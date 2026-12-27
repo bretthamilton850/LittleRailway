@@ -33,6 +33,8 @@ const CLIMATE := {
 	"coal": {"w": {"fine": 0.55, "rain": 0.12, "storm": 0.14, "fog": 0.12, "thick": 0.07}, "dur": [180, 420]},
 	# the West Highlands: wet, mist down on the hills, thick fog, a little snow; mist more likely by night and at dawn
 	"highlands": {"w": {"fine": 0.25, "rain": 0.36, "fog": 0.16, "thick": 0.1, "snow": 0.07, "storm": 0.04}, "dur": [160, 380], "night_fog": 1.8},
+	# Chicago to Washington or New York: changeable, summer storms on the plains, mist in the river valleys and the hills
+	"limiteds": {"w": {"fine": 0.56, "rain": 0.2, "storm": 0.08, "fog": 0.09, "thick": 0.02, "snow": 0.05}, "dur": [140, 320], "night_fog": 1.4},
 	# Sydney: mostly fine, summer storms, harbour fog some mornings
 	"sydney": {"w": {"fine": 0.64, "rain": 0.17, "storm": 0.08, "fog": 0.07, "thick": 0.04}, "dur": [200, 460]},
 	# the Tōkaidō: rain, summer storms; snow only round Sekigahara (ZONES)
@@ -55,6 +57,7 @@ const CLIMATE := {
 # along some lines the climate changes: [from, to] as a share of the way along, and what to multiply the odds by
 const ZONES := {
 	"mountain": [[0.0, 0.22, {"snow": 0.0, "rain": 2.0, "fog": 1.6}], [0.22, 0.5, {"snow": 0.0, "rain": 0.35, "fog": 0.2, "thick": 0.0, "fine": 1.4}], [0.5, 1.0, {"snow": 1.6, "rain": 0.5}]],
+	"limiteds": [[0.0, 0.4, {"storm": 1.8, "fog": 0.6}], [0.55, 0.85, {"fog": 1.8, "storm": 0.5}]],
 	"scotsman": [[0.62, 0.9, {"fog": 2.0}], [0.0, 0.5, {"snow": 0.4}]],
 	"shinkansen": [[0.0, 0.62, {"snow": 0.0}], [0.62, 0.82, {"snow": 5.0, "fog": 1.5}], [0.82, 1.0, {"snow": 0.0}]],
 	"logging": [[0.0, 0.5, {"snow": 0.0}]],

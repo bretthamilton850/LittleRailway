@@ -68,6 +68,8 @@ func start(job_id: String, eng_id := "") -> void:
 	var job: Dictionary = LR.job_list.filter(func(j): return j.id == job_id)[0].duplicate()
 	if eng_id != "":
 		job.eng = eng_id
+	if job.has("names"):   # each engine works its own train on this line (the Chicago limiteds)
+		job.name = job.names[job.eng]
 	# the engine sets how many wagons: the route sets what kind (coaches, log cars, ore hoppers)
 	var E: Dictionary = LR.engines.filter(func(e): return e.id == job.eng)[0]
 	job.cars = []

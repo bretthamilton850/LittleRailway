@@ -46,7 +46,7 @@ const ROAD_NAMES := ["Hopper road", "Wagon siding", "Engine siding"]
 const ROAD_NAMES_SHED := ["Main line", "Wagon siding", "Engine shed"]   # the container run's yard
 var stop_i := 0       # the container run: which warehouse is next (SITES.loads)
 ## which side of the main line the run-around loop is on, at the home and far ends (+ = track right)
-const LOOP_SIDE := {"logging": [1, -1], "mining": [-1, -1], "coal": [1, 1], "highlands": [-1, -1], "container": [1, -1], "indianpacific": [-1, -1], "scotsman": [-1, -1], "mountain": [-1, -1]}
+const LOOP_SIDE := {"logging": [1, -1], "mining": [-1, -1], "coal": [1, 1], "highlands": [-1, -1], "container": [1, -1], "indianpacific": [-1, -1], "scotsman": [-1, -1], "mountain": [-1, -1], "limiteds": [-1, -1]}
 const LOOP_OFF := 6.5
 var next := 0
 var leg_start := false   # terminus: the train stands at the start of a leg; its first stop is for boarding only
@@ -1373,7 +1373,7 @@ func next_obj() -> void:
 			var to: String = w.stations[b].name if (g.train.route == Track.BR or next == b) else (w.stations[b - 1].name if next > _junction_i() else "%s or %s" % [w.stations[b - 1].name, w.stations[b].name])
 			t = "Next stop: %s  ·  to %s" % [st.name, to]
 	elif job.kind == "terminus":
-		t = "Next stop: %s  ·  %s" % [st.name, _leg_name() if DayCycle.due(next) == "" or (job.id == "highlands" and next == (0 if g.dir > 0 else w.stations.size() - 1)) else DayCycle.due(next)]
+		t = "Next stop: %s  ·  %s" % [st.name, _leg_name() if DayCycle.due(next) == "" or (job.id in ["highlands", "limiteds"] and next == (0 if g.dir > 0 else w.stations.size() - 1)) else DayCycle.due(next)]
 	set_obj(t, st_front(st), "Slow down for %s!" % st.name)
 
 func after_stop(st: Dictionary) -> void:
@@ -1421,6 +1421,8 @@ func _leg_name() -> String:
 	var e: Dictionary = w.stations[w.stations.size() - 1] if g.dir > 0 else w.stations[0]
 	if DayCycle.timed():
 		return "%s to %s" % [job.name if job.name.begins_with("The ") else "the " + job.name, e.name]
+	if job.has("names"):   # the Chicago limiteds: each engine has its own train
+		return "the %s to %s" % [job.name, e.name]
 	if DayCycle.is_night_leg():
 		return "the night sleeper to " + e.name
 	return "the Jacobite to " + e.name
@@ -1433,9 +1435,9 @@ func _terminus_arrive(st: Dictionary) -> void:
 	arr_i = _st_i(st)
 	LR.sfx.play("chime")
 	var when := "at dawn" if DayCycle.is_night_leg() else "after dark"
-	if DayCycle.timed():
+	if DayCycle.lamps_follow():
 		var h := fmod(DayCycle.hour_now, 24.0)
-		when = "in the morning" if h < 12.0 else ("in the afternoon" if h < 17.5 else "in the evening")
+		when = "in the morning" if h < 12.0 else ("in the afternoon" if h < 17.5 else ("in the evening" if h < 19.5 or DayCycle.timed() else "after dark"))
 	if LR.is_steam() and not loops.is_empty():
 		phase = "toTT"
 		set_obj("Everyone's off at %s %s! Pull forward to the turntable, uncouple the coaches and drive the engine onto it" % [st.name, when],
@@ -1456,7 +1458,7 @@ func _terminus_arrive(st: Dictionary) -> void:
 func _next_leg(st: Dictionary) -> void:
 	if w.daycycle:
 		w.daycycle.next_leg(w, g.s)
-	Headlights.on = DayCycle.dark() if DayCycle.timed() else DayCycle.is_night_leg()
+	Headlights.on = DayCycle.dark() if DayCycle.lamps_follow() else DayCycle.is_night_leg()
 	phase = "run"
 	next = _st_i(st)
 	leg_start = true

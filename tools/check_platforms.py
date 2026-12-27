@@ -108,23 +108,24 @@ def main():
             full = train_len(V, e['id'], j['car'], MAX_BY_CAT.get(j['cat'], MAX_WAGONS))
             need = max(need, full)
             print('%-11s %-11s %-12s %7.0fm %8.0fm' % (j['id'], j['cat'], e['id'], usual, full))
-        route = json.load(open(os.path.join(DATA, j['id'] + '.json')))
-        if j['kind'] == 'freight':
-            bad += check_yards(V, j, engs, route)
-        for st in route['stn']:
-            ok = st['PL'] >= need + 2
-            bad += not ok
-            print('   %s %-22s platform %4.0fm  (needs %.0fm)' % ('ok' if ok else '!!', st['name'], st['PL'], need + 2))
-            if st.get('br'):   # a station on a branch line (its own track, laid on the ground by the scene)
-                continue
-            fl, ds = bridged(j['id'], route), route['tr']['ds']
-            idx = [(round(st['ps'] / ds) + q) % len(fl) for q in range(round(st['PL'] / ds) + 1)]
-            br = sum(1 for i in idx if fl[i] & 2) * ds
-            tu = sum(1 for i in idx if fl[i] & 1) * ds
-            if br > 0 or (tu > 0 and not st.get('under')):
-                print('   !! %s: %.0fm of platform on a bridge, %.0fm in a tunnel' % (st['name'], br, tu)); bad += 1
-            if not route['tr']['closed'] and (st['ps'] < 0 or st['ps'] + st['PL'] > route['tr']['L']):
-                print('   !! %s runs off the end of the line' % st['name']); bad += 1
+        for rid in j.get('scenes', {'': j['id']}).values():   # one scene, or one for each engine (the Chicago limiteds)
+            route = json.load(open(os.path.join(DATA, rid + '.json')))
+            if j['kind'] == 'freight':
+                bad += check_yards(V, j, engs, route)
+            for st in route['stn']:
+                ok = st['PL'] >= need + 2
+                bad += not ok
+                print('   %s %-22s platform %4.0fm  (needs %.0fm)' % ('ok' if ok else '!!', st['name'], st['PL'], need + 2))
+                if st.get('br'):   # a station on a branch line (its own track, laid on the ground by the scene)
+                    continue
+                fl, ds = bridged(rid, route), route['tr']['ds']
+                idx = [(round(st['ps'] / ds) + q) % len(fl) for q in range(round(st['PL'] / ds) + 1)]
+                br = sum(1 for i in idx if fl[i] & 2) * ds
+                tu = sum(1 for i in idx if fl[i] & 1) * ds
+                if br > 0 or (tu > 0 and not st.get('under')):
+                    print('   !! %s: %.0fm of platform on a bridge, %.0fm in a tunnel' % (st['name'], br, tu)); bad += 1
+                if not route['tr']['closed'] and (st['ps'] < 0 or st['ps'] + st['PL'] > route['tr']['L']):
+                    print('   !! %s runs off the end of the line' % st['name']); bad += 1
     print('all stations fit %d cars' % MAX_WAGONS if not bad else '%d problem(s)' % bad)
     sys.exit(1 if bad else 0)
 

@@ -44,7 +44,8 @@ window.__EXP=function(kind,arg){
   const A=a=>Array.from(a);const Fr=F=>({at:A(F.at),R:A(F.R)});
   let out={};
   if(kind==='world'){
-    const job=JOBS.find(j=>j.id===arg);buildWorld(job);
+    const jb=JOBS.find(j=>j.id===arg||j.scenes&&Object.values(j.scenes).includes(arg)),job=jb.id===arg?jb:{...jb,id:arg,eng:Object.keys(jb.scenes).find(e=>jb.scenes[e]===arg)};   // a job with a scene for each engine (the Chicago limiteds)
+    buildWorld(job);
     const sc={};for(const k in SC){const v=SC[k];if(typeof v!=='function'&&k!=='pts'&&k!=='stations'&&k!=='flatSpots')sc[k]=v}
     const tr={L:TR.L,N:TR.N,ds:TR.ds,closed:!!TR.closed,P:put(new Float32Array(TR.P.flat())),T:put(new Float32Array(TR.T.flat())),Rt:put(new Float32Array(TR.Rt.flat())),flag:put(new Float32Array(TR.flag))};
     const hf={GX0,GZ0,GNX,GNZ,TST,HF:put(F32(HF)),GRASSW:put(F32(GRASSW)),DTF:put(F32(DTF))};
@@ -240,7 +241,7 @@ def finish(name, js, bin_, world):
 async def main():
     os.makedirs(OUT, exist_ok=True)
     only = sys.argv[1:]
-    jobs = ['vehicles', 'logging', 'scotsman', 'mining', 'mountain', 'sydney', 'shinkansen', 'coal', 'melbourne', 'highlands', 'sanfrancisco', 'container', 'london', 'tgvalpes', 'indianpacific']
+    jobs = ['vehicles', 'logging', 'scotsman', 'mining', 'mountain', 'sydney', 'shinkansen', 'coal', 'melbourne', 'highlands', 'sanfrancisco', 'container', 'london', 'tgvalpes', 'indianpacific', 'capitol', 'century']
     bad = [j for j in only if j not in jobs]
     if bad: sys.exit(f'unknown part {bad}; choose from {jobs}')
     async with async_playwright() as p:

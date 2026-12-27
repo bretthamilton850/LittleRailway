@@ -383,7 +383,18 @@ rr(d,(36,69,58,76),2)
 for x in (14,26,68,80): circ(d,x,75,5.6); circ(d,x,75,2,col=T)
 save(im,'gp40')
 
-o=Image.new('RGBA',(106*36+10,110),(13,17,22,255))
-for i,n in enumerate(['logging','mining','scotsman','mountain','sydney','steam','diesel','electric','shinkansen','bigboy','hst','dda40x','ea','qj','zero','hudson','coal','re460','wclass','zclass','gclass','melbourne','highlands','sanfrancisco','cablecar','gp9','f7','tgv','container','london','tgvalpes','indianpacific','class710','nrclass','black5','gp40']):
+# limiteds: a line that divides: one road to a skyscraper, the other to a dome
+im,d=new()
+for w,col in ((9,C),(3.4,T)):
+    line(d,[(48,92),(48,74),(40,62),(22,50)],w,col=col); line(d,[(48,92),(48,74),(56,62),(74,50)],w,col=col)
+d.rectangle([12*S,26*S,32*S,46*S],fill=C); d.rectangle([16*S,14*S,28*S,26*S],fill=C); d.polygon([(18*S,14*S),(26*S,14*S),(22*S,2*S)],fill=A)
+for y in (18,30,38):
+    for x in ((19,24) if y==18 else (15,20.5,26)): d.rectangle([x*S,y*S,(x+2.6)*S,(y+4)*S],fill=T)
+d.rectangle([58*S,38*S,92*S,46*S],fill=C); d.rectangle([67*S,28*S,83*S,37*S],fill=C); d.pieslice(P(66,15,84,41),180,360,fill=A); line(d,[(75,15),(75,8)],2.6,col=A)
+for x in (62,69,76,83): d.rectangle([x*S,40*S,(x+2.6)*S,46*S],fill=T)
+save(im,'limiteds')
+
+o=Image.new('RGBA',(106*37+10,110),(13,17,22,255))
+for i,n in enumerate(['logging','mining','scotsman','mountain','sydney','steam','diesel','electric','shinkansen','bigboy','hst','dda40x','ea','qj','zero','hudson','coal','re460','wclass','zclass','gclass','melbourne','highlands','sanfrancisco','cablecar','gp9','f7','tgv','container','london','tgvalpes','indianpacific','class710','nrclass','black5','gp40','limiteds']):
     o.alpha_composite(Image.open(f'/home/claude/littlerailway/godot/data/ui/icon_{n}.pngd'),(i*106,7))
 o.resize((o.width*2,o.height*2)).save('/tmp/icons.png')

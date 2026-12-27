@@ -301,6 +301,11 @@ func look_tr(se: float, late: float, upe: float, st: float, latt: float, upt: fl
 	g.free_cam = [tr.fr_s(se, late, upe).origin, tr.fr_s(st, latt, upt).origin]
 	return true
 
+## the camera anywhere in the world: x, height over the train's rail level at sea level (world y), z
+func look_w(ex: float, ey: float, ez: float, tx: float, ty: float, tz: float) -> bool:
+	g.free_cam = [Vector3(ex, ey, ez), Vector3(tx, ty, tz)]
+	return true
+
 ## pin the weather for the next start ("" = random)
 func set_weather(k: String) -> bool:
 	preload("res://scripts/weather.gd").force = k
