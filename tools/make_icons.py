@@ -276,7 +276,7 @@ line(d,[(4,56),(92,56)],1.6,col=A)
 wheels(d,[18,30],77,4.4); wheels(d,[66,78],77,4.4)
 save(im,'cablecar')
 
-# gp9: a road switcher (CN's GP9RM): the low short hood, the cab, the long hood with its handrail, two trucks
+# gp9: a road switcher: the low short hood, the cab, the long hood with its handrail, two trucks
 im,d=new(); rails(d)
 rr(d,(30,42,92,66),2)
 rr(d,(4,50,18,66),2)

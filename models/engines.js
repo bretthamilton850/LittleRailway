@@ -1770,30 +1770,26 @@ function pullmanCoach(){const len=18,v=newV(len,len/2-2.5),g=v.g,D=v.dc;
   for(const z of[len/2-2.5,-(len/2-2.5)]){for(const sx of[-1,1])g.box(.18,.4,3.6,{c:0x26282a,r:.65,m:.35,at:[sx*1.0,.75,z]});g.box(2.1,.3,.6,{c:0x26282a,at:[0,.95,z]});wheels(v,[z-1.4,z,z+1.4],.46,0,false)}
   couplers(v,'none');return v}
 
-/* ---------- EMD GP9 "Geep": the 1,750 hp general-purpose road switcher, drawn as Canadian National 7225, one of CN's
-   GP9RM rebuilds, from photos of 7225 and 7003 and of models of 4028 and 7210: the low ("chopped") short hood ahead of
-   the cab, the cab's two front windows looking out over it, the number boards on the cab's brow; red on the short hood,
-   the front of the cab (its door and its roof) and the end of the long hood, black over the rest; the white "wet
-   noodle" CN on the long hood and on the nose, the number under the cab's sliding window; an orange-yellow stripe
-   along the frame and on the steps, black walkway railings with white grab rails curving down to the steps. The long
-   hood's doors, latches and louvres, the raised intake with its lattice behind the cab, the exhaust stacks, two
-   radiator fans and the radiator intakes at the back; twin headlights stacked on the nose, number boards, ditch lights,
-   a snowplough, red MU cables and air hoses; Blomberg B trucks, the fuel tank and air reservoirs. ---------- */
-const GP9={RD:0xec5038,BK:0x1c1d20,YL:0xf8c43a,WH:0xe2e2da,FR:0x18191a,len:17.12,DY:1.55,HT:3.95,HW:2.0,NW:1.9,NT:3.0,CT:4.57,CZ0:3.45,CZ1:5.7,SZ1:7.7,LZ0:-7.75,RE:-6.9,CM:4.72,
+/* ---------- EMD GP9 "Geep": the 1,750 hp general-purpose road switcher, drawn as SRY Rail Link 128, a rebuilt GP9 with a
+   low ("chopped") nose that works on Vancouver Island, from a photo of it at the head of tank cars: deep blue, the roofs and
+   the cab from the window sills up in grey, white stripes climbing to a point on the nose round the stacked headlights, a
+   white stripe along the frame, "Rail Link" in white along the hood with a red disc beside it, "SRY 128" under the cab's
+   window; black walkway railings, white grab rails curving down beside the steps, ditch lights and a snowplough.
+   The fir in the disc is our own drawing: the railway's real badge is a trade mark. ---------- */
+const GP9={RD:0x3a4b86,BK:0x3a4b86,GY:0x74787e,CS:3.06,HC:3.74,YL:0xe8e8e2,WH:0xe2e2da,FR:0x18191a,len:17.12,DY:1.55,HT:3.95,HW:2.0,NW:1.9,NT:3.0,CT:4.57,CZ0:3.45,CZ1:5.7,SZ1:7.7,LZ0:-7.75,RE:-6.9,CM:4.72,
   WY0:3.1,WY1:3.98,WX0:.34,WX1:1.3};   // the cab's front windows: from WX0 to WX1 either side, WY0 to WY1 high
-/* the CN mark, one stroke: the C, its foot running on into the N */
-function cnPath(x,x0,y0,W,H){const t=H*.2,r=H*.32,a=t/2,xn0=x0+.56*W+a,xn1=x0+W-a;x.lineWidth=t;x.lineJoin='round';x.lineCap='butt';x.beginPath();
-  x.moveTo(x0+.46*W,y0+a);x.lineTo(x0+a+r,y0+a);x.arcTo(x0+a,y0+a,x0+a,y0+a+r,r);x.lineTo(x0+a,y0+H-a-r);x.arcTo(x0+a,y0+H-a,x0+a+r,y0+H-a,r);
-  x.lineTo(xn0,y0+H-a);x.lineTo(xn0,y0+a);x.lineTo(xn1,y0+H-a);x.lineTo(xn1,y0+a);x.stroke()}
+/* the red disc with a white fir standing on a pair of rails */
+function sryDisc(x,cx,cy,r){x.fillStyle='#e8e8e2';x.beginPath();x.arc(cx,cy,r,0,6.3);x.fill();x.fillStyle=linCss(0xe2483c);x.beginPath();x.arc(cx,cy,r*.9,0,6.3);x.fill();x.fillStyle='#f4f4ee';
+  for(const[y,w,h]of[[-.66,.3,.36],[-.4,.46,.42],[-.1,.62,.46]]){x.beginPath();x.moveTo(cx,cy+y*r);x.lineTo(cx+w*r,cy+(y+h)*r);x.lineTo(cx-w*r,cy+(y+h)*r);x.fill()}x.fillRect(cx-r*.07,cy+r*.3,r*.14,r*.2);for(const y of[.48,.62])x.fillRect(cx-r*.6,cy+y*r,r*1.2,r*.07)}
 /* worn paint: faint blotches and streaks over a flat colour */
 function gpWear(x,w,h,seed,k=.06){let s=seed;const R=()=>(s=(s*16807)%2147483647)/2147483647;for(let i=0;i<w*h/900;i++){x.fillStyle=`rgba(${R()<.5?'0,0,0':'255,255,255'},${k*R()})`;x.beginPath();x.ellipse(R()*w,R()*h,4+R()*20,2+R()*8,R()*3,0,6.3);x.fill()}
   for(let i=0;i<w/24;i++){x.fillStyle=`rgba(0,0,0,${k*.8*R()})`;x.fillRect(R()*w,R()*h*.4,1+R()*2,h*(.3+R()*.6))}}
-const GP9_ATLAS=()=>{const bk=linCss(GP9.BK),rd=linCss(GP9.RD),seam='#050506',hi='rgba(255,255,255,.13)',latch='#6a6d70';
+const GP9_ATLAS=()=>{const bk=linCss(GP9.BK),rd=linCss(GP9.RD),gy=linCss(GP9.GY),seam='#0c1330',hi='rgba(255,255,255,.13)',latch='#6a6d70';
   const glass=(x,X,Y,W,H,r)=>{x.fillStyle='#0a0b0c';rrect(x,X,Y,W,H,r);x.fill();const g=x.createLinearGradient(X,Y,X+W,Y+H);g.addColorStop(0,'#46596a');g.addColorStop(.45,'#17212a');g.addColorStop(1,'#22303a');x.fillStyle=g;rrect(x,X+6,Y+6,W-12,H-12,Math.max(2,r-5));x.fill();
     x.fillStyle='rgba(255,255,255,.13)';x.beginPath();x.moveTo(X+W*.12,Y+8);x.lineTo(X+W*.36,Y+8);x.lineTo(X+W*.1,Y+H-8);x.lineTo(X+8,Y+H-8);x.fill()};
   const doorLine=(x,X0,Y0,X1,Y1)=>{x.fillStyle=seam;x.fillRect(X0,Y0,X1-X0,3);x.fillRect(X0,Y1-3,X1-X0,3);x.fillRect(X0,Y0,3,Y1-Y0);x.fillRect(X1-3,Y0,3,Y1-Y0);x.fillStyle=hi;x.fillRect(X0+3,Y0+3,X1-X0-6,1.5);x.fillRect(X0+3,Y0+3,1.5,Y1-Y0-6)};
   return atlas({
-  /* the long hood's side from the cab to the red end band (10.35 m by 2.4 m): engine-room doors in two tiers, their
+  /* the long hood's side from the cab to its end (10.35 m by 2.4 m): engine-room doors in two tiers, their
      latches, a louvre in every other lower door; symmetric, since one picture serves both sides */
   doors:[1024,238,(x,w,h)=>{x.fillStyle=bk;x.fillRect(0,0,w,h);gpWear(x,w,h,11,.05);const m=w/10.35,Z=[0,.75,1.7,2.65,3.6,4.55,5.8,6.75,7.7,8.65,9.6,10.35];
     for(let k=0;k<Z.length-1;k++){const a=Z[k]*m+3,b=Z[k+1]*m-3;doorLine(x,a,h*.04,b,h*.5);doorLine(x,a,h*.52,b,h*.97);
@@ -1806,22 +1802,24 @@ const GP9_ATLAS=()=>{const bk=linCss(GP9.BK),rd=linCss(GP9.RD),seam='#050506',hi
   rad:[256,112,(x,w,h)=>{x.fillStyle=bk;x.fillRect(0,0,w,h);for(const X of[6,132]){x.fillStyle='#2a2c2f';x.fillRect(X,8,118,h-16);x.fillStyle='#060607';x.fillRect(X+6,14,106,h-28);x.strokeStyle='#1f2124';x.lineWidth=2;for(let k=X+10;k<X+112;k+=7){x.beginPath();x.moveTo(k,14);x.lineTo(k,h-14);x.stroke()}for(let k=18;k<h-14;k+=7){x.beginPath();x.moveTo(X+6,k);x.lineTo(X+112,k);x.stroke()}}}],
   /* the lattice on the raised intake behind the cab */
   lat:[256,64,(x,w,h)=>{x.fillStyle='#08090a';x.fillRect(0,0,w,h);x.strokeStyle='#4a4d52';x.lineWidth=2.2;for(let a=-h;a<w+h;a+=11){x.beginPath();x.moveTo(a,0);x.lineTo(a+h,h);x.stroke();x.beginPath();x.moveTo(a+h,0);x.lineTo(a,h);x.stroke()}x.strokeStyle=bk;x.lineWidth=8;x.strokeRect(0,0,w,h)}],
-  cn:[512,256,(x,w,h)=>{x.fillStyle=bk;x.fillRect(0,0,w,h);gpWear(x,w,h,3,.05);x.strokeStyle='#f0f0ea';cnPath(x,w*.04,h*.08,w*.92,h*.84)}],
-  cnr:[256,128,(x,w,h)=>{x.fillStyle=rd;x.fillRect(0,0,w,h);gpWear(x,w,h,5,.05);x.strokeStyle='#f0f0ea';cnPath(x,w*.06,h*.1,w*.88,h*.8)}],
-  num:[256,112,(x,w,h)=>{x.fillStyle=bk;x.fillRect(0,0,w,h);x.fillStyle='#efefe8';x.font='700 74px "DejaVu Sans", Arial, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('7225',w/2,h*.4);
-    x.font='600 17px "DejaVu Sans", Arial, sans-serif';x.fillText('GP-9RM',w*.5,h*.86)}],
-  nb:[160,52,(x,w,h)=>{x.fillStyle='#0c0d0e';x.fillRect(0,0,w,h);x.fillStyle='#e8e8e0';x.font='700 38px "DejaVu Sans", Arial, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('7225',w/2,h*.54);x.strokeStyle='#3a3c3f';x.lineWidth=4;x.strokeRect(2,2,w-4,h-4)}],
+  /* "Rail Link" and the red disc along the hood */
+  rail:[640,150,(x,w,h)=>{x.fillStyle=bk;x.fillRect(0,0,w,h);gpWear(x,w,h,3,.05);sryDisc(x,h*.5,h*.5,h*.44);x.fillStyle='#f0f0ea';x.font='700 112px "DejaVu Sans Condensed", "DejaVu Sans", Arial, sans-serif';x.textAlign='left';x.textBaseline='middle';x.fillText('Rail Link',h*1.12,h*.55,w-h*1.2)}],
+  /* the nose: white stripes climbing from both sides to a point behind the headlights, the disc under them */
+  nose:[256,160,(x,w,h)=>{x.fillStyle=bk;x.fillRect(0,0,w,h);gpWear(x,w,h,5,.05);x.fillStyle='#ecece6';const t=h*.17,sl=.95;for(let k=-1;k<7;k++){const y=h*1.18+w/2*sl-h*.02-k*t*2;for(const m of[0,1]){const X=a=>m?w-a:a;x.beginPath();x.moveTo(X(0),y);x.lineTo(X(w/2),y-w/2*sl);x.lineTo(X(w/2),y-w/2*sl-t);x.lineTo(X(0),y-t);x.fill()}}
+    x.fillStyle=bk;x.fillRect(w*.42,0,w*.16,h);sryDisc(x,w/2,h*.62,h*.2)}],
+  num:[192,128,(x,w,h)=>{x.fillStyle=bk;x.fillRect(0,0,w,h);x.fillStyle='#efefe8';x.font='700 50px "DejaVu Sans", Arial, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('SRY',w/2,h*.28);x.fillText('128',w/2,h*.74)}],
+  nb:[160,52,(x,w,h)=>{x.fillStyle='#0c0d0e';x.fillRect(0,0,w,h);x.fillStyle='#e8e8e0';x.font='700 38px "DejaVu Sans", Arial, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('128',w/2,h*.54);x.strokeStyle='#3a3c3f';x.lineWidth=4;x.strokeRect(2,2,w-4,h-4)}],
   fan:[128,128,(x,w,h)=>{x.fillStyle='#1e1f21';x.fillRect(0,0,w,h);x.strokeStyle='#5d6064';x.lineWidth=3;for(let r=10;r<62;r+=8){x.beginPath();x.arc(64,64,r,0,6.3);x.stroke()}for(let a=0;a<6.28;a+=.52){x.beginPath();x.moveTo(64,64);x.lineTo(64+Math.cos(a)*62,64+Math.sin(a)*62);x.stroke()}x.fillStyle='#3a3c3f';x.beginPath();x.arc(64,64,9,0,6.3);x.fill()}],
   /* the cab's windows: the sliding side window in a bright frame, the front windows and the door's window with big round corners */
-  win:[160,128,(x,w,h)=>{x.fillStyle=bk;x.fillRect(0,0,w,h);x.fillStyle='#c9ccce';x.fillRect(4,4,w-8,h-8);glass(x,12,12,w-24,h-24,4);x.fillStyle='#c9ccce';x.fillRect(w/2-4,8,8,h-16)}],
-  wf:[192,160,(x,w,h)=>{x.fillStyle=rd;x.fillRect(0,0,w,h);glass(x,0,0,w,h,34)}],
-  wfb:[96,128,(x,w,h)=>{x.fillStyle=bk;x.fillRect(0,0,w,h);glass(x,0,0,w,h,22)}],
-  /* the cab door (in the red): its outline, the tall window, the handle and the step's grab iron */
-  cdoor:[128,384,(x,w,h)=>{x.fillStyle=rd;x.fillRect(0,0,w,h);gpWear(x,w,h,7,.05);doorLine(x,8,6,w-8,h-4);glass(x,22,28,w-44,h*.34,22);x.fillStyle='#202224';x.fillRect(w-30,h*.52,10,34);x.fillStyle='#9a9da0';x.fillRect(w-28,h*.52+12,18,8)}],
-  /* a red louvre panel (the cab's lower side, the nose) */
-  lvr:[96,112,(x,w,h)=>{x.fillStyle=rd;x.fillRect(0,0,w,h);x.fillStyle='#3a0d08';x.fillRect(6,6,w-12,h-12);for(let k=0;k<11;k++){x.fillStyle=rd;x.fillRect(8,10+k*9,w-16,5)}}],
-  /* the frame's stripe where it turns down the steps: orange-yellow and black */
-  chev:[128,32,(x,w,h)=>{x.fillStyle='#141517';x.fillRect(0,0,w,h);x.fillStyle=linCss(GP9.YL);for(let k=-2;k<10;k++){x.beginPath();x.moveTo(k*16,h);x.lineTo(k*16+8,h);x.lineTo(k*16+8+h,0);x.lineTo(k*16+h,0);x.fill()}}],
+  win:[160,128,(x,w,h)=>{x.fillStyle=gy;x.fillRect(0,0,w,h);x.fillStyle='#c9ccce';x.fillRect(4,4,w-8,h-8);glass(x,12,12,w-24,h-24,4);x.fillStyle='#c9ccce';x.fillRect(w/2-4,8,8,h-16)}],
+  wf:[192,160,(x,w,h)=>{x.fillStyle=gy;x.fillRect(0,0,w,h);glass(x,0,0,w,h,34)}],
+  wfb:[96,128,(x,w,h)=>{x.fillStyle=gy;x.fillRect(0,0,w,h);glass(x,0,0,w,h,22)}],
+  /* the cab door (blue below, grey above): its outline, the tall window, the handle and the step's grab iron */
+  cdoor:[128,384,(x,w,h)=>{x.fillStyle=rd;x.fillRect(0,0,w,h);x.fillStyle=gy;x.fillRect(0,0,w,h*(4.16-GP9.CS)/2.54);gpWear(x,w,h,7,.05);doorLine(x,8,6,w-8,h-4);glass(x,22,28,w-44,h*.34,22);x.fillStyle='#202224';x.fillRect(w-30,h*.52,10,34);x.fillStyle='#9a9da0';x.fillRect(w-28,h*.52+12,18,8)}],
+  /* a louvre panel (the cab's lower side, the nose) */
+  lvr:[96,112,(x,w,h)=>{x.fillStyle=rd;x.fillRect(0,0,w,h);x.fillStyle='#0f1838';x.fillRect(6,6,w-12,h-12);for(let k=0;k<11;k++){x.fillStyle=rd;x.fillRect(8,10+k*9,w-16,5)}}],
+  /* the plates on the steps and the end sills: worn black */
+chev:[128,32,(x,w,h)=>{x.fillStyle='#232427';x.fillRect(0,0,w,h);gpWear(x,w,h,21,.12)}],
   /* the hood's rear end: its door outline and number boards around the headlight */
   rend:[192,224,(x,w,h)=>{x.fillStyle=rd;x.fillRect(0,0,w,h);gpWear(x,w,h,9,.05);doorLine(x,36,70,w-36,h-6);x.fillStyle=latch;x.fillRect(w-52,h*.62,8,18)}]})};
 /* a Blomberg B truck: the side frame high over the journal boxes and dipping under the bolster, coil springs on the
@@ -1838,35 +1836,36 @@ function gpTruck(v,z,K={c:0x232425,r:.6,m:.35},K2={c:0x2e3032,r:.55,m:.35}){cons
     for(const dz of az)for(const s of[-1,1])F.box(.1,.26,.12,{c:0x1a1b1c,r:.7,at:[sx*.78,r+.02,z+dz+s*.5]})}
   g.box(2.0,.24,.5,{...K,at:[0,.74,z]});for(const dz of az)g.cx(.24,1.1,{c:0x3a3c3f,r:.4,m:.55,at:[0,r,z+dz]},14);for(const dz of az)g.cx(.28,.6,{c:0x2c2e30,r:.55,m:.4,at:[.15,r+.04,z+dz*.42]},14);
   wheels(v,az.map(d=>z+d),r,0,false)}
-function buildGP9(){const{len,DY,HT,HW,NW,NT,CT,CZ0,CZ1,SZ1,LZ0,RE,CM,RD,BK,YL,WH,FR,WY0,WY1,WX0,WX1}=GP9,h=len/2,v=newV(len,4.72),g=v.g,D=v.dc,F=v.fg;const A=GP9_ATLAS();v.atlas=A.tex;
-  const rd=lin(RD),bk=lin(BK),Rd={c:RD,r:.4,m:.12},Bk={c:BK,r:.45,m:.2},Y={c:YL,r:.38,m:.12},Wh={c:WH,r:.35,m:.2},Fr={c:FR,r:.6,m:.3},Dk={c:0x26282a,r:.6,m:.35},Rl={c:0x161718,r:.45,m:.35},S={c:0xa9acae,r:.35,m:.7};
+function buildGP9(){const{len,DY,HT,HW,NW,NT,CT,CZ0,CZ1,SZ1,LZ0,RE,CM,RD,BK,GY,CS,HC,YL,WH,FR,WY0,WY1,WX0,WX1}=GP9,h=len/2,v=newV(len,4.72),g=v.g,D=v.dc,F=v.fg;const A=GP9_ATLAS();v.atlas=A.tex;
+  const rd=lin(RD),bk=lin(BK),Rd={c:RD,r:.4,m:.12},Bk={c:BK,r:.45,m:.2},Gy={c:GY,r:.5,m:.15},Y={c:YL,r:.38,m:.12},Wh={c:WH,r:.35,m:.2},Fr={c:FR,r:.6,m:.3},Dk={c:0x26282a,r:.6,m:.35},Rl={c:0x161718,r:.45,m:.35},S={c:0xa9acae,r:.35,m:.7};
   const paint=(f)=>(q,rg)=>q[1]<rg.bot+.01?[lin(FR),.6,.3,0]:f(q,rg);
-  /* the frame: black, the stripe along its sill under the walkway's edge, tread plate on the walkway */
+  /* the frame: black, the white stripe along its sill under the walkway's edge, tread plate on the walkway */
   g.box(3.06,.36,len-.3,{...Fr,at:[0,DY-.18,0]});for(const sx of[-1,1])g.box(.02,.15,len-.4,{...Y,at:[sx*1.532,DY-.1,0]});g.box(3.08,.03,len-.3,{c:0x2a2b2d,r:.9,mode:3,at:[0,DY+.005,0]});
-  /* the long hood: square, small rounded corners; red from RE to its end */
+  /* the long hood: square, small rounded corners; blue, its roof and the top of its sides grey */
   const lh=[];for(const z of[LZ0,LZ0+.07,RE-.005,RE+.005,CZ0])lh.push({z,w:HW,bot:DY,top:HT,shape:'hood',round:z<LZ0+.01?.12:0,t:-1});
-  g.add(profLoftP(lh,64,paint((q,rg)=>rg.z<RE?[rd,.4,.12,0]:[bk,.45,.2,0]),true,true));
-  /* the low short hood, red, its top easing down to a rounded front edge */
+  g.add(profLoftP(lh,64,paint((q,rg)=>[bk,.42,.15,0]),true,true));g.add(topSkin(lh,(rg,atY)=>atY(rg,HC),GY,{r:.5,m:.15}));
+  /* the low short hood, blue, its top easing down to a rounded front edge */
   const sh=[];for(const[z,t]of[[CZ1-.02,NT+.03],[SZ1-.42,NT],[SZ1-.24,NT-.03],[SZ1-.12,NT-.09],[SZ1-.045,NT-.17],[SZ1,NT-.27]])sh.push({z,w:NW,bot:DY,top:t,shape:'hood',t:-1});
   g.add(profLoftP(sh,64,paint(()=>[rd,.4,.12,0]),true,true));
-  /* the cab: full width, a rounded roof; black behind CM, red ahead of it, roof and all */
+  /* the cab: full width, a rounded roof; grey, blue below the window sills */
   const CR={w:3.0,bot:DY,top:CT,shape:'carbody',round:.3};const cab=[];for(const z of[CZ0,CM-.005,CM+.005,CZ1])cab.push({...CR,z,t:-1});
-  g.add(profLoftP(cab,60,paint((q,rg)=>rg.z<CM?[bk,.45,.2,0]:[rd,.4,.12,0]),true,true));
+  g.add(profLoftP(cab,60,paint(()=>[lin(GY),.5,.15,0]),true,true));g.add(lowerSkin(cab,()=>CS,RD,YL,.001,{r:.42,m:.12}));
+  for(const sx of[-1,1]){g.box(.54,CS-DY,.02,{...Rd,at:[sx*1.215,(CS+DY)/2,CZ1+.004]});g.box(.5,CS-DY,.02,{...Rd,at:[sx*1.235,(CS+DY)/2,CZ0-.004]})}
   for(const sx of[-1,1])g.box(.04,.04,CZ1-CZ0+.04,{...Dk,at:[sx*1.47,CT-.45,(CZ0+CZ1)/2]});   // the drip rails
   /* the cab's front: two windows over the short hood, number boards on its brow, class lamps; the back: a window over
-     each walkway; the sides: the door with its tall window in the red, the sliding window in the black, the number */
+     each walkway; the sides: the door with its tall window, the sliding window, the number */
   for(const sx of[-1,1]){decal(D,[sx*(WX0+WX1)/2,(WY0+WY1)/2,CZ1+.006],[1,0,0],[0,1,0],WX1-WX0,WY1-WY0,A.R.wf);
     g.box(.5,.17,.1,{c:0x0c0d0e,r:.5,at:[sx*.82,4.2,CZ1+.04]});decal(D,[sx*.82,4.2,CZ1+.092],[1,0,0],[0,1,0],.46,.14,insetR(A.R.nb));
     for(const dx of[-.07,.07])g.cz(.035,.04,{c:0xeae2c0,e:.08,r:.2,at:[sx*.32+dx,4.24,CZ1+.02]},10);
     decal(D,[sx*1.22,3.62,CZ0-.006],[-1,0,0],[0,1,0],.4,.56,A.R.wfb);
-    curvedDecal(D,CR,sx,1.62,4.16,5.12,.62,A.R.cdoor,8,{r:.4,m:.12});
+    curvedDecal(D,CR,sx,1.62,4.16,5.12,.62,A.R.cdoor,8,{r:.4,m:.12},.018);
     curvedDecal(D,CR,sx,3.28,3.98,4.1,.84,A.R.win,4,{r:.3,m:.3});
-    decal(D,[sx*1.506,2.72,4.1],[0,0,-sx],[0,1,0],.95,.42,A.R.num,{r:.45,m:.2});
-    decal(D,[sx*1.506,2.05,5.56],[0,0,-sx],[0,1,0],.2,.3,A.R.lvr,{r:.45,m:.2})}
-  /* the long hood's sides: doors and louvres, the CN, the louvres behind the cab and the radiator intakes at the back */
+    decal(D,[sx*1.516,2.62,4.1],[0,0,-sx],[0,1,0],.9,.6,A.R.num,{r:.45,m:.2});
+    decal(D,[sx*1.516,2.05,5.56],[0,0,-sx],[0,1,0],.2,.3,A.R.lvr,{r:.45,m:.2})}
+  /* the long hood's sides: doors and louvres, the lettering, the louvres behind the cab and the radiator intakes at the back */
   for(const sx of[-1,1]){const X=sx*(HW/2+.004);
     decal(D,[X,(DY+HT)/2,(RE+CZ0)/2],[0,0,-sx],[0,1,0],CZ0-RE,HT-DY-.02,A.R.doors,{r:.45,m:.2});
-    decal(D,[X+sx*.003,2.82,-1.55],[0,0,-sx],[0,1,0],3.1,1.55,A.R.cn,{r:.45,m:.2});
+    decal(D,[X+sx*.003,2.95,-.35],[0,0,-sx],[0,1,0],4.1,.96,A.R.rail,{r:.45,m:.2});
     decal(D,[X+sx*.003,3.42,2.4],[0,0,-sx],[0,1,0],1.5,.72,A.R.lv,{r:.5,m:.2});
     decal(D,[X+sx*.003,3.42,-5.55],[0,0,-sx],[0,1,0],2.1,.9,A.R.rad,{r:.5,m:.3});
     g.box(.03,.12,.07,{c:0xc01810,e:.05,r:.3,at:[sx*(HW/2+.015),2.4,-4.3]})}   // the red reflector
@@ -1874,19 +1873,19 @@ function buildGP9(){const{len,DY,HT,HW,NW,NT,CT,CZ0,CZ1,SZ1,LZ0,RE,CM,RD,BK,YL,W
   decal(D,[0,(DY+HT)/2-.02,LZ0-.006],[-1,0,0],[0,1,0],HW-.34,HT-DY-.1,A.R.rend,{r:.4,m:.12});
   g.box(.7,.3,.12,{...Bk,at:[0,HT-.3,LZ0-.04]});for(const x of[-.16,.16]){g.cz(.1,.05,{c:0xfffbe6,e:.12,r:.1,at:[x,HT-.3,LZ0-.1]},16);F.add(torP(.11,.014,16,4),{...S,rot:[PI/2,0,0],at:[x,HT-.3,LZ0-.11]})}
   for(const sx of[-1,1]){g.box(.4,.15,.1,{c:0x0c0d0e,r:.5,at:[sx*.62,HT-.3,LZ0-.04]});decal(D,[sx*.62,HT-.3,LZ0-.092],[-1,0,0],[0,1,0],.36,.12,insetR(A.R.nb))}
-  /* the nose: twin headlights stacked in a black housing, the CN under them, louvres on its sides, a grab iron on top */
+  /* the nose: twin headlights stacked in a black housing, the stripes and the disc round them, louvres on its sides, a grab iron on top */
   {const zf=SZ1;g.box(.34,.56,.1,{c:0x151617,r:.5,m:.3,at:[0,2.5,zf+.04]});for(const y of[2.63,2.37]){g.cz(.11,.05,{c:0xfffbe6,e:.55,r:.1,at:[0,y,zf+.1]},16);F.add(torP(.115,.014,16,4),{...S,rot:[PI/2,0,0],at:[0,y,zf+.11]});v.lamps.push([0,y,zf+.14,.12])}
-    decal(D,[0,1.92,zf+.006],[1,0,0],[0,1,0],1.28,.64,A.R.cnr,{r:.4,m:.12});
+    decal(D,[0,DY+.6,zf+.006],[1,0,0],[0,1,0],NW-.02,1.16,A.R.nose,{r:.4,m:.12});
     for(const sx of[-1,1])decal(D,[sx*(NW/2+.004),2.25,6.15],[0,0,-sx],[0,1,0],.3,.36,A.R.lvr,{r:.45,m:.2});
     F.tube([-.25,NT-.1,zf-.32],[-.25,NT+.02,zf-.32],.014,.014,Wh,5);F.tube([.25,NT-.1,zf-.32],[.25,NT+.02,zf-.32],.014,.014,Wh,5);F.tube([-.25,NT+.02,zf-.32],[.25,NT+.02,zf-.32],.014,.014,Wh,5);
     g.box(.36,.05,.3,{...Rd,at:[-.45,NT+.02,6.4]});g.cyl(.08,.1,.12,12,{c:0x9a7a32,r:.3,m:.8,at:[.42,NT+.08,6.3]})}
   /* on top: the raised intake behind the cab with its lattice, the exhaust stacks, the radiator fans; engine-room
      hatches and lifting lugs */
-  {const z0=1.0,z1=3.05,zc=(z0+z1)/2;g.box(1.6,.36,z1-z0,{...Bk,at:[0,HT+.16,zc]});g.box(1.66,.04,z1-z0+.06,{...Bk,at:[0,HT+.35,zc]});
+  {const z0=1.0,z1=3.05,zc=(z0+z1)/2;g.box(1.6,.36,z1-z0,{...Gy,at:[0,HT+.16,zc]});g.box(1.66,.04,z1-z0+.06,{...Gy,at:[0,HT+.35,zc]});
     for(const sx of[-1,1])decal(D,[sx*.806,HT+.16,zc],[0,0,-sx],[0,1,0],z1-z0-.16,.28,A.R.lat);decal(D,[0,HT+.16,z1+.006],[1,0,0],[0,1,0],1.5,.28,A.R.lat)}
-  for(const z of[-.85,-2.0]){g.box(.56,.1,.62,{...Bk,at:[0,HT+.04,z]});g.cyl(.15,.13,.3,14,{c:0x121314,r:.65,s:[1.9,1,1],at:[0,HT+.24,z]});g.cyl(.165,.165,.04,14,{c:0x2a2b2d,r:.6,s:[1.9,1,1],at:[0,HT+.4,z]});g.cyl(.1,.1,.02,10,{c:0x050505,r:1,s:[1.9,1,1],at:[0,HT+.42,z]})}
+  for(const z of[-.85,-2.0]){g.box(.56,.1,.62,{...Gy,at:[0,HT+.04,z]});g.cyl(.15,.13,.3,14,{c:0x121314,r:.65,s:[1.9,1,1],at:[0,HT+.24,z]});g.cyl(.165,.165,.04,14,{c:0x2a2b2d,r:.6,s:[1.9,1,1],at:[0,HT+.4,z]});g.cyl(.1,.1,.02,10,{c:0x050505,r:1,s:[1.9,1,1],at:[0,HT+.42,z]})}
   for(const z of[-5.15,-6.3]){g.cyl(.6,.6,.07,28,{...Dk,at:[0,HT+.035,z]});decal(D,[0,HT+.075,z],[1,0,0],[0,0,-1],1.1,1.1,A.R.fan)}
-  for(const z of[-3.9,-3.1,.2])g.box(1.5,.05,.6,{...Bk,at:[0,HT+.02,z]});
+  for(const z of[-3.9,-3.1,.2])g.box(1.5,.05,.6,{...Gy,at:[0,HT+.02,z]});
   /* walkway railings: black, along both sides and round the ends; white grab rails curving down beside the steps */
   const post=(x,z)=>g.tube([x,DY,z],[x,2.58,z],.022,.022,Rl,6);
   for(const sx of[-1,1]){const x=sx*1.48;for(const y of[2.56,2.12]){g.tube([x,y,LZ0+.12],[x,y,CZ0-.06],.02,.02,Rl,6);g.tube([x,y,CZ1+.06],[x,y,h-.9],.02,.02,Rl,6)}

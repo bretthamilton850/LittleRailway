@@ -21,7 +21,7 @@ const MIX := {
 }
 # how often each kind comes up on each line (relative), and how long a spell lasts (seconds)
 const CLIMATE := {
-	# the Cascades: grey and wet off the Pacific, sea fog in the valleys, now and then snow up by the volcano
+	# Vancouver Island: grey and wet off the Pacific, sea fog in the valleys, now and then snow up in the forest
 	"logging": {"w": {"fine": 0.33, "rain": 0.34, "storm": 0.03, "fog": 0.16, "thick": 0.08, "snow": 0.04}, "dur": [180, 420]},
 	# Vancouver to Banff: coastal rain and fog at the start, snow once up in the mountains (ZONES)
 	"mountain": {"w": {"fine": 0.5, "snow": 0.16, "rain": 0.18, "storm": 0.05, "fog": 0.09, "thick": 0.02}, "dur": [130, 300]},

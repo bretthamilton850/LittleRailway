@@ -100,35 +100,6 @@ function makeBarge(s,lat){const F=frS(s,lat,0);F.at[1]=SC.water;const g=new GB()
 /* falling ore and other particles share the smoke sprites */
 function spawnP(p,v,o){if(SMK.list.length>=SMK.N)SMK.list.shift();SMK.list.push(Object.assign({p:p.slice(),v:v.slice(),age:0,life:1.6,s0:.5,s1:.9,sh:.4,a:.9,sd:Math.random(),g:9.8,tint:1},o))}
 
-/* ---------- scene: logging line ---------- */
-function sceneLogging(){return{id:'logging',closed:false,cell:18,margin:750,flatW:30,water:0,water3:0x0f3e52,wshallow:0x3b8a8a,grass:true,ballast:0x6f6a62,
-  sky:{top:0x3b7fd4,hor:0xbcdaf0,sun:[.45,.62,.4],sunC:0xfff0d8,gnd:0x5d6a3a,cloud:.7,exp:.82,fog:1/1500},
-  g:{snowL:-999,sandL:1.8},tp:{grassA:0x2f4c24,grassB:0x4d6a2b,dry:0x7a7448,rock:0x6e6a64,snow:0xffffff,sand:0xd6c08a,grav:0x7a6650},
-  pts:[[-2300,34,-60],[-2150,34,-55],[-1980,35,-40],[-1700,38,40],[-1400,44,-40],[-1100,48,50],[-760,42,-60],[-420,32,40],[-80,24,-30],[260,16,60],[600,10,150],[920,6,212],[1220,5,232],[1520,5,236],[1820,5,236],[2100,5,236]].map(([x,y,z])=>[x<600?600+(x-600)*.38:x,y,z]),
-  nat(x,z){let h=24+fbm(x/320,z/320,4,61)*32+fbm(x/70,z/70,3,62)*4+sstep(400,-2300,x)*45*(.6+.4*fbm(x/400,z/400,2,63))+sstep(200,-900,z)*20;
-    const zc=x>1150?246:250+16*Math.sin(x/240);const sea=sstep(600,1000,x);h=lerp(h,-6-Math.max(0,z-zc)*.05,sstep(zc-14,zc+12,z)*sea);
-    return h},
-  post(x,z,h){if(x>1150&&z>246)h=Math.min(h,-3.5-(z-246)*.08);return applyFlatSpots(x,z,h)},
-  paveF(x,z){if(!TR)return 0;const[d,k]=nearestTrack(x,z);if(k<0)return 0;const s=k*TR.ds;if(s<265)return .85*(1-sstep(34,50,d));if(s>TR.L-230&&s<TR.L-20)return .7*(1-sstep(14,24,d));return 0},
-  flags(){ttFlags();SITES.load={c:105,half:30};SITES.unload={c:TR.L-138,half:30};for(let q=10;q<=240;q+=20){const F=frS(q,-16,0);flatSpot(F,24,trackAt(q)[1]-.45)}const F2=frS(160,24,0);flatSpot(F2,10,trackAt(160)[1]-.45)},
-  rocks:{n:500,cols:[0x8a8a84,0x75736c,0x9a978e],size:[.5,2.2],dens:(x,z,h)=>h>2.5?.6:0},
-  trees:{n:24000,t:[['pine',.6],['round',.27],['bush',.13]],dens:(x,z,h,d)=>{if(h<2.5)return 0;const camp=Math.hypot(x-TR.P[0][0]-60,z-TR.P[0][2]);if(camp<120)return 0;
-    /* a thick forest: the front row beside the line keeps its old spacing (those are the detailed trees in the Godot game), everything behind it is denser */
-    return (d<22?.38:1)*(x<600?1:x<1100?.75:.35)}},
-  decorate(R){SITES.tt=[buildTurntable(false),buildTurntable(true)];
-    buildVolcano(-900,-2700,620,1700);   // a Cascade volcano (Mount Rainier) on the skyline over the forest
-    buildLoggingCamp(R);
-    const road=new GB();ribSharp(road,[[-12.5,-.55],[-5.5,-.55]],sI(20),Math.round(170/TR.ds),{c:0x7a6a55,r:.95,mode:5});addStatic(road.mesh({cast:false}));
-    SITES.loader=makeCrane({look:'loader',s:60,lat:-8.5,Ht:7.5,dy:0});
-    for(let k=0;k<12;k++)occupied.push([...(()=>{const F=frS(20+k*16,-20,0);return[F.at[0],F.at[2]]})(),18]);
-    /* dock */const d=new GB();const ds=SITES.unload.c,i0=sI(ds-82),n=Math.round(164/TR.ds);ribSharp(d,[[3,-1.8],[3,.05],[13,.05],[13,-1.8]],i0,n,{c:0x6e5a44,r:.9,mode:2});
-    for(let k=0;k<n;k+=4)for(const lat of[4,8.5,12.5]){const F=fr(i0+k,lat,0);d.cyl(.25,.25,8,8,{c:0x4a3a2c,r:.9,mode:2,R:F.R,at:placeIn(F,[0,-3.8,0])})}
-    for(const lat of[6.6,11.4])ribSharp(d,[[lat-.06,.05],[lat-.06,.2],[lat+.06,.2],[lat+.06,.05]],i0,n,{c:0x8a8f96,m:.9,r:.3});
-    addStatic(d.mesh({ds:true}));buildTimberWharf(R,ds,i0,n);buildSeasideVillage(R,ds);
-    SITES.crane=makeCrane({look:'jib',s:ds,lat:9,Ht:15,dy:0});SITES.barge=makeBarge(ds,18);
-    addBoats(6,R,[1000,300,2600,900]);
-    const lh=new GB();const L0=onGround(frS(TR.L-40,60,0));const[x,y,z]=L0.at;if(heightAt(x,z)>1)for(let k=0;k<4;k++)lh.cyl(2.6-k*.3,2.3-k*.3,4,24,{c:k%2?0xd8262a:0xf7f5f0,r:.6,mode:3,at:[x,y+2+k*4,z]});if(!lh.empty){lh.cyl(1.2,1.2,2,16,{c:0xfff2b0,e:2.2,at:[x,y+17,z]});lh.cyl(1.5,0,1.6,16,{c:0xd8262a,at:[x,y+18.8,z]});addStatic(lh.mesh())}}}}
-
 /* English field boundaries: a patchwork of hawthorn hedgerows on a rough grid between the fields, here and there a
    dry-stone wall; each run stops short of the line, roads, buildings and water */
 function buildHedgerows(R){const g=new GB();const STEP=130;
@@ -1274,7 +1245,7 @@ function buildTkNoiseWalls(){const g=new GB();for(let k=0;k<TR.N;){const p=TR.P[
     for(const sx of[-1,1])ribSharp(g,sx<0?[[-6.2,-.4],[-6.2,2.2],[-6.4,2.2],[-6.4,-.4]]:[[6.4,-.4],[6.4,2.2],[6.2,2.2],[6.2,-.4]],k,e-k,{c:0xb8bcc0,r:.7,mode:3});k=e}else k++}
   addStatic(g.mesh())}
 
-const SCENES={logging:sceneLogging,mining:sceneMining,sydney:sceneSydney,shinkansen:sceneTokaido,coal:sceneCoal,highlands:()=>sceneHighlands()};
+const SCENES={mining:sceneMining,sydney:sceneSydney,shinkansen:sceneTokaido,coal:sceneCoal,highlands:()=>sceneHighlands()};
 
 /* ---------- detailed logging camp and timber wharf ---------- */
 const CORR=11;   /* shader mode: corrugated iron (ridges, galvanised mottling, rust streaks) */
@@ -1322,34 +1293,34 @@ function dozer(g,F){const P=lp=>placeIn(F,lp),R=F.R,Y=0xe0a21b;for(const sx of[-
 function fence(g,a,b,h=1.1){const L=Math.hypot(b[0]-a[0],b[2]-a[2]),n=Math.max(1,Math.round(L/2.6));for(let k=0;k<=n;k++){const t=k/n,x=lerp(a[0],b[0],t),z=lerp(a[2],b[2],t),y=heightAt(x,z);g.box(.14,h,.14,{c:0x6a5038,r:.9,mode:2,at:[x,y+h/2,z]})}
   for(const yy of[.45,.95]){const ya=heightAt(a[0],a[2])+yy,yb=heightAt(b[0],b[2])+yy;g.seg([a[0],ya,a[2]],[b[0],yb,b[2]],.08,{c:0x7a5e42,r:.9,mode:2})}}
 
-function buildLoggingCamp(R){const g=new GB(),gs=new GB();
+function buildLoggingCamp(R,s0=0){const cS=(s,l,u)=>frS(s+s0,l,u);const g=new GB(),gs=new GB();
   /* log decks beside the loader, a mix of long and short logs */
-  for(let k=0;k<6;k++){const F=onGround(frS(50+k*14,-19,0),-.15);logDeck(g,F,10+(k%3)*1.2,5+(k%2),{seed:k+3})}
-  for(let k=0;k<5;k++){const F=onGround(frS(140+k*15,-21,0),-.15);logDeck(g,F,8+(k%2)*2,4+(k%3),{seed:k+11})}
+  for(let k=0;k<6;k++){const F=onGround(cS(50+k*14,-19,0),-.15);logDeck(g,F,10+(k%3)*1.2,5+(k%2),{seed:k+3})}
+  for(let k=0;k<5;k++){const F=onGround(cS(140+k*15,-21,0),-.15);logDeck(g,F,8+(k%2)*2,4+(k%3),{seed:k+11})}
   /* loose logs and chocks near the loader */
-  for(let k=0;k<6;k++){const F=onGround(frS(30+R()*190,-12-R()*4,0),.05);const r=.3+R()*.1;g.add(cylP(r,r,6+R()*5,12),{c:0x5e3f26,r:.97,mode:2,R:mulR(F.R,eul([Math.PI/2,0,R()*.4])),at:placeIn(F,[0,r,0])})}
+  for(let k=0;k<6;k++){const F=onGround(cS(30+R()*190,-12-R()*4,0),.05);const r=.3+R()*.1;g.add(cylP(r,r,6+R()*5,12),{c:0x5e3f26,r:.97,mode:2,R:mulR(F.R,eul([Math.PI/2,0,R()*.4])),at:placeIn(F,[0,r,0])})}
   /* the mill: an open-sided shed on posts over a saw bench, with sawn timber stacked beside it and a sawdust heap */
-  {const F=onGround(frS(175,-40,0));const P=lp=>placeIn(F,lp),Rr=F.R;for(const x of[-5,5])for(let z=-10;z<=10;z+=5)gs.box(.3,5.2,.3,{c:0x6a5038,r:.9,mode:2,R:Rr,at:P([x,2.6,z])});
+  {const F=onGround(cS(175,-40,0));const P=lp=>placeIn(F,lp),Rr=F.R;for(const x of[-5,5])for(let z=-10;z<=10;z+=5)gs.box(.3,5.2,.3,{c:0x6a5038,r:.9,mode:2,R:Rr,at:P([x,2.6,z])});
     for(const sx of[-1,1])gs.box(Math.hypot(5.8,1.6),.08,21.5,{c:0x8e959a,r:.5,m:.45,mode:CORR,R:mulR(Rr,eul([0,0,-sx*Math.atan2(1.6,5.8)])),at:P([sx*2.9,6.0,0])});
     gs.box(10.4,.3,22,{c:0x8a8680,r:.9,mode:3,R:Rr,at:P([0,.1,0])});gs.box(1.4,.9,14,{c:0x5a5048,r:.8,R:Rr,at:P([0,.75,0])});gs.add(cylP(.75,.75,.06,24),{c:0xb8bcc0,m:.9,r:.25,R:mulR(Rr,eul([0,0,Math.PI/2])),at:P([0,1.4,1])});
     gs.box(2.2,1.6,2.0,{c:0x2f5d8a,r:.5,R:Rr,at:P([1.6,1.0,1])});const lg=new GB();logBundle(lg,8,{rows:[[0,0]]});g.add({p:lg.P,n:lg.N,c:lg.C,m:lg.M,i:lg.I},{R:Rr,at:P([0,1.2,-3])});
     for(let k=0;k<4;k++){const z=-8+k*4.6;for(let j=0;j<6;j++)for(let i=0;i<5;i++)gs.box(.24,.14,3.6,{c:j%2?0xd0a874:0xc89a64,r:.85,mode:2,R:Rr,at:P([8.2+i*.26,.3+j*.17,z])});for(const zz of[-1.3,0,1.3])gs.box(1.5,.1,.1,{c:0x6a5038,R:Rr,at:P([8.7,.2,z+zz])})}
     gs.add(sphP(1,14,8),{c:0xc9a46e,r:1,s:[3.2,1.8,3.6],R:Rr,at:P([-8.5,0,6])})}
   /* site office cottage, workshop and bunkhouse sheds, fuel tank and drums, a water tank */
-  cottage(gs,onGround(frS(28,-38,0)),6,10,3.0,{tank:true});
-  tinShed(gs,onGround(frS(95,-44,0)),10,16,5.5,{door:1,c:0x9aa1a6,sign:1});
-  tinShed(gs,onGround(frS(220,-36,0)),8,12,4.2,{door:1,c:0x6f8a6a,roof:0x8a2e24});
-  tinShed(gs,onGround(frS(160,26,0)),12,18,6,{door:-1,c:0xa8aeb3});
-  {const F=onGround(frS(132,-40,0));const P=lp=>placeIn(F,lp);gs.add(cylP(1.3,1.3,6,18),{c:0xd8d4cc,r:.5,m:.3,R:mulR(F.R,eul([Math.PI/2,0,0])),at:P([0,2.2,0])});for(const z of[-2,2])gs.box(2.4,.9,.4,{c:0x6a6e72,R:F.R,at:P([0,.45,z])});
+  cottage(gs,onGround(cS(28,-38,0)),6,10,3.0,{tank:true});
+  tinShed(gs,onGround(cS(95,-44,0)),10,16,5.5,{door:1,c:0x9aa1a6,sign:1});
+  tinShed(gs,onGround(cS(220,-36,0)),8,12,4.2,{door:1,c:0x6f8a6a,roof:0x8a2e24});
+  tinShed(gs,onGround(cS(160,26,0)),12,18,6,{door:-1,c:0xa8aeb3});
+  {const F=onGround(cS(132,-40,0));const P=lp=>placeIn(F,lp);gs.add(cylP(1.3,1.3,6,18),{c:0xd8d4cc,r:.5,m:.3,R:mulR(F.R,eul([Math.PI/2,0,0])),at:P([0,2.2,0])});for(const z of[-2,2])gs.box(2.4,.9,.4,{c:0x6a6e72,R:F.R,at:P([0,.45,z])});
     for(let k=0;k<7;k++)gs.cyl(.3,.3,.9,12,{c:[0x2f5d8a,0xb8361e,0x3a6a3a][k%3],r:.5,m:.4,at:P([2.4+(k%3)*.66,.45,-1.5+(k/3|0)*.66])})}
-  {const F=onGround(frS(206,-44,0));const P=lp=>placeIn(F,lp);for(const x of[-1.4,1.4])for(const z of[-1.4,1.4])gs.box(.25,4,.25,{c:0x6a5038,mode:2,R:F.R,at:P([x,2,z])});gs.box(3.4,.25,3.4,{c:0x6a5038,mode:2,R:F.R,at:P([0,4.1,0])});
+  {const F=onGround(cS(206,-44,0));const P=lp=>placeIn(F,lp);for(const x of[-1.4,1.4])for(const z of[-1.4,1.4])gs.box(.25,4,.25,{c:0x6a5038,mode:2,R:F.R,at:P([x,2,z])});gs.box(3.4,.25,3.4,{c:0x6a5038,mode:2,R:F.R,at:P([0,4.1,0])});
     gs.cyl(1.6,1.6,2.6,20,{c:0x9aa0a4,r:.5,m:.4,mode:CORR,at:P([0,5.5,0])});gs.cyl(1.65,.25,.4,20,{c:0x8a9094,m:.4,at:P([0,7.0,0])})}
   /* vehicles: a loaded truck waiting, an empty one, the dozer */
-  logTruck(gs,onGround(frS(60,-46,0)),{seed:5});logTruck(gs,onGround(frS(245,-48,0)),{c:0x2f6a9a,seed:9});dozer(gs,onGround(frS(120,-30,0)));
+  logTruck(gs,onGround(cS(60,-46,0)),{seed:5});logTruck(gs,onGround(cS(245,-48,0)),{c:0x2f6a9a,seed:9});dozer(gs,onGround(cS(120,-30,0)));
   /* a fence round the yard and a gate, light poles, stumps, firewood */
-  {const pts=[[8,-56],[60,-58],[120,-60],[180,-58],[250,-56]].map(([s,l])=>frS(s,l,0).at);for(let k=0;k<pts.length-1;k++)fence(gs,pts[k],pts[k+1])}
-  for(const s of[40,110,190]){const F=onGround(frS(s,-28,0));const P=lp=>placeIn(F,lp);gs.cyl(.13,.1,9,8,{c:0x6a5038,mode:2,at:P([0,4.5,0])});gs.box(1.6,.12,.12,{c:0x6a5038,R:F.R,at:P([0,8.6,0])});for(const x of[-.7,.7])gs.box(.35,.25,.4,{c:0xfff2c0,e:.4,R:F.R,at:P([x,8.45,0])})}
-  for(let k=0;k<26;k++){const F=onGround(frS(20+R()*220,(R()<.5?-1:1)*(32+R()*30),0));const r=.4+R()*.35;gs.cyl(r,r*1.1,.4+R()*.5,10,{c:0x7a5a3a,r:.9,mode:2,at:placeIn(F,[0,.25,0])});gs.cyl(r*.9,r*.9,.02,10,{c:0xc8a06a,at:placeIn(F,[0,.5+R()*.2,0])})}
+  {const pts=[[8,-56],[60,-58],[120,-60],[180,-58],[250,-56]].map(([s,l])=>cS(s,l,0).at);for(let k=0;k<pts.length-1;k++)fence(gs,pts[k],pts[k+1])}
+  for(const s of[40,110,190]){const F=onGround(cS(s,-28,0));const P=lp=>placeIn(F,lp);gs.cyl(.13,.1,9,8,{c:0x6a5038,mode:2,at:P([0,4.5,0])});gs.box(1.6,.12,.12,{c:0x6a5038,R:F.R,at:P([0,8.6,0])});for(const x of[-.7,.7])gs.box(.35,.25,.4,{c:0xfff2c0,e:.4,R:F.R,at:P([x,8.45,0])})}
+  for(let k=0;k<26;k++){const F=onGround(cS(20+R()*220,(R()<.5?-1:1)*(32+R()*30),0));const r=.4+R()*.35;gs.cyl(r,r*1.1,.4+R()*.5,10,{c:0x7a5a3a,r:.9,mode:2,at:placeIn(F,[0,.25,0])});gs.cyl(r*.9,r*.9,.02,10,{c:0xc8a06a,at:placeIn(F,[0,.5+R()*.2,0])})}
   addStatic(g.mesh());addStatic(gs.mesh({ds:true}))}
 
 /* A timber-town by the sea behind the dock: an esplanade along the line, streets climbing the hill, painted

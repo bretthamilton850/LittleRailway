@@ -19,7 +19,8 @@ Pick passenger, freight or tram, flick through the engines, and drive one: load 
 | | SBB Re 460 | The Gotthard Line (Zürich to Lugano) |
 | | Shinkansen 500 Series and 0 Series | Tōkaidō Shinkansen (Tokyo to Shin-Osaka) |
 | | TGV Sud-Est | Paris to the Alps, or Lyon |
-| **Freight** | Big Boy, DDA40X "Centennial", EMD FT103, Datong QJ, EMD GP9 | any of: Pacific Northwest logging, Pilbara iron ore, Hunter Valley coal, Los Angeles containers |
+| **Freight** | GP9 (SRY 128) | Vancouver Island Log Run |
+| | Big Boy, DDA40X "Centennial", EMD FT103, Datong QJ, EMD GP9 | any of: Pilbara iron ore, Hunter Valley coal, Los Angeles containers |
 | **Tram** | W8, Z3, G class | Melbourne City Circle |
 | | Cable car | San Francisco, Powell-Hyde |
 

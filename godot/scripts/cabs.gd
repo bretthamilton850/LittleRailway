@@ -2932,7 +2932,7 @@ const A_GPG4 := Rect2(0.875, 0, 0.125, 0.125)        # GP9: white with a red arc
 const A_GPREC := Rect2(0.5, 0.125, 0.125, 0.125)     # GP9: the speed recorder's face
 const A_GPSTAND := Rect2(0.625, 0.125, 0.25, 0.375)  # GP9: the control stand's face
 const A_GPRADIO := Rect2(0.875, 0.125, 0.125, 0.15625)   # GP9: the Motorola radio's front
-const A_GPSTEN := Rect2(0.5, 0.25, 0.125, 0.0625)    # GP9: "7225" stencilled on the nose door
+const A_GPSTEN := Rect2(0.5, 0.25, 0.125, 0.0625)    # GP9: "128" stencilled on the nose door
 const A_GPLABEL := Rect2(0.5, 0.3125, 0.125, 0.046875)   # GP9: a white label
 
 ## five-by-seven letters for the stencils
@@ -3037,19 +3037,19 @@ static func _gp_paint(im: Image) -> void:
 	im.fill_rect(Rect2i(R.x + 14, R.y + 128, 50, 6), Color(0.1, 0.1, 0.1))
 	im.fill_rect(Rect2i(R.x + 14, R.y + 139, 62, 3), Color(0.3, 0.3, 0.3))
 	_gp_wear(im, Rect2i(R, Vector2i(128, 160)), 13, 0.04)
-	# "7225" stencilled on the nose door; a white label
+	# "128" stencilled on the nose door; a white label
 	im.fill_rect(Rect2i(X, 256, 128, 64), Color(0.33, 0.31, 0.27))
-	_gp_text(im, Vector2i(X + 8, 271), "7225", 5, Color(0.06, 0.06, 0.06))
+	_gp_text(im, Vector2i(X + 24, 271), "128", 5, Color(0.06, 0.06, 0.06))
 	_gp_wear(im, Rect2i(X, 256, 128, 64), 17, 0.05)
 	im.fill_rect(Rect2i(X, 320, 128, 48), Color(0.66, 0.65, 0.62))
 	for i in 4:
 		im.fill_rect(Rect2i(X + 10, 328 + i * 9, 108 - (i % 2) * 30, 4), Color(0.12, 0.12, 0.12))
 
-## CN 7225's hoods seen from its cab, lit like the scenery: the low short hood under the front windows, red, its top
+## SRY 128's hoods seen from its cab, lit like the scenery: the low short hood under the front windows, blue, its top
 ## rounding down at the front, the headlight housing and the grab iron; the walkways and their black railings, the
 ## white grab rails at the corners; the black long hood behind the cab (GP9 in engines.js)
-const GP_RD := 0x7c2016   # lit as if indoors (below): darker than the outside
-const GP_BK := 0x1c1d20
+const GP_RD := 0x24305a   # lit as if indoors (below): darker than the outside
+const GP_BK := 0x283566
 static func _gp9_nose(mb: MB) -> void:
 	var DY := 1.55
 	var NT := 3.0
@@ -3070,7 +3070,7 @@ static func _gp9_nose(mb: MB) -> void:
 	mb.box(Vector3(0, (DY + 3.95) / 2, -2.2), Vector3(2.0, 3.95 - DY, 11.1), GP_BK, 0.45, 0, 0, 0.2)   # the long hood
 	mb.box(Vector3(0, DY - 0.01, 0), Vector3(3.08, 0.04, 16.9), 0x2a2b2d, 0.9)   # the walkways
 	for sx in [-1, 1]:
-		mb.box(Vector3(sx * 1.532, DY - 0.1, 0), Vector3(0.03, 0.15, 16.8), 0xf8c43a, 0.38)
+		mb.box(Vector3(sx * 1.532, DY - 0.1, 0), Vector3(0.03, 0.15, 16.8), 0xe8e8e2, 0.38)
 		var x: float = sx * 1.48
 		for y in [2.56, 2.12]:
 			mb.cyl(Vector3(x, y, 5.76), Vector3(x, y, 7.66), 0.02, rail, 0.45, 0.35, 6)
@@ -3084,7 +3084,7 @@ static func _gp9_nose(mb: MB) -> void:
 			for k in pts.size() - 1:
 				mb.cyl(pts[k], pts[k + 1], 0.021, wh, 0.35, 0.2, 6)
 
-## CN 7225's cab, from a photo of a GP9's (SP 3769's), in a GP9RM's shell: tan walls and ceiling, a steel floor; the
+## SRY 128's cab, from a photo of a GP9's (SP 3769's), in a GP9RM's shell: tan walls and ceiling, a steel floor; the
 ## engineer on the right. Ahead of him the two front windows over the short hood, in black rubber with round corners,
 ## a wiper motor over each; under his window the heater. The control stand to his front left with its face toward
 ## him: slate blue-grey and worn, the push buttons and rocker switches along the top, the dynamic brake handle in its
