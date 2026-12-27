@@ -53,6 +53,11 @@ const TIMETABLE := {
 		"day": [[0.0, 7.2], [1.0, 12.0], [2.0, 18.45], [2.12, 20.0], [2.5, 29.4], [3.0, 35.0], [4.0, 42.5], [4.1, 44.0], [4.34, 53.7], [4.5, 54.4], [5.0, 55.4]],
 		"night": [[0.0, 14.8], [0.45, 18.4], [0.88, 29.6], [1.0, 30.7], [2.0, 39.2], [2.5, 42.7], [2.9, 53.6], [3.0, 54.7], [4.0, 60.5], [5.0, 65.2]],
 	},
+	# the Super Chief, about 1950: away from Chicago at seven in the evening, in at Los Angeles on the second morning
+	"superchief": {
+		"day": [[0.0, 19.0], [0.3, 21.5], [1.0, 26.1], [1.14, 29.6], [1.3, 31.5], [1.58, 36.2], [2.0, 41.0], [2.2, 42.7], [2.36, 43.4], [2.46, 45.5], [2.58, 53.0], [2.75, 54.8], [3.0, 56.5]],
+		"night": [[0.0, 19.0], [0.12, 21.0], [0.36, 28.0], [0.46, 30.4], [0.7, 33.0], [1.0, 36.0], [1.42, 41.0], [1.7, 43.2], [2.0, 51.0], [2.3, 54.0], [2.5, 55.5], [3.0, 61.5]],
+	},
 	# the ten o'clock from King's Cross, and from Edinburgh the other way
 	"scotsman": {
 		"day": [[0.0, 10.0], [1.0, 12.75], [2.0, 14.5], [3.0, 17.0]],
@@ -72,13 +77,16 @@ static var slept := 0.0       # 0 before the night in the hotel .. 1 the next mo
 static var asleep := false    # the night is passing
 ## timetable lines under the southern sky (the sun in the north at noon)
 const SOUTH := ["indianpacific"]
+## timetable lines laid out running west along +x (z is north): the sun goes round the other way, and the HUD turns the map
+const WEST := ["superchief"]
 static var stns: Array = []       # a timetable line's stations as [middle, how far past it the train's front stops]
 static var stops: Array = []      # where the train's front stops at each, on this leg
 static var table: Array = []      # the leg's timetable as [progress 0..1, hour]
 ## lines whose nights are lifted (0..1): brighter ambient, moon and fill, a lighter night sky
-const NIGHT_LIFT := {"london": 1.0, "container": 0.6, "sanfrancisco": 0.3, "indianpacific": 1.0, "mountain": 1.0, "highlands": 2.0, "limiteds": 1.4}
+const NIGHT_LIFT := {"london": 1.0, "container": 0.6, "sanfrancisco": 0.3, "indianpacific": 1.0, "mountain": 1.0, "highlands": 2.0, "limiteds": 1.4, "superchief": 1.4}
 const RISE := 6.0
 const SET := 19.0
+const SET_BY := {"superchief": 20.3}   # high summer: the evening train sets out in golden light
 
 static func roll(route: String) -> void:
 	mode = ""
@@ -171,7 +179,7 @@ static func clock_text(h: float) -> String:
 	var m := int(round(h * 12.0)) * 5   # to the nearest five minutes
 	var hh := (m / 60) % 24
 	var t := "%d:%02d %s" % [12 if hh % 12 == 0 else hh % 12, m % 60, "am" if hh < 12 else "pm"]
-	return "Day %d, %s" % [m / 1440 + 1, t] if route_id in ["indianpacific", "mountain"] else t
+	return "Day %d, %s" % [m / 1440 + 1, t] if route_id in ["indianpacific", "mountain", "superchief"] else t
 
 static func trip() -> bool:
 	return route_id in TRIP and mode != ""
@@ -231,10 +239,11 @@ static func _hour_at(f: float) -> float:
 ## the sun's height: 1 at noon, 0 on the horizon, negative at night
 static func _elev(h: float) -> float:
 	h = fmod(h, 24.0)
-	if h >= RISE and h <= SET:
-		return sin(PI * (h - RISE) / (SET - RISE))
-	var n := (h - SET) if h > SET else (h + 24.0 - SET)
-	return -sin(PI * n / (24.0 - (SET - RISE)))
+	var dusk_h: float = SET_BY.get(route_id, SET)
+	if h >= RISE and h <= dusk_h:
+		return sin(PI * (h - RISE) / (dusk_h - RISE))
+	var n := (h - dusk_h) if h > dusk_h else (h + 24.0 - dusk_h)
+	return -sin(PI * n / (24.0 - (dusk_h - RISE)))
 
 ## the next leg, back the other way: the other kind of run, the clock running from the other end of the line
 func next_leg(world: Node, s: float) -> void:
@@ -274,6 +283,8 @@ func apply(world: Node, s: float) -> void:
 	if timed():   # the same, north at noon under the southern sky
 		var th := (fmod(hour, 24.0) - 6.0) / 13.0 * PI
 		d = Vector3(cos(th) * cos(el), sin(el), (sin(th) * cos(el) * 0.8 + 0.25) * (-1.0 if route_id in SOUTH else 1.0)).normalized()
+		if route_id in WEST:
+			d = Vector3(-d.x, d.y, -d.z)
 	# colours: day, golden hour, dusk, night
 	var dull := maxf(float(Weather.cur.cloud), float(Weather.cur.fog))   # under cloud there's no golden hour, a dim grey dusk
 	var gold := (clampf(1.0 - absf(e) / 0.28, 0.0, 1.0) if e > -0.05 else 0.0) * (1.0 - 0.85 * dull)

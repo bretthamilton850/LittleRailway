@@ -12,6 +12,7 @@ Pick passenger, freight or tram, flick through the engines, and drive one: load 
 | | GP40-3 | Rocky Mountaineer (Vancouver to Banff) |
 | | LMS "Black Five" | The Jacobite (Fort William to Mallaig) |
 | | B&O 51 / J-3a Hudson | The Chicago Limiteds (to Washington / to New York) |
+| | F7 "Warbonnet" | Super Chief (Chicago to Los Angeles) |
 | | NR27 | Indian Pacific (Perth to Sydney) |
 | | Waratah A set | Sydney T1 North Shore Line |
 | | Class 710 | London, Liverpool Street to Chingford |

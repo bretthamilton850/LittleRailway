@@ -59,6 +59,8 @@ const JOBS=[
  {id:'limiteds',cat:'passenger',eng:'hudson',engs:['ea','hudson'],name:'The Chicago Limiteds',kind:'terminus',car:'coach',pull:1.1,
   scenes:{ea:'capitol',hudson:'century'},names:{ea:'Capitol Limited',hudson:'20th Century Limited'},
   blurb:'Two great trains of 1938 on one line out of Chicago. In Ohio it divides: the B&O diesel takes the Capitol Limited to Washington by Pittsburgh and Harpers Ferry; the Hudson takes the 20th Century Limited to New York along Lake Erie and down the Hudson River. By day, or overnight.'},
+ {id:'superchief',cat:'passenger',eng:'f7',engs:['f7'],name:'Super Chief',kind:'terminus',car:'coach',pull:1.3,
+  blurb:'The Santa Fe\'s "Train of the Stars" from Chicago to Los Angeles, about 1950: over the Mississippi, across the Kansas wheat, over Raton Pass to Albuquerque, past the red cliffs beside Route 66, over Canyon Diablo and down through the orange groves. Two nights on the way.'},
  {id:'sydney',cat:'passenger',fit:'commuter',eng:'electric',engs:['electric'],name:'T1 North Shore Line',kind:'metro',car:'coach',
   blurb:'Sydney Town Hall to Hornsby over the Harbour Bridge, stopping at 11 stations.'},
  {id:'london',cat:'passenger',fit:'commuter',eng:'class710',engs:['class710'],name:'Liverpool Street to Chingford',kind:'metro',car:'coach',
