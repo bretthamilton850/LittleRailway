@@ -3503,21 +3503,25 @@ static func _nrclass(mb: MB, e: Vector3) -> void:
 		wall(mb, "x", sx * W, zt - dB, zt - 0.42, fl, 4.02, [[zt - 1.26, zt - 0.62, 2.76, 3.52], [zt - 2.64, zt - 1.34, 2.76, 3.52]], wall_c, 0.8, 0, 0.06, alu)
 		mb.box(P.call(sx * (W - 0.02), 3.14, 1.98), Vector3(0.05, 0.76, 0.03), alu, 0.4, 0, 0, 0.5)     # the sliding window's bar
 		mb.box(P.call(sx * (W - 0.02), 2.2, 0.24), Vector3(0.08, 1.1, 0.4), coal, 0.85)
-		strip.call(P.call(sx * (W - 0.04), 2.7, 0.08), P.call(sx * (W - 0.04), 3.72, 0.5), 0.12, 0.13, blk, 0.7)     # the corner pillar
+		strip.call(P.call(sx * (W - 0.04), 2.7, 0.18), P.call(sx * (W - 0.04), 3.7, 0.46), 0.12, 0.13, blk, 0.7)     # the corner pillar
 		mb.box(P.call(sx * (W - 0.06), 2.72, 1.98), Vector3(0.09, 0.05, 1.34), blk, 0.9)               # arm rest along the sill
 	wall(mb, "z", zt - dB, -W, W, fl, 4.02, [[-0.36, 0.36, fl, fl + 1.98]], wall_c, 0.8)
 	mb.box(P.call(0, fl + 0.99, dB - 0.02), Vector3(0.7, 1.96, 0.04), 0x5c6266, 0.7)
 	mb.box(P.call(0, fl + 1.5, dB - 0.05), Vector3(0.36, 0.5, 0.02), 0x1a2228, 0.1, 0, 0, 0.3)
 	mb.box(P.call(-0.27, fl + 1.0, dB - 0.07), Vector3(0.04, 0.16, 0.05), STEEL, 0.3, 0, 0, 0.8)
 	# ---- the windscreen: two panes, the wide dark pillar with its notice, a wiper hanging in front of each ----
-	var g0: Vector3 = P.call(0, 2.72, 0.02)
-	var g1: Vector3 = P.call(0, 3.68, 0.42)
+	var g0: Vector3 = P.call(0, 2.72, 0.17)
+	var g1: Vector3 = P.call(0, 3.64, 0.43)
 	var gv := (g1 - g0).normalized()
 	var gn := Vector3(1, 0, 0).cross(gv)
 	strip.call(g0 + Vector3(0, 0, -0.03), g1 + Vector3(0, 0, -0.03), 0.17, 0.1, blk, 0.8)
 	strip.call(g0.lerp(g1, 0.5) + Vector3(0, 0, -0.09), g0.lerp(g1, 0.76) + Vector3(0, 0, -0.09), 0.11, 0.006, 0x8b8d88, 0.9)
 	mb.box(P.call(0, 3.6, 0.5), Vector3(0.16, 0.1, 0.08), 0x25282b, 0.6)                              # the camera over it
-	mb.box(P.call(0, 2.7, 0.08), Vector3(2 * W, 0.08, 0.12), blk, 0.8)
+	mb.box(P.call(0, 2.7, 0.2), Vector3(2 * W, 0.08, 0.1), blk, 0.8)
+	mb.box(P.call(0, 2.71, 0.07), Vector3(2.9, 0.02, 0.16), 0xb88a24, 0.5)                             # outside: the nose's ledge and its white rail
+	mb.cyl(P.call(-1.45, 2.83, -0.04), P.call(1.45, 2.83, -0.04), 0.017, 0xb8b9b4, 0.4, 0.2, 8)
+	for x in [-1.38, -0.94, -0.48, 0.0, 0.48, 0.94, 1.38]:
+		mb.cyl(P.call(x, 2.72, 0.02), P.call(x, 2.83, -0.04), 0.012, 0xb8b9b4, 0.4, 0.2, 6)
 	mb.box(P.call(0, 3.68, 0.46), Vector3(2 * W, 0.07, 0.1), blk, 0.8)
 	for sx in [-1, 1]:
 		_wiper(g1 + Vector3(sx * 0.72, -0.05, 0.02), Vector3(1, 0, 0), -gv, 0.74, -0.5 * sx, 0.62 * sx)
