@@ -402,7 +402,14 @@ line(d,[(30,92),(45,68)],3.2); line(d,[(66,92),(51,68)],3.2)
 for y,w in((72,6),(78,10),(85,15)): line(d,[(48-w,y),(48+w,y)],2.4)
 save(im,'superchief')
 
-o=Image.new('RGBA',(106*38+10,110),(13,17,22,255))
-for i,n in enumerate(['logging','mining','scotsman','mountain','sydney','steam','diesel','electric','shinkansen','bigboy','hst','dda40x','ea','qj','zero','hudson','coal','re460','wclass','zclass','gclass','melbourne','highlands','sanfrancisco','cablecar','gp9','f7','tgv','container','london','tgvalpes','indianpacific','class710','nrclass','black5','gp40','limiteds','superchief']):
+# gotthard: a snowy peak, the white church on its hill, the line looping round below it
+im,d=new(); d.polygon([(6*S,50*S),(34*S,8*S),(48*S,28*S),(56*S,20*S),(76*S,50*S)],fill=C); d.polygon([(34*S,8*S),(24*S,23*S),(31*S,20*S),(36*S,26*S),(41*S,18*S)],fill=T)
+d.rectangle([58*S,42*S,84*S,56*S],fill=A); d.rectangle([76*S,30*S,85*S,56*S],fill=A); d.polygon([(74*S,30*S),(87*S,30*S),(80.5*S,12*S)],fill=A)
+for x in (61,67): d.rectangle([x*S,46*S,(x+3)*S,52*S],fill=T)
+line(d,[(4,60),(78,60)],4); d.arc(P(62,60,92,76),270,90,fill=C,width=int(4*S)); line(d,[(18,76),(78,76)],4); d.arc(P(4,76,32,92),90,270,fill=C,width=int(4*S)); line(d,[(18,92),(92,92)],4)
+save(im,'gotthard')
+
+o=Image.new('RGBA',(106*39+10,110),(13,17,22,255))
+for i,n in enumerate(['logging','mining','scotsman','mountain','sydney','steam','diesel','electric','shinkansen','bigboy','hst','dda40x','ea','qj','zero','hudson','coal','re460','wclass','zclass','gclass','melbourne','highlands','sanfrancisco','cablecar','gp9','f7','tgv','container','london','tgvalpes','indianpacific','class710','nrclass','black5','gp40','limiteds','superchief','gotthard']):
     o.alpha_composite(Image.open(f'/home/claude/littlerailway/godot/data/ui/icon_{n}.pngd'),(i*106,7))
 o.resize((o.width*2,o.height*2)).save('/tmp/icons.png')

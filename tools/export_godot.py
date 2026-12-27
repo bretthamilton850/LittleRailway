@@ -241,7 +241,7 @@ def finish(name, js, bin_, world):
 async def main():
     os.makedirs(OUT, exist_ok=True)
     only = sys.argv[1:]
-    jobs = ['vehicles', 'logging', 'scotsman', 'mining', 'mountain', 'sydney', 'shinkansen', 'coal', 'melbourne', 'highlands', 'sanfrancisco', 'container', 'london', 'tgvalpes', 'indianpacific', 'capitol', 'century', 'superchief']
+    jobs = ['vehicles', 'logging', 'scotsman', 'mining', 'mountain', 'sydney', 'shinkansen', 'coal', 'melbourne', 'highlands', 'sanfrancisco', 'container', 'london', 'tgvalpes', 'indianpacific', 'capitol', 'century', 'superchief', 'gotthard']
     bad = [j for j in only if j not in jobs]
     if bad: sys.exit(f'unknown part {bad}; choose from {jobs}')
     async with async_playwright() as p:

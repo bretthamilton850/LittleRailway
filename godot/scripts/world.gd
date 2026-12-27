@@ -494,7 +494,7 @@ func _portals() -> void:
 	var prev := tr.in_flag(0.0, Track.F_TUN)
 	while s < tr.L:
 		var cur := tr.in_flag(s, Track.F_TUN)
-		if cur != prev and P.size() < 12:
+		if cur != prev and P.size() < 16:
 			var sp := s - tr.ds * 0.5
 			var out := 1 if prev else -1   # which way the open air is, along the track
 			var a := tr.at(sp)
@@ -522,6 +522,8 @@ func _cutting_walls(mb, sp: float, out: int) -> void:
 	while q < PORTAL_CUT:
 		var s0 := sp + out * q
 		var s1 := sp + out * (q + 2.0)
+		if tr.in_flag(s0, Track.F_BRIDGE):   # the line comes straight off a bridge: no cutting there
+			break
 		var a := tr.at(s0)
 		var b := tr.at(s1)
 		var z := b - a

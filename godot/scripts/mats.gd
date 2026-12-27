@@ -165,7 +165,7 @@ global uniform float snow_cover;
 global uniform vec4 roof_a;   // a covered place (a station's glass roof): centre xz, along-axis; half length, half width, roof height
 global uniform vec4 roof_b;
 float covered(vec3 p){ vec2 d = p.xz - roof_a.xy; return (roof_b.x > 0. && abs(dot(d, roof_a.zw)) < roof_b.x && abs(dot(d, vec2(-roof_a.w, roof_a.z))) < roof_b.y && p.y < roof_b.z) ? 1. : 0.; }
-uniform vec4 portal_p[12]; uniform vec4 portal_d[12]; uniform int n_portal = 0; uniform float proc_far = 260.0;
+uniform vec4 portal_p[16]; uniform vec4 portal_d[16]; uniform int n_portal = 0; uniform float proc_far = 260.0;
 varying vec3 wpos; varying vec3 w0v; varying vec3 w1v;
 {NOISE}
 void vertex(){ w0v = COLOR.rgb*COLOR.rgb; w1v = vec3(UV2, COLOR.a); wpos = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz; }

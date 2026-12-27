@@ -16,6 +16,7 @@ Pick passenger, freight or tram, flick through the engines, and drive one: load 
 | | NR27 | Indian Pacific (Perth to Sydney) |
 | | Waratah A set | Sydney T1 North Shore Line |
 | | Class 710 | London, Liverpool Street to Chingford |
+| | SBB Re 460 | The Gotthard Line (Zürich to Lugano) |
 | | Shinkansen 500 Series and 0 Series | Tōkaidō Shinkansen (Tokyo to Shin-Osaka) |
 | | TGV Sud-Est | Paris to the Alps, or Lyon |
 | **Freight** | Big Boy, DDA40X "Centennial", EMD FT103, Datong QJ, EMD GP9 | any of: Pacific Northwest logging, Pilbara iron ore, Hunter Valley coal, Los Angeles containers |

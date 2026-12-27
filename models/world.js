@@ -63,6 +63,8 @@ const JOBS=[
   blurb:'The Santa Fe\'s "Train of the Stars" from Chicago to Los Angeles, about 1950: over the Mississippi, across the Kansas wheat, over Raton Pass to Albuquerque, past the red cliffs beside Route 66, over Canyon Diablo and down through the orange groves. Two nights on the way.'},
  {id:'sydney',cat:'passenger',fit:'commuter',eng:'electric',engs:['electric'],name:'T1 North Shore Line',kind:'metro',car:'coach',
   blurb:'Sydney Town Hall to Hornsby over the Harbour Bridge, stopping at 11 stations.'},
+ {id:'gotthard',cat:'passenger',fit:'commuter',eng:'re460',engs:['re460'],name:'The Gotthard Line',kind:'metro',car:'coach',pull:1.9,
+  blurb:'Over the Alps from Zürich to Lugano by the old mountain line: along Lake Lucerne, round the loops at Wassen, where the same white church goes by three times, through the summit tunnel at Göschenen, and down past castles to palm trees by the lake.'},
  {id:'london',cat:'passenger',fit:'commuter',eng:'class710',engs:['class710'],name:'Liverpool Street to Chingford',kind:'metro',car:'coach',
   blurb:'A London commuter line: out of Liverpool Street\'s great glass train shed, over the brick arches through Bethnal Green and Hackney, across the Lea marshes and through the terraced suburbs of Walthamstow to Chingford by Epping Forest. Trains run at any hour, by day or by night.'},
  {id:'tgvalpes',cat:'passenger',fit:'highspeed',eng:'tgv',engs:['tgv'],name:'TGV Paris to the Alps',kind:'metro',car:'coach',
@@ -546,7 +548,7 @@ function buildWorld(job){freeRL(RL);RL={b:[],v:[],t:[]};STATIC.length=0;TREES=[]
   if(SC.water>-50){const g=new GB();const cx=GX0+GNX*TST/2,cz=GZ0+GNZ*TST/2;const WE=Math.max(9000,GNX*TST/2+2000,GNZ*TST/2+2000);g.add({p:[-1,0,-1,1,0,-1,1,0,1,-1,0,1].map((v,i)=>i%3===1?0:v*WE),n:[0,1,0,0,1,0,0,1,0,0,1,0],i:[0,2,1,0,3,2]},{at:[cx,SC.water,cz]});WATER=g.mesh({water:true,cast:false,col:lin(SC.water3||0x14404a),sh:lin(SC.wshallow||0x4a8a7a)})}
   for(const st of SC.stations||[])buildStation(st)
   if(SC.decorate)SC.decorate(R);
-  buildTrackBed();buildBridges();buildTunnels();WIRES=job.eng==='electric'||job.eng==='class710'||job.eng==='shinkansen'||job.eng==='tgv';if(WIRES)buildWires();
+  buildTrackBed();buildBridges();buildTunnels();WIRES=job.eng==='electric'||job.eng==='class710'||job.eng==='shinkansen'||job.eng==='tgv'||job.eng==='re460';if(WIRES)buildWires();
   if(SC.rocks)buildRocks(SC.rocks,R);buildTrees(SC.trees,R);for(const o of occupied)clearGrassDisc(o[0],o[1],o[2]*.7);
   buildPeople(R);
   const W=GNX+1,hd=new Float32Array(W*(GNZ+1)*4);for(let k=0;k<W*(GNZ+1);k++){hd[k*4]=HF[k];hd[k*4+1]=GRASSW[k];hd[k*4+2]=DTF[k];hd[k*4+3]=0}

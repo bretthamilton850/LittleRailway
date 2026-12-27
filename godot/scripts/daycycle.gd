@@ -22,12 +22,12 @@ const TRIP := ["container"]
 const LAMPS := ["limiteds"]
 ## lines on a running clock (the cable car goes round and round, no legs): a run starts at a random hour (morning,
 ## midday, afternoon, golden hour, dusk or night) and the clock runs on at CLOCK_RATE times real time
-const CLOCK := ["sanfrancisco", "london"]
+const CLOCK := ["sanfrancisco", "london", "gotthard"]
 const CLOCK_RATE := 12.0
 const CLOCK_STARTS := [[7.4, 1.0], [10.0, 1.2], [13.0, 1.2], [15.5, 1.2], [17.9, 1.0], [19.4, 0.8], [21.5, 0.8]]
 ## a line's own timetable of start hours (hour, weight): the London commuter line runs from the first train before dawn
 ## through the rush hours to the last train after midnight
-const CLOCK_STARTS_BY := {"london": [[5.6, 0.7], [7.8, 1.2], [10.5, 0.9], [13.5, 0.9], [16.0, 0.9], [17.8, 1.2], [19.6, 1.0], [21.4, 1.0], [23.2, 0.8], [0.4, 0.5]]}
+const CLOCK_STARTS_BY := {"gotthard": [[7.2, 1.0], [9.2, 1.1], [11.2, 1.1], [13.2, 1.1], [15.2, 1.1], [17.2, 1.0], [18.4, 0.7], [20.6, 0.4]], "london": [[5.6, 0.7], [7.8, 1.2], [10.5, 0.9], [13.5, 0.9], [16.0, 0.9], [17.8, 1.2], [19.6, 1.0], [21.4, 1.0], [23.2, 0.8], [0.4, 0.5]]}
 const Weather := preload("res://scripts/weather.gd")
 # progress along the leg (0 at the first station, 1 at the last) -> hour of day (past 24 = next morning)
 const KEYS := {
@@ -79,11 +79,13 @@ static var asleep := false    # the night is passing
 const SOUTH := ["indianpacific"]
 ## timetable lines laid out running west along +x (z is north): the sun goes round the other way, and the HUD turns the map
 const WEST := ["superchief"]
+## clock lines laid out running south along +x (z is west)
+const SOUTHWARD := ["gotthard"]
 static var stns: Array = []       # a timetable line's stations as [middle, how far past it the train's front stops]
 static var stops: Array = []      # where the train's front stops at each, on this leg
 static var table: Array = []      # the leg's timetable as [progress 0..1, hour]
 ## lines whose nights are lifted (0..1): brighter ambient, moon and fill, a lighter night sky
-const NIGHT_LIFT := {"london": 1.0, "container": 0.6, "sanfrancisco": 0.3, "indianpacific": 1.0, "mountain": 1.0, "highlands": 2.0, "limiteds": 1.4, "superchief": 1.4}
+const NIGHT_LIFT := {"london": 1.0, "container": 0.6, "sanfrancisco": 0.3, "indianpacific": 1.0, "mountain": 1.0, "highlands": 2.0, "limiteds": 1.4, "superchief": 1.4, "gotthard": 1.4}
 const RISE := 6.0
 const SET := 19.0
 const SET_BY := {"superchief": 20.3}   # high summer: the evening train sets out in golden light
@@ -280,6 +282,8 @@ func apply(world: Node, s: float) -> void:
 	if mode == "clock":   # the real sun: rising in the east, south at noon, setting in the west (x east, z south)
 		var th := (fmod(hour, 24.0) - 6.0) / 12.0 * PI
 		d = Vector3(cos(th) * cos(el), sin(el), sin(th) * cos(el) * 0.8 + 0.25).normalized()
+		if route_id in SOUTHWARD:
+			d = Vector3(d.z, d.y, -d.x)
 	if timed():   # the same, north at noon under the southern sky
 		var th := (fmod(hour, 24.0) - 6.0) / 13.0 * PI
 		d = Vector3(cos(th) * cos(el), sin(el), (sin(th) * cos(el) * 0.8 + 0.25) * (-1.0 if route_id in SOUTH else 1.0)).normalized()
