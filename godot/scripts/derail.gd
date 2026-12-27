@@ -30,7 +30,7 @@ var saved: Array = []            # the driver's job before it happened: [objecti
 func setup() -> void:
 	LR.derail = self
 	var tr := LR.track
-	a_off = float(A_OFF.get(String(LR.eng.get("cat", "")), A_OFF_DEF))
+	a_off = float(A_OFF.get(String(LR.eng.get("fit", LR.eng.get("cat", ""))), A_OFF_DEF))
 	kap.resize(tr.N)
 	var w := maxi(1, int(round(9.0 / tr.ds)))
 	for i in tr.N:
@@ -97,6 +97,8 @@ func in_points() -> bool:
 	var j := LR.jobs
 	var tr := LR.track
 	if g.train.route == Track.BR:
+		if LR.branch and LR.branch.B.get("fast", false):   # high-speed points: only the curve's own limit
+			return false
 		# through the branch's points (its first 34 m, round the corner off La Trobe St)
 		for v in g.train.vehs:
 			if v.sc > float(tr.br.sp) and v.sc < float(tr.br.sp) + 34.0:

@@ -145,23 +145,6 @@ function buildChurch(st){if(!st)return;let F=null;for(const[ds,lat]of[[90,-60],[
   for(const z of[-6,0,6])for(const sx of[-1,1])g.box(.1,3,1.2,{c:0x26323c,r:.1,m:.4,R:F.R,at:P([sx*4.55,4.5,z])});
   for(let k=0;k<12;k++){const q=P([-10+(k%4)*2.2,0,6+Math.floor(k/4)*2.4]);g.box(.5,.8,.15,{c:0x8a867c,r:.95,at:[q[0],heightAt(q[0],q[2])+.4,q[2]]})}   // the churchyard
   addStatic(g.mesh());occupied.push([F.at[0],F.at[2],18])}
-/* ---------- scene: country passenger loop ---------- */
-function sceneCountry(){const pts=[];const N=28,RR=760;for(let k=0;k<N;k++){const a=k/N*6.2832;const r=RR*(1+.15*Math.sin(2*a+.4)+.07*Math.sin(3*a+1.9)+.03*Math.sin(5*a+.7));pts.push([r*Math.cos(a),14+9*Math.sin(2*a+.5)+4*Math.sin(3*a+1),r*Math.sin(a)*.85])}
-  return{id:'country',closed:true,cell:20,margin:900,water:-1.2,water3:0x14404a,wshallow:0x4a8a7a,grass:true,
-  sky:{top:0x3b7fd4,hor:0xbcdaf0,sun:[.5,.62,.35],sunC:0xfff0d8,gnd:0x6d7a45,cloud:.85,exp:.82,fog:1/1600},
-  g:{snowL:999,sandL:-.4},tp:{grassA:0x34532a,grassB:0x56742f,dry:0x8a8256,rock:0x7a736b,snow:0xf2f4f8,sand:0x9c8a66,grav:0x7f776c},pts,
-  nat(x,z){const r=Math.hypot(x,z);let h=14+fbm(x/280,z/280,4,11)*24+fbm(x/60,z/60,3,5)*2.5+sstep(950,1500,r)*120*(.55+.45*fbm(x/200,z/200,2,7));
-    const rd=Math.abs(x-(90+60*Math.sin(z/170)));if(rd<40)h=lerp(h,-3.8,1-sstep(10,40,rd));return h},
-  flags(){},
-  /* each platform stands on solid ground (no viaducts) and takes 10 InterCity 125 coaches */
-  stations:[['Ashford',.16],['Brookleigh',.33],['Millbrook',.52],['Hawthorn Hill',.86]].map(([name,f])=>({name,f,len:platLen('country'),style:'country',sign:'#24402c',signText:'#f2e8cc'})),
-  rocks:{n:250,cols:[0x9a958a,0x86827a],size:[.4,1.4],dens:(x,z,h)=>.5},
-  trees:{n:5000,t:[['round',.5],['pine',.32],['bush',.18]],dens:(x,z,h)=>.35+.65*sstep(-.1,.3,fbm(x/300,z/300,3,51))},
-  decorate(R){buildChurch(STN[2]);buildChurch(STN[0]);for(const st of STN)buildTown(st.s,26,{spread:320});buildCountryside(R);buildHedgerows(R);
-    const g=new GB();let n=0,t=0;while(n<60&&t<900){t++;const x=(R()-.5)*1800,z=(R()-.5)*1500;if(!okPlace(x,z,3))continue;const[d]=nearestTrack(x,z);if(d<20)continue;const y=heightAt(x,z);if(y<SC.water+.5)continue;
-      const RR2=eul([0,R()*6.28,0]);const P=lp=>[x+RR2[0]*lp[0]+RR2[6]*lp[2],y+lp[1],z+RR2[2]*lp[0]+RR2[8]*lp[2]];
-      g.add(sphP(1,10,7),{c:0xf0ece2,r:1,s:[.48,.42,.7],R:RR2,at:P([0,.75,0])});g.box(.26,.3,.36,{c:0x2b2522,r:.8,R:RR2,at:P([0,.95,.72])});for(const[a,b]of[[.2,.35],[-.2,.35],[.2,-.35],[-.2,-.35]])g.box(.1,.5,.1,{c:0x2b2522,R:RR2,at:P([a,.25,b])});n++}
-    addStatic(g.mesh())}}}
 
 /* ---------- countryside: farms with patchwork fields, and villages between the stations ----------
    Fields are thin sheets laid on the terrain's own grid (same vertices, so they never sink into it), a few dozen
@@ -668,36 +651,14 @@ function buildCityLandmarks(R,st){const g=new GB(),pv=new GB();const F=frS(st.s-
 /* ---------- scene: mountain express ---------- */
 /* the chalet's lake: an ellipse just uphill (south) of the summit station, its surface a few metres below the line */
 const MLAKE={x:20,z:-1775,a:200,b:92,y:449,q(x,z){return Math.hypot((x-this.x)/this.a,(z-this.z)/this.b)}};
-function sceneMountain(){const raw=[[0,22,2500],[-500,24,2420],[-900,34,2050],[-1050,55,1400],[-950,85,700],[-1100,120,0],[-1000,160,-700],[-750,195,-1400],[-400,220,-2000],[0,228,-2260],[400,222,-2050],[800,200,-1450],[1050,165,-750],[1000,125,0],[1100,90,700],[950,60,1400],[850,35,2050],[450,24,2420]];
-  /* climb about 430 m from the city to the chalet, up into the snow */
-  const pts=raw.map(([x,y,z])=>[x*.72,22+(y-22)*2.1,z*.72]);
-  return{id:'mountain',closed:true,cell:22,margin:900,water:0,water3:0x123f55,wshallow:0x3f8f9a,grass:true,snow:false,
-  sky:{top:0x3e78c4,hor:0xd2e2f0,sun:[-.4,.62,.5],sunC:0xfff3e4,gnd:0x7a8a70,cloud:.6,exp:.82,fog:1/2600},
-  g:{snowL:255,sandL:.8},tp:{grassA:0x3a5a2a,grassB:0x6a8a3a,dry:0x9a9058,rock:0x6e6a66,snow:0xdde3ec,sand:0xa89a80,grav:0x77706a},pts,
-  nat(x,z){const p=sstep(1500,-1500,z);let h=24+410*p+fbm(x/300,z/300,4,81)*(30+110*p)+fbm(x/80,z/80,3,82)*(3+5*p);
-    h+=sstep(650,1250,Math.abs(x))*(200+620*p)*(.6+.4*Math.abs(fbm(x/250,z/250,3,83)));h+=sstep(-1450,-2150,z)*560*(.6+.4*fbm(x/200,z/200,2,84));
-    const lk=Math.hypot(x/330,(z-150)/520);if(lk<1.4)h=lerp(h,-7,1-sstep(.75,1.35,lk));
-    /* a clear mountain lake in a hollow just above the chalet, on the uphill side of the line */
-    // the hollow: a gently rising shore round the water, blending into the mountainside further out (a cirque)
-    const q=MLAKE.q(x,z);if(q<2.6){const bed=MLAKE.y-1.2-9*Math.max(0,1-q*q),rim=MLAKE.y+1.2+Math.max(0,q-1)*14;h=q<1?lerp(bed,rim,sstep(.8,1.02,q)):lerp(Math.max(rim,Math.min(h,rim+3)),h,sstep(1.5,2.6,q))}
-    return h},
-  flags(){},flatStations:true,post:(x,z,h)=>applyFlatSpots(x,z,h),
-  paveF(x,z){return .45*Math.max(1-sstep(200,320,Math.hypot(x,z-1800)),1-sstep(280,440,Math.hypot(x,z-2100)))},grassK(x,z){return (1-this.paveF(x,z)/.92)*sstep(1,1.12,MLAKE.q(x,z))},
-  stations:[{name:'Vancouver',at:[0,1800],len:platLen('mountain'),style:'terminal'},{name:'Banff',at:[0,-1627],len:platLen('mountain'),style:'chalet',flat:[[-14,20],[16,20],[50,30],[85,32],[118,28]]}],
-  rocks:{n:1200,cols:[0x8d8c88,0x7a7a78,0x9c9a94,0x6c6b68],size:[.5,3],dens:(x,z,h)=>h<1||MLAKE.q(x,z)<1.08?0:.25+.75*sstep(120,460,h)},
-  /* a thick pine forest from the edge of the city up to the snow line (about halfway up), thinning out above it;
-     beside the line only the front row is close-set (those are the detailed trees in the Godot game) */
-  trees:{n:24000,t:[['pine',.82],['round',.1],['bush',.08]],pick:(x,z,h,t)=>h>245?'snowpine':h<70&&t==='pine'&&z>1300?'round':t,
-    dens:(x,z,h,d)=>{if(h<1||h>520||MLAKE.q(x,z)<1.15)return 0;const city=1-sstep(1250,1500,z);const up=h<240?1:h<300?lerp(1,.18,(h-240)/60):h<420?.14:.06;return (d<22?.38:1)*up*(.25+.75*city)*(.75+.25*sstep(-.2,.2,fbm(x/260,z/260,3,85)))}},
-  decorate(R){const city=STN[0],ch=STN[1];buildTerminal(city);buildBanff(ch,R);buildMountainLake(R,ch);const F=frS(city.s,-10,0),T0=TR.T[sI(city.s)];buildCityLandmarks(R,city);buildDistrict(F.at[0],F.at[2]+300,{radius:440,hmax:150,yaw:Math.atan2(T0[0],T0[2]),tree:'round',park:.05,dense:true});{const cp=F.at;buildTrackside(0,TR.L,{w:s=>{const p=trackAt(s);return 1-sstep(350,700,Math.hypot(p[0]-cp[0],p[2]-cp[2]-200))},gap:26,towers:.6})}
-    for(const st of[city])buildTown(st.s,30,{spread:900,lat0:120,lat1:300});addBoats(5,R,[-400,-600,400,1000],0xf2f0e8)}}}
 
 /* ---------- Sydney: T1 North Shore Line ---------- */
 const SYD=[['Central',-33.8832,151.2063,18],[null,-33.8790,151.2068,12],['Town Hall',-33.8731,151.2069,4],['Wynyard',-33.8656,151.2063,4],[null,-33.8612,151.2071,26],[null,-33.8586,151.2084,43],[null,-33.8523,151.2103,46],[null,-33.8488,151.2113,44],
   ['Milsons Point',-33.8461,151.2118,42],[null,-33.8433,151.2104,44],['North Sydney',-33.8406,151.2071,45],['Waverton',-33.8382,151.1978,42],['Wollstonecraft',-33.8323,151.1906,46],['St Leonards',-33.8231,151.1946,58],['Artarmon',-33.8090,151.1847,56],
   ['Chatswood',-33.7969,151.1810,62],['Roseville',-33.7838,151.1776,70],['Lindfield',-33.7759,151.1690,76],['Killara',-33.7660,151.1621,80],['Gordon',-33.7560,151.1540,82],['Pymble',-33.7443,151.1430,88],['Turramurra',-33.7329,151.1290,104],
   ['Warrawee',-33.7234,151.1211,108],['Wahroonga',-33.7181,151.1166,112],['Waitara',-33.7098,151.1039,110],['Hornsby',-33.7030,151.0990,104]];
-const SYK=.45,sydXY=(lat,lon)=>[(lon-151.2063)*92500*SYK,-(lat+33.8832)*110950*SYK],sydLL=(x,z)=>[-33.8832-z/(110950*SYK),151.2063+x/(92500*SYK)];
+let SYD_AT=[0,0];   // where Central stands: the origin on the North Shore line, moved to the end of the Indian Pacific's
+const SYK=.45,sydXY=(lat,lon)=>[SYD_AT[0]+(lon-151.2063)*92500*SYK,SYD_AT[1]-(lat+33.8832)*110950*SYK],sydLL=(x,z)=>[-33.8832-(z-SYD_AT[1])/(110950*SYK),151.2063+(x-SYD_AT[0])/(92500*SYK)];
 function harbourDepth(x,z){const[lat,lon]=sydLL(x,z);const south=lerp(-33.8592+.0010*Math.sin(lon*900)+.0006*Math.sin(lon*2300),-33.8566,1-sstep(.0010,.0028,Math.abs(lon-151.2086))),north=-33.8482-.0007*Math.sin(lon*700+1);
   let d=Math.min(lat-south,north-lat)*110950*SYK;const op=Math.hypot((lat+33.8578)*110950,(lon-151.2152)*92500)*SYK;if(op<70)d=Math.min(d,(op-70));const kp=Math.hypot((lat+33.8505)*110950,(lon-151.2150)*92500)*SYK;if(kp<140)d=Math.min(d,kp-140);return d}
 /* Sydney Harbour Bridge (1932): a two-hinged steel arch, 503 m between the bearings. Each of the two arch trusses
@@ -872,7 +833,7 @@ function buildSydneySkyline(){const g=new GB();const HS=.55,YAW=-.12;const out=[
   if(!g.empty)addStatic(g.mesh());return out}
 const SYD_SKIP=new Set(['Central','Milsons Point','Waverton','St Leonards','Roseville','Killara','Pymble','Warrawee','Waitara']);
 const SYD_BUSY={'Town Hall':34,Wynyard:34,'North Sydney':30,Chatswood:30,Hornsby:26};
-function sceneSydney(){URB=[['Central',650],['Town Hall',550],['Wynyard',550],['North Sydney',380],['St Leonards',260],['Chatswood',360],['Hornsby',240]].map(([n,r])=>{const q=SYD.find(e=>e[0]===n);const[x,z]=sydXY(q[1],q[2]);return[x,z,r]});const pts=SYD.map(([n,lat,lon,y])=>{const[x,z]=sydXY(lat,lon);return[x,y,z]});
+function sceneSydney(){SYD_AT=[0,0];URB=[['Central',650],['Town Hall',550],['Wynyard',550],['North Sydney',380],['St Leonards',260],['Chatswood',360],['Hornsby',240]].map(([n,r])=>{const q=SYD.find(e=>e[0]===n);const[x,z]=sydXY(q[1],q[2]);return[x,z,r]});const pts=SYD.map(([n,lat,lon,y])=>{const[x,z]=sydXY(lat,lon);return[x,y,z]});
   const stations=[];return{id:'sydney',closed:false,cell:24,margin:700,flatW:36,water:0,water3:0x0e4466,wshallow:0x2a8a9a,grass:true,
   sky:{top:0x2f7ad6,hor:0xc6def2,sun:[.45,.7,.5],sunC:0xfff2dc,gnd:0x6d7a50,cloud:.5,exp:.84,fog:1/3200},
   paveF(x,z){let w=0;for(const[cx,cz,r]of URB)w=Math.max(w,1-sstep(r*.55,r,Math.hypot(x-cx,z-cz)));return w*.45},grassK(x,z){let w=0;for(const[cx,cz,r]of URB)w=Math.max(w,1-sstep(r*.55,r,Math.hypot(x-cx,z-cz)));return 1-.6*w},
@@ -1313,7 +1274,7 @@ function buildTkNoiseWalls(){const g=new GB();for(let k=0;k<TR.N;){const p=TR.P[
     for(const sx of[-1,1])ribSharp(g,sx<0?[[-6.2,-.4],[-6.2,2.2],[-6.4,2.2],[-6.4,-.4]]:[[6.4,-.4],[6.4,2.2],[6.2,2.2],[6.2,-.4]],k,e-k,{c:0xb8bcc0,r:.7,mode:3});k=e}else k++}
   addStatic(g.mesh())}
 
-const SCENES={logging:sceneLogging,country:sceneCountry,mining:sceneMining,mountain:sceneMountain,sydney:sceneSydney,shinkansen:sceneTokaido,coal:sceneCoal,highlands:()=>sceneHighlands()};
+const SCENES={logging:sceneLogging,mining:sceneMining,sydney:sceneSydney,shinkansen:sceneTokaido,coal:sceneCoal,highlands:()=>sceneHighlands()};
 
 /* ---------- detailed logging camp and timber wharf ---------- */
 const CORR=11;   /* shader mode: corrugated iron (ridges, galvanised mottling, rust streaks) */

@@ -1,61 +1,77 @@
 'use strict';
 /* ---------- engines and jobs ----------
-   Every engine and every route has a category; a route is worked by the engines of its category.
-     passenger: country, mountain, highlands       freight: logging, mining, coal
-     commuter:  sydney                             highspeed: shinkansen
-     tram:      melbourne, sanfrancisco (each job's `engs` limits it to its own engines)
+   Every engine and every route has a category (passenger, freight, tram); a route is worked by the engines of its
+   category, or only those in its own `engs`. Commuter and high-speed trains are passenger ones with a `fit`.
    An engine's `wagons` is how many coaches or wagons it hauls (power cars, tenders and rear driving cars aren't counted).
    A route's `car` is the kind of wagon it uses: coaches, log cars or ore hoppers.
    Stations, platforms and freight sidings are built for up to MAX_WAGONS of the longest engine in the category. */
 const MAX_WAGONS=10;
 const MAX_CAT={commuter:6,tram:0};   // the most cars a category may run: commuter trains six, trams as built
-const maxWagons=cat=>MAX_CAT[cat]??MAX_WAGONS;
-const CATS={passenger:'Passenger',freight:'Freight',commuter:'Commuter',highspeed:'High-Speed',tram:'Tram'};
+const maxWagons=fit=>MAX_CAT[fit]??MAX_WAGONS;
+const CATS={passenger:'Passenger',freight:'Freight',tram:'Tram'};
+const fitOf=x=>x.fit||x.cat;   // commuter and high-speed trains are passenger trains with a `fit` of their own: it sets the platforms, the most cars, and how fast they take a curve
 /* platform length (m) for each category: MAX_WAGONS of the longest engine in it, plus a few metres to stop in.
    passenger: InterCity 125, 2 power cars + 10 Mk3 coaches = 264 m;  commuter (six cars at most): Re 460 + 6 EW IV coaches + Bt = 207 m;
    bullet: Shinkansen, 2 end cars + 10 = 306 m.  tools/check_platforms.py checks these against the exported trains. */
 const PLATFORM={passenger:272,commuter:212,highspeed:314,tram:72};   // a tram stop: twice the G class (about 25 m) and more, so there's room to stop without backing up
-function platLen(jobId){return PLATFORM[JOBS.find(j=>j.id===jobId).cat]}
+function platLen(jobId){return PLATFORM[fitOf(JOBS.find(j=>j.id===jobId))]}
 const ENGINES=[
  {id:'steam',cat:'passenger',wagons:4,name:'LNER A3 – "Flying Scotsman"',type:'Steam engine',blurb:'LNER A3 Flying Scotsman as BR No. 60103: Brunswick green, smoke deflectors and a double chimney. Top speed 145 km/h.',vmax:40.28,acc:.5,brk:1.1,dial:160,sp:48,pw:70},
  {id:'diesel',cat:'freight',wagons:8,name:'EMD FT103',type:'Diesel engine',blurb:'FT 103, the 1939 demonstrator that sold the diesel to America\'s freight railroads: dark blue and yellow, the GM shield on its bulldog nose. Top speed 105 km/h.',vmax:29.17,acc:.75,brk:1.3,dial:120,sp:35,pw:95},
- {id:'electric',cat:'commuter',wagons:4,name:'Downer/CRRC A set – "Waratah"',type:'Electric train',blurb:'Sydney\'s silver and yellow double-decker. Top speed 115 km/h.',vmax:31.94,acc:1.7,brk:1.5,dial:140,sp:38,pw:85},
+ {id:'electric',cat:'passenger',fit:'commuter',wagons:4,name:'Downer/CRRC A set – "Waratah"',type:'Electric train',blurb:'Sydney\'s silver and yellow double-decker. Top speed 115 km/h.',vmax:31.94,acc:1.7,brk:1.5,dial:140,sp:38,pw:85},
  {id:'bigboy',cat:'freight',wagons:10,name:'ALCO 4000 class – "Big Boy"',type:'Steam engine',blurb:'Union Pacific 4014: a 4-8-8-4 articulated giant, the biggest steam engine ever built. Top speed 110 km/h.',vmax:30.56,acc:.5,brk:1.1,dial:120,sp:37,pw:100},
- {id:'hst',cat:'passenger',wagons:5,name:'BREL Class 43 (HST) – "InterCity 125"',type:'Diesel high-speed train',blurb:'British Rail\'s InterCity 125: Class 43 power cars at each end, Mark 3 coaches between, in InterCity Executive grey. Top speed 200 km/h.',vmax:55.56,acc:.75,brk:1.2,dial:240,sp:67,pw:85},
+ {id:'hst',cat:'passenger',wagons:5,name:'BREL Class 43 (HST) – "InterCity 125"',type:'Diesel high-speed train',blurb:'British Rail\'s InterCity 125: Class 43 power cars at each end, Mark 3 coaches between, in the original blue and yellow. Top speed 200 km/h.',vmax:55.56,acc:.75,brk:1.2,dial:240,sp:67,pw:85},
  {id:'ea',cat:'passenger',wagons:4,name:'EMC EA/EB – B&O 51',type:'Diesel engine',blurb:'The Baltimore & Ohio\'s first streamlined diesel, 1937: an EA cab unit and its EB booster, 3,600 hp from four Winton V12s, in royal blue, grey and gold. Top speed 145 km/h.',vmax:40.28,acc:.65,brk:1.2,dial:160,sp:44,pw:85},
  {id:'hudson',cat:'passenger',wagons:5,name:'ALCO J-3a – "Dreyfuss Hudson"',type:'Steam engine',blurb:'New York Central 5450, 1938: a 4-6-4 under Henry Dreyfuss\'s streamlined shroud, built to haul the 20th Century Limited. 79-inch disc drivers, a booster under the cab. Top speed 150 km/h.',vmax:41.67,acc:.55,brk:1.1,dial:160,sp:50,pw:85},
  {id:'qj',cat:'freight',wagons:7,name:'Datong QJ – "Qianjin"',type:'Steam engine',blurb:'China Railways\' 2-10-2 heavy freight engine, "Forward": 4,700 built at Datong and elsewhere, 1956-88, the last steam class in mass production anywhere. Top speed 80 km/h.',vmax:22.22,acc:.45,brk:1.0,dial:100,sp:28,pw:80},
  {id:'dda40x',cat:'freight',wagons:10,name:'EMD DDA40X – "Centennial"',type:'Diesel engine',blurb:'Union Pacific\'s 6,600 hp giant: two 16-cylinder engines on one 30 m frame, the most powerful single-unit diesel ever built. Top speed 110 km/h.',vmax:30.56,acc:.85,brk:1.3,dial:120,sp:37,pw:100},
  {id:'f7',cat:'passenger',wagons:4,name:'EMD F7 – "Warbonnet"',type:'Diesel engine',blurb:'EMD\'s F7, 1949: the bulldog-nosed cab unit that pulled America\'s streamliners, 1,500 hp from a 16-567B. Santa Fe 315 in the red, yellow and silver "Warbonnet" of the Super Chief. Top speed 145 km/h.',vmax:40.28,acc:.7,brk:1.2,dial:160,sp:44,pw:85},
+ {id:'nrclass',cat:'passenger',wagons:10,name:'Goninan NR class – NR27',type:'Diesel engine',blurb:'Australia\'s workhorse diesel, built at Newcastle and Perth from 1996: 4,020 hp and 132 tonnes. NR27 wears the blue and yellow of the Indian Pacific, with ten stainless steel cars behind it. Top speed 115 km/h.',vmax:31.94,acc:.85,brk:1.2,dial:120,sp:38,pw:95},
+ {id:'black5',cat:'passenger',wagons:5,name:'LMS Class 5 – "Black Five"',type:'Steam engine',blurb:'Stanier\'s go-anywhere 4-6-0 of 1934: 842 were built. 45407 is a regular on the Jacobite, in lined black with maroon Mark 1 coaches. Top speed 145 km/h.',vmax:40.28,acc:.55,brk:1.1,dial:160,sp:40,pw:70},
+ {id:'gp40',cat:'passenger',wagons:8,name:'EMD GP40-3 – "Rocky Mountaineer"',type:'Diesel engine',blurb:'A 3,000 hp road switcher, first built in the 1960s and since rebuilt. 8021 wears the Rocky Mountaineer\'s navy, white and gold, with eight glass-domed coaches behind it. Top speed 105 km/h.',vmax:29.17,acc:.75,brk:1.2,dial:120,sp:35,pw:85},
  {id:'gp9',cat:'freight',wagons:5,name:'EMD GP9 – "Geep"',type:'Diesel engine',blurb:'EMD\'s 1,750 hp general-purpose road switcher, 1954: a long hood, a cab and a short hood on one frame, the engine that replaced steam on branch lines everywhere. Canadian National 7225 in red and black. Top speed 105 km/h.',vmax:29.17,acc:.8,brk:1.3,dial:120,sp:35,pw:90},
- {id:'zero',cat:'highspeed',wagons:5,name:'Hitachi/Kawasaki et al. 0 Series – "Dango-bana"',type:'Bullet train',blurb:'The first bullet train, 1964: ivory and blue, a round "dumpling" nose with a glowing cap, every axle motored. Top speed 220 km/h.',vmax:61.11,acc:.8,brk:1.4,dial:240,sp:73,pw:95},
- {id:'re460',cat:'commuter',wagons:6,name:'SBB/SLM/ABB Re 460',type:'Electric locomotive',blurb:'Swiss Federal Railways\' Lok 2000, 1991: a 6,100 kW Bo\'Bo\' styled by Pininfarina, in SBB red, hauling EW IV InterCity coaches with a driving trailer at the far end. Top speed 200 km/h.',vmax:55.56,acc:.85,brk:1.3,dial:240,sp:67,pw:90},
+ {id:'zero',cat:'passenger',fit:'highspeed',wagons:5,name:'Hitachi/Kawasaki et al. 0 Series – "Dango-bana"',type:'Bullet train',blurb:'The first bullet train, 1964: ivory and blue, a round "dumpling" nose with a glowing cap, every axle motored. Top speed 220 km/h.',vmax:61.11,acc:.8,brk:1.4,dial:240,sp:73,pw:95},
+ {id:'class710',cat:'passenger',fit:'commuter',wagons:2,name:'Bombardier Class 710 "Aventra"',type:'Electric train',blurb:'London Overground\'s four-car electric, built in Derby and at work out of Liverpool Street since 2020: walk-through cars, orange doors and a big raked windscreen. Top speed 120 km/h.',vmax:33.33,acc:1.7,brk:1.5,dial:140,sp:40,pw:85},
+ {id:'re460',cat:'passenger',fit:'commuter',wagons:6,name:'SBB/SLM/ABB Re 460',type:'Electric locomotive',blurb:'Swiss Federal Railways\' Lok 2000, 1991: a 6,100 kW Bo\'Bo\' styled by Pininfarina, in SBB red, hauling EW IV InterCity coaches with a driving trailer at the far end. Top speed 200 km/h.',vmax:55.56,acc:.85,brk:1.3,dial:240,sp:67,pw:90},
  {id:'wclass',cat:'tram',wagons:0,name:'MMTB W class (W8)',type:'Tram',blurb:'Melbourne\'s icon, 1923-56: a drop-centre bogie tram in green and gold with cream, its varnished saloons and sliding doors. Restored as W8s for the City Circle. Top speed 40 km/h on the City Circle.',vmax:11.11,acc:.9,brk:1.4,dial:60,sp:14,pw:35},
  {id:'zclass',cat:'tram',wagons:0,name:'Comeng Z class (Z3)',type:'Tram',blurb:'Comeng\'s 1979 Z3 from Dandenong: a 16.6 m single-unit bogie tram with AEG chopper control, three doors a side, in Yarra Trams white and green. Top speed 70 km/h.',vmax:19.44,acc:1.4,brk:1.6,dial:80,sp:24,pw:55},
  {id:'gclass',cat:'tram',wagons:0,name:'Alstom Flexity 2 – "G class"',type:'Tram',blurb:'Melbourne\'s next generation tram, built by Alstom in Dandenong from 2024: three low-floor sections, about 25 m long, four doors a side, 420 kW. Top speed 80 km/h.',vmax:22.22,acc:1.3,brk:1.6,dial:80,sp:27,pw:60},
  {id:'cablecar',cat:'tram',wagons:0,name:'San Francisco cable car (Powell-Hyde)',type:'Cable car',blurb:'Hallidie\'s idea of 1873, still climbing Nob Hill: no motor at all. The gripman pulls the grip lever to clamp the car onto the steel cable running under the street at 15 km/h, and lets go to stop. Top speed 15 km/h, the speed of the cable.',vmax:4.17,acc:1.0,brk:1.6,dial:20,sp:5,pw:20},
- {id:'tgv',cat:'highspeed',wagons:6,name:'Alsthom TGV Sud-Est',type:'High-speed train',blurb:'France\'s first TGV, 1981: a power car at each end and articulated trailers between them, in the orange of the Paris-Lyon line. It set a world record of 380 km/h. Top speed 270 km/h.',vmax:75.0,acc:.9,brk:1.5,dial:300,sp:90,pw:100},
- {id:'shinkansen',cat:'highspeed',wagons:6,name:'Hitachi/Kawasaki Shinkansen 500 Series',type:'Bullet train',blurb:'JR West\'s 500 series: a 15 m kingfisher-beak nose, a round body and a fighter-jet cockpit. Top speed 300 km/h.',vmax:83.33,acc:1.0,brk:1.6,dial:320,sp:100,pw:100}];
+ {id:'tgv',cat:'passenger',fit:'highspeed',wagons:6,name:'Alsthom TGV Sud-Est',type:'High-speed train',blurb:'France\'s first TGV, 1981: a power car at each end and articulated trailers between them, in the orange of the Paris-Lyon line. It set a world record of 380 km/h. Top speed 270 km/h.',vmax:75.0,acc:.9,brk:1.5,dial:300,sp:90,pw:100},
+ {id:'shinkansen',cat:'passenger',fit:'highspeed',wagons:6,name:'Hitachi/Kawasaki Shinkansen 500 Series',type:'Bullet train',blurb:'JR West\'s 500 series: a 15 m kingfisher-beak nose, a round body and a fighter-jet cockpit. Top speed 300 km/h.',vmax:83.33,acc:1.0,brk:1.6,dial:320,sp:100,pw:100}];
 const JOBS=[
  {id:'logging',cat:'freight',eng:'bigboy',name:'Pacific Northwest Logging Line',kind:'freight',car:'logcar',cargo:'logs',
   blurb:'Load Douglas fir at the camp in the Cascade foothills, run down through the rainforest to the Puget Sound dock and unload onto a barge.'},
- {id:'country',cat:'passenger',eng:'steam',name:'English Countryside Loop',kind:'loop',car:'coach',
-  blurb:'A loop through green English hills, hedgerows and village churches, stopping at every station to swap passengers.'},
+ {id:'scotsman',cat:'passenger',eng:'steam',engs:['steam','hst'],name:'The Flying Scotsman',kind:'terminus',car:'coach',pull:1.7,
+  blurb:'The ten o\'clock from London King\'s Cross: York and its Minster, Durham on its hill, over the Tyne to Newcastle, then beside the North Sea past Bamburgh and Lindisfarne, over the border and into Edinburgh under the castle by teatime.'},
  {id:'mining',cat:'freight',eng:'diesel',name:'Pilbara Iron Ore Mine',kind:'freight',car:'ore',cargo:'ore',
   blurb:'Fill the hoppers at the mine in the red Pilbara, cross the spinifex country and drop the ore onto the conveyor to the ship at the port.'},
  {id:'coal',cat:'freight',eng:'qj',name:'Hunter Valley Coal Line',kind:'freight',car:'coal',cargo:'coal',loadFar:true,yard:true,
   blurb:'Steam-era Newcastle: pick up the empties in the yard by the harbour, climb up the Hunter Valley to the colliery, fill up under the bin and bring the coal back down to the yard hopper.'},
- {id:'mountain',cat:'passenger',eng:'hst',name:'Rocky Mountaineer',kind:'loop',car:'coach',
-  blurb:'From Vancouver up through the forests and snowy peaks of the Canadian Rockies to Banff, then back down a different way.'},
- {id:'highlands',cat:'passenger',eng:'steam',name:'Scottish Highlands',kind:'terminus',car:'coach',
-  blurb:'Fort William to Mallaig: along Loch Eil, over the curved Glenfinnan Viaduct and past the lochs to the harbour. By day, leaving in the morning and arriving after sunset, or as the night sleeper, arriving at dawn. Turn the engine at the end.'},
- {id:'sydney',cat:'commuter',eng:'electric',name:'T1 North Shore Line',kind:'metro',car:'coach',
+ {id:'container',cat:'freight',eng:'dda40x',name:'Los Angeles Container Run',kind:'freight',car:'flat',cargo:'containers',yard:true,shed:true,
+  blurb:'Hobart Yard to the Port of Long Beach down the Alameda Corridor: take your engine out of the shed, back onto the empty flatcars, pick up containers at three warehouses, load them onto the ship at the port, then bring the empties home and put the engine away. Leave at dawn and reach the port at dusk, or run through the night.'},
+ {id:'mountain',cat:'passenger',eng:'gp40',engs:['gp40'],name:'Rocky Mountaineer',kind:'terminus',car:'coach',pull:1.7,
+  blurb:'Two days through the Rockies, all of it in daylight: Vancouver, the Fraser Canyon and a night in Kamloops, then the Spiral Tunnel, Lake Louise and Morant\'s Curve to Banff.'},
+ {id:'highlands',cat:'passenger',eng:'black5',engs:['black5'],name:'The Jacobite',kind:'terminus',car:'coach',
+  blurb:'The West Highland Line from Fort William to Mallaig: by day the Jacobite steam run along Loch Eil, over the Glenfinnan Viaduct (have your camera ready) and past the lochs to the harbour; or the night sleeper, arriving at dawn.'},
+ {id:'indianpacific',cat:'passenger',eng:'nrclass',engs:['nrclass'],name:'Indian Pacific',kind:'terminus',car:'coach',pull:2.2,
+  blurb:'Australia from ocean to ocean in under eight minutes: leave Perth in the morning, Kalgoorlie at midday, dinner under the stars at Rawlinna on the Nullarbor, Adelaide the next day, Broken Hill that evening and Sydney the morning after. Then take the train back to Perth.'},
+ {id:'limiteds',cat:'passenger',eng:'hudson',engs:['ea','hudson'],name:'The Chicago Limiteds',kind:'terminus',car:'coach',pull:1.1,
+  scenes:{ea:'capitol',hudson:'century'},names:{ea:'Capitol Limited',hudson:'20th Century Limited'},
+  blurb:'Two great trains of 1938 on one line out of Chicago. In Ohio it divides: the B&O diesel takes the Capitol Limited to Washington by Pittsburgh and Harpers Ferry; the Hudson takes the 20th Century Limited to New York along Lake Erie and down the Hudson River. By day, or overnight.'},
+ {id:'superchief',cat:'passenger',eng:'f7',engs:['f7'],name:'Super Chief',kind:'terminus',car:'coach',pull:1.3,
+  blurb:'The Santa Fe\'s "Train of the Stars" from Chicago to Los Angeles, about 1950: over the Mississippi, across the Kansas wheat, over Raton Pass to Albuquerque, past the red cliffs beside Route 66, over Canyon Diablo and down through the orange groves. Two nights on the way.'},
+ {id:'sydney',cat:'passenger',fit:'commuter',eng:'electric',engs:['electric'],name:'T1 North Shore Line',kind:'metro',car:'coach',
   blurb:'Sydney Town Hall to Hornsby over the Harbour Bridge, stopping at 11 stations.'},
+ {id:'london',cat:'passenger',fit:'commuter',eng:'class710',engs:['class710'],name:'Liverpool Street to Chingford',kind:'metro',car:'coach',
+  blurb:'A London commuter line: out of Liverpool Street\'s great glass train shed, over the brick arches through Bethnal Green and Hackney, across the Lea marshes and through the terraced suburbs of Walthamstow to Chingford by Epping Forest. Trains run at any hour, by day or by night.'},
+ {id:'tgvalpes',cat:'passenger',fit:'highspeed',eng:'tgv',engs:['tgv'],name:'TGV Paris to the Alps',kind:'metro',car:'coach',
+  blurb:'From Paris Gare de Lyon across the farmland of Burgundy and over the Saône viaduct to the junction. Set the points: straight on climbs into the snowy Alps to Bourg-Saint-Maurice, the other way runs down to Lyon Part-Dieu.'},
  {id:'melbourne',cat:'tram',eng:'wclass',engs:['wclass','zclass','gclass'],name:'Melbourne City Circle',kind:'loop',car:'coach',first:'Flinders Street Station',
   blurb:'Round Melbourne\'s CBD on the free City Circle: Flinders Street Station, Docklands, Melbourne Central, the State Library and Parliament House. Stop at the red lights, and watch for the traffic crossing your path.'},
  {id:'sanfrancisco',cat:'tram',eng:'cablecar',engs:['cablecar'],name:'Powell-Hyde Cable Car',kind:'loop',car:'coach',first:'Powell & Market',
   blurb:'San Francisco\'s cable car from Powell & Market: up Powell St past Union Square and over Nob Hill, past the Cable Car Barn, up Hyde St over Russian Hill and down past Lombard Street to Fisherman\'s Wharf and Aquatic Park. Turn the car on the turntable and ride back.'},
- {id:'shinkansen',cat:'highspeed',eng:'shinkansen',name:'Tōkaidō Shinkansen',kind:'metro',car:'coach',
+ {id:'shinkansen',cat:'passenger',fit:'highspeed',eng:'shinkansen',engs:['shinkansen','zero'],name:'Tōkaidō Shinkansen',kind:'metro',car:'coach',
   blurb:'Tokyo to Shin-Osaka by day: past Mount Fuji and over the Sekigahara pass to Kyoto, then along the Yodo river into Osaka.'}];
 
 /* the engines that can work a route, and the wagons a run with one of them hauls */
@@ -145,7 +161,7 @@ function buildTrackBed(){if(SC.street){   // tram track in the street: grooved r
   for(const[r0,r1]of runs)for(let c0=r0;c0<r1;c0+=CH){const c1=Math.min(c0+CH,r1)+(TR.closed&&r1===TR.N-1?1:0);const cnt=c1-c0+1;if(cnt<2)continue;const g=new GB();
     ribSharp(g,ballast,c0,cnt,{c:SC.ballast||0x7a746b,r:.95,mode:1});
     for(const o of[-.7175,.7175]){ribSharp(g,rail(o),c0,cnt,{c:0x5a4a40,r:.6,m:.5,mode:6});ribSharp(g,[[o-.036,.123],[o+.036,.123]],c0,cnt,{c:0xc4c7cb,r:.2,m:1})}
-    for(let s=c0*TR.ds;s<(c1)*TR.ds;s+=.65){const p=trackAt(s),t=tanAt(s);g.box(2.6,.13,.26,{c:SC.sleeper||0x5a4a3c,r:.9,mode:SC.sleeper?3:2,R:basis([t[2],0,-t[0]],[0,1,0],t),at:[p[0],p[1]-.1,p[2]]})}
+    for(let s=c0*TR.ds;s<(c1)*TR.ds;s+=SC.slStep?SC.slStep(s):.65){const p=trackAt(s),t=tanAt(s);g.box(2.6,.13,.26,{c:SC.sleeper||0x5a4a3c,r:.9,mode:SC.sleeper?3:2,R:basis([t[2],0,-t[0]],[0,1,0],t),at:[p[0],p[1]-.1,p[2]]})}
     addStatic(g.mesh())}
   if(!TR.closed)for(const[s,d]of[[.6,-1],[TR.L-.6,1]]){if(inFlag(s,F_TT))continue;const F=frS(s,0,0);const g=new GB();const rd=0xb02a1f;g.box(2.6,.35,.35,{c:rd,r:.5,R:F.R,at:placeIn(F,[0,.95,0])});
     for(const x of[-.9,.9]){g.box(.25,1.1,.25,{c:0x2a2a2a,R:F.R,at:placeIn(F,[x,.45,-d*.2])});g.cz(.14,.35,{c:0x222222,R:F.R,at:placeIn(F,[x,.95,d*.28])})}
@@ -411,7 +427,8 @@ function buildDistrict(cx,cz,o={}){const g=new GB(),rd=new GB();const R=rng(Math
   const nI=Math.ceil(RAD/(BX+ST))+1,nJ=Math.ceil(RAD/(BZ+ST))+1;const used=new Map();
   const STY={glass:{cols:[0x5f7f98,0x6e8aa0,0x4f6f86,0x7d97a8,0x8fa3ae,0x6b8c8a],r:.16,m:.35},office:{cols:[0xc8c2b6,0xb9b2a4,0xd8d2c4,0x9aa3ab,0xa8a094,0xe0dcd2],r:.45,m:.12},
     sand:{cols:[0xd2b48a,0xc9a878,0xdcc29a,0xc4a06e],r:.82,m:0},brick:{cols:[0xa85a3c,0x9a5236,0xb7614a,0x8c4a32],r:.84,m:0}};
-  const pickT=f=>{const r=R();const tw=(o.towers??1)*(1-f);return r<.42*tw?'glass':r<.42*tw+.3?'office':r<.42*tw+.3+.18+.1*f?'sand':'brick'};
+  if(o.old){STY.stone={cols:[0xbdb198,0xc8bca0,0xa89a84,0xb0a08a],r:.72,m:0};STY.brick.cols=[0x80604e,0x74544a,0x8c6c5a,0x6c5046];STY.sand.cols=[0xb8a68a,0xa89274,0xc4b698,0x9c8670]}   // o.old: a city of the 1930s, stone and dull brick, no glass
+  const pickT=f=>{const r=R();if(o.old)return r<.3*(1-.5*f)?'stone':r<.55?'sand':'brick';const tw=(o.towers??1)*(1-f);return r<.42*tw?'glass':r<.42*tw+.3?'office':r<.42*tw+.3+.18+.1*f?'sand':'brick'};
   const piece=(u0,v0,u1,v1,y,col,mode,rough)=>{const[x,z]=W((u0+u1)/2,(v0+v1)/2);rd.box(Math.abs(u1-u0),.4,Math.abs(v1-v0),{c:col,r:rough,mode,R:RR,at:[x,y-.2,z]})};
   const okB=(i,j)=>{const key=i+','+j;if(used.has(key))return used.get(key);const u=i*(BX+ST),v=j*(BZ+ST);let ok=Math.hypot(u,v)<=RAD&&[[-1,-1],[1,-1],[-1,1],[1,1],[0,0]].every(([a,b])=>{const[x,z]=W(u+a*BX/2,v+b*BZ/2);
       return dry(x,z)&&freeOfTrack(x,z,a||b?14:BX*.25+8)&&x>GX0+30&&z>GZ0+30&&x<GX0+GNX*TST-30&&z<GZ0+GNZ*TST-30});
@@ -437,13 +454,13 @@ function buildDistrict(cx,cz,o={}){const g=new GB(),rd=new GB();const R=rng(Math
     for(let a=0;a<nu;a++)for(let b=0;b<nv;b++){const lw=BX/nu,ld=BZ/nv;const lu=u-BX/2+lw*(a+.5),lv=v-BZ/2+ld*(b+.5);const[x,z]=W(lu,lv);
       if(o.avoid&&o.avoid.some(([ax,az,ar])=>(ax-x)**2+(az-z)**2<(ar+Math.max(lw,ld)*.55)**2))continue;
       const T=pickT(f),S=STY[T],col=S.cols[R()*S.cols.length|0];const sb=3.2;const w=lw-sb,d=ld-sb;
-      let hh=T==='glass'?(45+Math.pow(R(),1.3)*(HM-45))*(1-.55*f):T==='office'?(22+R()*55)*(1-.4*f):T==='sand'?11+R()*16:9+R()*12;hh=Math.max(hh,8);
+      let hh=T==='glass'?(45+Math.pow(R(),1.3)*(HM-45))*(1-.55*f):T==='office'?(22+R()*55)*(1-.4*f):T==='stone'?(20+R()*(HM-14))*(1-.4*f):T==='sand'?11+R()*16:9+R()*12;hh=Math.max(hh,8);
       g.box(w,hh,d,{c:col,r:S.r,m:S.m,mode:9,R:RR,at:[x,y0+hh/2,z]});
       // shopfronts: a band of dark glass round the ground floor, and on older buildings a timber water tank on the roof
       if(hh>10)g.box(w+.16,3.3,d+.16,{c:0x26323c,r:.12,m:.4,R:RR,at:[x,y0+1.65,z]});
       if((T==='brick'||T==='sand')&&R()<.35){const[tx,tz]=W(lu+(R()-.5)*w*.4,lv+(R()-.5)*d*.4);g.cyl(1.5,1.5,2.4,10,{c:0x6b5a44,r:.85,mode:2,at:[tx,y0+hh+2.4,tz]});g.cyl(1.7,0,1.2,10,{c:0x4a4440,r:.7,at:[tx,y0+hh+4.2,tz]});
         for(const[a,b]of[[-1,-1],[1,1],[-1,1],[1,-1]])g.box(.14,1.4,.14,{c:0x3a3e42,r:.6,at:[tx+a*1.1,y0+hh+.7,tz+b*1.1]})}
-      if(T!=='glass'){const pc=T==='brick'?0xd8d0c0:T==='sand'?0xe2cca4:0x9a9fa4;g.box(w+.5,.9,d+.5,{c:pc,r:.8,mode:3,R:RR,at:[x,y0+hh+.2,z]});if(T==='sand')g.box(w+.3,.5,d+.3,{c:pc,r:.8,mode:3,R:RR,at:[x,y0+4.3,z]})}
+      if(T!=='glass'){const pc=o.old?0xb0a48e:T==='brick'?0xd8d0c0:T==='sand'?0xe2cca4:0x9a9fa4;g.box(w+.5,.9,d+.5,{c:pc,r:.8,mode:3,R:RR,at:[x,y0+hh+.2,z]});if(o.old)g.box(w-.7,.4,d-.7,{c:0x5c5750,r:.95,mode:3,R:RR,at:[x,y0+hh+.62,z]});if(T==='sand')g.box(w+.3,.5,d+.3,{c:pc,r:.8,mode:3,R:RR,at:[x,y0+4.3,z]})}
       else g.box(w-.4,1.2,d-.4,{c:0x8a8f94,r:.6,m:.3,R:RR,at:[x,y0+hh+.6,z]});
       if(T!=='glass'&&R()<.75){for(const side of[-1,1]){const[ax,az]=W(lu,lv+side*(d/2+1.3));g.box(w,.18,2.6,{c:0x3a3f44,r:.5,m:.3,R:RR,at:[ax,y0+3.6,az]})}}
       if(T==='glass'||T==='office'){if(R()<.7){const[px,pz]=W(lu+(R()-.5)*w*.3,lv+(R()-.5)*d*.3);g.box(w*.32,3.2,d*.28,{c:0x9aa0a6,r:.6,mode:6,R:RR,at:[px,y0+hh+1.6,pz]})}
@@ -456,6 +473,7 @@ function buildDistrict(cx,cz,o={}){const g=new GB(),rd=new GB();const R=rng(Math
 /* rows of city buildings lining the railway where it runs through town (s0..s1, only where w(s) says it is urban) */
 function buildTrackside(s0,s1,o={}){const g=new GB();const R=rng(Math.round(s0*13+s1)+23);const wf=o.w||(()=>1);
   const STY=[[[0xc8c2b6,0xb9b2a4,0xd8d2c4,0x9aa3ab],.45,.12],[[0xd2b48a,0xc9a878,0xdcc29a],.82,0],[[0xa85a3c,0x9a5236,0xb7614a],.84,0],[[0x5f7f98,0x6e8aa0,0x7d97a8],.16,.35]];
+  if(o.old){STY[0]=[[0xbdb198,0xc8bca0,0xa89a84],.72,0];STY[1][0]=[0xb8a68a,0xa89274,0x9c8670];STY[2][0]=[0x80604e,0x74544a,0x8c6c5a]}
   for(const side of[-1,1])for(let s=s0;s<s1;){const wd=14+R()*12;const sc=s+wd/2;s+=wd+2+R()*4;const k=sI(sc);if(TR.flag[k]&(F_TUN|F_BRIDGE|F_TT|F_NOBRIDGE))continue;{const p=TR.P[k];if(p[1]-heightAt(p[0],p[2])>2.5)continue}
     const ws=wf(sc);if(R()>ws)continue;const dep=14+R()*10,lat=side*((o.gap||24)+R()*6+dep/2);const F=frS(sc,lat,0);const x=F.at[0],z=F.at[2];
     if(!okPlace(x,z,Math.max(wd,dep)*.45))continue;const[dd]=nearestTrack(x,z);if(dd<(o.gap||24)-2)continue;
@@ -528,7 +546,7 @@ function buildWorld(job){freeRL(RL);RL={b:[],v:[],t:[]};STATIC.length=0;TREES=[]
   if(SC.water>-50){const g=new GB();const cx=GX0+GNX*TST/2,cz=GZ0+GNZ*TST/2;const WE=Math.max(9000,GNX*TST/2+2000,GNZ*TST/2+2000);g.add({p:[-1,0,-1,1,0,-1,1,0,1,-1,0,1].map((v,i)=>i%3===1?0:v*WE),n:[0,1,0,0,1,0,0,1,0,0,1,0],i:[0,2,1,0,3,2]},{at:[cx,SC.water,cz]});WATER=g.mesh({water:true,cast:false,col:lin(SC.water3||0x14404a),sh:lin(SC.wshallow||0x4a8a7a)})}
   for(const st of SC.stations||[])buildStation(st)
   if(SC.decorate)SC.decorate(R);
-  buildTrackBed();buildBridges();buildTunnels();WIRES=job.eng==='electric'||job.eng==='shinkansen';if(WIRES)buildWires();
+  buildTrackBed();buildBridges();buildTunnels();WIRES=job.eng==='electric'||job.eng==='class710'||job.eng==='shinkansen'||job.eng==='tgv';if(WIRES)buildWires();
   if(SC.rocks)buildRocks(SC.rocks,R);buildTrees(SC.trees,R);for(const o of occupied)clearGrassDisc(o[0],o[1],o[2]*.7);
   buildPeople(R);
   const W=GNX+1,hd=new Float32Array(W*(GNZ+1)*4);for(let k=0;k<W*(GNZ+1);k++){hd[k*4]=HF[k];hd[k*4+1]=GRASSW[k];hd[k*4+2]=DTF[k];hd[k*4+3]=0}

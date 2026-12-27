@@ -13,7 +13,7 @@ const HL_PTS=[[-4820,8,0],[-4500,8,0],[-4200,8,5],[-3800,9,40],[-3300,10,70],[-2
    roughly, the corridor beside the track is levelled to the track itself) */
 function hlAt(x){const P=HL_PTS;if(x<=P[0][0])return[P[0][1],P[0][2]];for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1];if(x<=b[0]){const t=(x-a[0])/(b[0]-a[0]);return[lerp(a[1],b[1],t),lerp(a[2],b[2],t)]}}
   const l=P[P.length-1];return[l[1],l[2]]}
-const HL_VIA={x:-450,half:300,floor:10};   // the Finnan's valley across the line, under the viaduct
+const HL_VIA={x:-450,half:168,floor:10};   // the Finnan's valley across the line, under the viaduct
 const HL_MON=[-450,-360];                   // the Glenfinnan Monument, at the head of Loch Shiel
 const HL_ISLES=[[1420,250,55],[1700,300,38],[1980,230,46]];   // Loch Eilt's pine islands: x, distance north of the line, radius
 
@@ -60,13 +60,14 @@ function sceneHighlands(){
   trees:{n:15000,t:[['pine',.55],['round',.25],['bush',.2]],
     dens:(x,z,h,d)=>{if(h<1.2||hlWater(x,z)>.05)return 0;const isle=HL_ISLES.some(([ix,id,r])=>Math.hypot(x-ix,z-hlAt(x)[1]-id)<r*1.1);if(isle)return 1.5;
       const up=h<70?1:h<160?lerp(1,.12,(h-70)/90):h<300?.05:0;return (d<24?.3:1)*up*(.35+.65*sstep(-.15,.25,fbm(x/320,z/320,3,206)))}},
-  decorate(R){SITES.tt=[buildTurntable(false),buildTurntable(true)];buildGlenfinnanViaduct(R);buildMonument(R);buildHighlandTowns(R);buildMallaigHarbour(R);buildHighlandPoles(R)}}}
+  decorate(R){SITES.tt=[buildTurntable(false),buildTurntable(true)];buildGlenfinnanViaduct(R,{n:21});buildMonument(R);buildHighlandTowns(R);buildMallaigHarbour(R);buildHighlandPoles(R);
+    jSights([['Ben Nevis','the highest mountain in Britain, over Fort William',-4180,5],['Loch Eil','sea water, all the way in from the Atlantic',-3000,65],['Glenfinnan Viaduct','twenty-one concrete arches, finished in 1898',-450,60,[-375,64,-105]],['Loch Shiel','with the Glenfinnan Monument at its head',-330,40],['Loch Eilt','and its islands of Scots pine',1250,25],['The Sound of Arisaig','look for the islands of Eigg and Rum',3500,-2]])}}}
 
 /* ---------- the Glenfinnan Viaduct: mass concrete, 21 round arches of 15 m on slender piers, curving across the
    valley; a plain parapet each side ---------- */
-function buildGlenfinnanViaduct(R){const[s0,s1]=SITES.viaduct;if(!(s1>s0))return;const g=new GB();
-  const C0={c:0x9c988f,r:.92,mode:3},C1={c:0x8f8b83,r:.92,mode:3},CAP={c:0xa8a49b,r:.9,mode:3};const SPAN=15,PW=2.2,W=5.6;
-  const n=Math.max(1,Math.round((s1-s0)/SPAN));const step=(s1-s0)/n,r=(step-PW)/2;   // the arches fill the span exactly
+function buildGlenfinnanViaduct(R,o={}){const[s0,s1]=o.range||SITES.viaduct;if(!(s1>s0))return;const g=new GB();
+  const C0={c:o.c0||0x9c988f,r:.92,mode:3},C1={c:o.c1||0x8f8b83,r:.92,mode:3},CAP={c:o.cap||0xa8a49b,r:.9,mode:3};const SPAN=15,PW=2.2,W=5.6;
+  const n=o.n||Math.max(1,Math.round((s1-s0)/SPAN));const step=(s1-s0)/n,r=(step-PW)/2;   // the arches fill the span exactly
   const deckB=s=>trackAt(s)[1]-.72;   // underside of the ballast
   for(let k=0;k<=n;k++){const s=s0+k*step;const F=frS(s,0,0);const p=trackAt(s);const gy=heightAt(p[0],p[2]);const yb=deckB(s);const ys=yb-1.1-r;   // springing
     // a pier from below ground to the springing, with an impost band; the end ones are abutments
@@ -74,10 +75,16 @@ function buildGlenfinnanViaduct(R){const[s0,s1]=SITES.viaduct;if(!(s1>s0))return
     if(hgt>.5){const P=lp=>placeIn(F,lp);g.box(W+(end?.6:.4),hgt,pw,{...(k%2?C0:C1),R:F.R,at:[P([0,0,0])[0],(top+gy-1.5)/2,P([0,0,0])[2]]});
       g.box(W+.7,.35,pw+.3,{...CAP,R:F.R,at:[P([0,0,0])[0],ys+.25,P([0,0,0])[2]]})}
     if(k===n)break;
-    // the arch: the spandrel filled in slices down to the round arch, an arch ring standing proud on both faces
-    const NS=32;for(let q=0;q<NS;q++){const u=-r+(q+.5)*(2*r/NS);const ue=Math.abs(u)+r/NS;const sm=s+step/2+u;const Fm=frS(sm,0,0);const pm=trackAt(sm);
-      const yi=ys+Math.sqrt(Math.max(0,r*r-ue*ue));   /* the slice's outer edge, so the steps sit inside the curve */const ybm=deckB(sm);const hh=ybm-yi;if(hh>.05)g.box(W,hh,2*r/NS+.04,{...(k%2?C0:C1),R:Fm.R,at:[pm[0],(ybm+yi)/2,pm[2]]});
-      for(const sx of[-1,1]){const fa=placeIn(Fm,[sx*(W/2+.06),0,0]);g.box(.14,.55,2*r/NS+.05,{...CAP,R:Fm.R,at:[fa[0],yi+.27,fa[2]]})}}}
+    // the arch: smooth walls from the deck down to the round arch and out over half of each pier, the soffit under it,
+    // and an arch ring standing proud on both faces. Points come from the line itself (frS steps from sample to sample)
+    const NS=28,at=(sm,lat,y)=>{const a=trackAt(sm-.6),b=trackAt(sm+.6),q=trackAt(sm),dx=b[0]-a[0],dz=b[2]-a[2],l=Math.hypot(dx,dz)||1;return[q[0]+dz/l*lat,y,q[2]-dx/l*lat]};
+    const mid=s+step/2,yA=t=>ys+Math.sin(t)*r,uA=t=>-Math.cos(t)*r,M=k%2?C0:C1;
+    const quad=(a,b,c,d,out,m)=>{const e1=sub3(b,a),e2=sub3(d,a);let n=nrm3(cross3(e1,e2));let pts=[a,b,c,d];if(n[0]*out[0]+n[1]*out[1]+n[2]*out[2]<0){pts=[a,d,c,b];n=[-n[0],-n[1],-n[2]]}g.add({p:pts.flat(),n:[...n,...n,...n,...n],i:[0,1,2,0,2,3]},m)};
+    const us=[[-r-PW/2,ys],[-r,ys]];for(let q=1;q<NS;q++){const t=q/NS*PI;us.push([uA(t),yA(t)])}us.push([r,ys],[r+PW/2,ys]);
+    for(let q=0;q<us.length-1;q++){const[u0,y0]=us[q],[u1,y1]=us[q+1],s0_=mid+u0,s1_=mid+u1;for(const sx of[-1,1]){const L=sx*W/2,o=sub3(at(s0_,L,0),at(s0_,0,0));quad(at(s0_,L,y0),at(s1_,L,y1),at(s1_,L,deckB(s1_)),at(s0_,L,deckB(s0_)),o,M)}
+      if(q>0&&q<us.length-2)quad(at(s0_,-W/2,y0),at(s1_,-W/2,y1),at(s1_,W/2,y1),at(s0_,W/2,y0),[0,-1,0],M)}
+    for(let q=0;q<NS;q++){const t0=q/NS*PI,t1=(q+1)/NS*PI,R1=r+.5,P=(t,rr,lat)=>at(mid-Math.cos(t)*rr,lat,ys+Math.sin(t)*rr);
+      for(const sx of[-1,1]){const L=sx*(W/2+.12),L0=sx*W/2,o=sub3(at(mid,L,0),at(mid,0,0));quad(P(t0,r,L),P(t1,r,L),P(t1,R1,L),P(t0,R1,L),o,CAP);quad(P(t0,r,L0),P(t1,r,L0),P(t1,r,L),P(t0,r,L),[0,-1,0],CAP);quad(P(t0,R1,L0),P(t1,R1,L0),P(t1,R1,L),P(t0,R1,L),[0,1,0],CAP)}}}
   // the deck edge and the parapets along the whole length
   for(let s=s0;s<s1;s+=2){const F=frS(s+1,0,0);const p=trackAt(s+1);const yb=deckB(s+1);
     g.box(W+.5,.45,2.05,{...CAP,R:F.R,at:[p[0],yb-.2,p[2]]});

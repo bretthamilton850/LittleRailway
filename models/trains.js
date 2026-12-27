@@ -15,11 +15,23 @@ function couplers(v,style){const g=v.g,h=v.len/2;for(const s of[1,-1]){if(style=
 const PI=Math.PI;
 function coachLoft(len,W,H,base,e,colF){const rings=[];const h=len/2;for(const z of[-h,-h*.5,0,h*.5,h])rings.push({z,w:W,h:H,yc:base+H/2,e});return loftP(rings,40,colF,true,true)}
 function buildCar(id,eng,idx=0){let v;
-  if(id==='coach'){v=eng==='steam'?teakCoach():eng==='diesel'?pullmanCoach():eng==='shinkansen'?shinkansenCar(false,idx%3===1,idx):eng==='zero'?zeroCar(false,idx%2===1,idx):eng==='hst'?mk3Coach(idx):eng==='ea'?boCoach(idx):eng==='hudson'?nycCoach(idx):eng==='re460'?ewCoach(idx,false):eng==='f7'?atsfCoach(idx):eng==='tgv'?tgvCoach(idx):waratahCar(false,idx%2===0);v.kind='coach';return v}
+  if(id==='coach'){v=eng==='steam'?teakCoach():eng==='diesel'?pullmanCoach():eng==='shinkansen'?shinkansenCar(false,idx%3===1,idx):eng==='zero'?zeroCar(false,idx%2===1,idx):eng==='hst'?mk3Coach(idx):eng==='ea'?boCoach(idx):eng==='hudson'?nycCoach(idx):eng==='re460'?ewCoach(idx,false):eng==='f7'?atsfCoach(idx):eng==='tgv'?tgvCoach(idx):eng==='class710'?class710Car(false,idx%2===0):eng==='nrclass'?nrCoach(idx):eng==='black5'?mk1Coach(idx):eng==='gp40'?rmCoach(idx):waratahCar(false,idx%2===0);v.kind='coach';return v}
   if(id==='logcar'){v=newV(14,4.6);const g=v.g;g.box(2.7,.3,13.6,{c:0x5a4636,r:.85,mode:2,at:[0,1.4,0]});g.box(2.2,.35,13.6,{c:0x2a2c2f,at:[0,1.1,0]});
     for(let z=-6;z<=6;z+=3)for(const sx of[-1,1])g.box(.14,2.0,.14,{c:0x2a2c2f,m:.4,at:[sx*1.3,2.5,z]});for(const s of[1,-1])g.box(2.7,1.6,.15,{c:0x3a2c20,mode:2,at:[0,2.3,s*6.7]});
     bogie(v,4.6,2.0,.46);bogie(v,-4.6,2.0,.46);couplers(v,'buffer');const lg=new GB();logBundle(lg,12.6,{rows:[[-.9,0],[-.3,0],[.3,0],[.9,0],[-.6,.55],[0,.55],[.6,.55],[-.3,1.1],[.3,1.1]]});
     v.parts.push({m:lg.mesh(),kind:'load',x:0,y:1.55,z:0});v.load=0;v.kind='logcar';return v}
+  if(id==='flat'){   /* an intermodal flatcar for one 40 ft container (its colour by idx, CTN in container.js): a deep centre
+       sill, side sills, pedestals with twistlocks at the container's corners, a brake wheel, grab irons, knuckle couplers */
+    v=newV(14,4.6);const g=v.g,fg=v.fg;const BR={c:0x6a3a28,r:.75,m:.25,mode:6},DK={c:0x2a2c2f,r:.7,m:.3};
+    g.box(.9,.8,13.4,{...BR,at:[0,1.05,0]});for(const sx of[-1,1])g.box(.22,.5,13.6,{...BR,at:[sx*1.3,1.2,0]});
+    for(let z=-6;z<=6;z+=2)g.box(2.6,.18,.22,{...BR,at:[0,1.38,z]});for(const z of[-6.7,6.7])g.box(2.7,.6,.25,{...BR,at:[0,1.15,z]});
+    for(const z of[-6.04,6.04])for(const sx of[-1,1]){g.box(.4,.25,.4,{...DK,at:[sx*1.0,1.45,z]});fg.box(.12,.12,.12,{c:0xe0a21b,at:[sx*1.0,1.6,z]})}
+    for(const sx of[-1,1])g.box(.05,.06,13,{c:0xe8e6e0,r:.6,at:[sx*1.42,1.35,0]});
+    bogie(v,4.6,2.0,.46);bogie(v,-4.6,2.0,.46);couplers(v,'none');
+    fg.cx(.28,.04,{c:0x2a2c2f,m:.5,at:[1.36,1.9,-6.6]},14);fg.box(.06,.9,.06,{c:0x2a2c2f,at:[1.36,1.45,-6.6]});
+    for(const z of[-6.75,6.75])for(const sx of[-1,1]){fg.box(.05,.05,.5,{c:0xe8e6e0,r:.5,at:[sx*1.38,1.6,z*.96]});fg.box(.35,.05,.3,{c:0x3a3c3e,m:.4,at:[sx*1.2,.75,z]})}
+    for(const z of[-6.9,6.9])fg.cz(.05,.6,{c:0x1a1a1a,at:[.4,.9,z]},6);
+    const lg=new GB();ctn(lg,I3,[0,0,0],CTN[idx%CTN.length],true);v.parts.push({m:lg.mesh(),kind:'load',x:0,y:1.55,z:0});v.load=0;v.kind='flat';return v}
   if(id==='coal'){   // a steel coal hopper: black, with the heaped coal as the load part (it works like the ore hopper)
     v=newV(10.5,3.1);const g=v.g;const K={c:0x2a2b2d,r:.6,m:.45,mode:6};for(const sx of[-1,1])g.box(.1,2.3,9.6,{...K,at:[sx*1.42,2.65,0]});for(const s of[1,-1])g.box(2.9,2.3,.1,{...K,at:[0,2.65,s*4.8]});
     for(let z=-4;z<=4;z+=1.6)for(const sx of[-1,1])g.box(.08,2.3,.14,{c:0x1c1d1f,m:.5,at:[sx*1.48,2.65,z]});g.box(2.96,.14,9.66,{c:0x1c1d1f,m:.5,at:[0,3.78,0]});
@@ -64,4 +76,4 @@ function finishV(v){for(const g of[v.g,v.fg]){if(!g)continue;for(let k=0;k<g.P.l
   if(v.soot){const[sx,sz,sr]=v.soot;for(let k=0;k<g.P.length/3;k++){if(g.P[k*3+1]<3.4)continue;const d=Math.hypot(g.P[k*3]-sx,g.P[k*3+2]-sz);const f=lerp(.45,1,sstep(.3,sr,d));g.C[k*3]*=f;g.C[k*3+1]*=f;g.C[k*3+2]*=f}}
   v.dec=v.dc.empty||!v.atlas?null:v.dc.mesh({tex:v.atlas,cast:false});delete v.dc;
   v.fine=v.fg&&!v.fg.empty?v.fg.mesh():null;delete v.fg;v.body=v.g.mesh();v.glass=v.gl.empty?null:v.gl.mesh({alpha:.42,cast:false});v.inter=v.it.empty?null:v.it.mesh({cast:false});v.wa=0;delete v.g;delete v.gl;delete v.it;return v}
-function buildEngineV(id){return id==='steam'?buildSteam():id==='diesel'?buildDiesel():id==='shinkansen'?shinkansenCar(true,false):id==='bigboy'?buildBigBoy():id==='hst'?hstPowerCar():id==='dda40x'?buildDDA40X():id==='gp9'?buildGP9():id==='f7'?buildF7():id==='tgv'?tgvPowerCar(true):id==='ea'?buildEA(false):id==='qj'?buildQJ():id==='hudson'?buildHudson():id==='re460'?buildRe460():id==='zero'?zeroCar(true,false):id==='wclass'?buildWClass():id==='zclass'?buildZClass():id==='gclass'?buildGClass():id==='cablecar'?buildCableCar():buildElectric()}
+function buildEngineV(id){return id==='steam'?buildSteam():id==='diesel'?buildDiesel():id==='shinkansen'?shinkansenCar(true,false):id==='bigboy'?buildBigBoy():id==='hst'?hstPowerCar():id==='dda40x'?buildDDA40X():id==='gp9'?buildGP9():id==='f7'?buildF7():id==='nrclass'?buildNR():id==='black5'?buildBlackFive():id==='gp40'?buildGP40():id==='tgv'?tgvPowerCar(true):id==='ea'?buildEA(false):id==='qj'?buildQJ():id==='hudson'?buildHudson():id==='re460'?buildRe460():id==='zero'?zeroCar(true,false):id==='wclass'?buildWClass():id==='zclass'?buildZClass():id==='gclass'?buildGClass():id==='cablecar'?buildCableCar():id==='class710'?class710Car(true):buildElectric()}

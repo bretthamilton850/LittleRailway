@@ -37,7 +37,9 @@ var cpos := Vector3.ZERO
 var snap := true
 var ts = null
 var in_tun := false
-var free_cam = null    # [eye, target] for tests
+var free_cam = null    # [eye, target]: the photo stops (sights.gd) and tests
+const Sights := preload("res://scripts/sights.gd")
+var sights: Node = null
 var ly := 0.0          # pan / tilt added to the trackside and tunnel views
 var lp := 0.0
 var touches := {}      # finger index -> position, for fingers that started on the 3D view
@@ -60,7 +62,7 @@ func start(job: Dictionary) -> void:
 	preload("res://scripts/daycycle.gd").roll(job.id)
 	Headlights.on = preload("res://scripts/daycycle.gd").dark()   # night departures start with the lights on
 	WiperRig.on = false
-	world.build(job.id)
+	world.build(job.scenes[job.eng] if job.has("scenes") else job.id)   # (the Chicago limiteds: a scene for each engine's road)
 	LR.traffic = null
 	if world.sites.has("traffic"):
 		var tf := Traffic.new()
@@ -77,6 +79,11 @@ func start(job: Dictionary) -> void:
 	var dr := Derail.new()
 	add_child(dr)
 	dr.setup()
+	sights = null
+	if world.sites.has("sights"):
+		sights = Sights.new()
+		add_child(sights)
+		sights.setup(world.sites.sights)
 	cam = Camera3D.new()
 	cam.far = Settings.pick(3500.0, 4200.0, 5000.0) * maxf(Weather.vis_k(), 0.6)
 	add_child(cam)
@@ -156,12 +163,13 @@ func physics(dt: float) -> void:
 		var tgt: float = th * E.vmax
 		var sv := v * gear
 		var a := 0.0
+		var pull: float = LR.jobs.job.get("pull", 1.0) if LR.jobs else 1.0   # the Indian Pacific: a continent in eight minutes needs a quick getaway
 		var dec: float = brk * E.brk / (1 + 0.03 * n) + (3.0 if lock else 0.0)
 		if th > 0 and sv < tgt - 0.1:
 			if E.id == "shinkansen" or E.id == "zero" or E.id == "tgv":   # every car is motored (the TGV: a power car at each end): no drag from trailing cars, full pull until near top speed
 				a = E.acc * maxf(0.25, 1 - pow(av / E.vmax, 8)) * (0.35 + 0.65 * th) * gear
 			else:
-				a = E.acc / (1 + 0.09 * n) * maxf(0.2, 1 - pow(av / E.vmax, 2)) * (0.35 + 0.65 * th) * gear
+				a = pull * E.acc / (1 + 0.09 * n) * maxf(0.2, 1 - pow(av / E.vmax, 2)) * (0.35 + 0.65 * th) * gear
 		elif sv > tgt + 0.1 or th == 0:
 			dec += 0.045 + 0.00022 * av * av + minf(0.9, 0.3 + 0.03 * maxf(0, sv - tgt))
 		var nv := v + a * dt
@@ -190,6 +198,8 @@ func physics(dt: float) -> void:
 	else:
 		var lo := tr.s_min(train.route) + 0.3   # the buffer stop: the line's end, or the end of the siding the train is in
 		var hi := tr.L - 0.3
+		if train.route == Track.BR and tr.br.get("dead", false):   # a branch that ends at its own buffer stop
+			hi = float(tr.br.sp) + float(tr.br.Lb) - 0.3
 		var front := s + dir * train.ahead
 		var back := s - dir * train.behind()
 		var fix := 0.0
@@ -209,6 +219,8 @@ func physics(dt: float) -> void:
 			v = 0
 	if LR.jobs:
 		LR.jobs.yard_step(dt)
+	if sights:
+		sights.step(dt)
 	if LR.branch:
 		LR.branch.step(dt)
 	if cutd != null:

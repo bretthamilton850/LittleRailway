@@ -132,6 +132,17 @@ func drag(dx: float, dy: float) -> Array:
 	Input.parse_input_event(t)
 	return [g.yaw, g.pitch, g.cy, g.cp, g.ly, g.lp]
 
+## a finger drawn across the screen, through the real input path
+func swipe(x0: float, y0: float, x1: float, y1: float) -> bool:
+	for p in [[true, x0, y0], [false, x1, y1]]:
+		var ev := InputEventMouseButton.new()
+		ev.button_index = MOUSE_BUTTON_LEFT
+		ev.pressed = p[0]
+		ev.position = Vector2(p[1], p[2])
+		ev.global_position = ev.position
+		main.get_viewport().push_input(ev, true)
+	return true
+
 func sfx_state() -> Array:
 	var playing := []
 	for k in LR.sfx.loops:
@@ -301,6 +312,11 @@ func look_tr(se: float, late: float, upe: float, st: float, latt: float, upt: fl
 	g.free_cam = [tr.fr_s(se, late, upe).origin, tr.fr_s(st, latt, upt).origin]
 	return true
 
+## the camera anywhere in the world: x, height over the train's rail level at sea level (world y), z
+func look_w(ex: float, ey: float, ez: float, tx: float, ty: float, tz: float) -> bool:
+	g.free_cam = [Vector3(ex, ey, ez), Vector3(tx, ty, tz)]
+	return true
+
 ## pin the weather for the next start ("" = random)
 func set_weather(k: String) -> bool:
 	preload("res://scripts/weather.gd").force = k
@@ -321,6 +337,11 @@ func hide_group(name: String, on: bool) -> bool:
 			for c in w.get_children():
 				if c is MeshInstance3D and c.has_meta("terrain"):
 					c.visible = not on
+	return true
+
+## the night in the hotel is over (1) or still to come (0)
+func set_slept(k: float) -> bool:
+	preload("res://scripts/daycycle.gd").slept = k
 	return true
 
 func set_daymode(k: String) -> bool:
@@ -639,3 +660,153 @@ func cab_look(yaw: float, pitch: float) -> bool:
 	g.cy = yaw
 	g.cp = pitch
 	return true
+
+# ---------- the container run: drive it through by script ----------
+const DC := preload("res://scripts/daycycle.gd")
+
+func ct_state() -> Array:
+	return [j.phase, j.obj, snappedf(g.s, 0.1), g.dir, tr.route, g.train.route, j.cut != null, j.stop_i, snappedf(DC.hour_now, 0.01), j.act != null, Headlights.on, g.train.vehs.size()]
+
+## drive the front of the train to s = target (either way), no faster than vmax
+func auto_to(target: float, vmax: float) -> Array:
+	for k in 30000:
+		var d := target - g.s
+		if absf(d) < 0.5 and absf(g.v) < 0.1:
+			break
+		var want_gear := 1 if d * g.dir > 0 else -1
+		var want := minf(vmax, sqrt(2.0 * 0.3 * absf(d)) + 0.2)
+		g.brk_hold = false
+		if g.gear != want_gear and absf(g.v) > 0.05:
+			g.thr = 0.0
+		else:
+			g.gear = want_gear
+			g.thr = clampf(want / LR.eng.vmax, 0.0, 1.0) if absf(d) > 0.5 else 0.0
+		g.sim_step(0.05)
+	g.thr = 0.0
+	for k in 40:
+		g.sim_step(0.05)
+	return ct_state()
+
+## back gently until the engine couples up (cut gone)
+func auto_couple(gear: int) -> Array:
+	for k in 6000:
+		if j.cut == null:
+			break
+		g.gear = gear
+		g.thr = 0.9 / LR.eng.vmax
+		g.sim_step(0.05)
+	g.thr = 0.0
+	for k in 20:
+		g.sim_step(0.05)
+	return ct_state()
+
+## let the cranes work until the train may go again
+func work(max_s: float) -> Array:
+	var t := 0.0
+	while t < max_s and j.phase in ["loading", "unloading"]:
+		g.sim_step(0.05)
+		t += 0.05
+	return ct_state() + [snappedf(t, 1)]
+
+## a timetable line's state: the clock, dark or not, the lamps, minutes since the run started
+func tt_state() -> Array:
+	return [DC.clock_text(DC.hour_now), DC.dark(), Headlights.on, snappedf(g.t / 60.0, 0.01), g.dir, j.next, j.phase, j.obj, LR.derail.off_rails()]
+
+## drive to a stop the way a player does: flat out, then one steady brake; returns [seconds, how far short]
+func drive_to(target: float, b: float) -> Array:
+	var t := 0.0
+	var braking := false
+	while t < 600.0:
+		var d := (target - g.s) * g.dir - 3.0
+		g.gear = 1
+		var need := g.v * g.v / (2.0 * maxf(d, 0.3))   # the braking it would take from here
+		if d < 0.0 or need >= b:
+			braking = true
+		g.thr = 0.0 if braking else 1.0
+		g.brk_hold = braking and (d < 0.0 or need >= b * 0.95)
+		var lim: float = LR.derail.limit_info()[0] / 3.6   # keeping to the limit sign
+		if g.v > lim - 1.0:
+			g.thr = 0.0
+			g.brk_hold = g.brk_hold or g.v > lim
+		if braking and absf(g.v) < 0.05:
+			if d < 25.0:
+				break
+			braking = false
+		g.sim_step(0.05)
+		t += 0.05
+	g.brk_hold = false
+	g.thr = 0.0
+	return [snappedf(t, 0.1), snappedf((target - g.s) * g.dir, 0.1)]
+
+func press() -> bool:
+	j.press_action()
+	return true
+
+func pts_to(r: int) -> Array:
+	for k in 4:
+		if tr.route == r:
+			break
+		j.switch_points()
+	return ct_state()
+
+## far end: turn the engine, run round on the loop line and couple up again, by script
+func ct_runround(end := 1) -> Array:
+	var t = w.turntables()[end]
+	auto_to(t.end + (0.8 if end == 0 else -0.8), 10.0)
+	j.uncouple()
+	for k in 40:
+		g.sim_step(0.05)
+	var log := [ct_state()]
+	if j.act == null:
+		return log + ["no turn action"]
+	j.press_action()
+	for k in 400:
+		g.sim_step(0.05)
+		if j.turn == null:
+			break
+	log.append(["turned", j.ra.stage if j.ra else "none"])
+	j.switch_points()
+	for k in 8000:
+		if j.ra == null or j.ra.stage == "main":
+			break
+		g.gear = 1
+		g.thr = 4.0 / LR.eng.vmax
+		g.sim_step(0.05)
+	g.thr = 0
+	for k in 80:
+		g.sim_step(0.05)
+	log.append(["main", j.ra.stage if j.ra else "none", snappedf(g.s, 0.1)])
+	j.switch_points()
+	for k in 8000:
+		if j.ra == null:
+			break
+		g.gear = -1
+		g.thr = 1.0 / LR.eng.vmax
+		g.sim_step(0.05)
+	g.thr = 0
+	for k in 20:
+		g.sim_step(0.05)
+	return log + [ct_state()]
+
+## put the empties at the home end as if just turned there: the engine at their top end facing up the line
+func ct_home_turned() -> Array:
+	var T: Train = g.train
+	j.cut = null
+	tr.route = 0
+	g.train.route = 0
+	T.length = 0.0
+	for v in T.vehs:
+		T.length += v.len
+	T.length += (T.vehs.size() - 1) * 0.5
+	g.dir = 1
+	g.s = 60.0 + T.length
+	g.v = 0
+	DC.ret = true
+	for v in j.wagons():
+		v.load = 0.0
+		v.update_parts()
+	g.place()
+	g.snap = true
+	j.phase = "yardIn"
+	j.set_obj("Pull the flatcars up the yard, past the points", float(tr.yard.sp) + T.length + 10.0, null)
+	return ct_state()

@@ -31,14 +31,16 @@ for x in (36,48,60): line(d,[(x,46),(x,62)],2.6,col=T)
 wheels(d,[26,70],76)
 save(im,'mining')
 
-# country passenger: a coach with passengers in the windows
+# scotsman: Edinburgh Castle on its rock, the line passing below
 im,d=new(); rails(d)
-rr(d,(6,32,90,72),7)
-for x in (16,32,64,80):
-    rr(d,(x-6,40,x+6,56),2,col=T); circ(d,x,46,3.2,col=A); rr(d,(x-4,50,x+4,56),2,col=A)
-rr(d,(42,40,54,68),2,col=T)
-wheels(d,[22,74],77)
-save(im,'country')
+d.polygon([(8*S,72*S),(20*S,48*S),(30*S,42*S),(72*S,42*S),(80*S,54*S),(88*S,72*S)],fill=C)
+for x,y,w in ((26,30,14),(42,18,14),(58,26,16)):
+    d.rectangle([x*S,y*S,(x+w)*S,43*S],fill=C)
+    for k in range(3):
+        cw=w/5; d.rectangle([(x+2*k*cw)*S,(y-4)*S,(x+(2*k+1)*cw)*S,(y+1)*S],fill=C)
+for x,y in ((33,36),(49,26),(49,36),(66,33)): rr(d,(x-2,y-3,x+2,y+3),1.5,col=A)
+line(d,[(49,14),(49,5)],1.6,col=T); d.polygon([(49*S,5*S),(60*S,8*S),(49*S,11*S)],fill=A)
+save(im,'scotsman')
 
 # mountain: snowy peak with the line climbing round it
 im,d=new()
@@ -304,7 +306,103 @@ rr(d,(50,45,88,56),1.5,col=T)
 wheels(d,[18,28],77,3.8); wheels(d,[66,76],77,3.8)
 save(im,'tgv')
 
-o=Image.new('RGBA',(106*28+10,110),(13,17,22,255))
-for i,n in enumerate(['logging','mining','country','mountain','sydney','steam','diesel','electric','shinkansen','bigboy','hst','dda40x','ea','qj','zero','hudson','coal','re460','wclass','zclass','gclass','melbourne','highlands','sanfrancisco','cablecar','gp9','f7','tgv']):
+# container: a gantry crane over a stack of containers, one lifted on its spreader
+im,d=new()
+line(d,[(10,86),(10,18)],3.0); line(d,[(86,86),(86,18)],3.0); rr(d,(4,14,92,21),1.4)
+rr(d,(48,21,62,26),1,col=A); line(d,[(55,26),(55,36)],1.4,col=A)
+rr(d,(40,36,70,48),1.2,col=A)
+rr(d,(18,62,49,73),1.2); rr(d,(52,62,83,73),1.2); rr(d,(18,75,49,86),1.2); rr(d,(52,75,83,86),1.2)
+line(d,[(2,90),(94,90)],2.4)
+save(im,'container')
+
+# london: a train on a row of brick arches
+im,d=new()
+rr(d,(4,30,92,46),2)
+rr(d,(8,34,20,40),1,col=T); rr(d,(26,34,38,40),1,col=T); rr(d,(44,34,56,40),1,col=T); rr(d,(62,34,74,40),1,col=T)
+d.rectangle([4*S,50*S,92*S,90*S],fill=C)
+for k in range(5):
+    x0=8+k*17.2; x1=x0+12.6
+    d.ellipse([x0*S,60*S,x1*S,(60+x1-x0)*S],fill=T); d.rectangle([x0*S,(60+(x1-x0)/2)*S,x1*S,90*S],fill=T)
+line(d,[(2,48),(94,48)],2.0,col=A)
+save(im,'london')
+
+# tgvalpes: snowy peaks behind, a high-speed train's long nose on a viaduct
+im,d=new()
+d.polygon([(2*S,62*S),(24*S,22*S),(36*S,38*S),(54*S,12*S),(76*S,40*S),(94*S,28*S),(94*S,62*S)],fill=A)
+d.polygon([(19*S,31*S),(24*S,22*S),(29*S,31*S)],fill=C); d.polygon([(47*S,25*S),(54*S,12*S),(61*S,25*S)],fill=C)
+d.polygon([tuple(P(x,y)) for x,y in [(92,50),(44,50),(30,54),(14,60),(6,64),(6,70),(92,70)]],fill=C)
+d.polygon([tuple(P(x,y)) for x,y in [(42,52),(52,52),(52,57),(34,57)]],fill=T)
+d.rectangle([4*S,74*S,92*S,78*S],fill=C)
+for x in (14,40,66,88): d.rectangle([(x-2)*S,78*S,(x+2)*S,92*S],fill=C)
+save(im,'tgvalpes')
+
+# indianpacific: the wedge-tailed eagle's wings over a dead straight line to the horizon, the sun on it
+im,d=new()
+d.pieslice([30*S,34*S,66*S,70*S],180,360,fill=A); d.rectangle([4*S,52*S,92*S,55*S],fill=C)
+d.polygon([tuple(P(x,y)) for x,y in [(46.6,58),(49.4,58),(74,92),(66,92)]],fill=C); d.polygon([tuple(P(x,y)) for x,y in [(46.6,58),(49.4,58),(30,92),(22,92)]],fill=C)
+for y,h,w in ((62,1.6,7),(68,2.2,13),(76,3,21),(86,4,31)): d.rectangle([(48-w)*S,y*S,(48+w)*S,(y+h)*S],fill=C)
+d.polygon([tuple(P(x,y)) for x,y in [(48,28),(38,18),(24,12),(6,14),(14,17),(12,21),(20,21),(20,25),(29,24),(38,28),(44,31),(43,38),(48,35),(53,38),(52,31),(58,28),(67,24),(76,25),(76,21),(84,21),(82,17),(90,14),(72,12),(58,18)]],fill=C)
+save(im,'indianpacific')
+
+# class710: the Aventra's face: the big rounded windscreen in its arch, a lamp cluster either side, the skirt cut away
+im,d=new(); rails(d)
+rr(d,(20,12,76,76),20); d.rectangle([20*S,46*S,76*S,76*S],fill=C)
+rr(d,(27,19,69,49),10,col=T); rr(d,(36,22,60,26),1.5,col=A)
+for x in (28,68): rr(d,(x-4,53,x+4,65),4,col=T); d.ellipse([(x-2.6)*S,59*S,(x+2.6)*S,64*S],fill=A)
+rr(d,(39,55,57,62),1.5,col=T); d.rectangle([20*S,67*S,76*S,69*S],fill=A); rr(d,(38,71,58,78),1.5,col=T)
+line(d,[(50,36),(59,47)],1.6)
+save(im,'class710')
+
+# nrclass: the flat-faced cab with its raked windscreen and horns, the long hood with its handrail, two long bogies
+im,d=new(); rails(d)
+d.polygon([(60*S,32*S),(80*S,32*S),(88*S,46*S),(89*S,68*S),(60*S,68*S)],fill=C); d.rectangle([6*S,35*S,58*S,64*S],fill=C); d.rectangle([5*S,64*S,90*S,69*S],fill=A)
+d.polygon([(80*S,36*S),(83*S,36*S),(87*S,46*S),(82*S,46*S)],fill=T); rr(d,(65,37,77,46),1.5,col=T)
+for x in (14,22,46): d.rectangle([x*S,40*S,(x+5)*S,48*S],fill=T)
+line(d,[(9,54),(55,54)],1.4,col=T)
+for x in (66,71,76): line(d,[(x,32),(x+4,27)],2.2)
+for x in (16,25,34,64,73,82): d.ellipse([(x-4.4)*S,69*S,(x+4.4)*S,78*S],fill=C); circ(d,x,73.4,1.6,col=T)
+save(im,'nrclass')
+
+# black5: a 4-6-0 from the side: short flared chimney, the top feed and dome, the square-shouldered firebox, the high tender
+im,d=new(); rails(d)
+rr(d,(12,36,50,58),3); d.polygon([(46*S,34*S),(64*S,34*S),(64*S,60*S),(46*S,60*S)],fill=C); d.polygon([(13*S,24*S),(25*S,24*S),(22*S,28*S),(22*S,37*S),(16*S,37*S),(16*S,28*S)],fill=C)
+rr(d,(30,31,42,40),4); rr(d,(64,28,76,60),2); rr(d,(67,33,73,42),1,col=T); d.rectangle([8*S,58*S,77*S,62*S],fill=A); rr(d,(79,34,92,66),3); d.rectangle([5*S,60*S,11*S,67*S],fill=A)
+for x in (15,25): circ(d,x,74,4.6); circ(d,x,74,1.6,col=T)
+for x in (39,54,69): circ(d,x,70.5,8.2); circ(d,x,70.5,4.6,col=T); circ(d,x,70.5,1.8)
+line(d,[(26,68),(39,74),(69,74)],2,col=A)
+for x in (83,90): circ(d,x,74.5,4); circ(d,x,74.5,1.4,col=T)
+save(im,'black5')
+
+# gp40: a tall-nosed road switcher: the square nose with the shield on its railing, the cab, the long hood with its sweep, fans on top
+im,d=new(); rails(d)
+rr(d,(6,36,60,64),2); d.polygon([(6*S,56*S),(24*S,45*S),(60*S,42*S),(60*S,46*S),(26*S,50*S),(6*S,62*S)],fill=A)
+d.polygon([(56*S,33*S),(60*S,28*S),(74*S,28*S),(77*S,33*S),(77*S,64*S),(56*S,64*S)],fill=C); rr(d,(61,35,71,43),1,col=T); d.rectangle([77*S,42*S,88*S,64*S],fill=C)
+for x in (10,19,28): rr(d,(x,32,x+7,35),1)
+d.rectangle([4*S,64*S,92*S,68*S],fill=A); d.polygon([(82*S,48*S),(94*S,48*S),(94*S,56*S),(88*S,61*S),(82*S,56*S)],fill=A); d.polygon([(88*S,69*S),(94*S,69*S),(95*S,82*S),(88*S,79*S)],fill=C)
+rr(d,(36,69,58,76),2)
+for x in (14,26,68,80): circ(d,x,75,5.6); circ(d,x,75,2,col=T)
+save(im,'gp40')
+
+# limiteds: a line that divides: one road to a skyscraper, the other to a dome
+im,d=new()
+for w,col in ((9,C),(3.4,T)):
+    line(d,[(48,92),(48,74),(40,62),(22,50)],w,col=col); line(d,[(48,92),(48,74),(56,62),(74,50)],w,col=col)
+d.rectangle([12*S,26*S,32*S,46*S],fill=C); d.rectangle([16*S,14*S,28*S,26*S],fill=C); d.polygon([(18*S,14*S),(26*S,14*S),(22*S,2*S)],fill=A)
+for y in (18,30,38):
+    for x in ((19,24) if y==18 else (15,20.5,26)): d.rectangle([x*S,y*S,(x+2.6)*S,(y+4)*S],fill=T)
+d.rectangle([58*S,38*S,92*S,46*S],fill=C); d.rectangle([67*S,28*S,83*S,37*S],fill=C); d.pieslice(P(66,15,84,41),180,360,fill=A); line(d,[(75,15),(75,8)],2.6,col=A)
+for x in (62,69,76,83): d.rectangle([x*S,40*S,(x+2.6)*S,46*S],fill=T)
+save(im,'limiteds')
+
+# superchief: a mesa and a butte against the setting sun, the line running out to them
+im,d=new(); circ(d,60,40,17,col=A)
+d.polygon([(4*S,62*S),(12*S,48*S),(14*S,30*S),(40*S,30*S),(42*S,48*S),(50*S,62*S)],fill=C); d.polygon([(60*S,62*S),(67*S,50*S),(69*S,36*S),(80*S,36*S),(82*S,50*S),(91*S,62*S)],fill=C)
+d.rectangle([14*S,37*S,42*S,39*S],fill=T); d.rectangle([4*S,62*S,92*S,65*S],fill=C)
+line(d,[(30,92),(45,68)],3.2); line(d,[(66,92),(51,68)],3.2)
+for y,w in((72,6),(78,10),(85,15)): line(d,[(48-w,y),(48+w,y)],2.4)
+save(im,'superchief')
+
+o=Image.new('RGBA',(106*38+10,110),(13,17,22,255))
+for i,n in enumerate(['logging','mining','scotsman','mountain','sydney','steam','diesel','electric','shinkansen','bigboy','hst','dda40x','ea','qj','zero','hudson','coal','re460','wclass','zclass','gclass','melbourne','highlands','sanfrancisco','cablecar','gp9','f7','tgv','container','london','tgvalpes','indianpacific','class710','nrclass','black5','gp40','limiteds','superchief']):
     o.alpha_composite(Image.open(f'/home/claude/littlerailway/godot/data/ui/icon_{n}.pngd'),(i*106,7))
 o.resize((o.width*2,o.height*2)).save('/tmp/icons.png')

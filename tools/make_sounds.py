@@ -490,6 +490,23 @@ i0 = int(.22 * SR); gf[i0:] += impact(ng - i0, cc_rng, lo=70, hi=700, tau=.07, w
 i1 = int(.42 * SR); gf[i1:] += ticks(ng - i1, [0, .05], 300, 1800, .03, [1.3, .8]) * 2
 clips['cc_grip_off'] = save('cc_grip_off', gf, 0.8, rms=0.3)
 
+# the photo stop: the camera's mirror going up, the shutter, the film winding on
+ph_rng = np.random.default_rng(1898); nph = int(.75 * SR)
+ph = ticks(nph, [0, .055], 700, 5200, .008, [1, .85]) * 2
+i0 = int(.16 * SR); ph[i0:] += ticks(nph - i0, [k * .024 for k in range(16)], 1500, 4800, .004, [.22] * 16) * 2
+clips['shutter'] = save('shutter', ph, 0.7, rms=0.2)
+
+# the NR class: five loud chimes, brassy and open, for the level crossings of the Nullarbor
+clips['horn_nrclass'] = save('horn_nrclass', horn([293.7, 349.2, 440.0, 523.3, 587.3], 4.0, 0.06, 0.07, [1, 0.85, 0.7, 0.55, 0.42, 0.32, 0.22, 0.15, 0.1, 0.07],
+                                           0.04, [(850, 1.6, 7), (1800, 2, 5), (3000, 2.5, 3)], vib=(3.2, 0.0012), rough=0.12), rms=0.3)
+
+# the Black Five: Stanier's low hooter, one deep hoarse note (with the overtones a phone speaker needs)
+clips['horn_black5'] = save('horn_black5', steam_whistle([261.6, 264.0], harm=(1, 0.9, 0.7, 0.5, 0.36, 0.22, 0.12), breath_k=0.9), rms=0.3)
+
+# the GP40: a North American five-chime horn, the B major sixth heard on passenger engines
+clips['horn_gp40'] = save('horn_gp40', horn([311.1, 370.0, 415.3, 493.9, 622.3], 4.0, 0.05, 0.08, [1, 0.8, 0.66, 0.5, 0.4, 0.3, 0.22, 0.15, 0.1, 0.07],
+                                       0.04, [(900, 1.6, 7), (1900, 2, 5), (3100, 2.5, 3)], vib=(3.6, 0.0014), rough=0.1), rms=0.3)
+
 meta_p = os.path.join(OUT, 'sounds.json')
 meta = json.load(open(meta_p))
 for k in clips:

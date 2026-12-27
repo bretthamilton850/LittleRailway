@@ -62,12 +62,31 @@ const LNER_LINE=(x,w,h)=>{x.fillStyle='#f4f2ea';x.fillRect(0,0,w,h);x.fillStyle=
 /* BR express passenger lining: orange, black, orange */
 const BR_LINE=(x,w,h)=>{x.fillStyle='#e0892c';x.fillRect(0,0,w,h);x.fillStyle='#111';x.fillRect(0,h*.22,w,h*.56)};
 /* the later BR emblem: a lion over a wheel, between two red and cream panels */
-function brCrest(x,w,h,bg){x.fillStyle=bg;x.fillRect(0,0,w,h);const cx=w/2,cy=h*.56,r=h*.3;
-  x.fillStyle='#b8231c';x.fillRect(w*.06,cy-h*.09,w*.88,h*.18);x.strokeStyle='#efe2b0';x.lineWidth=3;x.strokeRect(w*.06,cy-h*.09,w*.88,h*.18);
-  x.fillStyle='#efe2b0';x.beginPath();x.arc(cx,cy,r,0,7);x.fill();x.fillStyle='#b8231c';x.beginPath();x.arc(cx,cy,r*.82,0,7);x.fill();
-  x.strokeStyle='#efe2b0';x.lineWidth=4;for(let k=0;k<8;k++){const a=k/8*Math.PI*2;x.beginPath();x.moveTo(cx,cy);x.lineTo(cx+Math.cos(a)*r*.82,cy+Math.sin(a)*r*.82);x.stroke()}
-  x.fillStyle='#e6b84a';x.beginPath();x.ellipse(cx,cy-r*1.05,r*.62,r*.34,0,0,7);x.fill();x.beginPath();x.arc(cx+r*.55,cy-r*1.32,r*.26,0,7);x.fill();
-  x.fillRect(cx-r*.55,cy-r*.95,r*.14,r*.4);x.fillRect(cx+r*.3,cy-r*.95,r*.14,r*.4);x.beginPath();x.moveTo(cx-r*.6,cy-r*1.15);x.quadraticCurveTo(cx-r*1.1,cy-r*1.7,cx-r*.75,cy-r*1.75);x.lineWidth=5;x.strokeStyle='#e6b84a';x.stroke()}
+/* the tender's crest: a gold lion striding over a spoked wheel on a red bar, drawn on a 256 by 200 grid. The lion faces
+   left: a ragged mane round a pale face with a square muzzle, one forepaw raised, the tail curled up to its tuft */
+function brCrest(x,w,h,bg){x.save();x.fillStyle=bg;x.fillRect(0,0,w,h);x.scale(w/256,h/200);x.lineJoin='round';x.lineCap='round';
+  const CR='#efe2b0',RD='#b8231c',GO='#e6b84a',DK='#8a5a16',MA='#b87a22',cx=128,cy=146,r=43;
+  x.fillStyle=RD;x.fillRect(22,132,212,28);x.strokeStyle=CR;x.lineWidth=3;x.strokeRect(22,132,212,28);
+  x.fillStyle=CR;x.beginPath();x.arc(cx,cy,r,0,7);x.fill();x.fillStyle=RD;x.beginPath();x.arc(cx,cy,r*.82,0,7);x.fill();
+  x.lineWidth=4;for(let k=0;k<8;k++){const t=k/8*Math.PI*2;x.beginPath();x.moveTo(cx,cy);x.lineTo(cx+Math.cos(t)*r*.82,cy+Math.sin(t)*r*.82);x.stroke()}x.fillStyle=CR;x.beginPath();x.arc(cx,cy,8,0,7);x.fill();
+  const shape=(f,fill)=>{x.beginPath();f();x.closePath();x.fillStyle=fill;x.fill();x.strokeStyle=DK;x.lineWidth=1.8;x.stroke()};
+  const leg=(pts,w0,fill)=>{for(const[c,l]of[[DK,w0+3.4],[fill,w0]]){x.strokeStyle=c;x.lineWidth=l;x.beginPath();x.moveTo(...pts[0]);for(let k=1;k<pts.length;k++)x.lineTo(...pts[k]);x.stroke()}};
+  // the tail, the far legs (darker), the body, the near legs
+  for(const[c,l]of[[DK,8],[GO,4.6]]){x.strokeStyle=c;x.lineWidth=l;x.beginPath();x.moveTo(176,56);x.bezierCurveTo(206,62,214,40,200,26);x.stroke()}
+  shape(()=>{x.moveTo(203,31);x.bezierCurveTo(192,28,184,18,188,4);x.bezierCurveTo(193,11,197,8,199,2);x.bezierCurveTo(203,9,206,8,211,6);x.bezierCurveTo(212,16,212,26,203,31)},MA);
+  leg([[156,66],[150,80],[156,91],[149,98]],9,MA);leg([[112,68],[118,82],[116,97],[109,98]],8,MA);
+  shape(()=>{x.moveTo(92,46);x.bezierCurveTo(108,36,132,46,150,42);x.bezierCurveTo(172,37,186,50,182,66);x.bezierCurveTo(179,78,164,78,154,70);x.bezierCurveTo(138,72,126,74,114,80);x.bezierCurveTo(98,84,86,68,92,46)},GO);
+  leg([[171,64],[168,79],[176,89],[169,98],[163,98]],10,GO);x.fillStyle=GO;x.beginPath();x.ellipse(168,60,12,15,.1,0,7);x.fill();
+  leg([[100,72],[86,80],[70,74],[62,80]],9,GO);
+  // claws, the haunch
+  x.strokeStyle=DK;x.lineWidth=1.6;for(const[a,b]of[[59,77],[62,84],[159,101],[163,102],[105,101],[109,102]]){x.beginPath();x.moveTo(a,b);x.lineTo(a-3,b+2.5);x.stroke()}
+  x.beginPath();x.arc(166,60,14,2.2,4.3);x.stroke();
+  // the mane: two rings of locks, then the ear, the face in profile, the eye, nose and mouth
+  const locks=(mx,my,ra,rb,n,fill)=>shape(()=>{for(let k=0;k<n*2;k++){const t=k/(n*2)*Math.PI*2+.15,q=k%2?ra:rb;x[k?'lineTo':'moveTo'](mx+Math.cos(t+(k%2?0:.12))*q,my+Math.sin(t+(k%2?0:.12))*q*1.08)}},fill);
+  locks(92,46,23,31,13,MA);locks(88,43,16,23,11,'#d39a32');
+  shape(()=>{x.moveTo(90,28);x.lineTo(97,19);x.lineTo(101,31)},GO);
+  shape(()=>{x.moveTo(94,30);x.bezierCurveTo(86,24,77,26,74,33);x.lineTo(61,38);x.bezierCurveTo(56,40,57,46,61,47);x.lineTo(60,53);x.bezierCurveTo(64,59,74,59,80,57);x.bezierCurveTo(94,56,100,42,94,30)},GO);
+  x.fillStyle='#2a1a08';x.beginPath();x.ellipse(61,41,4.2,3,.4,0,7);x.fill();x.beginPath();x.arc(77,36.5,2.4,0,7);x.fill();x.strokeStyle='#2a1a08';x.lineWidth=2;x.beginPath();x.moveTo(61,47.5);x.quadraticCurveTo(69,51,75,47);x.stroke();x.beginPath();x.moveTo(72,32);x.lineTo(80,31);x.stroke();x.restore()}
 function goldText(x,w,h,bg,txt,size,font){x.fillStyle=bg;x.fillRect(0,0,w,h);x.font=`700 ${size}px ${font||'Georgia, "Times New Roman", serif'}`;x.textAlign='center';x.textBaseline='middle';
   x.fillStyle='#7a1a14';x.fillText(txt,w/2+size*.05,h/2+size*.08);x.fillStyle=brassFill(x,w,h);x.fillText(txt,w/2,h/2)}
 
@@ -80,7 +99,7 @@ function buildSteam(){const v=newV(13.4,4.1),g=v.g,G=v.gl,D=v.dc;
   const A=atlas({
     name:[640,90,(x,w,h)=>{x.fillStyle=brassFill(x,w,h);x.fillRect(0,0,w,h);x.fillStyle='#141414';x.fillRect(8,8,w-16,h-16);x.fillStyle=brassFill(x,w,h);x.font='700 50px Georgia, "Times New Roman", serif';x.textAlign='center';x.textBaseline='middle';x.fillText('FLYING SCOTSMAN',w/2,h/2+3)}],
     line:[32,32,BR_LINE],
-    num:[256,110,(x,w,h)=>{x.fillStyle='#2f5e38';x.fillRect(0,0,w,h);x.fillStyle='#efe6c8';x.font='700 84px Arial, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('60103',w/2,h/2+4)}],
+    num:[256,110,(x,w,h)=>{x.fillStyle=linCss(0x2f5e38);x.fillRect(0,0,w,h);x.fillStyle='#efe6c8';x.font='700 84px Arial, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('60103',w/2,h/2+4)}],
     beam:[128,64,(x,w,h)=>{x.fillStyle='#9a2318';x.fillRect(0,0,w,h);x.fillStyle='#f2eee4';x.font='700 40px Arial, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('A3',w/2,h/2+2)}],
     plate:[220,90,(x,w,h)=>{x.fillStyle='#111';x.fillRect(0,0,w,h);x.strokeStyle='#d8d4c8';x.lineWidth=5;x.strokeRect(5,5,w-10,h-10);x.fillStyle='#e8e4d8';x.font='700 56px Arial, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('60103',w/2,h/2+3)}],
     shed:[64,40,(x,w,h)=>{x.fillStyle='#111';x.fillRect(0,0,w,h);x.fillStyle='#e8e4d8';x.font='700 24px Arial, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('34A',w/2,h/2+2)}],
@@ -200,7 +219,7 @@ function a3TenderFine(v){const f=v.fg,K={c:0x151617,r:.5,m:.35},K2={c:0x202123,r
   for(const x of[-.85,0,.85])f.box(.06,.14,.05,{...K,at:[x,1.45,-4.05]});f.tube([.38,1.0,-4.02],[.3,.85,-4.25],.04,.04,K2,6)}
 /* LNER corridor tender: eight wheels, gangway at the back, lined panels and gold "L N E R" */
 function buildTender(){const v=newV(8.0,2.85),g=v.g,G=v.gl,D=v.dc;const AG=0x2f5e38,BK=0x151617,RD=0x9a2318;const P={c:AG,r:.26,m:.25},K={c:BK,r:.5,m:.35},W={c:0xf2f0e8,r:.4};
-  const A=atlas({line:[32,32,BR_LINE],crest:[256,200,(x,w,h)=>brCrest(x,w,h,'#2f5e38')]});v.atlas=A.tex;
+  const A=atlas({line:[32,32,BR_LINE],crest:[512,400,(x,w,h)=>brCrest(x,w,h,linCss(0x2f5e38))]});v.atlas=A.tex;
   for(const sx of[-1,1]){g.box(.08,.55,7.6,{...K,at:[sx*1.02,.92,0]});for(const z of[-2.85,-.95,.95,2.85]){g.box(.24,.34,.38,{...K,at:[sx*1.08,.63,z]});g.box(.12,.09,1.2,{...K,at:[sx*1.08,.9,z]});for(const dz of[-.52,.52])g.box(.05,.3,.05,{...K,at:[sx*1.08,1.02,z+dz]})}}
   g.box(2.1,.16,7.6,{...K,at:[0,1.26,0]});g.box(2.7,1.9,7.5,{...P,at:[0,2.3,-.1]});
   for(const sx of[-1,1]){g.box(.05,.42,7.5,{...P,rot:[0,0,sx*-.3],at:[sx*1.38,3.42,-.1]});panelLines(D,1.35+.026,2.25,-.1,7.1,1.55,A.R.line);decal(D,[sx*1.376,2.35,-.1],[0,0,-sx],[0,1,0],1.15,.9,A.R.crest,{r:.26,m:.25})}

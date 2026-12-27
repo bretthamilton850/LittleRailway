@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check that every station fits the longest train its route can see.
 
-Each engine and route has a category (passenger, freight, commuter, highspeed, tram). A route is worked by every engine
+Each engine and route has a category (passenger, freight, tram). A route is worked by every engine
 of its category, and stations must take MAX_WAGONS coaches behind the longest of them. Reads the exported data
 in godot/data, so run tools/export_godot.py first.
 
@@ -13,7 +13,7 @@ import numpy as np
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, 'godot', 'data')
 MAX_WAGONS = 10
-MAX_BY_CAT = {'commuter': 6, 'tram': 0}   # world.js MAX_CAT: commuter trains are capped at six cars, trams run as built
+MAX_BY_FIT = {'commuter': 6, 'tram': 0}   # world.js MAX_CAT: commuter trains are capped at six cars, trams run as built
 GAP = 0.5   # coupler gap between vehicles
 
 
@@ -28,6 +28,8 @@ def train_len(V, eng, car, n):
         keys.append('tender_qj')
     elif eng == 'hudson':
         keys.append('tender_hudson')
+    elif eng == 'black5':
+        keys.append('tender_black5')
     elif eng == 'ea':
         keys.append('booster_ea')
     elif eng == 'gclass':
@@ -76,8 +78,10 @@ def check_yards(V, j, engs, route):
         car = V[j['car']]['len']
         lw = MAX_WAGONS * car + GAP * (MAX_WAGONS - 1)
         eng = full - lw - GAP
-        for name in ('load', 'unload'):
-            c = route['sites'][name]['c']
+        zones = [('load', route['sites']['load']), ('unload', route['sites']['unload'])]
+        zones += [(z.get('name', 'load %d' % k), z) for k, z in enumerate(route['sites'].get('loads', []))]   # the container run's warehouses
+        for name, z in zones:
+            c = z['c']
             a, b = c - lw / 2, c + lw / 2 + GAP + eng   # wagons centred on the zone, engine in front
             ok = a >= DECK and b <= L - DECK
             if j['car'] in ('ore', 'coal'):   # the train draws forward until the last hopper is over the chute/dump
@@ -101,24 +105,27 @@ def main():
         need = 0
         for e in engs:
             usual = train_len(V, e['id'], j['car'], e['wagons'])
-            full = train_len(V, e['id'], j['car'], MAX_BY_CAT.get(j['cat'], MAX_WAGONS))
+            full = train_len(V, e['id'], j['car'], MAX_BY_FIT.get(j.get('fit', j['cat']), MAX_WAGONS))
             need = max(need, full)
             print('%-11s %-11s %-12s %7.0fm %8.0fm' % (j['id'], j['cat'], e['id'], usual, full))
-        route = json.load(open(os.path.join(DATA, j['id'] + '.json')))
-        if j['kind'] == 'freight':
-            bad += check_yards(V, j, engs, route)
-        for st in route['stn']:
-            ok = st['PL'] >= need + 2
-            bad += not ok
-            print('   %s %-22s platform %4.0fm  (needs %.0fm)' % ('ok' if ok else '!!', st['name'], st['PL'], need + 2))
-            fl, ds = bridged(j['id'], route), route['tr']['ds']
-            idx = [(round(st['ps'] / ds) + q) % len(fl) for q in range(round(st['PL'] / ds) + 1)]
-            br = sum(1 for i in idx if fl[i] & 2) * ds
-            tu = sum(1 for i in idx if fl[i] & 1) * ds
-            if br > 0 or (tu > 0 and not st.get('under')):
-                print('   !! %s: %.0fm of platform on a bridge, %.0fm in a tunnel' % (st['name'], br, tu)); bad += 1
-            if not route['tr']['closed'] and (st['ps'] < 0 or st['ps'] + st['PL'] > route['tr']['L']):
-                print('   !! %s runs off the end of the line' % st['name']); bad += 1
+        for rid in j.get('scenes', {'': j['id']}).values():   # one scene, or one for each engine (the Chicago limiteds)
+            route = json.load(open(os.path.join(DATA, rid + '.json')))
+            if j['kind'] == 'freight':
+                bad += check_yards(V, j, engs, route)
+            for st in route['stn']:
+                ok = st['PL'] >= need + 2
+                bad += not ok
+                print('   %s %-22s platform %4.0fm  (needs %.0fm)' % ('ok' if ok else '!!', st['name'], st['PL'], need + 2))
+                if st.get('br'):   # a station on a branch line (its own track, laid on the ground by the scene)
+                    continue
+                fl, ds = bridged(rid, route), route['tr']['ds']
+                idx = [(round(st['ps'] / ds) + q) % len(fl) for q in range(round(st['PL'] / ds) + 1)]
+                br = sum(1 for i in idx if fl[i] & 2) * ds
+                tu = sum(1 for i in idx if fl[i] & 1) * ds
+                if br > 0 or (tu > 0 and not st.get('under')):
+                    print('   !! %s: %.0fm of platform on a bridge, %.0fm in a tunnel' % (st['name'], br, tu)); bad += 1
+                if not route['tr']['closed'] and (st['ps'] < 0 or st['ps'] + st['PL'] > route['tr']['L']):
+                    print('   !! %s runs off the end of the line' % st['name']); bad += 1
     print('all stations fit %d cars' % MAX_WAGONS if not bad else '%d problem(s)' % bad)
     sys.exit(1 if bad else 0)
 

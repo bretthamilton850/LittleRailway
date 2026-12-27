@@ -68,7 +68,7 @@ def mat_key(r):
 
 def split_chunk(P, c):
     """cut a chunk into CHUNK_CELL pieces by triangle centre, so a pack optimised with bigger cells can be re-cut"""
-    if 'aabb' not in c:
+    if 'aabb' not in c or c.get('far'):   # far meshes are drawn whole at any distance
         return [c]
     b = c['aabb']
     if b[3] <= CHUNK_CELL * 1.05 and b[5] <= CHUNK_CELL * 1.05:
@@ -100,7 +100,7 @@ def merge_chunks(P, chunks):
     keep = []
     chunks = [piece for c in chunks for piece in split_chunk(P, c)]
     for c in chunks:
-        if 'aabb' not in c:
+        if 'aabb' not in c or c.get('far'):
             keep.append(c)
             continue
         b = c['aabb']

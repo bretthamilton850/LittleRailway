@@ -106,6 +106,11 @@ func build(job_id: String) -> void:
 	base0 = {"top": LRData.lin(s.top), "hor": LRData.lin(s.hor), "gnd": LRData.lin(s.gnd), "sunC": LRData.lin(s.sunC),
 		"sun_e": sun_energy, "fill_e": fill_energy, "amb": amb_base, "sat": sat_base, "exp": env.tonemap_exposure,
 		"fog": fog_raw, "cloud": float(s.get("cloud", 0.5)), "fogc": fog_col}
+	if DayCycle.active():   # setup() has already dimmed the light for the hour the run starts at: a run that starts at dusk must not take that for the fine day's
+		base0.sun_e = daycycle.base.sun_e
+		base0.fill_e = daycycle.base.fill_e
+		base0.amb = daycycle.base.amb
+		base0.fogc = daycycle.base.fog
 	sky_update()
 
 var base0 := {}
@@ -941,7 +946,7 @@ func tick(dt: float, cam: Vector3, time: float) -> void:
 		weather.tick(dt, self, LR.game != null and LR.game.cam_mode == 1)
 	if daycycle and DayCycle.active() and LR.game:
 		DayCycle.tick(dt)
-		if DayCycle.mode == "clock" and DayCycle.dark() != was_dark:   # lamps on at dusk, off in the morning
+		if DayCycle.lamps_follow() and DayCycle.dark() != was_dark:   # lamps on at dusk, off in the morning
 			was_dark = DayCycle.dark()
 			Headlights.on = was_dark
 		day_t -= dt

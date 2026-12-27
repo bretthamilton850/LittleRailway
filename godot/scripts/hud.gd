@@ -53,6 +53,7 @@ var mis_timer: SceneTreeTimer
 var toast_tw: Tween
 var mini_pts := PackedVector2Array()
 var mini_map := {}
+var mini_k := 1.0   # -1 turns the map round for a line laid out running west
 var mini_br := PackedVector2Array()   # a branch line on the map
 var hud_t := 0
 
@@ -957,7 +958,9 @@ func build_mini() -> void:
 	var all := tr.P.duplicate()
 	if not tr.br.is_empty():
 		all.append_array(tr.br.P)
-	for p in all:
+	mini_k = -1.0 if preload("res://scripts/daycycle.gd").route_id in preload("res://scripts/daycycle.gd").WEST else 1.0
+	for q in all:
+		var p: Vector3 = q * mini_k
 		mn = Vector2(minf(mn.x, p.x), minf(mn.y, p.z))
 		mx = Vector2(maxf(mx.x, p.x), maxf(mx.y, p.z))
 	mini_map = {"mn": mn, "sc": 196.0 / maxf(mx.x - mn.x, mx.y - mn.y), "off": Vector2((236 - (mx.x - mn.x) * 196.0 / maxf(mx.x - mn.x, mx.y - mn.y)) / 2, (236 - (mx.y - mn.y) * 196.0 / maxf(mx.x - mn.x, mx.y - mn.y)) / 2)}
@@ -978,7 +981,7 @@ func build_mini() -> void:
 
 func _mm(p: Vector3) -> Vector2:
 	var k: float = mini.size.x / 236.0
-	return (mini_map.off + (Vector2(p.x, p.z) - mini_map.mn) * mini_map.sc) * k
+	return (mini_map.off + (Vector2(p.x, p.z) * mini_k - mini_map.mn) * mini_map.sc) * k
 
 func _draw_mini() -> void:
 	mini.draw_style_box(_panel(Color(1, 1, 1, 0.88), 16), Rect2(Vector2.ZERO, mini.size))
@@ -1008,7 +1011,7 @@ func _draw_mini() -> void:
 	var tg = w.stations[j.next] if LR.job.kind != "freight" and j.next >= 0 and j.next < w.stations.size() else null
 	var r0 := 5.0 if w.stations.size() > 8 else 8.0
 	for st in w.stations:
-		var q := _mm(tr.at(st.ps + st.PL / 2))
+		var q := _mm(tr.at_r(st.ps + st.PL / 2, Track.BR) if st.get("br", false) else tr.at(st.ps + st.PL / 2))
 		var on: bool = st == tg
 		mini.draw_circle(q, (r0 + 4 + 2) * k if on else (r0 + 2) * k, Color.WHITE)
 		mini.draw_circle(q, (r0 + 4) * k if on else r0 * k, Color("#ffc93c") if on else Color("#2f7fd8"))

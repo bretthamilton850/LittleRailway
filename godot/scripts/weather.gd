@@ -24,15 +24,19 @@ const CLIMATE := {
 	# the Cascades: grey and wet off the Pacific, sea fog in the valleys, now and then snow up by the volcano
 	"logging": {"w": {"fine": 0.33, "rain": 0.34, "storm": 0.03, "fog": 0.16, "thick": 0.08, "snow": 0.04}, "dur": [180, 420]},
 	# Vancouver to Banff: coastal rain and fog at the start, snow once up in the mountains (ZONES)
-	"mountain": {"w": {"fine": 0.35, "snow": 0.22, "rain": 0.18, "storm": 0.04, "fog": 0.13, "thick": 0.05}, "dur": [180, 420]},
-	# England: showers, mist and fog, a little snow
-	"country": {"w": {"fine": 0.40, "rain": 0.32, "fog": 0.14, "thick": 0.08, "snow": 0.03, "storm": 0.03}, "dur": [160, 380]},
+	"mountain": {"w": {"fine": 0.5, "snow": 0.16, "rain": 0.18, "storm": 0.05, "fog": 0.09, "thick": 0.02}, "dur": [130, 300]},
+	# London to Edinburgh: changeable, showers, haar (sea mist) along the coast (ZONES), a little snow
+	"scotsman": {"w": {"fine": 0.52, "rain": 0.28, "fog": 0.1, "thick": 0.02, "snow": 0.04, "storm": 0.04}, "dur": [130, 300]},
 	# the Pilbara: dry and clear for long spells, now and then a summer thunderstorm
 	"mining": {"w": {"fine": 0.86, "storm": 0.08, "rain": 0.04, "fog": 0.02}, "dur": [300, 700]},
 	# the Hunter: hot, afternoon storms, fog lying in the valley
 	"coal": {"w": {"fine": 0.55, "rain": 0.12, "storm": 0.14, "fog": 0.12, "thick": 0.07}, "dur": [180, 420]},
 	# the West Highlands: wet, mist down on the hills, thick fog, a little snow; mist more likely by night and at dawn
 	"highlands": {"w": {"fine": 0.25, "rain": 0.36, "fog": 0.16, "thick": 0.1, "snow": 0.07, "storm": 0.04}, "dur": [160, 380], "night_fog": 1.8},
+	# Chicago to Los Angeles: storms on the plains, snow on Raton and round Flagstaff, dry in the deserts, haze in California
+	"superchief": {"w": {"fine": 0.7, "rain": 0.11, "storm": 0.08, "fog": 0.06, "thick": 0.01, "snow": 0.04}, "dur": [120, 280], "night_fog": 1.2},
+	# Chicago to Washington or New York: changeable, summer storms on the plains, mist in the river valleys and the hills
+	"limiteds": {"w": {"fine": 0.56, "rain": 0.2, "storm": 0.08, "fog": 0.09, "thick": 0.02, "snow": 0.05}, "dur": [140, 320], "night_fog": 1.4},
 	# Sydney: mostly fine, summer storms, harbour fog some mornings
 	"sydney": {"w": {"fine": 0.64, "rain": 0.17, "storm": 0.08, "fog": 0.07, "thick": 0.04}, "dur": [200, 460]},
 	# the Tōkaidō: rain, summer storms; snow only round Sekigahara (ZONES)
@@ -42,12 +46,28 @@ const CLIMATE := {
 	# San Francisco: the fog rolling in through the Golden Gate (mist and thick fog, likelier at night and in the
 	# morning), winter rain, hardly ever a storm, never snow
 	"sanfrancisco": {"w": {"fine": 0.42, "fog": 0.26, "thick": 0.16, "rain": 0.14, "storm": 0.02}, "dur": [150, 360], "night_fog": 1.7},
+	# Los Angeles to Long Beach: dry and sunny, the marine layer rolling in off the harbour at night and in the morning
+	# (mist and fog, thicker by the port), now and then winter rain, hardly ever a storm, never snow
+	# London: changeable, showers and drizzle more often than not, mist in the river valley at night, a little snow in winter
+	"london": {"w": {"fine": 0.42, "rain": 0.32, "fog": 0.12, "thick": 0.04, "storm": 0.05, "snow": 0.05}, "dur": [170, 400], "night_fog": 1.6},
+	# Paris to the Alps: changeable over the farmland, snow in the mountains, valley mist in the mornings and at night
+	"tgvalpes": {"w": {"fine": 0.5, "rain": 0.24, "fog": 0.1, "thick": 0.03, "storm": 0.05, "snow": 0.08}, "dur": [180, 420], "night_fog": 1.4},
+	# Perth to Sydney: mostly fine and dry, winter rain at the ends, summer storms, mist in the mountains; never snow
+	"indianpacific": {"w": {"fine": 0.8, "rain": 0.09, "storm": 0.04, "fog": 0.06, "thick": 0.01}, "dur": [110, 260], "night_fog": 1.2},
+	"container": {"w": {"fine": 0.66, "fog": 0.15, "thick": 0.06, "rain": 0.11, "storm": 0.02}, "dur": [200, 460], "night_fog": 1.9},
 }
 # along some lines the climate changes: [from, to] as a share of the way along, and what to multiply the odds by
 const ZONES := {
-	"mountain": [[0.0, 0.3, {"snow": 0.0, "rain": 2.2, "fog": 1.6}], [0.45, 1.0, {"snow": 1.8, "rain": 0.4}]],
+	"mountain": [[0.0, 0.22, {"snow": 0.0, "rain": 2.0, "fog": 1.6}], [0.22, 0.5, {"snow": 0.0, "rain": 0.35, "fog": 0.2, "thick": 0.0, "fine": 1.4}], [0.5, 1.0, {"snow": 1.6, "rain": 0.5}]],
+	"superchief": [[0.0, 0.42, {"snow": 0.0, "storm": 1.5}], [0.42, 0.54, {"snow": 2.0}], [0.54, 0.74, {"rain": 0.2, "fog": 0.0, "thick": 0.0, "snow": 0.0}], [0.74, 0.8, {"snow": 2.0}], [0.8, 0.9, {"rain": 0.1, "fog": 0.0, "thick": 0.0, "snow": 0.0, "storm": 0.3}], [0.9, 1.0, {"snow": 0.0, "storm": 0.2}]],
+	"limiteds": [[0.0, 0.4, {"storm": 1.8, "fog": 0.6}], [0.55, 0.85, {"fog": 1.8, "storm": 0.5}]],
+	"scotsman": [[0.62, 0.9, {"fog": 2.0}], [0.0, 0.5, {"snow": 0.4}]],
 	"shinkansen": [[0.0, 0.62, {"snow": 0.0}], [0.62, 0.82, {"snow": 5.0, "fog": 1.5}], [0.82, 1.0, {"snow": 0.0}]],
 	"logging": [[0.0, 0.5, {"snow": 0.0}]],
+	"london": [[0.38, 0.62, {"fog": 1.8, "thick": 2.0}]],
+	"tgvalpes": [[0.0, 0.5, {"snow": 0.15}], [0.62, 1.0, {"snow": 5.0, "rain": 0.35, "fine": 0.8}]],
+	"indianpacific": [[0.12, 0.5, {"rain": 0.15, "storm": 0.5, "fog": 0.0, "thick": 0.0}], [0.68, 0.84, {"rain": 0.3, "fog": 0.0, "thick": 0.0}], [0.84, 0.94, {"fog": 3.0, "rain": 1.6}]],
+	"container": [[0.0, 0.45, {"fog": 0.6, "thick": 0.4}], [0.8, 1.0, {"fog": 1.6, "thick": 1.6}]],
 }
 # what tends to follow what
 const AFF := {
@@ -363,6 +383,8 @@ func set_tunnel(k: float) -> void:
 func _where() -> float:
 	if LR.game == null or LR.track == null:
 		return 0.0
+	if LR.branch and LR.branch.on_branch() and LR.track.br.get("dead", false):
+		return clampf(float(LR.track.br.sp) / maxf(LR.track.L, 1.0), 0.0, 1.0)   # a dead-end branch: as at its points
 	return clampf(LR.game.s / maxf(LR.track.L, 1.0), 0.0, 1.0)
 
 func _next() -> void:

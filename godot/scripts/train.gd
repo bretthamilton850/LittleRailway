@@ -12,6 +12,7 @@ class Veh extends Node3D:
 	var parts: Array = [] # {n, kind, x,y,z, r, side, a}
 	var inter: GeometryInstance3D
 	var load := 0.0
+	var ck := 0           # a container flatcar's box colour (container.js CTN)
 	var wa := 0.0
 	var sc := 0.0
 	var is_eng := false
@@ -132,7 +133,7 @@ func set_propel(on: bool) -> void:
 			ahead += v.len + 0.5
 
 ## trains with a driving cab at the far end too: a power car, a second end car or the Re 460's Bt driving trailer
-const PUSH_PULL := ["shinkansen", "hst", "zero", "re460", "tgv"]
+const PUSH_PULL := ["shinkansen", "hst", "zero", "re460", "tgv", "class710"]
 
 var grip: Node3D = null   # the cable car's grip lever (Cabs.cc_grip)
 
@@ -149,6 +150,8 @@ func build(job: Dictionary) -> void:
 		keys.append("tender_qj")
 	elif id == "hudson":
 		keys.append("tender_hudson")
+	elif id == "black5":
+		keys.append("tender_black5")
 	elif id == "ea":
 		keys.append("booster_ea")
 	elif id == "gclass":   # the G class: its middle section and the cab section at the far end
@@ -167,6 +170,8 @@ func build(job: Dictionary) -> void:
 		keys.append("rearcab_" + id)
 	for k in keys:
 		var v := Veh.new(pk, V[k])
+		if k.begins_with("flat|"):   # a container flatcar: the colour of the box it carries
+			v.ck = int(k.get_slice("|", 1))
 		add_child(v)
 		vehs.append(v)
 	vehs[0].is_eng = true
@@ -269,4 +274,4 @@ func wagons() -> Array:
 	return vehs.filter(func(v): return _cut_kind(v))
 
 func _cut_kind(v) -> bool:
-	return v.vkind == "logcar" or v.vkind == "ore" or (coach_cut and v.vkind == "coach")
+	return v.vkind == "logcar" or v.vkind == "ore" or v.vkind == "flat" or (coach_cut and v.vkind == "coach")

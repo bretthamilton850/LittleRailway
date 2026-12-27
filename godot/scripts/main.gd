@@ -68,11 +68,21 @@ func start(job_id: String, eng_id := "") -> void:
 	var job: Dictionary = LR.job_list.filter(func(j): return j.id == job_id)[0].duplicate()
 	if eng_id != "":
 		job.eng = eng_id
+	if job.has("names"):   # each engine works its own train on this line (the Chicago limiteds)
+		job.name = job.names[job.eng]
 	# the engine sets how many wagons: the route sets what kind (coaches, log cars, ore hoppers)
 	var E: Dictionary = LR.engines.filter(func(e): return e.id == job.eng)[0]
 	job.cars = []
+	var last := -1
 	for k in int(E.wagons):
-		job.cars.append(job.car)
+		if job.car == "flat":   # the container flatcars: a box of a different colour on each, no two alike side by side
+			var c := randi() % 6
+			while c == last:
+				c = randi() % 6
+			last = c
+			job.cars.append("flat|%d" % c)
+		else:
+			job.cars.append(job.car)
 	load_l.text = "%s\nLaying the tracks…" % job.name
 	loading.visible = true
 	await get_tree().process_frame
@@ -87,7 +97,7 @@ func start(job_id: String, eng_id := "") -> void:
 	LR.jobs = jobs
 	add_child(jobs)
 	game.start(job)
-	hud.apply_theme({"shinkansen": "electric", "tgv": "electric", "bigboy": "steam", "hst": "diesel", "dda40x": "diesel", "gp9": "diesel", "f7": "diesel", "ea": "diesel", "qj": "steam", "hudson": "steam", "zero": "electric", "re460": "electric", "wclass": "electric", "zclass": "electric", "gclass": "electric", "cablecar": "diesel"}.get(LR.eng.id, LR.eng.id))
+	hud.apply_theme({"shinkansen": "electric", "tgv": "electric", "bigboy": "steam", "hst": "diesel", "dda40x": "diesel", "gp9": "diesel", "f7": "diesel", "nrclass": "diesel", "gp40": "diesel", "ea": "diesel", "qj": "steam", "hudson": "steam", "black5": "steam", "zero": "electric", "re460": "electric", "class710": "electric", "wclass": "electric", "zclass": "electric", "gclass": "electric", "cablecar": "diesel"}.get(LR.eng.id, LR.eng.id))
 	hud.build_mini()
 	jobs.start(job)
 	hud.set_lever(0)
@@ -193,3 +203,6 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		if game and game.running and not game.paused:
 			hud.open_pause()
+		elif what == NOTIFICATION_WM_GO_BACK_REQUEST and menu and menu.visible and menu.step == 1:   # the phone's back gesture: back to the kinds of line
+			menu.step = 0
+			menu.render()
