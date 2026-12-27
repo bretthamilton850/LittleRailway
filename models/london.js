@@ -71,7 +71,7 @@ function ribVar(g,lat,prof,i0,cnt,o){for(let j=0;j<prof.length-1;j++)g.add(ribVa
 function ldRoad(lat,s0,s1,sleepers=true){const i0=sI(s0),n=Math.round((s1-s0)/TR.ds)+1;for(let c0=0;c0<n-1;c0+=100){const cnt=Math.min(101,n-c0);if(cnt<2)break;const g=new GB();
     ribVar(g,lat,[[-2.4,-.68],[-1.55,-.17],[1.55,-.17],[2.4,-.68]],i0+c0,cnt,{c:SC.ballast,r:.95,mode:1});
     for(const o of[-.7175,.7175]){ribVar(g,lat,[[o-.04,-.17],[o-.04,.12],[o+.04,.12],[o+.04,-.17]],i0+c0,cnt,{c:0x5a4a40,r:.6,m:.5,mode:6});ribVar(g,lat,[[o-.036,.123],[o+.036,.123]],i0+c0,cnt,{c:0xc4c7cb,r:.2,m:1})}
-    if(sleepers)for(let s=(i0+c0)*TR.ds;s<(i0+c0+cnt-1)*TR.ds;s+=.65){const F=frS(s,lat(s),0);const t=TR.T[sI(s)];g.box(2.6,.13,.26,{c:SC.sleeper,r:.9,mode:3,R:basis([t[2],0,-t[0]],[0,1,0],t),at:[F.at[0],F.at[1]-.1,F.at[2]]})}
+    if(sleepers)for(let s=(i0+c0)*TR.ds;s<(i0+c0+cnt-1)*TR.ds;s+=SC.slStep?SC.slStep(s):.65){const F=frS(s,lat(s),0);const t=TR.T[sI(s)];g.box(2.6,.13,.26,{c:SC.sleeper,r:.9,mode:3,R:basis([t[2],0,-t[0]],[0,1,0],t),at:[F.at[0],F.at[1]-.1,F.at[2]]})}
     addStatic(g.mesh())}}
 function ldOtherTrack(){ldRoad(ldOther,0,TR.L);
   const g=new GB();let prev=null;for(let s=0;s<=TR.L;s+=50){const o=ldOther(s);const F=frS(s,o+3.4,0);const cw=frS(s,o,5.62).at,mw=frS(s,o,6.5).at;
@@ -146,11 +146,12 @@ function sgnBoard(g,F,lp,name){g.box(.12,.9,6,{c:0x1e2f5c,r:.5,R:F.R,at:placeIn(
 
 /* ---------- Liverpool Street: four great spans of iron and glass over nine roads and their islands ---------- */
 const LD_SHED={spans:[-26.6,-11.4,3.8,19,34.2],h0:10,rise:10,s0:-6,s1:250};
-function ldShed(st,R){const g=new GB(),gl=new GB(),lt=new GB();const S=LD_SHED,sc=st.s;const F0=frS(sc,0,0);F0.at[1]=trackAt(sc)[1]+1.0;
+function ldShed(st,R,o={}){const g=new GB(),gl=new GB(),lt=new GB();const S=LD_SHED,sc=st.s;const F0=frS(sc,0,0);F0.at[1]=trackAt(sc)[1]+1.0;
   const P=(lat,y,s)=>placeIn(F0,[-lat,y,s-sc]),RR=F0.R;const IRON={c:0x5e6a72,r:.45,m:.55},CREAM={c:0xd8d2c0,r:.6,m:.2};
   // the other platform roads: every 7.6 m across the shed, each running out past the roof and drawing in to our road or the other
-  for(let k=-3;k<=4;k++){if(k===0||k===1)continue;const lat0=k*7.6,tgt=k<0?0:7.6,e0=S.s1+30,e1=e0+28*Math.abs(k)+30;
-    ldRoad(s=>lerp(lat0,tgt===0?0:ldOther(s),sstep(e0,e1,s)),1,e1-2,true);
+  const tgL=o.left||(s=>0),tgR=o.right||ldOther;
+  for(let k=-3;k<=4;k++){if(k===0||k===1)continue;const lat0=k*7.6,e0=S.s1+30,e1=e0+28*Math.abs(k)+30;
+    ldRoad(s=>lerp(lat0,(k<0?tgL:tgR)(s),sstep(e0,e1,s)),1,e1-2,true);
     {const Fb=frS(1.2,lat0,0),Pb=lp=>placeIn(Fb,lp);g.box(2.6,.35,.35,{c:0xb02a1f,r:.5,R:Fb.R,at:Pb([0,.95,0])});for(const x of[-.9,.9])g.box(.25,1.1,.25,{c:0x2a2a2a,R:Fb.R,at:Pb([x,.45,0])})}}
   // island platforms in every gap but ours (buildStation lays ours), and the side platforms at the edges
   for(let k=-3;k<=4;k++){const c=(k+.5)*7.6;if(k===0)continue;const half=k===-4||k===4?1.9:2.08,lat=k===4?34.2:c;
@@ -174,7 +175,7 @@ function ldShed(st,R){const g=new GB(),gl=new GB(),lt=new GB();const S=LD_SHED,s
   for(const lat of S.spans)for(let s=S.s0;s<=S.s1;s+=9){g.cyl(.32,.4,S.h0,12,{...IRON,R:RR,at:P(lat,S.h0/2,s)});g.box(1.2,.6,1.2,{...IRON,R:RR,at:P(lat,S.h0-.3,s)});g.box(.9,.4,.9,{...IRON,R:RR,at:P(lat,.2,s)});
     if(s+9<=S.s1)for(let q=0;q<8;q++){const u=(q+.5)/8,y=S.h0-.2-1.6*Math.sin(u*PI)*.0-1.4*(1-Math.sin(u*PI));g.box(.3,.4,9/8,{...IRON,R:RR,at:P(lat,y,s+u*9)})}}
   // the concourse at the buffer end: its back wall with the departure boards, the Gothic front in yellow brick
-  {const z=S.s0-1;g.box(66,S.h0+6,1,{c:0xb89a6a,r:.85,mode:4,R:RR,at:P(3.8,(S.h0+6)/2-1,z)});
+  if(!o.noFront){const z=S.s0-1;g.box(66,S.h0+6,1,{c:0xb89a6a,r:.85,mode:4,R:RR,at:P(3.8,(S.h0+6)/2-1,z)});
     for(const lat of[-14,4,22]){g.box(10,2.4,.3,{c:0x121416,r:.4,R:RR,at:P(lat,6.2,z+.6)});lt.box(9.4,1.9,.05,{c:0xffb030,e:.9,R:RR,at:P(lat,6.2,z+.78)})}
     lt.add(cylP(1.1,1.1,.12,24),{c:0xf6f2e8,e:.5,R:mulR(RR,eul([PI/2,0,0])),at:P(4,10.4,z+.6)});
     const Fh=frS(sc+S.s0-sc-20,3.8,0);Fh.at[1]=F0.at[1]-1;const Q=lp=>placeIn(Fh,lp);
@@ -184,8 +185,9 @@ function ldShed(st,R){const g=new GB(),gl=new GB(),lt=new GB();const S=LD_SHED,s
       for(const[dx,dz,yaw]of[[0,-4.6,0],[4.6,0,PI/2],[0,4.6,PI],[-4.6,0,-PI/2]]){lt.add(cylP(1.4,1.4,.1,24),{c:0xf6f2e8,e:.4,R:mulR(RR,eul([PI/2,yaw,0])),at:T([dx,28,dz])})}}
     for(let x=-30;x<=30;x+=6)g.add(arcFanP(2.4,2,12),{c:0x1d2832,r:.1,m:.4,R:mulR(RR,eul([0,PI,0])),at:Q([x,3.4,-17.05])});
     occupied.push([Fh.at[0],Fh.at[2],44])}
+  else{const z=S.s0-1;g.box(66,S.h0+6,1,{c:0xd8cbb0,r:.85,mode:7,R:RR,at:P(3.8,(S.h0+6)/2-1,z)});for(const lat of[-14,4,22]){g.box(10,2.4,.3,{c:0x121416,r:.4,R:RR,at:P(lat,6.2,z+.6)});lt.box(9.4,1.9,.05,{c:0x2a6ad8,e:.9,R:RR,at:P(lat,6.2,z+.78)})}}
   // trains standing at the other platforms
-  for(const[k,cars,liv]of[[-3,4,0],[-2,5,1],[2,4,0],[3,5,2],[4,3,1]]){const lat=k*7.6;for(let c=0;c<cars;c++){const s=16+c*20.6+10;ldEMU(g,lt,frS(s,lat,0),liv,c===0,c===cars-1)}}
+  for(const[k,cars,liv]of[[-3,4,0],[-2,5,1],[2,4,0],[3,5,2],[4,3,1]]){const lat=k*7.6;for(let c=0;c<cars;c++){const s=16+c*20.6+10;ldEMU(g,lt,frS(s,lat,0),o.liv??liv,c===0,c===cars-1,o.yellow!==false)}}
   // the throat: OLE gantries over every road beyond the roof
   for(let s=S.s1+20;s<S.s1+190;s+=45){const F=frS(s,-28,0);g.box(.4,8,.4,{c:0x7d8288,m:.6,R:F.R,at:placeIn(F,[0,4,0])});const F2=frS(s,36,0);g.box(.4,8,.4,{c:0x7d8288,m:.6,R:F2.R,at:placeIn(F2,[0,4,0])});
     const A=frS(s,-28,7.8).at,B=frS(s,36,7.8).at;g.seg(A,B,.3,{c:0x7d8288,m:.6})}
@@ -193,12 +195,12 @@ function ldShed(st,R){const g=new GB(),gl=new GB(),lt=new GB();const S=LD_SHED,s
   addStatic(g.mesh());addStatic(gl.mesh({alpha:.42,cast:false,ds:true}));addStatic(lt.mesh({cast:false}))}
 /* a suburban electric car standing in the shed: white, a dark window band, coloured doors and a band under the
    windows (0 orange, 1 red, 2 teal), the yellow cab front, a pantograph on the first */
-function ldEMU(g,lt,F,liv,head,tail){const P=lp=>placeIn(F,lp);const R=F.R;const band=[0xe87722,0xc8302a,0x1d8a8a][liv];
+function ldEMU(g,lt,F,liv,head,tail,yellow=true){const P=lp=>placeIn(F,lp);const R=F.R;const band=[0xe87722,0xc8302a,0x1d8a8a,0x2a4a9a][liv];const front=yellow?0xf2c21b:0x9aa3ab;
   g.box(2.8,2.6,20,{c:0xeceae4,r:.4,m:.2,R,at:P([0,2.25,0])});g.box(2.6,.5,20,{c:0xdcdad4,r:.4,R,at:P([0,3.75,0])});g.box(2.84,.95,19.4,{c:0x1b242a,r:.08,m:.4,R,at:P([0,2.75,0])});
   g.box(2.86,.18,19.6,{c:band,r:.5,R,at:P([0,2.12,0])});for(const z of[-5,5])g.box(2.88,2.1,1.6,{c:band,r:.5,R,at:P([0,1.95,z])});
   g.box(2.6,.7,20,{c:0x2a2c2e,r:.7,R,at:P([0,.72,0])});for(const z of[-7,7])g.box(2.4,.6,2.6,{c:0x2a2c2e,m:.3,R,at:P([0,.45,z])});
-  if(head){g.box(2.82,2.6,.12,{c:0xf2c21b,r:.5,R,at:P([0,2.0,10.05])});g.box(2.4,.9,.14,{c:0x121416,r:.05,m:.5,R,at:P([0,2.9,10.06])});for(const x of[-.9,.9])lt.box(.3,.2,.05,{c:0xfff4d8,e:1.2,R,at:P([x,1.25,10.12])});g.box(1.6,.6,.6,{c:0x3a3c3e,R,at:P([0,4.1,-6])})}
-  if(tail){g.box(2.82,2.6,.12,{c:0xf2c21b,r:.5,R,at:P([0,2.0,-10.05])});lt.box(.3,.2,.05,{c:0xff2a1a,e:1.2,R,at:P([.9,1.25,-10.12])})}}
+  if(head){g.box(2.82,2.6,.12,{c:front,r:.5,R,at:P([0,2.0,10.05])});g.box(2.4,.9,.14,{c:0x121416,r:.05,m:.5,R,at:P([0,2.9,10.06])});for(const x of[-.9,.9])lt.box(.3,.2,.05,{c:0xfff4d8,e:1.2,R,at:P([x,1.25,10.12])});g.box(1.6,.6,.6,{c:0x3a3c3e,R,at:P([0,4.1,-6])})}
+  if(tail){g.box(2.82,2.6,.12,{c:front,r:.5,R,at:P([0,2.0,-10.05])});lt.box(.3,.2,.05,{c:0xff2a1a,e:1.2,R,at:P([.9,1.25,-10.12])})}}
 
 /* ---------- the City round the terminus, its towers, and the East End along the arches ---------- */
 function ldCity(R){const A=STN[0];const avoid=[];for(let s=-60;s<A.len+420;s+=30)for(const lat of[-10,8,26]){const F=frS(s,lat,0);avoid.push([F.at[0],F.at[2],30])}

@@ -55,6 +55,8 @@ const JOBS=[
   blurb:'Sydney Town Hall to Hornsby over the Harbour Bridge, stopping at 11 stations.'},
  {id:'london',cat:'commuter',eng:'electric',name:'Liverpool Street to Chingford',kind:'metro',car:'coach',
   blurb:'A London commuter line: out of Liverpool Street\'s great glass train shed, over the brick arches through Bethnal Green and Hackney, across the Lea marshes and through the terraced suburbs of Walthamstow to Chingford by Epping Forest. Trains run at any hour, by day or by night.'},
+ {id:'tgvalpes',cat:'highspeed',eng:'tgv',name:'TGV Paris to the Alps',kind:'metro',car:'coach',
+  blurb:'From Paris Gare de Lyon across the farmland of Burgundy and over the Saône viaduct to the junction. Set the points: straight on climbs into the snowy Alps to Bourg-Saint-Maurice, the other way runs down to Lyon Part-Dieu.'},
  {id:'melbourne',cat:'tram',eng:'wclass',engs:['wclass','zclass','gclass'],name:'Melbourne City Circle',kind:'loop',car:'coach',first:'Flinders Street Station',
   blurb:'Round Melbourne\'s CBD on the free City Circle: Flinders Street Station, Docklands, Melbourne Central, the State Library and Parliament House. Stop at the red lights, and watch for the traffic crossing your path.'},
  {id:'sanfrancisco',cat:'tram',eng:'cablecar',engs:['cablecar'],name:'Powell-Hyde Cable Car',kind:'loop',car:'coach',first:'Powell & Market',
@@ -149,7 +151,7 @@ function buildTrackBed(){if(SC.street){   // tram track in the street: grooved r
   for(const[r0,r1]of runs)for(let c0=r0;c0<r1;c0+=CH){const c1=Math.min(c0+CH,r1)+(TR.closed&&r1===TR.N-1?1:0);const cnt=c1-c0+1;if(cnt<2)continue;const g=new GB();
     ribSharp(g,ballast,c0,cnt,{c:SC.ballast||0x7a746b,r:.95,mode:1});
     for(const o of[-.7175,.7175]){ribSharp(g,rail(o),c0,cnt,{c:0x5a4a40,r:.6,m:.5,mode:6});ribSharp(g,[[o-.036,.123],[o+.036,.123]],c0,cnt,{c:0xc4c7cb,r:.2,m:1})}
-    for(let s=c0*TR.ds;s<(c1)*TR.ds;s+=.65){const p=trackAt(s),t=tanAt(s);g.box(2.6,.13,.26,{c:SC.sleeper||0x5a4a3c,r:.9,mode:SC.sleeper?3:2,R:basis([t[2],0,-t[0]],[0,1,0],t),at:[p[0],p[1]-.1,p[2]]})}
+    for(let s=c0*TR.ds;s<(c1)*TR.ds;s+=SC.slStep?SC.slStep(s):.65){const p=trackAt(s),t=tanAt(s);g.box(2.6,.13,.26,{c:SC.sleeper||0x5a4a3c,r:.9,mode:SC.sleeper?3:2,R:basis([t[2],0,-t[0]],[0,1,0],t),at:[p[0],p[1]-.1,p[2]]})}
     addStatic(g.mesh())}
   if(!TR.closed)for(const[s,d]of[[.6,-1],[TR.L-.6,1]]){if(inFlag(s,F_TT))continue;const F=frS(s,0,0);const g=new GB();const rd=0xb02a1f;g.box(2.6,.35,.35,{c:rd,r:.5,R:F.R,at:placeIn(F,[0,.95,0])});
     for(const x of[-.9,.9]){g.box(.25,1.1,.25,{c:0x2a2a2a,R:F.R,at:placeIn(F,[x,.45,-d*.2])});g.cz(.14,.35,{c:0x222222,R:F.R,at:placeIn(F,[x,.95,d*.28])})}
@@ -532,7 +534,7 @@ function buildWorld(job){freeRL(RL);RL={b:[],v:[],t:[]};STATIC.length=0;TREES=[]
   if(SC.water>-50){const g=new GB();const cx=GX0+GNX*TST/2,cz=GZ0+GNZ*TST/2;const WE=Math.max(9000,GNX*TST/2+2000,GNZ*TST/2+2000);g.add({p:[-1,0,-1,1,0,-1,1,0,1,-1,0,1].map((v,i)=>i%3===1?0:v*WE),n:[0,1,0,0,1,0,0,1,0,0,1,0],i:[0,2,1,0,3,2]},{at:[cx,SC.water,cz]});WATER=g.mesh({water:true,cast:false,col:lin(SC.water3||0x14404a),sh:lin(SC.wshallow||0x4a8a7a)})}
   for(const st of SC.stations||[])buildStation(st)
   if(SC.decorate)SC.decorate(R);
-  buildTrackBed();buildBridges();buildTunnels();WIRES=job.eng==='electric'||job.eng==='shinkansen';if(WIRES)buildWires();
+  buildTrackBed();buildBridges();buildTunnels();WIRES=job.eng==='electric'||job.eng==='shinkansen'||job.eng==='tgv';if(WIRES)buildWires();
   if(SC.rocks)buildRocks(SC.rocks,R);buildTrees(SC.trees,R);for(const o of occupied)clearGrassDisc(o[0],o[1],o[2]*.7);
   buildPeople(R);
   const W=GNX+1,hd=new Float32Array(W*(GNZ+1)*4);for(let k=0;k<W*(GNZ+1);k++){hd[k*4]=HF[k];hd[k*4+1]=GRASSW[k];hd[k*4+2]=DTF[k];hd[k*4+3]=0}

@@ -6,6 +6,8 @@ extends Node
 ## The driver sets the points with the HUD's Points button. On the branch the train keeps one s (Track.BR): the
 ## branch is sp..sp+Lb, and once the whole train is back on the City Circle its s is shifted back by D.
 ## The job there: park the tram in the shed (stand still wholly inside it), then drive on back to the City Circle.
+## A branch can also be a dead end with a station of its own (`dead`, no `park`: the TGV line's run down to Lyon);
+## then the passenger job carries on along it (jobs.gd branch_enter/branch_leave) and its buffer stop ends the line.
 
 var tr: Track
 var B: Dictionary
@@ -26,7 +28,7 @@ func setup(d: Dictionary) -> void:
 	for k in range(1, P.size()):
 		cum.append(cum[k - 1] + P[k].distance_to(P[k - 1]))
 	var Lb: float = cum[cum.size() - 1]
-	tr.br = {"sp": float(d.sp), "sm": float(d.sm), "Lb": Lb, "D": Lb - (float(d.sm) - float(d.sp)), "P": P, "cum": cum}
+	tr.br = {"sp": float(d.sp), "sm": float(d.sm), "Lb": Lb, "D": Lb - (float(d.sm) - float(d.sp)), "P": P, "cum": cum, "dead": d.get("dead", false)}
 	tr.route = 0
 	_park_trams()
 
@@ -89,10 +91,21 @@ func step(dt: float) -> void:
 			g.train.route = 0
 			_leave(false)
 	prev_hi = sn.y
-	if on_branch():
+	# a dead-end branch on a passenger line: a word to the driver before the points
+	if not on_branch() and not B.has("park") and g.dir > 0 and told <= 0.0 and g.s > sp_ - float(B.get("near", 300)) and g.s < sp_ - 150.0:
+		told = 1e9
+		LR.hud.toast("Points ahead: carry on to %s, or tap Points for %s" % [B.labels[0], B.labels[1]] if B.has("labels") else "Points ahead")
+	if g.s < sp_ - float(B.get("near", 300)) - 200.0 and told > 1e8:
+		told = 0.0
+	if on_branch() and B.has("park"):
 		_job(dt)
 
 func _enter() -> void:
+	if not B.has("park"):
+		phase = "on"
+		LR.hud.toast("Points set for %s: on to %s" % [B.labels[1] if B.has("labels") else "the branch", B.name])
+		LR.jobs.branch_enter()
+		return
 	phase = "up"
 	var p: Array = B.park
 	LR.jobs.set_obj("Take the tram up Nicholson St to the depot and park it in the car shed", float(p[1]) - 1.0, "Slow down for the depot!")
@@ -101,6 +114,10 @@ func _enter() -> void:
 func _leave(forward: bool) -> void:
 	phase = ""
 	var j := LR.jobs
+	if not B.has("park"):
+		tr.route = 0   # the points fall back for the main line
+		j.branch_leave()
+		return
 	tr.route = 0   # the points fall back for the City Circle once the tram is off the branch
 	if forward:
 		LR.hud.toast("Back on the City Circle")
@@ -125,6 +142,8 @@ func _job(_dt: float) -> void:
 
 ## the HUD signal: red while the tram is in the shed and not yet parked
 func signal_red() -> bool:
+	if not B.has("park"):
+		return false
 	var p: Array = B.park
 	var sn := _span()
 	return phase == "up" and sn.x >= float(p[0]) - 2.0 and sn.y <= float(p[1]) + 1.0
@@ -137,7 +156,7 @@ func near() -> bool:
 	if on_branch():
 		return g.s < sp() + 120.0
 	var d := tr.s_dist(g.s, sp())   # ahead of the tram, round the loop
-	return d < 300.0 or tr.s_dist(sp(), g.s) < 60.0
+	return d < float(B.get("near", 300.0)) or tr.s_dist(sp(), g.s) < 60.0
 
 func fouled() -> bool:
 	var sn := _span()
@@ -153,10 +172,15 @@ func switch() -> void:
 	tr.route = 0 if tr.route == Track.BR else Track.BR
 	LR.sfx.play("notch")
 	LR.sfx.play("click")
-	LR.hud.toast("Points set for " + ("Nicholson St and the depot" if tr.route == Track.BR else "the City Circle"))
+	if B.has("labels"):
+		LR.hud.toast("Points set for " + str(B.labels[1 if tr.route == Track.BR else 0]))
+	else:
+		LR.hud.toast("Points set for " + ("Nicholson St and the depot" if tr.route == Track.BR else "the City Circle"))
 	LR.hud.update_hud(true)
 
 func label() -> String:
+	if B.has("labels"):
+		return str(B.labels[1 if tr.route == Track.BR else 0]).trim_prefix("the ").capitalize()
 	return "Depot" if tr.route == Track.BR else "City Circle"
 
 ## the Points button's plan: the City Circle on round the corner (down), the branch up Nicholson St (up)

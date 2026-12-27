@@ -1008,7 +1008,7 @@ func _draw_mini() -> void:
 	var tg = w.stations[j.next] if LR.job.kind != "freight" and j.next >= 0 and j.next < w.stations.size() else null
 	var r0 := 5.0 if w.stations.size() > 8 else 8.0
 	for st in w.stations:
-		var q := _mm(tr.at(st.ps + st.PL / 2))
+		var q := _mm(tr.at_r(st.ps + st.PL / 2, Track.BR) if st.get("br", false) else tr.at(st.ps + st.PL / 2))
 		var on: bool = st == tg
 		mini.draw_circle(q, (r0 + 4 + 2) * k if on else (r0 + 2) * k, Color.WHITE)
 		mini.draw_circle(q, (r0 + 4) * k if on else r0 * k, Color("#ffc93c") if on else Color("#2f7fd8"))

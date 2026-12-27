@@ -190,6 +190,8 @@ func physics(dt: float) -> void:
 	else:
 		var lo := tr.s_min(train.route) + 0.3   # the buffer stop: the line's end, or the end of the siding the train is in
 		var hi := tr.L - 0.3
+		if train.route == Track.BR and tr.br.get("dead", false):   # a branch that ends at its own buffer stop
+			hi = float(tr.br.sp) + float(tr.br.Lb) - 0.3
 		var front := s + dir * train.ahead
 		var back := s - dir * train.behind()
 		var fix := 0.0

@@ -60,7 +60,7 @@ window.__EXP=function(kind,arg){
     /* the conveyor keeps its ship meshes in a closure: capture them by calling draw() */
     ANIMS.forEach((a,k)=>{if(a.path){const L=[];a.fill=1e-6;a.draw(L);a.fill=0;anims[k]={type:'conveyor',path:a.path.map(A),ship:mesh(L[0].m),shipM:A(L[0].M),hold:mesh(L[1].m),lumps:mesh(L[2].m),nl:L[2].m.inst.n,holdAt:a.holdAt}}});
     const sites={};for(const k in SITES){const v=SITES[k];if(k==='tt')sites.tt=v.map(t=>ANIMS.indexOf(t));else if(v&&typeof v==='object'&&ANIMS.includes(v))sites[k]={anim:ANIMS.indexOf(v)};else sites[k]=v}
-    const stn=STN.map(st=>({name:st.name,s:st.s,ps:st.ps,PL:st.PL,i0:st.i0,n:st.n,under:!!st.under,style:st.style||''}));
+    const stn=STN.map(st=>({name:st.name,s:st.s,ps:st.ps,PL:st.PL,i0:st.i0,n:st.n,under:!!st.under,style:st.style||'',br:!!st.br}));
     let people=null;if(PEOPLE){people={a:mesh(PEOPLE.a),b:mesh(PEOPLE.b),list:PEOPLE.list.map(p=>[p.hx,p.y,p.hz,p.ex,p.ez,p.yaw,p.s0,STN.findIndex(st=>st.people.includes(p))])}}
     out={job:A([job.id]),sc,tr,hf,statics,terrain:mesh(TERRAIN),water:mesh(WATER),trees:TREES.map(mesh),anims,sites,stn,people,
       boats:BOATS.map(b=>({m:mesh(b.m),x:b.x,z:b.z,yaw:b.yaw,ph:b.ph})),fogb:FOGB,wires:!!WIRES};
@@ -236,7 +236,7 @@ def finish(name, js, bin_, world):
 async def main():
     os.makedirs(OUT, exist_ok=True)
     only = sys.argv[1:]
-    jobs = ['vehicles', 'logging', 'country', 'mining', 'mountain', 'sydney', 'shinkansen', 'coal', 'melbourne', 'highlands', 'sanfrancisco', 'container', 'london']
+    jobs = ['vehicles', 'logging', 'country', 'mining', 'mountain', 'sydney', 'shinkansen', 'coal', 'melbourne', 'highlands', 'sanfrancisco', 'container', 'london', 'tgvalpes']
     bad = [j for j in only if j not in jobs]
     if bad: sys.exit(f'unknown part {bad}; choose from {jobs}')
     async with async_playwright() as p:

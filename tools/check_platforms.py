@@ -113,6 +113,8 @@ def main():
             ok = st['PL'] >= need + 2
             bad += not ok
             print('   %s %-22s platform %4.0fm  (needs %.0fm)' % ('ok' if ok else '!!', st['name'], st['PL'], need + 2))
+            if st.get('br'):   # a station on a branch line (its own track, laid on the ground by the scene)
+                continue
             fl, ds = bridged(j['id'], route), route['tr']['ds']
             idx = [(round(st['ps'] / ds) + q) % len(fl) for q in range(round(st['PL'] / ds) + 1)]
             br = sum(1 for i in idx if fl[i] & 2) * ds

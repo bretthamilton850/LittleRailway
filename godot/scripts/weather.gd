@@ -46,6 +46,8 @@ const CLIMATE := {
 	# (mist and fog, thicker by the port), now and then winter rain, hardly ever a storm, never snow
 	# London: changeable, showers and drizzle more often than not, mist in the river valley at night, a little snow in winter
 	"london": {"w": {"fine": 0.42, "rain": 0.32, "fog": 0.12, "thick": 0.04, "storm": 0.05, "snow": 0.05}, "dur": [170, 400], "night_fog": 1.6},
+	# Paris to the Alps: changeable over the farmland, snow in the mountains, valley mist in the mornings and at night
+	"tgvalpes": {"w": {"fine": 0.5, "rain": 0.24, "fog": 0.1, "thick": 0.03, "storm": 0.05, "snow": 0.08}, "dur": [180, 420], "night_fog": 1.4},
 	"container": {"w": {"fine": 0.66, "fog": 0.15, "thick": 0.06, "rain": 0.11, "storm": 0.02}, "dur": [200, 460], "night_fog": 1.9},
 }
 # along some lines the climate changes: [from, to] as a share of the way along, and what to multiply the odds by
@@ -54,6 +56,7 @@ const ZONES := {
 	"shinkansen": [[0.0, 0.62, {"snow": 0.0}], [0.62, 0.82, {"snow": 5.0, "fog": 1.5}], [0.82, 1.0, {"snow": 0.0}]],
 	"logging": [[0.0, 0.5, {"snow": 0.0}]],
 	"london": [[0.38, 0.62, {"fog": 1.8, "thick": 2.0}]],
+	"tgvalpes": [[0.0, 0.5, {"snow": 0.15}], [0.62, 1.0, {"snow": 5.0, "rain": 0.35, "fine": 0.8}]],
 	"container": [[0.0, 0.45, {"fog": 0.6, "thick": 0.4}], [0.8, 1.0, {"fog": 1.6, "thick": 1.6}]],
 }
 # what tends to follow what
@@ -370,6 +373,8 @@ func set_tunnel(k: float) -> void:
 func _where() -> float:
 	if LR.game == null or LR.track == null:
 		return 0.0
+	if LR.branch and LR.branch.on_branch() and LR.track.br.get("dead", false):
+		return clampf(float(LR.track.br.sp) / maxf(LR.track.L, 1.0), 0.0, 1.0)   # a dead-end branch: as at its points
 	return clampf(LR.game.s / maxf(LR.track.L, 1.0), 0.0, 1.0)
 
 func _next() -> void:

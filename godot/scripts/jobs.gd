@@ -103,7 +103,7 @@ func signal_red() -> bool:
 		return true
 	if LR.traffic != null and LR.traffic.red_ahead():   # the tram: a red traffic light ahead
 		return true
-	if LR.branch and LR.branch.on_branch():
+	if LR.branch and LR.branch.on_branch() and LR.branch.B.has("park"):
 		return LR.branch.signal_red()
 	if job.kind == "freight":
 		if phase in ["loading", "unloading", "readyLoad", "readyUnload"]:
@@ -1289,7 +1289,7 @@ func _recouple() -> void:
 ## how many get off and on: a share of those aboard step off (everyone at a terminus), and the platform's crowd,
 ## a share of the train's size, gets on as far as there is room
 func pax_swap() -> Dictionary:
-	var term: bool = job.kind in ["metro", "terminus"] and (next == 0 or next == w.stations.size() - 1) and pax > 0 and not leg_start
+	var term: bool = job.kind in ["metro", "terminus"] and (next == 0 or next == w.stations.size() - 1 or (_br_i() >= 0 and _is_end(next))) and pax > 0 and not leg_start
 	var na := pax if term else int(round(pax * randf_range(0.2, 0.5)))
 	var room := cap - (pax - na)
 	var nb := int(round(cap * (randf_range(0.45, 0.8) if pax == 0 else randf_range(0.15, 0.45))))
@@ -1302,7 +1302,7 @@ func pax_swap() -> Dictionary:
 	return {"na": na, "nb": clampi(nb, 0, room)}
 
 func passenger_update(dt: float) -> void:
-	if LR.branch and LR.branch.on_branch():   # up to the depot and back: the branch runs its own job
+	if LR.branch and LR.branch.on_branch() and LR.branch.B.has("park"):   # up to the depot and back: the branch runs its own job
 		return
 	if board != null:
 		board.t += dt
@@ -1353,6 +1353,10 @@ func next_obj() -> void:
 	if job.kind == "metro":
 		var e: Dictionary = w.stations[w.stations.size() - 1] if g.dir > 0 else w.stations[0]
 		t = "Next stop: %s  ·  to %s" % [st.name, e.name]
+		var b := _br_i()
+		if b >= 0 and g.dir > 0:   # a line with a branch: where this train is going
+			var to: String = w.stations[b].name if (g.train.route == Track.BR or next == b) else (w.stations[b - 1].name if next > _junction_i() else "%s or %s" % [w.stations[b - 1].name, w.stations[b].name])
+			t = "Next stop: %s  ·  to %s" % [st.name, to]
 	elif job.kind == "terminus":
 		t = "Next stop: %s  ·  %s" % [st.name, _leg_name()]
 	set_obj(t, st_front(st), "Slow down for %s!" % st.name)
@@ -1376,7 +1380,7 @@ func after_stop(st: Dictionary) -> void:
 		return
 	if job.kind == "metro":
 		var last := w.stations.size() - 1 if g.dir > 0 else 0
-		if _st_i(st) == last:
+		if _st_i(st) == last or (_br_i() >= 0 and _is_end(_st_i(st))):
 			phase = "switch"
 			set_obj("End of the line at %s." % st.name, null)
 			var other: String = (w.stations[0] if g.dir > 0 else w.stations[w.stations.size() - 1]).name
@@ -1389,6 +1393,8 @@ func after_stop(st: Dictionary) -> void:
 					g.snap = true
 					phase = "run"
 					next = _st_i(st) + g.dir
+					if _br_i() >= 0 and _st_i(st) == _br_i():   # back from the branch's end: the main line's stations before the points
+						next = _junction_i()
 					next_obj()
 					LR.hud.toast("Doors closing, please stand clear")))
 			return
@@ -1762,3 +1768,41 @@ func _home() -> void:
 	set_obj("Home! The flatcars are on their siding and the engine is in the shed. %s" % when, null)
 	LR.hud.toast("Job done! %d containers are on the ship" % delivered)
 	show_action("Run again", func(): LR.hud.restart.emit())
+
+# ---------- a line with a branch of its own (the TGV's run to Lyon): its station is the last in the list ----------
+func _br_i() -> int:
+	for i in w.stations.size():
+		if w.stations[i].get("br", false):
+			return i
+	return -1
+
+## the main line's last station before the branch's points
+func _junction_i() -> int:
+	if tr.br.is_empty():
+		return 0
+	var k := 0
+	for i in w.stations.size():
+		if not w.stations[i].get("br", false) and float(w.stations[i].s) < float(tr.br.sp):
+			k = i
+	return k
+
+## the ends of a line with a branch: the first station, the main line's last (just before the branch's), the branch's
+func _is_end(i: int) -> bool:
+	var b := _br_i()
+	if g.dir < 0:
+		return i == 0
+	return i == b or i == b - 1
+
+## onto the branch through its points: its station is next
+func branch_enter() -> void:
+	var b := _br_i()
+	if b >= 0 and g.dir > 0 and job.kind == "metro" and next > _junction_i():
+		next = b
+		next_obj()
+
+## backed out off the branch again: the main line's next station
+func branch_leave() -> void:
+	var b := _br_i()
+	if b >= 0 and next == b:
+		next = _junction_i() + 1
+		next_obj()

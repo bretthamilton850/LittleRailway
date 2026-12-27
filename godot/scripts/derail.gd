@@ -97,6 +97,8 @@ func in_points() -> bool:
 	var j := LR.jobs
 	var tr := LR.track
 	if g.train.route == Track.BR:
+		if LR.branch and LR.branch.B.get("fast", false):   # high-speed points: only the curve's own limit
+			return false
 		# through the branch's points (its first 34 m, round the corner off La Trobe St)
 		for v in g.train.vehs:
 			if v.sc > float(tr.br.sp) and v.sc < float(tr.br.sp) + 34.0:

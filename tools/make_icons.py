@@ -324,7 +324,17 @@ for k in range(5):
 line(d,[(2,48),(94,48)],2.0,col=A)
 save(im,'london')
 
-o=Image.new('RGBA',(106*30+10,110),(13,17,22,255))
-for i,n in enumerate(['logging','mining','country','mountain','sydney','steam','diesel','electric','shinkansen','bigboy','hst','dda40x','ea','qj','zero','hudson','coal','re460','wclass','zclass','gclass','melbourne','highlands','sanfrancisco','cablecar','gp9','f7','tgv','container','london']):
+# tgvalpes: snowy peaks behind, a high-speed train's long nose on a viaduct
+im,d=new()
+d.polygon([(2*S,62*S),(24*S,22*S),(36*S,38*S),(54*S,12*S),(76*S,40*S),(94*S,28*S),(94*S,62*S)],fill=A)
+d.polygon([(19*S,31*S),(24*S,22*S),(29*S,31*S)],fill=C); d.polygon([(47*S,25*S),(54*S,12*S),(61*S,25*S)],fill=C)
+d.polygon([tuple(P(x,y)) for x,y in [(92,50),(44,50),(30,54),(14,60),(6,64),(6,70),(92,70)]],fill=C)
+d.polygon([tuple(P(x,y)) for x,y in [(42,52),(52,52),(52,57),(34,57)]],fill=T)
+d.rectangle([4*S,74*S,92*S,78*S],fill=C)
+for x in (14,40,66,88): d.rectangle([(x-2)*S,78*S,(x+2)*S,92*S],fill=C)
+save(im,'tgvalpes')
+
+o=Image.new('RGBA',(106*31+10,110),(13,17,22,255))
+for i,n in enumerate(['logging','mining','country','mountain','sydney','steam','diesel','electric','shinkansen','bigboy','hst','dda40x','ea','qj','zero','hudson','coal','re460','wclass','zclass','gclass','melbourne','highlands','sanfrancisco','cablecar','gp9','f7','tgv','container','london','tgvalpes']):
     o.alpha_composite(Image.open(f'/home/claude/littlerailway/godot/data/ui/icon_{n}.pngd'),(i*106,7))
 o.resize((o.width*2,o.height*2)).save('/tmp/icons.png')
