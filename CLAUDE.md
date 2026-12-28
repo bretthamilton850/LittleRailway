@@ -305,6 +305,7 @@ The Godot HUD shows a numbered dial face `gauge_<look>_<dial>` (`godot/data/ui/`
 
 ## Android builds
 - The Godot APK is signed with one fixed key (`.github/signing/debug.keystore`, alias `androiddebugkey`, password `android`) and the workflow sets `version/code` to 100 + the run number, so each new APK installs over the last as an update (keeping the saved settings). Don't regenerate the key: a new key means uninstalling the app once.
+- Keep the APK under 400 MB (the most the chat can send): `python3 tools/shrink_data.py [route ...]` packs the pictures and meshes tighter without changing them; run it after exports, before a release.
 
 ## Graphics settings and fine detail
 - The game starts on Low (`Settings.load_all`; saves from before settings version 3 start on Low once, then the player's choice is kept). Medium and High add the trains' fine detail, shadows (High) and the rest (`Settings.pick`).
