@@ -14,6 +14,10 @@ var lamp_at := Vector3.ZERO
 var halo_mat: ShaderMaterial
 var pool_mat: ShaderMaterial
 var level := 0.0
+var shaft: MeshInstance3D      # the beam showing in the air: faint on a clear night, thick in mist, rain and snow
+var shaft_mat: ShaderMaterial
+var fires: Array = []          # a steam engine's fire at night: its glow in the cab and on the ballast under the ashpan
+var fire_mat: ShaderMaterial
 
 const HALO := """
 shader_type spatial;
@@ -35,6 +39,26 @@ void fragment(){
   float a = exp(-d * d * 5.) * .7 + exp(-d * d * 60.) * 2.2;
   ALBEDO = col * a * k * smoothstep(-.1, .55, facing);
 }
+"""
+
+const SHAFT := """
+shader_type spatial;
+render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
+uniform float k = 0.0;
+varying float side; varying float along;
+void vertex(){ along = UV.y; vec3 n = normalize((MODELVIEW_MATRIX*vec4(NORMAL, 0.)).xyz); vec3 e = normalize(-(MODELVIEW_MATRIX*vec4(VERTEX, 1.)).xyz); side = abs(dot(n, e)); }
+void fragment(){ ALBEDO = vec3(1., .92, .76) * k * pow(side, 2.2) * pow(1. - along, 1.7) * smoothstep(0., .04, along); }
+"""
+
+const FIRE := """
+shader_type spatial;
+render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
+uniform float k = 0.0;
+void vertex(){
+  float s = length(MODEL_MATRIX[0].xyz); vec4 c = VIEW_MATRIX * vec4(MODEL_MATRIX[3].xyz, 1.0); float L = length(c.xyz); float f = max(L - 1.6, .05)/L; c.xyz *= f; s *= f;
+  POSITION = PROJECTION_MATRIX * vec4(c.xyz + vec3(VERTEX.xy*s, 0.), 1.);
+}
+void fragment(){ float d = length(UV - .5)*2.; ALBEDO = vec3(1., .4, .1) * k * exp(-d*d*4.5) * max(1. - d, 0.); }
 """
 
 const POOL := """
@@ -81,6 +105,37 @@ func setup(v: Train.Veh, lamps: Array) -> void:
 	pool.extra_cull_margin = 200.0
 	add_child(pool)
 	lamp_at = Vector3(0, centre.y, front + 0.2)
+	var cone := CylinderMesh.new()
+	cone.top_radius = 4.6
+	cone.bottom_radius = 0.22
+	cone.height = 58.0
+	cone.radial_segments = 20
+	cone.rings = 6
+	cone.cap_top = false
+	cone.cap_bottom = false
+	shaft = MeshInstance3D.new()
+	shaft.mesh = cone
+	shaft_mat = ShaderMaterial.new()
+	# (a cylinder's UV.y runs 0 at the top to half way at the foot: turned round here so it runs out from the lamp)
+	shaft_mat.shader = Mats.shader("lamp_shaft", SHAFT.replace("along = UV.y", "along = clamp(VERTEX.y/58. + .5, 0., 1.)"))
+	shaft.material_override = shaft_mat
+	shaft.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	shaft.transform = Transform3D(Basis(Vector3.RIGHT, PI / 2 + 0.035), lamp_at + Vector3(0, -1.0, 29.0))
+	add_child(shaft)
+	if LR.is_steam() and end_dir == 0 and v.cab != null:
+		fire_mat = ShaderMaterial.new()
+		fire_mat.shader = Mats.shader("fire_glow", FIRE)
+		var cb: Vector3 = v.cab
+		for q in [[Vector3(0, cb.y - 0.9, cb.z + 0.5), 5.0], [Vector3(0, 0.9, cb.z + 2.4), 4.2]]:
+			var mf := MeshInstance3D.new()
+			var qm := QuadMesh.new()
+			qm.size = Vector2.ONE
+			mf.mesh = qm
+			mf.material_override = fire_mat
+			mf.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mf.transform = Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * float(q[1])), q[0])
+			add_child(mf)
+			fires.append(mf)
 	_apply(0.0)
 
 ## how dark it is out there: night, a tunnel, a storm
@@ -97,7 +152,7 @@ func _process(dt: float) -> void:
 	_apply(darkness())
 
 func _apply(dark: float) -> void:
-	halo_mat.set_shader_parameter("k", level * (0.5 + 1.3 * dark))
+	halo_mat.set_shader_parameter("k", level * (0.5 + 1.7 * dark))
 	pool_mat.set_shader_parameter("k", level * dark)
 	pool.visible = level * dark > 0.01
 	if pool.visible:
@@ -105,6 +160,18 @@ func _apply(dark: float) -> void:
 	for h in halos:
 		h.visible = level > 0.01
 	_beam(level * dark)
+	var W := preload("res://scripts/weather.gd")
+	var mist: float = clampf(float(W.cur.fog) + 0.45 * float(W.cur.rain) + 0.5 * float(W.cur.snow), 0.0, 1.0)
+	var in_cab: bool = LR.game != null and LR.game.cam_mode in [1, 3]
+	shaft.visible = level * dark > 0.03
+	shaft_mat.set_shader_parameter("k", level * dark * (0.05 + 0.3 * mist) * (0.45 if in_cab else 1.0))
+	if fire_mat:
+		var thr: float = 0.0 if LR.game == null or LR.game.lock else LR.game.thr
+		var t := Time.get_ticks_msec() / 1000.0
+		var fl := 0.82 + 0.1 * sin(t * 9.0) + 0.08 * sin(t * 23.7)
+		fire_mat.set_shader_parameter("k", dark * (0.34 + 0.5 * thr) * fl)
+		for m in fires:
+			m.visible = dark > 0.05 and not in_cab
 
 const BEAM_K := 2.6       # how bright (a tram's lamps are weaker: its streets are lit)
 const BEAM_LEN := 320.0   # how far it reaches, m

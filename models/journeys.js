@@ -53,3 +53,20 @@ function jFields(R,s0,s1,cols,o={}){const fg=new GB(),h=new GB();const HE=[0x375
     if(o.hedge&&off<460)for(const[ax,az,al]of[[-.5,0,1],[0,-.5,0]])for(let t=0;t<TST*4;t+=10){if(R()<.06)continue;const x=x0+(al?ax*TST:t+5),z=z0+(al?t+5:az*TST);if(nearestTrack(x,z)[0]<16||!okPlace(x,z,2))continue;const y=heightAt(x,z);h.box(al?1.7:10.6,1.7+R()*.5,al?10.6:1.7,{c:HE[R()*3|0],r:.95,at:[x,y+.7,z]});if(R()<.07)(SC.extraTrees=SC.extraTrees||[]).push([x,z,'round'])}
     for(let r=0;r<4;r++)for(let c=0;c<4;c++)occupied.push([x0+c*TST,z0+r*TST,TST*.5])}
   if(!fg.empty)addStatic(fg.mesh({cast:false}));if(!h.empty)addStatic(h.mesh())}
+/* a line made longer: the country between its stations drawn out, everything that must keep its shape left alone.
+   st: the stations in the old plan's x, f: how many times further apart they are to stand, keep: the stretches [a, b] of the
+   old plan that keep their size (in order, the first from the start of the line and the last to its end). X(u) the new place
+   of old x u, U(x) the way back; N(x) for the noise in the ground, which must not be drawn out with it: the shift of the kept
+   stretch behind and of the one ahead, and how far between them (0..1). out(x) how much x is in drawn-out country */
+function jStretch(st,f,keep){const K=[];let sh=0;const kn=[[st[0]-9000,st[0]-9000]];const inK=(a,b)=>keep.reduce((m,[p,q])=>m+Math.max(0,Math.min(b,q)-Math.max(a,p)),0);let x=st[0];
+  const cuts=[...new Set([...st,...keep.flat()])].filter(u=>u>=st[0]&&u<=st[st.length-1]).sort((a,b)=>a-b);
+  for(let i=0;i<cuts.length;i++){kn.push([cuts[i],x]);if(i===cuts.length-1)break;const a=cuts[i],b=cuts[i+1],m=(a+b)/2,g=st.findIndex((q,k)=>k<st.length-1&&m>q&&m<st[k+1]),ga=st[g],gb=st[g+1],k=inK(ga,gb),kept=keep.some(([p,q])=>m>p&&m<q);x+=(b-a)*(kept?1:((gb-ga)*(Array.isArray(f)?f[g]:f)-k)/((gb-ga)-k))}
+  kn.push([st[st.length-1]+9000,x+9000]);const go=(v,p,q)=>{let k=0;while(k<kn.length-2&&v>kn[k+1][p])k++;const a=kn[k],b=kn[k+1];return a[q]+(v-a[p])/(b[p]-a[p])*(b[q]-a[q])};const X=u=>go(u,0,1),U=v=>go(v,1,0);
+  const W=keep.map(([p,q])=>[X(p),X(q),X((p+q)/2)-(p+q)/2]);W[0][0]=-1e9;W[W.length-1][1]=1e9;
+  const N=v=>{for(let k=0;k<W.length;k++){if(v<=W[k][1]&&v>=W[k][0])return[W[k][2],W[k][2],0];if(k<W.length-1&&v>W[k][1]&&v<W[k+1][0])return[W[k][2],W[k+1][2],sstep(0,1,(v-W[k][1])/(W[k+1][0]-W[k][1]))]}return[0,0,0]};
+  /* the line's points: more of them where it is drawn out, with easy curves there (bend: metres, or a function of the old x) */
+  const pts=(P,bend=0)=>{const o=[];for(let i=0;i<P.length;i++){const a=P[i];o.push([X(a[0]),...a.slice(1)]);if(i===P.length-1)break;const b=P[i+1];if(b[0]<=a[0])continue;const L=X(b[0])-X(a[0]),n=L>(b[0]-a[0])*1.15?Math.round(L/170):1;for(let k=1;k<n;k++){const v=lerp(X(a[0]),X(b[0]),k/n),t=clamp((U(v)-a[0])/(b[0]-a[0]),0,1);o.push([v,lerp(a[1],b[1],t),lerp(a[2],b[2],t)])}}
+    for(const p of o){const w=W.findIndex((q,k)=>k<W.length-1&&p[0]>q[1]&&p[0]<W[k+1][0]);if(w<0)continue;const a=W[w][1],b=W[w+1][0],t=(p[0]-a)/(b-a),n=Math.max(1,Math.round((b-a)/760)),B=typeof bend==='function'?bend(U(p[0])):bend;p[2]+=B*Math.sin(t*n*2*PI)*Math.min(1,Math.min(p[0]-a,b-p[0])/260)}return o};
+  return{X,U,N,pts,W,out:v=>W.every(([a,b])=>v<a||v>b)}}
+/* the line's z where it passes x (the nearest bit of it to the plan's middle) */
+function jZ(x){let b=1e18,z=0;for(const p of TR.P){const d=(p[0]-x)**2+p[2]*p[2]*1e-4;if(d<b){b=d;z=p[2]}}return z}
