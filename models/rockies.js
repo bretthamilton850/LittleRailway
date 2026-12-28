@@ -18,7 +18,6 @@ const rmR=(x,a,b,e=90)=>sstep(a-e,a+e,x)*(1-sstep(b-e,b+e,x));
 const rmRiver=x=>lerp(88,-215,sstep(-1960,-1690,x))+10*Math.sin(x/130);
 const rmRiverW=x=>lerp(26,58,sstep(-1700,-1100,x));
 const rmBow=s=>[52+10*Math.sin(s/70),13];                     // the Bow beside Morant's Curve: its distance right of the line, half width
-let RM_BOW=null;
 function rmGround(X,z){const[a,b,t]=RMW.N(X),x=rmU(X);return t<=0?rmLand(X,x,X-a,z):t>=1?rmLand(X,x,X-b,z):lerp(rmLand(X,x,X-a,z),rmLand(X,x,X-b,z),t)}
 function rmLand(X,x,xn,z){const L=jLine(X,z),d=L.d,lat=L.lat;const van=1-sstep(-3260,-2960,x),can=rmR(x,-2960,-1800),dry=rmR(x,-1860,-330,130),pk=sstep(250,900,x),mid=clamp(1-van-can-dry-pk,0,1);let h=L.y-1.4;const n=fbm(xn/260,z/260,4,601),n2=fbm(xn/70,z/70,3,602);const zl=z;
   const lift=(a,b,H)=>sstep(a,b,d)*H;

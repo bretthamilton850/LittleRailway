@@ -124,10 +124,6 @@ func br_at(d: float) -> Vector3:
 	var t := (d - cum[lo]) / maxf(cum[hi] - cum[lo], 1e-4)
 	return P[lo].lerp(P[hi], t)
 
-## is s (on road r) on the branch's own track?
-func on_br(s: float, r: int) -> bool:
-	return r == BR and not br.is_empty() and s > float(br.sp) and s <= float(br.sp) + float(br.Lb)
-
 ## a frame on road r at s: +z along the line, +x to the left (like fr)
 func fr_r(s: float, r: int, up: float) -> Transform3D:
 	var a := at_r(s - 1.0, r)

@@ -22,7 +22,7 @@ const TRIP := ["rathole", "coal", "overland"]
 const LAMPS := ["limiteds"]
 ## lines on a running clock (the cable car goes round and round, no legs): a run starts at a random hour (morning,
 ## midday, afternoon, golden hour, dusk or night) and the clock runs on at CLOCK_RATE times real time
-const CLOCK := ["sanfrancisco", "london", "gotthard", "chicago"]
+const CLOCK := ["sanfrancisco", "lisboa", "london", "gotthard", "chicago"]
 const CLOCK_RATE := 12.0
 const CLOCK_STARTS := [[7.4, 1.0], [10.0, 1.2], [13.0, 1.2], [15.5, 1.2], [17.9, 1.0], [19.4, 0.8], [21.5, 0.8]]
 ## a line's own timetable of start hours (hour, weight): the London commuter line runs from the first train before dawn
@@ -95,7 +95,7 @@ static var stns: Array = []       # a timetable line's stations as [middle, how 
 static var stops: Array = []      # where the train's front stops at each, on this leg
 static var table: Array = []      # the leg's timetable as [progress 0..1, hour]
 ## lines whose nights are lifted (0..1): brighter ambient, moon and fill, a lighter night sky
-const NIGHT_LIFT := {"chicago": 0.9, "london": 1.0, "rathole": 1.7, "overland": 1.6, "coal": 1.4, "sanfrancisco": 0.3, "indianpacific": 1.0, "mountain": 1.0, "highlands": 2.0, "limiteds": 1.4, "superchief": 1.4, "gotthard": 1.4}
+const NIGHT_LIFT := {"lisboa": 0.8, "chicago": 0.9, "london": 1.0, "rathole": 1.7, "overland": 1.6, "coal": 1.4, "sanfrancisco": 0.3, "indianpacific": 1.0, "mountain": 1.0, "highlands": 2.0, "limiteds": 1.4, "superchief": 1.4, "gotthard": 1.4}
 const RISE := 6.0
 const SET := 19.0
 const SET_BY := {"superchief": 20.3}   # high summer: the evening train sets out in golden light

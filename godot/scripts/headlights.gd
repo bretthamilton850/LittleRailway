@@ -1,18 +1,16 @@
 class_name Headlights
 extends Node3D
-## The leading vehicle's headlights, switched from the HUD. Each lamp gets a soft glow that faces the camera, and a
-## pool of light runs along the track ahead. The beam itself is worked out in the materials (mats.gd BEAM), so it lights
-## the ground, the trees, the buildings and the tunnel walls either side of the line, on every quality level. All of it
-## is stronger the darker it is: at night, in a tunnel, under storm clouds.
+## The leading vehicle's headlights, switched from the HUD. Each lamp gets a soft glow that faces the camera. The beam
+## itself is worked out in the materials (mats.gd BEAM), so it lights the track, the ground, the trees, the buildings and
+## the tunnel walls either side of the line, on every quality level. All of it is stronger the darker it is: at night, in
+## a tunnel, under storm clouds.
 
 static var on := false
 var end_dir := 0   # a train with a cab at each end: 1 the leading cab's lights, -1 the rear cab's, lit while it is driven in reverse (0: always lit, an engine that is turned round)
 var halos: Array = []
-var pool: MeshInstance3D
 static var beam_of: Headlights = null   # whose beam the materials are showing (a train with a cab at each end has two sets)
 var lamp_at := Vector3.ZERO
 var halo_mat: ShaderMaterial
-var pool_mat: ShaderMaterial
 var level := 0.0
 var shaft: MeshInstance3D      # the beam showing in the air: faint on a clear night, thick in mist, rain and snow
 var shaft_mat: ShaderMaterial
@@ -61,18 +59,6 @@ void vertex(){
 void fragment(){ float d = length(UV - .5)*2.; ALBEDO = vec3(1., .4, .1) * k * exp(-d*d*4.5) * max(1. - d, 0.); }
 """
 
-const POOL := """
-shader_type spatial;
-render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled;
-uniform float k = 0.0;
-void fragment(){
-  float x = (UV.x - .5) * 2.;          // across the track
-  float z = 1. - UV.y;                 // 0 at the train, 1 far ahead
-  float a = exp(-x * x * 3.0 / (.12 + z)) * smoothstep(0., .04, z) * pow(1. - z, 1.15);
-  ALBEDO = vec3(1.0, .9, .72) * a * k * .4;   // the beam lights the track too
-}
-"""
-
 func setup(v: Train.Veh, lamps: Array) -> void:
 	v.add_child(self)
 	halo_mat = ShaderMaterial.new()
@@ -94,16 +80,6 @@ func setup(v: Train.Veh, lamps: Array) -> void:
 		halos.append(mi)
 		front = maxf(front, p.z)
 		centre += p / lamps.size()
-	# a pool of light along the track ahead: a strip laid on the line itself, so it follows the curves and grades
-	pool = MeshInstance3D.new()
-	pool.mesh = ImmediateMesh.new()
-	pool.top_level = true
-	pool_mat = ShaderMaterial.new()
-	pool_mat.shader = Mats.shader("lamp_pool", POOL)
-	pool.material_override = pool_mat
-	pool.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	pool.extra_cull_margin = 200.0
-	add_child(pool)
 	lamp_at = Vector3(0, centre.y, front + 0.2)
 	var cone := CylinderMesh.new()
 	cone.top_radius = 4.6
@@ -153,10 +129,6 @@ func _process(dt: float) -> void:
 
 func _apply(dark: float) -> void:
 	halo_mat.set_shader_parameter("k", level * (0.5 + 1.7 * dark))
-	pool_mat.set_shader_parameter("k", level * dark)
-	pool.visible = level * dark > 0.01
-	if pool.visible:
-		_lay_pool()
 	for h in halos:
 		h.visible = level > 0.01
 	_beam(level * dark)
@@ -207,28 +179,3 @@ func _no_beam() -> void:
 func _exit_tree() -> void:
 	if beam_of == self:
 		_no_beam()
-
-const POOL_LEN := 140.0
-const POOL_W := 11.0
-## the strip of lit track: from the lamps out to POOL_LEN ahead, a little above the rails
-func _lay_pool() -> void:
-	var v := get_parent() as Train.Veh
-	var tr: Track = LR.track
-	if v == null or tr == null or LR.game == null:
-		return
-	var dir: float = _way()
-	var s0: float = v.sc + dir * v.len * 0.5
-	var im := pool.mesh as ImmediateMesh
-	im.clear_surfaces()
-	im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
-	var n := 28
-	for k in n + 1:
-		var f := float(k) / n
-		var d := POOL_LEN * f * f * 0.6 + POOL_LEN * f * 0.4   # finer near the train
-		var F := tr.fr_r(s0 + dir * d, LR.game.train.route, 0.06)   # on the train's own road (a siding, the branch)
-		var r := F.basis.x
-		im.surface_set_uv(Vector2(0.0, 1.0 - d / POOL_LEN))
-		im.surface_add_vertex(F.origin - r * POOL_W * 0.5)
-		im.surface_set_uv(Vector2(1.0, 1.0 - d / POOL_LEN))
-		im.surface_add_vertex(F.origin + r * POOL_W * 0.5)
-	im.surface_end()

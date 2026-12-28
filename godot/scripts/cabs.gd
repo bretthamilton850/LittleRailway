@@ -8,7 +8,6 @@ const CAB_LAYER := 2   # render layer 2: the cab interiors
 
 # colours
 const BRASS := 0x9a8650
-const COPPER := 0x8f5a38
 const STEEL := 0x9aa0a6
 const BLACK := 0x1a1a1a
 const WOOD := 0x6b4428
@@ -692,6 +691,7 @@ static func build(id: String, eye: Vector3) -> MeshInstance3D:
 		"zclass": _tram_z(mb, eye)
 		"gclass": _tram_g(mb, eye)
 		"cablecar": _cablecar(mb, eye)
+		"remodelado": _tram_l(mb, eye)
 		_: _electric(mb, eye)
 	var mi := MeshInstance3D.new()
 	mi.mesh = mb.mesh()
@@ -2225,10 +2225,6 @@ static func _shk_cw(t: float) -> float:   # the canopy's half width
 	return 0.0 if absf(u) >= 1.0 else 1.22 * sqrt(1.0 - u * u)
 
 ## the outside of the Shinkansen's nose at z: [top of the roof, half width]
-static func _shk_outside(z: float) -> Vector2:
-	var t := clampf((z - SHK_END) / SHK_NOSE, 0.0, 1.0)
-	return Vector2(_shk_top(t), _shk_half(t))
-
 ## the beak ahead of the canopy, as seen from the cab: the blue shield over its top and front, silver cheeks either side.
 ## A continuous skin (not slabs): from the cab the nose falls away almost along the line of sight, and any seam showed
 ## the track.
@@ -2275,7 +2271,6 @@ static func _shinkansen_nose(mb: MB) -> void:
 		var fl := Vector3(0, -0.15, 0)
 		quad.call(A[0], B[0], B[0] + fl, A[0] + fl, lower)
 		quad.call(A[m], B[m], B[m] + fl, A[m] + fl, lower)
-		var bot := Vector3(0, _shk_bot(ta) - A[0].y, 0)
 		quad.call(A[0] + fl, B[0] + fl, B[m] + fl, A[m] + fl, lower)
 	# its back end, closed under the foot of the canopy: looking down past the dash, the eye goes in here
 	var R0: Array = rings[0][1]
@@ -4216,7 +4211,6 @@ static func _nrclass(mb: MB, e: Vector3) -> void:
 	var g0: Vector3 = P.call(0, 2.72, 0.17)
 	var g1: Vector3 = P.call(0, 3.64, 0.43)
 	var gv := (g1 - g0).normalized()
-	var gn := Vector3(1, 0, 0).cross(gv)
 	strip.call(g0 + Vector3(0, 0, -0.03), g1 + Vector3(0, 0, -0.03), 0.17, 0.1, blk, 0.8)
 	strip.call(g0.lerp(g1, 0.5) + Vector3(0, 0, -0.09), g0.lerp(g1, 0.76) + Vector3(0, 0, -0.09), 0.11, 0.006, 0x8b8d88, 0.9)
 	mb.box(P.call(0, 3.6, 0.5), Vector3(0.16, 0.1, 0.08), 0x25282b, 0.6)                              # the camera over it
@@ -4816,7 +4810,6 @@ static func _electric(mb: MB, e: Vector3) -> void:
 	slab.call(f1, f0, 2 * W - 0.04, 0.06, desk, 0.6, 0.0)
 	mb.box(Vector3(0, (fl + f1.y) / 2, f1.z + 0.03), Vector3(2 * W - 0.04, f1.y - fl, 0.06), desk, 0.7)   # the desk front below
 	mb.box(Vector3(0, f0.y + 0.015, (f0.z + g0.z) / 2), Vector3(2 * W - 0.04, 0.03, absf(g0.z - f0.z) + 0.05), blk, 0.7)
-	var fl_len := (f0 - f1).length()
 	var on_fascia := func(x: float, t: float) -> Vector3:   # a point on the fascia: across at x, up it by t (0 bottom, 1 top)
 		return f1.lerp(f0, t) + Vector3(x, 0, 0) + fnn * 0.035
 	var pnl := func(x: float, hw: float, t: float, hh: float, rect: Rect2, em: float, frame: bool) -> void:
@@ -4889,6 +4882,89 @@ static func _tram_shell(mb: MB, e: Vector3, fl: float, ro: float, zb: float, zf:
 	mb.box(Vector3(0, fl + 0.97, zb + 0.03), Vector3(0.78, 1.95, 0.04), 0x6b4428 if kind == "w" else 0xa8acb0, 0.6, 2 if kind == "w" else 6)
 	mb.box(Vector3(0, fl + 1.55, zb + 0.06), Vector3(0.5, 0.5, 0.02), 0x1a2228, 0.1, 0, 0, 0.3)
 	mb.box(Vector3(-0.28, fl + 1.0, zb + 0.08), Vector3(0.04, 0.16, 0.05), STEEL, 0.3, 0, 0, 0.8)   # the door handle
+
+static func _tram_l(mb: MB, e: Vector3) -> void:
+	# Lisbon's Remodelado: varnished wood from the floor to the ceiling, cream above it, three tall windows; the driver
+	# stands (or perches on a stool) at a slim brown desk: the upright controller with its brass handle at the left, the
+	# black speedometer and air gauge in the middle, lamp-buttons, the brake handle at the right, the handbrake's big wheel
+	var fl := e.y - 1.4
+	var ro := e.y + 0.62
+	var zb := e.z - 1.05
+	var zf := e.z + 0.8
+	var W := 0.98
+	var wy0 := e.y - 0.62
+	var wy1 := e.y + 0.22
+	var VN := 0x988068   # (the cab's light turns a true varnish black)
+	var VD := 0x786450
+	var CR := 0xb8ab8c
+	_tram_shell(mb, e, fl, ro, zb, zf, W, VN, CR, VD, wy0, wy1, "w", 0x3a3028)
+	for sx in [-1, 1]:   # the varnished rails along the sides, matchboard grooves under them, a ceiling batten
+		mb.box(Vector3(sx * (W - 0.04), wy0 + 0.06, (zb + zf - 0.35) / 2), Vector3(0.09, 0.05, zf - zb - 0.35), VD, 0.45, 2)
+		mb.box(Vector3(sx * (W - 0.04), wy1 + 0.02, (zb + zf - 0.35) / 2), Vector3(0.08, 0.07, zf - zb - 0.35), VD, 0.45, 2)
+		for k in 9:
+			mb.box(Vector3(sx * (W - 0.032), (fl + wy0) / 2, zb + 0.2 + k * 0.17), Vector3(0.008, wy0 - fl - 0.1, 0.012), 0x35200f, 0.7)
+		mb.box(Vector3(sx * 0.45, ro - 0.01, (zb + zf) / 2 - 0.1), Vector3(0.05, 0.03, zf - zb - 0.2), VD, 0.5, 2)
+	var pts := [Vector3(W, 0, zf - 0.32), Vector3(0.4, 0, zf + 0.02), Vector3(-0.4, 0, zf + 0.02), Vector3(-W, 0, zf - 0.32)]
+	for k in 3:
+		var a: Vector3 = pts[k]
+		var b: Vector3 = pts[k + 1]
+		var m := (a + b) / 2
+		var L := (b - a).length()
+		var rb := Basis(Vector3.UP, -atan2(b.z - a.z, b.x - a.x))
+		mb.box(Vector3(m.x, (fl + wy0) / 2, m.z), Vector3(L + 0.02, wy0 - fl, 0.06), VN, 0.5, 2, 0, 0, rb)
+		mb.box(Vector3(m.x, (wy1 + ro) / 2, m.z), Vector3(L + 0.02, ro - wy1, 0.06), VN, 0.5, 2, 0, 0, rb)
+		for y in [wy0, wy1]:
+			mb.box(Vector3(m.x, y, m.z) + rb * Vector3(0, 0, -0.03), Vector3(L, 0.07, 0.08), VD, 0.4, 2, 0, 0, rb)
+		if k == 1:
+			var n := rb * Vector3(0, 0, 1)
+			_wiper(Vector3(m.x, wy1 - 0.04, m.z) + n * 0.05, rb * Vector3(1, 0, 0), Vector3(0, -1, 0), (wy1 - wy0) * 0.7, -0.7, 0.7)
+			_pane(Vector3(m.x, (wy0 + wy1) / 2, m.z) - n * 0.03, L * 0.5, (wy1 - wy0) * 0.5)
+	for p in pts:
+		mb.box(Vector3(p.x, (wy0 + wy1) / 2, p.z - 0.03), Vector3(0.075, wy1 - wy0, 0.08), VD, 0.4, 2)
+	# the destination blind's box over the glass, its brass crank
+	mb.box(Vector3(0, wy1 + 0.2, zf - 0.1), Vector3(0.86, 0.22, 0.16), VD, 0.45, 2)
+	mb.cyl(Vector3(0.3, wy1 + 0.2, zf - 0.18), Vector3(0.3, wy1 + 0.2, zf - 0.26), 0.012, BRASS, 0.3, 0.9, 8)
+	mb.cyl(Vector3(0.3, wy1 + 0.2, zf - 0.26), Vector3(0.36, wy1 + 0.16, zf - 0.26), 0.01, BRASS, 0.3, 0.9, 8)
+	# the desk across the front, leaning back, with the instruments let into a black plate
+	var tl := Basis(Vector3(1, 0, 0), 0.5)
+	var dc := Vector3(0, wy0 + 0.02, zf - 0.22)
+	var nn := tl * Vector3(0, 0, -1)
+	mb.box(Vector3(0, (fl + wy0) / 2 - 0.06, zf - 0.17), Vector3(1.2, wy0 - fl - 0.12, 0.26), VN, 0.5, 2)
+	mb.box(dc, Vector3(1.26, 0.34, 0.1), VD, 0.45, 2, 0, 0, tl)
+	mb.box(dc + tl * Vector3(-0.02, 0, -0.053), Vector3(0.86, 0.26, 0.012), 0x17191b, 0.4, 0, 0, 0.1, tl)
+	mb.gauge(dc + tl * Vector3(0.1, 0.01, -0.062), nn, 0.095, A_SPEED, -0.8, 0x2a2a2a)
+	mb.gauge(dc + tl * Vector3(-0.13, 0.03, -0.062), nn, 0.06, A_PRESS, 0.3, 0x2a2a2a)
+	for k in 5:
+		_btn(mb, dc + tl * Vector3(-0.02 - k * 0.055, -0.085, -0.06), nn, 0.014, [0x2aa04a, 0xe08a1a, 0xd8dcdc, 0xd8dcdc, 0x3a6ac8][k], 0.3 if k < 2 else 0.05)
+	for k in 4:
+		_toggle(mb, dc + tl * Vector3(-0.25 - k * 0.045, 0.06, -0.06), nn, tl * Vector3(0, 1, 0))
+	_btn(mb, dc + tl * Vector3(-0.36, -0.05, -0.06), nn, 0.03, 0xd0201a, 0.2, 0.035)
+	mb.box(dc + tl * Vector3(0.28, 0.03, -0.062), Vector3(0.12, 0.1, 0.008), 0xe0c040, 0.5, 0, 0, 0, tl)   # the line's yellow running card
+	mb.box(dc + tl * Vector3(0.28, 0.05, -0.067), Vector3(0.09, 0.012, 0.004), 0x1a1a1a, 0.5, 0, 0, 0, tl)
+	mb.box(dc + tl * Vector3(0.28, 0.025, -0.067), Vector3(0.09, 0.012, 0.004), 0x1a1a1a, 0.5, 0, 0, 0, tl)
+	# the controller at the left: a grey cast column with a brass cap, the long handle with its wooden knob
+	var cp := Vector3(0.6, fl, e.z + 0.34)
+	var ch := wy0 - fl + 0.04
+	mb.cyl(cp, cp + Vector3(0, ch, 0), 0.13, 0x4a5250, 0.5, 0.3, 18)
+	mb.cyl(cp + Vector3(0, ch, 0), cp + Vector3(0, ch + 0.03, 0), 0.15, 0x8a7440, 0.35, 0.85, 20)
+	for k in 7:
+		var an := -0.9 + k * 0.3
+		mb.box(cp + Vector3(sin(an) * 0.12, ch + 0.033, cos(an) * 0.12), Vector3(0.012, 0.005, 0.02), 0x1a1a1a, 0.6)
+	mb.cyl(cp + Vector3(0, ch + 0.03, 0), cp + Vector3(0, ch + 0.08, 0), 0.035, 0x8a7440, 0.3, 0.9, 12)
+	mb.cyl(cp + Vector3(0, ch + 0.07, 0), cp + Vector3(-0.1, ch + 0.085, -0.15), 0.016, 0x8a7440, 0.3, 0.9, 8)
+	mb.cyl(cp + Vector3(-0.1, ch + 0.085, -0.15), cp + Vector3(-0.1, ch + 0.19, -0.15), 0.024, 0x3a2212, 0.4, 0.0, 10)
+	# the brake at the right: its valve on a pipe, the handle over the top; the handbrake's spoked wheel below it
+	var bp := Vector3(-0.58, wy0 + 0.02, zf - 0.4)
+	mb.cyl(Vector3(bp.x, fl, bp.z), bp, 0.03, 0x2a2c2e, 0.5, 0.5, 10)
+	mb.cyl(bp - Vector3(0, 0.1, 0), bp + Vector3(0, 0.03, 0), 0.07, 0x8a7440, 0.4, 0.8, 14)
+	mb.lever(bp + Vector3(0, 0.03, 0), Vector3(0.5, 0.1, -0.6), 0.22, BRASS, 0x3a2212, 0.013)
+	var hw := Vector3(-0.7, fl + 0.62, e.z + 0.12)
+	mb.cyl(Vector3(hw.x - 0.2, hw.y, hw.z), hw, 0.025, 0x2a2a2a, 0.5, 0.6, 8)
+	mb.wheel(hw, Vector3(1, 0, 0), 0.17, 0x8f9498, 4, 0.014)
+	mb.cyl(Vector3(0.12, fl, e.z + 0.4), Vector3(0.12, fl + 0.05, e.z + 0.4), 0.06, BRASS, 0.3, 0.9, 12)   # the gong's pedal
+	mb.cyl(Vector3(0, fl, e.z - 0.3), Vector3(0, fl + 0.66, e.z - 0.3), 0.03, 0x2a2a2a, 0.5, 0.6, 8)
+	mb.cyl(Vector3(0, fl + 0.66, e.z - 0.3), Vector3(0, fl + 0.72, e.z - 0.3), 0.18, 0x5a2018, 0.6, 0.0, 16)
+	mb.cyl(Vector3(0.7, ro - 0.1, zb), Vector3(0.7, ro - 0.1, zf - 0.3), 0.007, 0x7a5a30, 0.8, 0.0, 4)
 
 ## a round push button (or lamp) on a panel: a short cylinder standing out along n
 static func _btn(mb: MB, c: Vector3, n: Vector3, r: float, col: int, lit := 0.0, h := 0.02) -> void:
@@ -5587,7 +5663,6 @@ static func _cta7000(mb: MB, e: Vector3) -> void:
 	var fl := e.y - 1.36
 	var W := 1.33
 	var gy := 0x7b838c
-	var gy2 := 0x474d54
 	var bl := 0x7d8da2
 	var bk := 0x222528
 	var sst := 0x96999b

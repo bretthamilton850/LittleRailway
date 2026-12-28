@@ -8,7 +8,6 @@
 const MAX_WAGONS=10;
 const MAX_CAT={commuter:6,tram:0};   // the most cars a category may run: commuter trains six, trams as built
 const maxWagons=fit=>MAX_CAT[fit]??MAX_WAGONS;
-const CATS={passenger:'Passenger',freight:'Freight',tram:'Tram'};
 const fitOf=x=>x.fit||x.cat;   // commuter and high-speed trains are passenger trains with a `fit` of their own: it sets the platforms, the most cars, and how fast they take a curve
 /* platform length (m) for each category: MAX_WAGONS of the longest engine in it, plus a few metres to stop in.
    passenger: InterCity 125, 2 power cars + 10 Mk3 coaches = 264 m;  commuter (six cars at most): Re 460 + 6 EW IV coaches + Bt = 207 m;
@@ -39,6 +38,7 @@ const ENGINES=[
  {id:'zclass',cat:'tram',wagons:0,name:'Comeng Z class (Z3)',type:'Tram',blurb:'Comeng\'s 1979 Z3 from Dandenong: a 16.6 m single-unit bogie tram with AEG chopper control, three doors a side, in Yarra Trams white and green. Top speed 70 km/h.',vmax:19.44,acc:1.4,brk:1.6,dial:80,sp:24,pw:55},
  {id:'gclass',cat:'tram',wagons:0,name:'Alstom Flexity 2 – "G class"',type:'Tram',blurb:'Melbourne\'s next generation tram, built by Alstom in Dandenong from 2024: three low-floor sections, about 25 m long, four doors a side, 420 kW. Top speed 80 km/h.',vmax:22.22,acc:1.3,brk:1.6,dial:80,sp:27,pw:60},
  {id:'cablecar',cat:'tram',wagons:0,name:'San Francisco cable car (Powell-Hyde)',type:'Cable car',blurb:'Hallidie\'s idea of 1873, still climbing Nob Hill: no motor at all. The gripman pulls the grip lever to clamp the car onto the steel cable running under the street at 15 km/h, and lets go to stop. Top speed 15 km/h, the speed of the cable.',vmax:4.17,acc:1.0,brk:1.6,dial:20,sp:5,pw:20},
+ {id:'remodelado',cat:'tram',wagons:0,name:'Carris Remodelado 543 (Lisbon)',type:'Tram',blurb:'Lisbon\'s little yellow tram: a four-wheeled car of the 1930s on 900 mm gauge, rebuilt in the 1990s with new motors and brakes, short enough for Alfama\'s corners and strong enough for its hills. Top speed 50 km/h.',vmax:13.89,acc:1.25,brk:1.7,dial:60,sp:18,pw:45},
  {id:'tgv',cat:'passenger',fit:'highspeed',wagons:6,name:'Alsthom TGV Sud-Est',type:'High-speed train',blurb:'France\'s first TGV, 1981: a power car at each end and articulated trailers between them, in the orange of the Paris-Lyon line. It set a world record of 380 km/h. Top speed 270 km/h.',vmax:75.0,acc:.9,brk:1.5,dial:300,sp:90,pw:100},
  {id:'shinkansen',cat:'passenger',fit:'highspeed',wagons:6,name:'Hitachi/Kawasaki Shinkansen 500 Series',type:'Bullet train',blurb:'JR West\'s 500 series: a 15 m kingfisher-beak nose, a round body and a fighter-jet cockpit. Top speed 300 km/h.',vmax:83.33,acc:1.0,brk:1.6,dial:320,sp:100,pw:100}];
 const JOBS=[
@@ -79,12 +79,11 @@ const JOBS=[
   blurb:'Round Melbourne\'s CBD on the free City Circle: Flinders Street Station, Docklands, Melbourne Central, the State Library and Parliament House. Stop at the red lights, and watch for the traffic crossing your path.'},
  {id:'sanfrancisco',cat:'tram',eng:'cablecar',engs:['cablecar'],name:'Powell-Hyde Cable Car',kind:'loop',car:'coach',first:'Powell & Market',
   blurb:'San Francisco\'s cable car from Powell & Market: up Powell St past Union Square and over Nob Hill, past the Cable Car Barn, up Hyde St over Russian Hill and down past Lombard Street to Fisherman\'s Wharf and Aquatic Park. Turn the car on the turntable and ride back.'},
+ {id:'lisboa',cat:'tram',eng:'remodelado',engs:['remodelado'],plat:28,name:'Lisbon Tram 28',kind:'metro',car:'coach',
+  blurb:'Lisbon\'s famous 28: from Martim Moniz up to Graça, down through the narrow lanes of Alfama past the viewpoint and the cathedral, across the Baixa, up to Chiado, down to São Bento and up again to the Basilica of Estrela and Prazeres. Steep hills, tight corners and houses close enough to touch.'},
  {id:'shinkansen',cat:'passenger',fit:'highspeed',eng:'shinkansen',engs:['shinkansen','zero'],name:'Tōkaidō Shinkansen',kind:'metro',car:'coach',
   blurb:'Tokyo to Shin-Osaka by day: past Mount Fuji and over the Sekigahara pass to Kyoto, then along the Yodo river into Osaka.'}];
 
-/* the engines that can work a route, and the wagons a run with one of them hauls */
-function enginesFor(job){return ENGINES.filter(e=>e.cat===job.cat&&(!job.engs||job.engs.includes(e.id)))}   // job.engs: only these engines (the cable car runs only on its own line, the trams only in Melbourne)
-function consist(job,eng){return Array(eng.wagons).fill(job.car)}
 
 /* ---------- world state ---------- */
 let SC=null,LOC=null,TR=null,HF=null,GX0=0,GZ0=0,GNX=1,GNZ=1,TST=20;
@@ -239,6 +238,7 @@ function buildWires(){const g=new GB();const step=25;let prev=null;const last=TR
 function buildStation(st){const n=Math.round(st.len/TR.ds),i0=sI(st.s-st.len/2),ic=sI(st.s);const g=new GB(),sg=new GB();const sty=st.style;
   if(sty==='tram'){st.i0=i0;st.n=n;st.ps=i0*TR.ds;st.PL=n*TR.ds;st.ic=ic;buildTramStop(st,i0,n);STN.push(st);return}
   if(sty==='cable'){st.i0=i0;st.n=n;st.ps=i0*TR.ds;st.PL=n*TR.ds;st.ic=ic;buildCableStop(st,i0,n);STN.push(st);return}
+  if(sty==='lisboa'){st.i0=i0;st.n=n;st.ps=i0*TR.ds;st.PL=n*TR.ds;st.ic=ic;buildLisStop(st,i0,n);STN.push(st);return}
   if(sty==='ell'){buildEll(st,i0,n);STN.push(st);return}
   if(sty==='country'){ // old brick platform wall, sandstone coping, gravel-and-tar top, a white safety line
     ribSharp(g,[[1.72,-.7],[1.72,.82]],i0,n+1,{c:0x9a5a40,r:.88,mode:4});ribSharp(g,[[1.66,.82],[1.66,1.02],[2.3,1.02]],i0,n+1,{c:0xcfc4aa,r:.8,mode:7});
@@ -492,18 +492,6 @@ function buildTrackside(s0,s1,o={}){const g=new GB();const R=rng(Math.round(s0*1
     g.box(dep,hh+(y1-y0),wd,{c:col,r:st[1],m:st[2],mode:9,R:RR,at:[x,y0+(hh+(y1-y0))/2,z]});g.box(dep+.5,.9,wd+.5,{c:0xa8a49c,r:.8,mode:3,R:RR,at:[x,y0+hh+(y1-y0)+.3,z]});
     if(R()<.5)g.box(dep*.3,2.6,wd*.3,{c:0x9aa0a6,r:.6,mode:6,R:RR,at:[x,y0+hh+(y1-y0)+1.6,z]});occupied.push([x,z,Math.max(wd,dep)*.55])}
   if(!g.empty)addStatic(g.mesh())}
-function buildCity(cx,cz,count,o={}){const g=new GB();const R=rng(Math.round(cx*3+cz)+11);const cols=o.cols||[0x9aa3ab,0xb9b2a4,0x7f8c99,0xc8c2b6,0x6f7a84,0xa8a094,0xd2d4d6];let placed=0,tries=0;
-  while(placed<count&&tries<count*30){tries++;const a=R()*6.283,r=Math.sqrt(R())*(o.radius||320);const x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r;const w=(o.w||16)+R()*(o.wv||16),d=(o.w||16)+R()*(o.wv||16);
-    const hgt=(o.h0||25)+Math.pow(R(),1.6)*(o.h1||110)*(1-.5*r/(o.radius||320));if(!okPlace(x,z,Math.max(w,d)*.72))continue;const[dd]=nearestTrack(x,z);if(dd<Math.max(w,d)*.7+10)continue;
-    const y0=Math.min(heightAt(x-w/2,z-d/2),heightAt(x+w/2,z+d/2),heightAt(x,z))-1;if(y0<SC.water+1)continue;const yaw=o.yaw!==undefined?o.yaw+(R()<.5?0:PI/2):R()*.4;const RR=eul([0,yaw,0]);
-    const c=cols[R()*cols.length|0];const sb=hgt>45&&R()<.45,h1=sb?hgt*(.55+R()*.2):hgt;
-    g.box(w+.6,5,d+.6,{c:0x3a4148,r:.25,m:.3,mode:9,R:RR,at:[x,y0+2.5,z]});g.box(w,h1-5,d,{c,r:.6,m:.15,mode:9,R:RR,at:[x,y0+5+(h1-5)/2,z]});
-    g.box(w+.4,1.1,d+.4,{c:0x8a8f94,r:.7,R:RR,at:[x,y0+h1+.55,z]});
-    if(sb){const w2=w*(.6+R()*.2),d2=d*(.6+R()*.2);g.box(w2,hgt-h1,d2,{c:cols[R()*cols.length|0],r:.5,m:.2,mode:9,R:RR,at:[x,y0+h1+(hgt-h1)/2,z]});g.box(w2+.4,1,d2+.4,{c:0x8a8f94,r:.7,R:RR,at:[x,y0+hgt+.5,z]})}
-    const top=y0+hgt+1;if(R()<.7)g.box(w*.35,3,d*.3,{c:0x9aa0a6,r:.6,mode:6,R:RR,at:[x-w*.12,top+1.5,z]});if(R()<.5)g.cyl(1.2,1.2,3,10,{c:0xb0b4b8,r:.5,m:.4,at:[x+w*.18,top+1.5,z+d*.15]});
-    if(hgt>80&&R()<.5)g.cyl(.15,.05,12,5,{c:0xd0d0d0,r:.4,m:.6,at:[x,top+6,z]});
-    occupied.push([x,z,Math.max(w,d)*.72]);placed++}
-  if(!g.empty)addStatic(g.mesh())}
 function buildRocks(spec,R){const g=new GB();const W=GNX*TST,Hh=GNZ*TST;let placed=0,tries=0;
   while(placed<spec.n&&tries<spec.n*20){tries++;const x=GX0+30+R()*(W-60),z=GZ0+30+R()*(Hh-60);const h=heightAt(x,z);if(h<SC.water+.5)continue;const[d]=nearestTrack(x,z);if(d<9)continue;
     if(R()>(spec.dens?spec.dens(x,z,h,d):1))continue;if(!okPlace(x,z,1.5))continue;const sz=spec.size[0]+Math.pow(R(),2.2)*(spec.size[1]-spec.size[0]);
@@ -539,11 +527,6 @@ function updatePeople(dt){if(!PEOPLE)return;const M=PEOPLE.mats;PEOPLE.list.forE
   const bob=(p.state==='board'||p.state==='alight')&&p.s>0?Math.abs(Math.sin(p.ph*9))*.06:0;
   const c=Math.cos(p.yaw)*p.s,sn=Math.sin(p.yaw)*p.s;M.set([c,0,-sn,0,0,p.s,0,0,sn,0,c,0,p.x,p.y+bob,p.z,1],k*16)});
   for(const m of[PEOPLE.a,PEOPLE.b]){gl.bindBuffer(gl.ARRAY_BUFFER,m.ibuf);gl.bufferSubData(gl.ARRAY_BUFFER,0,M)}}
-/* passengers step off first, then the waiting ones board */
-function swapPassengers(st,hasPax){let nb=0,na=0;const R=rng(Math.floor(TIME*100)+7);const off=p=>{p.state='alight';p.x=p.ex;p.z=p.ez;p.wait=.3+R()*1.2;na++};
-  for(const p of st.people.filter(p=>p.state==='gone'))if(R()<.7)off(p);
-  const wait=st.people.filter(p=>p.state==='idle'||p.state==='back');if(!na&&hasPax)for(const p of wait)if(R()<.4)off(p);
-  for(const p of wait)if(p.state!=='alight'){p.state='board';nb++}return{nb,na}}
 
 /* ---------- build ---------- */
 let FOGB=0;   // the lowest the haze reaches: a little under the lowest rail

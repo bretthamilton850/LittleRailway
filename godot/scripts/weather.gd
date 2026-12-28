@@ -46,6 +46,8 @@ const CLIMATE := {
 	# San Francisco: the fog rolling in through the Golden Gate (mist and thick fog, likelier at night and in the
 	# morning), winter rain, hardly ever a storm, never snow
 	"sanfrancisco": {"w": {"fine": 0.42, "fog": 0.26, "thick": 0.16, "rain": 0.14, "storm": 0.02}, "dur": [150, 360], "night_fog": 1.7},
+	# Lisbon: sunny, showers off the Atlantic in winter, mist on the Tagus some mornings; never snow
+	"lisboa": {"w": {"fine": 0.72, "rain": 0.15, "storm": 0.03, "fog": 0.08, "thick": 0.02}, "dur": [160, 380], "night_fog": 1.4},
 	# Los Angeles to Long Beach: dry and sunny, the marine layer rolling in off the harbour at night and in the morning
 	# (mist and fog, thicker by the port), now and then winter rain, hardly ever a storm, never snow
 	# London: changeable, showers and drizzle more often than not, mist in the river valley at night, a little snow in winter
@@ -152,9 +154,6 @@ static func roll(r: String) -> String:
 
 static func is_bad() -> bool:
 	return cur.cloud > 0.3 or cur.fog > 0.25
-
-static func is_wet() -> bool:
-	return cur.rain > 0.05
 
 ## how far you can see, as a share of a fine day
 static func vis_k() -> float:
