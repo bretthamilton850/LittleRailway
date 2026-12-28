@@ -27,7 +27,7 @@ Commuter and high-speed trains and lines are passenger ones with a `fit` (`commu
 | freight   | logging            | EMD GP9 "Geep" (gp9) only |
 |           | rathole            | EMD FT103, Southern 6100 (diesel) only |
 |           | coal               | Datong QJ "Qianjin" (qj) only |
-|           | mining             | ALCO 4000 class "Big Boy" (bigboy), EMD DDA40X "Centennial" (dda40x), and until they have only their own lines EMD FT103 (diesel), EMD GP9 (gp9), Datong QJ (qj) |
+|           | mining             | EMD SD70J-BB "Fortescue 601", battery (fortescue), and until they have a line of their own ALCO 4000 class "Big Boy" (bigboy), EMD DDA40X "Centennial" (dda40x) |
 | tram      | melbourne          | MMTB W class W8 (wclass), Comeng Z class Z3 (zclass), Alstom Flexity 2 "G class" (gclass) |
 |           | sanfrancisco       | San Francisco cable car, Powell-Hyde (cablecar) |
 
@@ -38,7 +38,8 @@ Route names live in `JOBS` (world.js) and the menu's `SHORT`/`WHERE` (menu.gd); 
 - logging: the Vancouver Island Log Run (`models/logging.js`, `sceneLogging`), SRY 128's own line: yard, logging camp, forest, the timber trestle (`lgTrestle`, `SITES.trestle`, the creek `LG_RAV`), the shore and village, the dock at Nanaimo with its barge. About 3.4 km.
   - Job flags `yard` and `shed`, like the Rathole: the engine starts in the diesel shop (`LG_SHED`, road 2) and goes home to it. `LG_YARD` has a third road, so the empties stand on two sidings: jobs.gd `_yard_start` parks the second half (`_park`, `cut2`; `yard_all` puts the train back together if the run is started again meanwhile), and after the first coupling the phases `yardOutB`, `yardSwitchB`, `yardBackB` fetch it. Going home all of them go onto the log siding (`_shed_step`). With three roads the names on the Points button come from `LG_YARD.sid`.
   - The yard's scenery (`lgYard`): roads B and C through the shop, D and E storage, all fed by a lead from the line's end (`lgLead`..`lgE`, each a place beside the line by s; `lgOn` stands a vehicle on one); parked Geeps (`lgGeep`), tank cars, boxcars, lumber cars, a caboose, a steam engine in the old timber shed; the sawmill with its beehive burner across the line (`lgMill`). The camp (`buildLoggingCamp(R, LG_CAMP)`) starts at `LG_CAMP`. The mountains are `lgMassif`.
-- mining: Pilbara Iron Ore Mine (red desert, dry).
+- mining: Pilbara Iron Ore Mine (red desert, dry; `sceneMining` in props.js). A battery charger stands at each end (`buildChargers`).
+  - `SITES.load.c` must leave a ten-wagon train room to back its first wagon under the chute (the engine and half a wagon ahead of it, the rest behind, tail on the line), or loading stops for good against the buffers: check_platforms.py `check_yards` tests it.
 - scotsman: The Flying Scotsman, London King's Cross → York → Newcastle → Edinburgh (`models/scotsman.js`, `sceneScotsman`), job kind `terminus`, `pull` 1.7 (a leg takes 6-7 minutes). It replaced the English Countryside Loop. `u` runs north up the line (world -z), `v` east (world x): `fsP(u,v)`, `fsLine(u)`; `FS_PTS` the line, `fsGround` the ground, `fsR(u,a,b,e)` how much u is inside a stretch.
   - King's Cross (`fsLondon`: two arched sheds `jShed`, brick screen walls round the turntable to the front with its clock; St Pancras beside it), the tunnel, the brick viaduct at Welwyn, the hedged shires (`fsShires`), York (`fsYork`: `jMinster`, the city walls), Durham (`fsDurham`: the cathedral on its hill in the Wear's loop), the Tyne (`fsTyne`: our iron bowstring bridge `SITES.tyne`, the Tyne Bridge `jArch`, the Swing Bridge, the keep), the coast (`fsCoastline`: Bamburgh, Lindisfarne, the Bass Rock, the border signs), the Royal Border Bridge (28 arches), Edinburgh (`fsEdinburgh`: `jCastle` on its rock, the Old Town, the Scott Monument, the Balmoral, Calton Hill, Arthur's Seat). The three viaducts are `SITES.vias`, built by `buildGlenfinnanViaduct(R,{range,c0,c1,cap,n})`. Brick is set much duller than the real colour, or the game's light turns it bright red.
   - Clock: King's Cross 10:00 am, York 12:45, Newcastle 2:30, Edinburgh 5:00 pm; the run back also leaves at ten.
@@ -185,21 +186,30 @@ Route names live in `JOBS` (world.js) and the menu's `SHORT`/`WHERE` (menu.gd); 
 - The game's light turns a strong blue violet: the shield is `0x7c8ad2` to come out periwinkle.
 - Cab (cabs.gd `_shinkansen`, from a photo of a 500's cab; `SHK_P`, `_shk_top/_bot/_half/_cw` copy the outside): the driver in the middle under the canopy; blue-grey all round: the desk with the rounded pod (two round gauges, a monitor screen and a red LED column on the left, the ATC screen and a pressure gauge on the right), the master controller and brake handles on the desk in front of it, a small joystick; side consoles; a solid strip down the middle of the roof with the light in it, glass either side of it right down to the sill at desk height (`SHK_SILL`), two frames arching down the sides; the canopy's arch over the front pane with the signal panel hanging from it, the pillar in the pane, one wiper; pleated blinds at the sides; a purple-blue seat. `_shinkansen_nose` draws the beak seen through the canopy (blue shield, silver cheeks), since the outside is hidden in the cab view.
 
+## The battery locomotive (Fortescue 601)
+- Drawn as 601 (`models/fortescue.js`: `buildFortescue`, `FB`, `FB_ATLAS`, `fbTruck`, from photos of 601 and 602): a low square nose behind a porch with yellow railings and steps, the striped plough, the white cab with its raked panes, the navy sweeping up into the white behind it (`cL`/`cR` decals cut to the cab side's shape), the tall flat battery house, navy facets then white with red labels, four two-axle trucks. "Fortescue" and "601" are plain lettering. The company's green ring is a trade mark, so don't draw that: ours is a green battery with a bolt in it.
+- The game's light deepens the navy (`NV`) and pushes the yellow (`YL`) to orange: both are set paler than they look.
+- Battery (battery.gd, `class_name Battery`): `q` the charge, worked out each step from the train's mass, speed and the slope; braking and running downhill give some back (`REGEN`); it charges standing still within `NEAR_END` of either end; under `LOW` the pull fades (`pull_k`, never to nothing). `CAP` is scaled to this short line so a loaded run to the port uses a bit under half. The HUD shows it right of the speedometer (hud.gd `_draw_battery`). For another battery engine extend `Battery.fitted()`. Tests: test.gd `bat()`, `bat_set(q)`.
+- Cab (cabs.gd `_fortescue`, `_fortescue_nose`, its faces on their own atlas `_fb_atlas`, `A_FB*`, from a photo): beige walls, the mauve-brown desk (set darker than it looks), the control stand with its screen at the driver's left, the silver-cased screen in the middle and the battery system's violet screen at the right, the curved table.
+- Sounds: its own horn (`horn_fortescue`), motors, inverter and fans, no engine (sfx.gd).
+
 ## Names and top speeds
 Use the full name in `name` and the real top speed in `vmax` (m/s), with a speedometer `dial` a little above it:
-EMD FT103 105 km/h, EMD GP9 105 km/h, Class 43 HST 200 km/h, A3 145 km/h, Big Boy 110 km/h, 500 Series 300 km/h, Waratah 115 km/h, Class 710 120 km/h, DDA40X 110 km/h, EMC EA 145 km/h, EMD F7 145 km/h, NR class 115 km/h, Black Five 145 km/h, GP40-3 105 km/h, QJ 80 km/h, 0 Series 220 km/h, TGV Sud-Est 270 km/h, J-3a Hudson 150 km/h, Re 460 200 km/h, W8 40 km/h (the City Circle limit), Z3 70 km/h, G class 80 km/h, cable car 15 km/h (the cable's speed). The trams use the electric (digital) HUD; the cable car has its own (below).
+EMD FT103 105 km/h, EMD GP9 105 km/h, Class 43 HST 200 km/h, A3 145 km/h, Big Boy 110 km/h, 500 Series 300 km/h, Waratah 115 km/h, Class 710 120 km/h, DDA40X 110 km/h, EMC EA 145 km/h, EMD F7 145 km/h, NR class 115 km/h, Black Five 145 km/h, GP40-3 105 km/h, QJ 80 km/h, Fortescue 601 80 km/h, 0 Series 220 km/h, TGV Sud-Est 270 km/h, J-3a Hudson 150 km/h, Re 460 200 km/h, W8 40 km/h (the City Circle limit), Z3 70 km/h, G class 80 km/h, cable car 15 km/h (the cable's speed). The trams use the electric (digital) HUD; the cable car has its own (below).
 The Godot HUD shows a numbered dial face `gauge_<look>_<dial>` (`godot/data/ui/`) where there is one for the dial range, else the plain `gauge_<look>` face (hud.gd). The steam faces carry no railway's name, since every steam engine shares them. Faces exist for steam 100, 120, 160 and diesel 120, 160, 240; a new range needs a new face drawn to match.
 
 ## Wagons
 - An engine's `wagons` is how many coaches or wagons it hauls. Power cars, tenders, boosters and rear driving cars aren't counted.
 - Extra units that always run with an engine (tender, `tender_bigboy`, `tender_qj`, `tender_hudson`, `tender_black5`, `booster_ea`, `rearcab_<id>`, e.g. the Re 460's Bt driving trailer `rearcab_re460`) are added in `build` (train.gd) and `train_len` (check_platforms.py).
 - A route's `car` is the kind of wagon it uses: `coach`, `logcar`, `ore`, `coal` or `flat` (flatcars with mixed loads).
+- Open wagons are hollow: `tub(g, W, L, y0, y1, C, I, o)` (trains.js) builds the thin-walled body with its own inside, for `ore`, `coal` and the parked ones (`coalWagon`, `jpGon`); the load is a separate part that rises in it.
 - Counts scale with the engine's power and role:
 
   | Engine | Wagons | Why |
   |---|---|---|
   | ALCO 4000 class "Big Boy" | 10 | the most powerful freight engine |
   | EMD DDA40X "Centennial" | 10 | the most powerful single-unit diesel |
+  | EMD SD70J-BB "Fortescue 601" | 10 | eight-axle battery heavy hauler |
   | Goninan NR class (NR27) | 10 | 4,020 hp, the Indian Pacific's long train; run alone |
   | EMD FT103 | 8 | heavy freight diesel |
   | EMD GP40-3 "Rocky Mountaineer" | 8 | 3,000 hp, the Rocky Mountaineer's dome coaches; run alone |
@@ -227,6 +237,7 @@ The Godot HUD shows a numbered dial face `gauge_<look>_<dial>` (`godot/data/ui/`
 - The coal route (`coal` in `JOBS`, jingpeng.js) loads at the far end (`loadFar`) and starts in a yard (`yard`): `SITES.yard` = `JP_YARD` gives the points (`sp`, turnout length `tl`) and the sidings (`off` to the side, buffer `end`).
 - Godot: `Track.route` is how the points are set, `Train.route` and each cut's `route` the road they are on; `Track.at_r`/`veh_xform` place vehicles on their road. jobs.gd `_yard_start`, `switch_points`, `yard_step` run the yard and its prompts; the HUD shows a Points button near the yard.
 - Loading and unloading stops work in either direction (`front = c + dir * offset`).
+- Uncoupled wagons couple up again only when the engine really pushes on them (`cut_step`), not from standing against them.
 - The driver works every set of points on the coal line, and the run-round loop's points on every freight line (`manual_loop()`; `ra.lp.pts`: 0 main, 1 loop). After the turn they lie for the main line: the engine stops `LOOP_STOP` m short until they're set for the loop, and out on the main line it can't reverse back past them until they're set for the main line again.
 - Points are shown without words: a dashed green strip lies on the road they're set for (`_glow_strip`), a lamp board by them lights that road's lamp (`_lamp_board`), and the HUD Points button draws a little track plan with that road in green (`points_diagram`, hud `_draw_pts`).
 

@@ -114,6 +114,7 @@ func start(job: Dictionary) -> void:
 func reset_state() -> void:
 	s = 0; v = 0; thr = 0; brk = 0; brk_hold = false; gear = 1; dir = 1; t = 0
 	lock = false; auto = null; dist = 0; smoke_t = 0; chuff = 0; clack = 0
+	Battery.reset()
 
 func place() -> void:
 	if LR.jobs and LR.jobs.ra != null:
@@ -148,6 +149,7 @@ func auto_drive(dt: float) -> void:
 	v += clampf(want - v, -2.2 * dt, 2.2 * dt)
 
 func physics(dt: float) -> void:
+	var v_was := v
 	var E: Dictionary = LR.eng
 	var cutd = LR.jobs.cut if LR.jobs else null
 	var n: int = (cutd.ng if cutd != null else train.vehs.size()) - 1
@@ -163,7 +165,7 @@ func physics(dt: float) -> void:
 		var tgt: float = th * E.vmax
 		var sv := v * gear
 		var a := 0.0
-		var pull: float = LR.jobs.job.get("pull", 1.0) if LR.jobs else 1.0   # the Indian Pacific: a continent in eight minutes needs a quick getaway
+		var pull: float = (LR.jobs.job.get("pull", 1.0) if LR.jobs else 1.0) * Battery.pull_k()   # the Indian Pacific: a continent in eight minutes needs a quick getaway
 		var dec: float = brk * E.brk / (1 + 0.03 * n) + (3.0 if lock else 0.0)
 		if th > 0 and sv < tgt - 0.1:
 			if E.id == "shinkansen" or E.id == "zero" or E.id == "tgv":   # every car is motored (the TGV: a power car at each end): no drag from trailing cars, full pull until near top speed
@@ -178,6 +180,8 @@ func physics(dt: float) -> void:
 			var v2 := nv - sg * dec * dt
 			nv = 0.0 if signf(v2) != sg else v2
 		v = nv
+	if Battery.fitted():
+		Battery.step(self, v_was, dt)
 	var tr := LR.track
 	dist += absf(v * dt)
 	if LR.jobs and LR.jobs.ra != null and LR.jobs.ra.stage == "loop":

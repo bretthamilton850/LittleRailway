@@ -1301,7 +1301,7 @@ func cut_step(dt: float) -> void:
 			g.v = ev * g.dir
 			LR.sfx.bump(closing)
 			LR.hud.toast("Bump! Ease on gently (under 5 km/h) to couple up")
-		elif closing > -0.05 and C.age > 2.0:
+		elif closing > 0.0005 and C.age > 2.0:   # really pushing: standing against them just after uncoupling must not couple up again
 			g.v = vc * g.dir
 			_recouple()
 			return

@@ -810,3 +810,10 @@ func ct_home_turned() -> Array:
 	j.phase = "yardIn"
 	j.set_obj("Pull the flatcars up the yard, past the points", float(tr.yard.sp) + T.length + 10.0, null)
 	return ct_state()
+
+## The battery locomotive's charge, its flow and whether it is plugged in; and a way to set the charge.
+func bat() -> Array:
+	return [snappedf(Battery.q, 0.001), snappedf(Battery.flow, 0.01), Battery.plugged, snappedf(g.s, 0.1), snappedf(g.v, 0.1)]
+
+func bat_set(q: float) -> void:
+	Battery.q = q

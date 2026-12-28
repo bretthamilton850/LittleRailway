@@ -167,7 +167,7 @@ class MB:
 			if cheap:
 				tm.set_shader_parameter("flat_lit", 1.0)
 				tm.set_shader_parameter("proc_far", 0.0)
-			tm.set_shader_parameter("tex", Cabs._gp40_atlas() if Cabs.own_atlas == "gp40" else Cabs.atlas())
+			tm.set_shader_parameter("tex", Cabs._gp40_atlas() if Cabs.own_atlas == "gp40" else (Cabs._fb_atlas() if Cabs.own_atlas == "fortescue" else Cabs.atlas()))
 			tm.set_shader_parameter("use_tex", true)
 			tm.set_shader_parameter("indoor", 1.0)
 			m.surface_set_material(1, tm)
@@ -670,6 +670,7 @@ static func build(id: String, eye: Vector3) -> MeshInstance3D:
 	match id:
 		"steam": _steam(mb, eye)
 		"gp40": _gp40(mb, eye)
+		"fortescue": _fortescue(mb, eye)
 		"bigboy": _bigboy(mb, eye)
 		"qj": _qj(mb, eye)
 		"hudson": _hudson(mb, eye)
@@ -737,6 +738,14 @@ static func build(id: String, eye: Vector3) -> MeshInstance3D:
 		(qm.mesh.surface_get_material(0) as ShaderMaterial).set_shader_parameter("indoor", 1.0)
 		qm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.add_child(qm)
+	if id == "fortescue":   # the navy nose, the lamp block and the yellow railings ahead of the glass
+		var kb := MB.new()
+		_fortescue_nose(kb)
+		var km := MeshInstance3D.new()
+		km.mesh = kb.mesh_outdoor()
+		(km.mesh.surface_get_material(0) as ShaderMaterial).set_shader_parameter("indoor", 1.0)
+		km.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.add_child(km)
 	if id == "gp9":   # the hoods seen through the windows
 		var gb := MB.new()
 		_gp9_nose(gb)
@@ -5267,3 +5276,255 @@ static func cc_grip() -> Node3D:
 	lm.rotation.x = CC_LEAN_OFF
 	root.add_child(lm)
 	return root
+
+# ---------- the Fortescue battery locomotive's cab (SD70J-BB), its screens on an atlas of their own ----------
+static var _fb_tex: ImageTexture
+const A_FBS1 := Rect2(0, 0, 0.5, 0.40625)               # the operating screen: readouts, red blocks, the amber table
+const A_FBS2 := Rect2(0.5, 0, 0.5, 0.40625)             # the battery screen: its two dials on violet
+const A_FBS3 := Rect2(0, 0.40625, 0.5, 0.40625)         # the train-control screen in its silver case, dark
+const A_FBCTL := Rect2(0.5, 0.40625, 0.5, 0.40625)      # the black controller face and its labels
+const A_FBSW := Rect2(0, 0.8125, 0.5, 0.125)            # the row of small switches
+
+static func _fb_atlas() -> ImageTexture:
+	if _fb_tex:
+		return _fb_tex
+	var im := Image.create(512, 512, false, Image.FORMAT_RGBA8)
+	im.fill(Color(0.03, 0.032, 0.036))
+	var gn := Color(0.3, 0.95, 0.55)
+	var am := Color(0.9, 0.68, 0.2)
+	var wt := Color(0.85, 0.88, 0.9)
+	var rd := Color(0.85, 0.16, 0.14)
+	var bezel := func(o: Vector2i, frame: Color, key: Color):   # a black case, keys all round the glass
+		im.fill_rect(Rect2i(o, Vector2i(256, 208)), frame)
+		for i in 10:
+			im.fill_rect(Rect2i(o.x + 34 + i * 19, o.y + 190, 14, 11), key)
+			_dot(im, o + Vector2i(41 + i * 19, 195), 1, wt)
+		for i in 6:
+			im.fill_rect(Rect2i(o.x + 7, o.y + 26 + i * 25, 15, 14), key)
+			im.fill_rect(Rect2i(o.x + 234, o.y + 26 + i * 25, 15, 14), key)
+	# the operating screen
+	var a := Vector2i(0, 0)
+	bezel.call(a, Color(0.06, 0.063, 0.07), Color(0.2, 0.21, 0.23))
+	im.fill_rect(Rect2i(28, 14, 200, 170), Color(0.012, 0.016, 0.022))
+	for q in [[34, "PULL", "0"], [70, "BRAKE", "66"], [170, "KPH", "80"]]:
+		im.fill_rect(Rect2i(q[0], 20, 34 if q[0] < 100 else 50, 30), Color(0.05, 0.16, 0.1))
+		_gp_text(im, Vector2i(q[0] + 2, 22), q[1], 1, gn)
+		_gp_text(im, Vector2i(q[0] + 8, 32), q[2], 2, gn)
+	for k in 40:   # a dial between them
+		var t := PI * 0.8 + PI * 1.4 * k / 39.0
+		_dot(im, Vector2i(136 + int(cos(t) * 22), 44 + int(sin(t) * 22)), 1, wt if k < 26 else rd)
+	_gp_text(im, Vector2i(129, 40), "75", 1, wt)
+	for k in 3:
+		im.fill_rect(Rect2i(66 + k * 46, 72, 34, 14), rd)
+		im.fill_rect(Rect2i(70 + k * 46, 77, 24, 3), Color(0.98, 0.85, 0.8))
+	_gp_text(im, Vector2i(34, 94), "BATTERY 90 PCT", 1, wt)
+	_gp_text(im, Vector2i(34, 106), "REGEN READY", 1, gn)
+	for i in 5:
+		im.fill_rect(Rect2i(32, 120 + i * 9, 192, 7), am if i > 1 else Color(0.12, 0.13, 0.15))
+		im.fill_rect(Rect2i(36, 122 + i * 9, 60 + (i * 37) % 80, 2), Color(0.15, 0.1, 0.02) if i > 1 else wt)
+	for i in 6:
+		im.fill_rect(Rect2i(32 + i * 33, 168, 29, 12), Color(0.35, 0.36, 0.4))
+	# the battery screen: violet, two dials, an amber strip
+	var b := Vector2i(256, 0)
+	bezel.call(b, Color(0.06, 0.063, 0.07), Color(0.2, 0.21, 0.23))
+	for y in 170:
+		for x in 200:
+			im.set_pixel(b.x + 28 + x, 14 + y, Color(0.09, 0.04, 0.08).lerp(Color(0.26, 0.1, 0.19), clampf(1.0 - Vector2(x - 110, y - 80).length() / 130.0, 0, 1)))
+	im.fill_rect(Rect2i(b.x + 28, 14, 200, 16), Color(0.05, 0.05, 0.07))
+	_gp_text(im, Vector2i(b.x + 34, 19), "BATTERY SYSTEM", 1, wt)
+	im.fill_rect(Rect2i(b.x + 34, 36, 46, 26), Color(0.05, 0.05, 0.07))
+	_gp_text(im, Vector2i(b.x + 38, 42), "IDLE", 2, wt)
+	for c in [Vector2i(b.x + 116, 92), Vector2i(b.x + 184, 92)]:
+		for k in 90:
+			var t := PI * 0.75 + PI * 1.5 * k / 89.0
+			for r in range(24, 29):
+				im.set_pixel(c.x + int(cos(t) * r), c.y + int(sin(t) * r), Color(0.72, 0.42, 0.55) if k < 58 else Color(0.35, 0.12, 0.25))
+		_gp_text(im, c + Vector2i(-8, -3), "MWH" if c.x < b.x + 150 else "KW", 1, wt)
+	for i in 5:
+		im.fill_rect(Rect2i(b.x + 34, 74 + i * 12, 38, 2), wt)
+	im.fill_rect(Rect2i(b.x + 28, 140, 200, 22), am)
+	for i in 3:
+		im.fill_rect(Rect2i(b.x + 34, 143 + i * 6, 150 - i * 30, 2), Color(0.15, 0.1, 0.02))
+	for i in 6:
+		im.fill_rect(Rect2i(b.x + 32 + i * 33, 168, 29, 12), Color(0.35, 0.36, 0.4))
+	# the train-control screen: a silver case, the glass dark, keys along the bottom and a cross of keys at the right
+	im.fill_rect(Rect2i(0, 208, 256, 208), Color(0.34, 0.35, 0.37))
+	im.fill_rect(Rect2i(4, 212, 248, 200), Color(0.42, 0.43, 0.45))
+	im.fill_rect(Rect2i(22, 226, 170, 148), Color(0.018, 0.02, 0.026))
+	im.fill_rect(Rect2i(24, 228, 60, 144), Color(0.03, 0.034, 0.045))
+	for i in 9:
+		im.fill_rect(Rect2i(24 + i * 19, 386, 14, 12), Color(0.12, 0.13, 0.14))
+	for p in [[0, -18], [0, 18], [-15, 0], [15, 0], [0, 0]]:
+		im.fill_rect(Rect2i(216 + p[0], 290 + p[1], 12, 14), Color(0.12, 0.13, 0.14))
+	_dot(im, Vector2i(222, 384), 7, Color(0.3, 0.31, 0.33))
+	_dot(im, Vector2i(222, 240), 4, Color(0.2, 0.6, 0.35))
+	# the controller's face: black, white-on-black plates, a red and a green window, the yellow caution
+	var o := Vector2i(256, 208)
+	im.fill_rect(Rect2i(o, Vector2i(256, 208)), Color(0.035, 0.036, 0.04))
+	_gp_text(im, o + Vector2i(14, 10), "CONTROLLER OPERATION", 1, wt)
+	for i in 3:
+		im.fill_rect(Rect2i(o.x + 14, o.y + 22 + i * 7, 110 - i * 16, 2), Color(0.6, 0.6, 0.6))
+	im.fill_rect(Rect2i(o.x + 150, o.y + 10, 92, 44), Color(0.88, 0.74, 0.14))
+	_gp_text(im, o + Vector2i(168, 14), "CAUTION", 1, Color(0.08, 0.07, 0.03))
+	for i in 3:
+		im.fill_rect(Rect2i(o.x + 156, o.y + 26 + i * 8, 78 - i * 10, 3), Color(0.1, 0.09, 0.03))
+	im.fill_rect(Rect2i(o.x + 14, o.y + 62, 70, 20), Color(0.5, 0.06, 0.06))
+	_gp_text(im, o + Vector2i(24, 68), "MOTORING", 1, wt)
+	im.fill_rect(Rect2i(o.x + 14, o.y + 100, 70, 20), Color(0.08, 0.42, 0.2))
+	_gp_text(im, o + Vector2i(30, 106), "REGEN", 1, wt)
+	for i in 9:
+		im.fill_rect(Rect2i(o.x + 104 + i * 15, o.y + 92, 2, 10 if i % 2 == 0 else 6), wt)
+	_gp_text(im, o + Vector2i(102, 80), "8  6  4  2  0", 1, wt)
+	im.fill_rect(Rect2i(o.x + 100, o.y + 108, 132, 16), Color(0.008, 0.008, 0.01))
+	im.fill_rect(Rect2i(o.x + 60, o.y + 150, 120, 14), Color(0.008, 0.008, 0.01))
+	_gp_text(im, o + Vector2i(62, 138), "FWD  NEUTRAL  REV", 1, wt)
+	for p in [[6, 6], [250, 6], [6, 200], [250, 200], [92, 60], [240, 134]]:
+		_dot(im, o + Vector2i(p[0], p[1]), 4, Color(0.5, 0.5, 0.5))
+	im.fill_rect(Rect2i(o.x + 14, o.y + 176, 80, 22), Color(0.75, 0.75, 0.72))
+	_gp_text(im, o + Vector2i(22, 183), "FORTESCUE", 1, Color(0.1, 0.1, 0.12))
+	# the switches
+	im.fill_rect(Rect2i(0, 416, 256, 64), Color(0.05, 0.052, 0.058))
+	for i in 8:
+		im.fill_rect(Rect2i(10 + i * 31, 424, 20, 5), wt)
+		im.fill_rect(Rect2i(12 + i * 31, 434, 16, 26), Color(0.16, 0.17, 0.19))
+		im.fill_rect(Rect2i(14 + i * 31, 436, 12, 11), Color(0.25, 0.5, 0.9) if i in [2, 5] else Color(0.3, 0.31, 0.33))
+	im.generate_mipmaps()
+	_fb_tex = ImageTexture.create_from_image(im)
+	return _fb_tex
+
+## what the cab's windscreen looks out on (FB in models/fortescue.js)
+static func _fortescue_nose(mb: MB) -> void:
+	var nv := 0x26335f
+	var yl := 0xb8923a
+	mb.box(Vector3(0, 2.5, 9.35), Vector3(3.0, 1.74, 0.85), nv, 0.8)
+	for k in 6:
+		var z := 9.8 + k * 0.145
+		mb.box(Vector3(0, 2.48, z), Vector3(lerpf(2.88, 1.56, k / 5.0), 1.72, 0.15), nv, 0.8)
+	mb.box(Vector3(0, 2.6, 9.92), Vector3(1.24, 2.1, 1.64), nv, 0.8)
+	mb.box(Vector3(0, 1.69, 11.2), Vector3(2.0, 0.06, 1.15), 0x4a4c50, 0.9)
+	for sx in [-1, 1]:
+		var x: float = sx * 0.98
+		for q in [[Vector3(sx * 1.3, 3.4, 9.25), Vector3(sx * 1.3, 3.6, 9.3)], [Vector3(sx * 1.3, 3.6, 9.3), Vector3(sx * 1.18, 3.56, 9.75)], [Vector3(sx * 1.18, 3.56, 9.75), Vector3(sx * 1.18, 3.36, 9.8)],
+				[Vector3(sx * 1.02, 3.0, 10.32), Vector3(sx * 1.42, 2.75, 10.42)], [Vector3(sx * 1.42, 2.75, 10.42), Vector3(sx * 1.46, 0.7, 10.42)],
+				[Vector3(x, 1.72, 10.74), Vector3(x, 2.72, 10.74)], [Vector3(x, 2.72, 10.74), Vector3(x, 2.72, 11.76)], [Vector3(x, 2.72, 11.76), Vector3(x, 1.72, 11.76)],
+				[Vector3(sx * 0.36, 1.72, 11.76), Vector3(sx * 0.36, 2.72, 11.76)], [Vector3(sx * 0.36, 2.72, 11.76), Vector3(x, 2.72, 11.76)], [Vector3(x, 2.27, 11.76), Vector3(x, 2.27, 10.74)]]:
+			mb.cyl(q[0], q[1], 0.024, yl, 0.6, 0.1, 8)
+
+## the cab of 601, from a photo: beige walls and ceiling over a mauve-brown desk. The driver sits on the right. In front of
+## him the desk's face bends round in three: at his left the control stand, the operating screen in a thick brown frame
+## over the black controller with its handle, the switches beside it; ahead the train-control screen in its silver case;
+## at his right the battery screen; under them the curved table top with its cup well. The wide raked panes with their
+## wipers, speakers and a lamp panel in the ceiling, the sliding side windows, a black seat.
+static func _fortescue(mb: MB, e: Vector3) -> void:
+	var W := 1.44
+	var fl := e.y - 1.65
+	var z0 := 6.3
+	var bg := 0x77716a
+	var bg2 := 0x5f5a54
+	var br := 0x6e5a56
+	var br2 := 0x564744
+	var bk := 0x202226
+	var sv := 0x777b80
+	var rub := 0x1a1b1d
+	mb.box(Vector3(0, fl - 0.04, 7.6), Vector3(2 * W, 0.08, 2.7), 0x4a4a4c, 0.95, 3)
+	# the sides with their sliding windows, the slope over them, the ceiling
+	for sx in [-1, 1]:
+		wall(mb, "x", sx * W, z0, 8.75, fl, 4.24, [[6.62, 8.42, 3.5, 4.18]], bg, 0.8, 0, 0.05, rub)
+		for z in [7.22, 7.82]:
+			mb.box(Vector3(sx * (W - 0.01), 3.84, z), Vector3(0.04, 0.68, 0.04), 0x5c6064, 0.4, 0, 0, 0.4)
+		mb.box(Vector3(sx * (W - 0.06), 3.4, 7.2), Vector3(0.09, 0.05, 1.1), bg2, 0.8)
+		var c := Vector3(sx * (W + 1.06) / 2, 4.47, 7.35)
+		mb.box(c, Vector3(Vector2(W - 1.06, 0.5).length() + 0.04, 0.04, 2.2), bg, 0.8, 0, 0, 0, Basis(Vector3(0, 0, 1), -sx * atan2(0.5, W - 1.06)))
+		mb.box(Vector3(sx * (W - 0.03), 2.9, 7.4), Vector3(0.02, 0.03, 2.1), bg2, 0.8)
+	mb.box(Vector3(0, 4.72, 7.3), Vector3(2.16, 0.04, 2.1), bg, 0.8)
+	wall(mb, "z", z0, -W, W, fl, 4.74, [], bg, 0.8, 0, 0.05)
+	mb.box(Vector3(0.75, 3.05, z0 + 0.04), Vector3(0.7, 1.9, 0.03), bg2, 0.75)
+	mb.box(Vector3(0.48, 3.0, z0 + 0.08), Vector3(0.04, 0.16, 0.05), sv, 0.35, 0, 0, 0.5)
+	mb.box(Vector3(-0.75, 3.2, z0 + 0.12), Vector3(0.9, 1.6, 0.18), bg2, 0.8)
+	# the front: the wall under the glass, the raked panes' frames in black rubber, a beige pillar between them
+	mb.box(Vector3(0, (fl + 3.46) / 2, 8.86), Vector3(2 * W, 3.46 - fl, 0.05), bg, 0.8)
+	var bar := func(a: Vector3, b: Vector3, w: float, t: float, col: int):
+		var y: Vector3 = (b - a).normalized()
+		var x: Vector3 = y.cross(Vector3(0, 0, 1))
+		if x.length() < 0.1:
+			x = Vector3(1, 0, 0)
+		x = x.normalized()
+		mb.box((a + b) / 2, Vector3(w, (b - a).length() + w * 0.6, t), col, 0.75, 0, 0, 0, Basis(x, y, x.cross(y)))
+	for sx in [-1, 1]:
+		var a := Vector3(sx * 0.1, 3.52, 8.92)
+		var b := Vector3(sx * 1.14, 3.52, 8.83)
+		var c := Vector3(sx * 1.1, 4.38, 8.36)
+		var d := Vector3(sx * 0.1, 4.38, 8.45)
+		for q in [[a, b], [b, c], [c, d], [d, a]]:
+			bar.call(q[0], q[1], 0.045, 0.05, rub)
+		bar.call(Vector3(sx * 1.27, 3.46, 8.8), Vector3(sx * 1.24, 4.5, 8.26), 0.26, 0.05, bg)
+		bar.call(Vector3(0, 4.52, 8.35), Vector3(sx * 1.2, 4.52, 8.25), 0.24, 0.05, bg)
+		var u: Vector3 = (b - a).normalized() * float(sx)
+		var v: Vector3 = (d - a).normalized()
+		var top: Vector3 = (c + d) / 2
+		_wiper(top + Vector3(0, -0.02, 0.06), u, -v, 0.78, 0.5, -0.5)
+		_pane((a + b + c + d) / 4 + Vector3(0, 0, 0.03), 1.0, 0.92)
+		# the round speaker and the grab bar over the pane, the sun visor folded up
+		mb.cyl(Vector3(sx * 0.62, 4.69, 7.95), Vector3(sx * 0.62, 4.63, 7.93), 0.09, bk, 0.7, 0.0, 18)
+		mb.box(Vector3(sx * 0.62, 4.5, 8.18), Vector3(0.7, 0.03, 0.2), bg2, 0.8, 0, 0, 0, Basis(Vector3(1, 0, 0), 0.5))
+		mb.box(Vector3(sx * 0.95, 4.4, 8.22), Vector3(0.34, 0.05, 0.06), bk, 0.5)
+	bar.call(Vector3(0, 3.46, 8.92), Vector3(0, 4.5, 8.42), 0.17, 0.06, bg)
+	# the ledge under the glass
+	mb.box(Vector3(0, 3.44, 8.75), Vector3(2 * W, 0.05, 0.24), bg, 0.75)
+	# in the ceiling: the lamp panel, vents
+	mb.box(Vector3(0, 4.69, 7.4), Vector3(0.6, 0.03, 0.9), bg2, 0.8)
+	mb.box(Vector3(0, 4.67, 7.3), Vector3(0.34, 0.02, 0.5), 0xe4dfd0, 0.4, 0, 0.5)
+	for k in 6:
+		mb.box(Vector3(-0.75, 4.695, 7.05 + k * 0.07), Vector3(0.4, 0.012, 0.03), bg2, 0.8)
+	# a screen on its panel: c its middle, looking at `to`; returns the panel's own frame
+	var face := func(c: Vector3, to: Vector3) -> Basis:
+		var n: Vector3 = (to - c).normalized()
+		var u: Vector3 = Vector3.UP.cross(n).normalized()
+		return Basis(u, n.cross(u), n)
+	var eye := e + Vector3(0, -0.12, 0)
+	# the desk's face in three: brown moulded housings, a lip round each screen
+	for q in [[Vector3(-1.12, 3.2, 8.12), 0.52, 0.43, A_FBS2, false], [Vector3(-0.6, 3.2, 8.28), 0.5, 0.41, A_FBS3, true], [Vector3(-0.02, 3.46, 8.02), 0.56, 0.455, A_FBS1, false]]:
+		var c: Vector3 = q[0]
+		var B: Basis = face.call(c, eye)
+		var w: float = q[1]
+		var h: float = q[2]
+		mb.box(c + B * Vector3(0, -0.02, -0.1), Vector3(w + 0.12, h + 0.14, 0.16), br, 0.7, 0, 0, 0, B)
+		mb.box(c + B * Vector3(0, 0, -0.012), Vector3(w + 0.02, h + 0.02, 0.03), sv if q[4] else bk, 0.45, 0, 0, 0.5 if q[4] else 0.0, B)
+		mb.quad(c + B * Vector3(0, 0, 0.006), B.x * w / 2, B.y * h / 2, q[3], 0.0 if q[4] else 0.55, 0.25)
+	# the table: a brown top bending round to the driver, a thick rounded edge, the cup well
+	mb.box(Vector3(-0.98, 2.9, 8.2), Vector3(0.9, 0.07, 0.9), br, 0.65)
+	mb.cyl(Vector3(-0.92, 2.865, 7.86), Vector3(-0.92, 2.935, 7.86), 0.42, br, 0.65, 0.0, 28)
+	mb.cyl(Vector3(-0.92, 2.87, 7.86), Vector3(-0.92, 2.9, 7.86), 0.435, br2, 0.6, 0.0, 28)
+	mb.cyl(Vector3(-1.17, 2.93, 7.82), Vector3(-1.17, 2.941, 7.82), 0.07, br2, 0.5, 0.0, 18)
+	mb.cyl(Vector3(-1.17, 2.932, 7.82), Vector3(-1.17, 2.943, 7.82), 0.056, 0x241c1a, 0.8, 0.0, 18)
+	mb.box(Vector3(-0.8, (fl + 2.93) / 2, 8.45), Vector3(1.3, 2.93 - fl, 0.4), br2, 0.75)
+	# the control stand at his left, turned to him: the controller's face, its handles, the switches
+	var O := Vector3(0.02, 0, 7.72)
+	var SB := Basis(Vector3(0, 1, 0), 0.62)
+	mb.box(O + SB * Vector3(0, (fl + 3.24) / 2, 0.27), Vector3(0.74, 3.24 - fl, 0.5), br, 0.7, 0, 0, 0, SB)
+	var cf := O + SB * Vector3(0, 2.96, 0.0)
+	var CB := SB * Basis(Vector3(1, 0, 0), 0.22)
+	mb.box(cf + CB * Vector3(0, 0, 0.03), Vector3(0.7, 0.52, 0.06), br, 0.7, 0, 0, 0, CB)
+	mb.quad(cf + CB * Vector3(0.08, 0, -0.006), CB * Vector3(-0.26, 0, 0), CB * Vector3(0, 0.215, 0), A_FBCTL, 0.06, 0.5)
+	var on := func(x: float, y: float, d: float) -> Vector3: return cf + CB * Vector3(x, y, -d)
+	mb.cyl(on.call(-0.02, -0.02, 0.0), on.call(-0.02, -0.02, 0.1), 0.018, sv, 0.35, 0.6, 10)          # the throttle: a stout black grip across
+	mb.cyl(on.call(0.05, -0.02, 0.11), on.call(-0.13, -0.035, 0.12), 0.026, 0x34363a, 0.45, 0.0, 14)
+	mb.cyl(on.call(0.1, -0.11, 0.0), on.call(0.1, -0.11, 0.06), 0.012, sv, 0.35, 0.6, 8)
+	mb.box(on.call(0.1, -0.11, 0.07), Vector3(0.1, 0.03, 0.025), 0x34363a, 0.45, 0, 0, 0, CB)
+	for k in 3:   # the three blank plates, the round switch beneath them
+		mb.box(on.call(-0.27, 0.16 - k * 0.1, 0.004), Vector3(0.1, 0.085, 0.01), 0x2a2c30, 0.6, 0, 0, 0, CB)
+	mb.cyl(on.call(-0.27, -0.17, 0.0), on.call(-0.27, -0.17, 0.025), 0.034, 0x2a2c30, 0.5, 0.2, 14)
+	mb.quad(cf + CB * Vector3(0.05, -0.3, 0.0) + SB * Vector3(0, 0, -0.02), SB * Vector3(-0.24, 0, 0), Vector3(0, 0.055, 0), A_FBSW, 0.12, 0.5)
+	# the brake handle by the switches, the radio's handset on its hook at the window
+	mb.lever(O + SB * Vector3(-0.3, 3.24, 0.14), SB * Vector3(-0.1, 0.5, -0.7), 0.16, sv, 0xb8342a, 0.011)
+	mb.box(Vector3(-W + 0.08, 3.2, 8.0), Vector3(0.07, 0.24, 0.08), bk, 0.6)
+	mb.box(Vector3(-W + 0.06, 3.75, 8.58), Vector3(0.05, 0.62, 0.07), bg2, 0.8)
+	mb.cyl(Vector3(-W + 0.1, 3.5, 8.5), Vector3(-W + 0.1, 4.1, 8.42), 0.012, sv, 0.35, 0.6, 8)
+	# the second side's desk, plain; the seats
+	mb.box(Vector3(0.98, (fl + 3.1) / 2, 8.45), Vector3(0.86, 3.1 - fl, 0.6), br, 0.7)
+	mb.box(Vector3(0.98, 3.12, 8.38), Vector3(0.9, 0.05, 0.74), br2, 0.65)
+	for sp in [Vector3(-0.92, fl, 6.85), Vector3(0.92, fl, 6.95)]:
+		mb.cyl(sp, sp + Vector3(0, 0.42, 0), 0.07, 0x3a3c40, 0.5, 0.3, 12)
+		mb.box(sp + Vector3(0, 0.5, 0.05), Vector3(0.52, 0.14, 0.52), bk, 0.85)
+		mb.box(sp + Vector3(0, 0.92, -0.22), Vector3(0.5, 0.74, 0.13), bk, 0.85, 0, 0, 0, Basis(Vector3(1, 0, 0), -0.1))
+		mb.box(sp + Vector3(0, 1.4, -0.28), Vector3(0.3, 0.2, 0.1), bk, 0.85)
