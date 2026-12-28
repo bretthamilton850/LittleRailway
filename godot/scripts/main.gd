@@ -75,7 +75,7 @@ func start(job_id: String, eng_id := "") -> void:
 	job.cars = []
 	var last := -1
 	for k in int(E.wagons):
-		if job.car == "flat":   # the container flatcars: a box of a different colour on each, no two alike side by side
+		if job.car == "flat":   # the Rathole's flatcars: a different load on each, no two alike side by side
 			var c := randi() % 6
 			while c == last:
 				c = randi() % 6

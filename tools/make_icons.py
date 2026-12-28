@@ -306,14 +306,11 @@ rr(d,(50,45,88,56),1.5,col=T)
 wheels(d,[18,28],77,3.8); wheels(d,[66,76],77,3.8)
 save(im,'tgv')
 
-# container: a gantry crane over a stack of containers, one lifted on its spreader
-im,d=new()
-line(d,[(10,86),(10,18)],3.0); line(d,[(86,86),(86,18)],3.0); rr(d,(4,14,92,21),1.4)
-rr(d,(48,21,62,26),1,col=A); line(d,[(55,26),(55,36)],1.4,col=A)
-rr(d,(40,36,70,48),1.2,col=A)
-rr(d,(18,62,49,73),1.2); rr(d,(52,62,83,73),1.2); rr(d,(18,75,49,86),1.2); rr(d,(52,75,83,86),1.2)
-line(d,[(2,90),(94,90)],2.4)
-save(im,'container')
+# rathole: a tunnel mouth in a hill, the line coming out of it over a trestle
+im,d=new(); d.pieslice(P(4,14,92,112),180,360,fill=C); d.rectangle([4*S,60*S,92*S,64*S],fill=C); d.pieslice(P(30,28,66,70),180,360,fill=A); d.rectangle([30*S,48*S,66*S,62*S],fill=A); d.pieslice(P(35,33,61,65),180,360,fill=T); d.rectangle([35*S,48*S,61*S,62*S],fill=T)
+line(d,[(42,62),(30,92)],3.4); line(d,[(54,62),(66,92)],3.4)
+for y,w in((68,10),(76,14),(85,18)): line(d,[(48-w,y),(48+w,y)],2.8)
+save(im,'rathole')
 
 # london: a train on a row of brick arches
 im,d=new()
@@ -410,6 +407,6 @@ line(d,[(4,60),(78,60)],4); d.arc(P(62,60,92,76),270,90,fill=C,width=int(4*S)); 
 save(im,'gotthard')
 
 o=Image.new('RGBA',(106*39+10,110),(13,17,22,255))
-for i,n in enumerate(['logging','mining','scotsman','mountain','sydney','steam','diesel','electric','shinkansen','bigboy','hst','dda40x','ea','qj','zero','hudson','coal','re460','wclass','zclass','gclass','melbourne','highlands','sanfrancisco','cablecar','gp9','f7','tgv','container','london','tgvalpes','indianpacific','class710','nrclass','black5','gp40','limiteds','superchief','gotthard']):
+for i,n in enumerate(['logging','mining','scotsman','mountain','sydney','steam','diesel','electric','shinkansen','bigboy','hst','dda40x','ea','qj','zero','hudson','coal','re460','wclass','zclass','gclass','melbourne','highlands','sanfrancisco','cablecar','gp9','f7','tgv','rathole','london','tgvalpes','indianpacific','class710','nrclass','black5','gp40','limiteds','superchief','gotthard']):
     o.alpha_composite(Image.open(f'/home/claude/littlerailway/godot/data/ui/icon_{n}.pngd'),(i*106,7))
 o.resize((o.width*2,o.height*2)).save('/tmp/icons.png')

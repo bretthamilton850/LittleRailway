@@ -1,6 +1,6 @@
 class_name Props
-## Moving props ported from props.js: turntables, cranes, the log barge and the ore conveyor + ship, and the container
-## run's gantry cranes and container ship (container.js).
+## Moving props ported from props.js: turntables, cranes, the log barge and the ore conveyor + ship, and the Rathole's
+## gantry cranes and river barge (rathole.js).
 
 static func make(pack: Dictionary, a: Dictionary) -> Node3D:
 	match a.type:
@@ -277,7 +277,7 @@ class Conveyor extends Node3D:
 			mm.set_instance_transform(k, Transform3D(Basis.from_scale(Vector3(sc, sc, sc)), p + Vector3(0, 0.9, 0)))
 
 
-## A gantry crane straddling the line (container.js makeGantry): a warehouse's rail-mounted gantry or a ship-to-shore
+## A gantry crane straddling the line (rathole.js rhGantry): a freight town's gantry or a dock
 ## crane on the quay. It runs along the line (s), its trolley across it (x: metres right of the line, at height Ht)
 ## and the spreader up and down (hook_y, world height of the spreader's foot = the top of the box it holds).
 ## A warehouse crane has boxes waiting on the stack for the train (picks: [s, lat, y, colour]).
@@ -420,7 +420,7 @@ class Gantry extends Node3D:
 			nr.transform = Transform3D(Basis(f.basis.x, Vector3(0, len, 0), f.basis.z), Vector3(hk.x, hk.y + 1.2 + len / 2, hk.z))
 
 
-## The container ship at the quay: the train's boxes go on top of the cargo already in the bays beside the train,
+## The river barge at the wharf: the train's boxes go on top of the cargo already in the bays beside the train,
 ## quay side first (bays: [local z, s along the line]; rows: each bay's row x, quay side first; y0: the tier's foot).
 class Ship extends Node3D:
 	var F: Transform3D

@@ -20,7 +20,8 @@ Pick passenger, freight or tram, flick through the engines, and drive one: load 
 | | Shinkansen 500 Series and 0 Series | Tōkaidō Shinkansen (Tokyo to Shin-Osaka) |
 | | TGV Sud-Est | Paris to the Alps, or Lyon |
 | **Freight** | GP9 (SRY 128) | Vancouver Island Log Run |
-| | Big Boy, DDA40X "Centennial", EMD FT103, Datong QJ, EMD GP9 | any of: Pilbara iron ore, Hunter Valley coal, Los Angeles containers |
+| | EMD FT103 (Southern 6100) | The Rathole (Cincinnati to Chattanooga) |
+| | Big Boy, DDA40X "Centennial", Datong QJ, and the two above | either of: Pilbara iron ore, Hunter Valley coal |
 | **Tram** | W8, Z3, G class | Melbourne City Circle |
 | | Cable car | San Francisco, Powell-Hyde |
 

@@ -661,7 +661,7 @@ func cab_look(yaw: float, pitch: float) -> bool:
 	g.cp = pitch
 	return true
 
-# ---------- the container run: drive it through by script ----------
+# ---------- a run with a yard: drive it through by script ----------
 const DC := preload("res://scripts/daycycle.gd")
 
 func ct_state() -> Array:

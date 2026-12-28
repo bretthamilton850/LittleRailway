@@ -12,7 +12,7 @@ class Veh extends Node3D:
 	var parts: Array = [] # {n, kind, x,y,z, r, side, a}
 	var inter: GeometryInstance3D
 	var load := 0.0
-	var ck := 0           # a container flatcar's box colour (container.js CTN)
+	var ck := 0           # a flatcar's kind of load (rathole.js rhLoad)
 	var wa := 0.0
 	var sc := 0.0
 	var is_eng := false
@@ -170,7 +170,7 @@ func build(job: Dictionary) -> void:
 		keys.append("rearcab_" + id)
 	for k in keys:
 		var v := Veh.new(pk, V[k])
-		if k.begins_with("flat|"):   # a container flatcar: the colour of the box it carries
+		if k.begins_with("flat|"):   # a flatcar: the kind of load it carries
 			v.ck = int(k.get_slice("|", 1))
 		add_child(v)
 		vehs.append(v)

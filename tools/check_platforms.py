@@ -79,7 +79,7 @@ def check_yards(V, j, engs, route):
         lw = MAX_WAGONS * car + GAP * (MAX_WAGONS - 1)
         eng = full - lw - GAP
         zones = [('load', route['sites']['load']), ('unload', route['sites']['unload'])]
-        zones += [(z.get('name', 'load %d' % k), z) for k, z in enumerate(route['sites'].get('loads', []))]   # the container run's warehouses
+        zones += [(z.get('name', 'load %d' % k), z) for k, z in enumerate(route['sites'].get('loads', []))]   # the Rathole's freight towns
         for name, z in zones:
             c = z['c']
             a, b = c - lw / 2, c + lw / 2 + GAP + eng   # wagons centred on the zone, engine in front

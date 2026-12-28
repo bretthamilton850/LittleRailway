@@ -56,7 +56,8 @@ const CLIMATE := {
 	"tgvalpes": {"w": {"fine": 0.5, "rain": 0.24, "fog": 0.1, "thick": 0.03, "storm": 0.05, "snow": 0.08}, "dur": [180, 420], "night_fog": 1.4},
 	# Perth to Sydney: mostly fine and dry, winter rain at the ends, summer storms, mist in the mountains; never snow
 	"indianpacific": {"w": {"fine": 0.8, "rain": 0.09, "storm": 0.04, "fog": 0.06, "thick": 0.01}, "dur": [110, 260], "night_fog": 1.2},
-	"container": {"w": {"fine": 0.66, "fog": 0.15, "thick": 0.06, "rain": 0.11, "storm": 0.02}, "dur": [200, 460], "night_fog": 1.9},
+	# Ohio to Tennessee: summer showers and thunder, mist in the river valleys and the gorges, a little snow in winter
+	"rathole": {"w": {"fine": 0.52, "rain": 0.22, "fog": 0.11, "thick": 0.03, "storm": 0.08, "snow": 0.04}, "dur": [170, 400], "night_fog": 1.7},
 }
 # along some lines the climate changes: [from, to] as a share of the way along, and what to multiply the odds by
 const ZONES := {
@@ -70,7 +71,7 @@ const ZONES := {
 	"gotthard": [[0.0, 0.3, {"snow": 0.1}], [0.3, 0.6, {"snow": 2.5, "rain": 0.6}], [0.6, 1.0, {"snow": 0.0, "rain": 0.5, "fog": 0.3, "thick": 0.0}]],
 	"tgvalpes": [[0.0, 0.5, {"snow": 0.15}], [0.62, 1.0, {"snow": 5.0, "rain": 0.35, "fine": 0.8}]],
 	"indianpacific": [[0.12, 0.5, {"rain": 0.15, "storm": 0.5, "fog": 0.0, "thick": 0.0}], [0.68, 0.84, {"rain": 0.3, "fog": 0.0, "thick": 0.0}], [0.84, 0.94, {"fog": 3.0, "rain": 1.6}]],
-	"container": [[0.0, 0.45, {"fog": 0.6, "thick": 0.4}], [0.8, 1.0, {"fog": 1.6, "thick": 1.6}]],
+	"rathole": [[0.3, 0.42, {"fog": 1.8}], [0.66, 0.8, {"fog": 2.0}]],
 }
 # what tends to follow what
 const AFF := {

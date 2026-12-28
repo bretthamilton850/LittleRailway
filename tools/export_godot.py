@@ -83,7 +83,7 @@ window.__EXP=function(kind,arg){
     vs['gp9']=V(buildGP9());   // last, so the other vehicles' textures keep their numbers
     vs['f7']=V(buildF7());for(const i of[0,1])vs['coach|f7|'+i]=V(buildCar('coach','f7',i));
     vs['tgv']=V(tgvPowerCar(true));vs['rearcab_tgv']=V(flipV(tgvPowerCar(false)));for(const i of[0,1])vs['coach|tgv|'+i]=V(buildCar('coach','tgv',i));
-    for(let k=0;k<6;k++)vs['flat|'+k]=V(buildCar('flat','diesel',k));vs['flat']=vs['flat|0'];   // the container run's flatcars, one per container colour
+    for(let k=0;k<6;k++)vs['flat|'+k]=V(buildCar('flat','diesel',k));vs['flat']=vs['flat|0'];   // the Rathole's flatcars, one per kind of load
     vs['class710']=V(class710Car(true));vs['rearcab_class710']=V(flipV(class710Car(true)));for(const i of[0,1])vs['coach|class710|'+i]=V(buildCar('coach','class710',i));
     vs['nrclass']=V(buildNR());for(const i of[0,1])vs['coach|nrclass|'+i]=V(buildCar('coach','nrclass',i));
     vs['black5']=V(buildBlackFive());vs['tender_black5']=V(buildBlackFiveTender());for(const i of[0,1])vs['coach|black5|'+i]=V(buildCar('coach','black5',i));
@@ -224,7 +224,7 @@ def finish(name, js, bin_, world):
         for a in js['anims']:
             for k in ('deck', 'mb', 'mh', 'mg', 'mt', 'ml', 'rope', 'mesh', 'ship', 'hold', 'lumps'):
                 if k in a:
-                    if isinstance(a[k], list): used |= set(a[k])   # the container ship and cranes: a mesh per container colour
+                    if isinstance(a[k], list): used |= set(a[k])   # the river barge and cranes: a mesh per kind of load
                     else: used.add(a[k])
         out['meshes'] = [copy_mesh(W, bin_, r) if k in used else None for k, r in enumerate(meshes)]
     else:
@@ -241,7 +241,7 @@ def finish(name, js, bin_, world):
 async def main():
     os.makedirs(OUT, exist_ok=True)
     only = sys.argv[1:]
-    jobs = ['vehicles', 'logging', 'scotsman', 'mining', 'mountain', 'sydney', 'shinkansen', 'coal', 'melbourne', 'highlands', 'sanfrancisco', 'container', 'london', 'tgvalpes', 'indianpacific', 'capitol', 'century', 'superchief', 'gotthard']
+    jobs = ['vehicles', 'logging', 'scotsman', 'mining', 'mountain', 'sydney', 'shinkansen', 'coal', 'melbourne', 'highlands', 'sanfrancisco', 'rathole', 'london', 'tgvalpes', 'indianpacific', 'capitol', 'century', 'superchief', 'gotthard']
     bad = [j for j in only if j not in jobs]
     if bad: sys.exit(f'unknown part {bad}; choose from {jobs}')
     async with async_playwright() as p:
