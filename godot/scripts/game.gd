@@ -46,12 +46,12 @@ var touches := {}      # finger index -> position, for fingers that started on t
 var pinch := 0.0
 
 # smoke and particles
-const SMK_N := 160
+const SMK_N := 230
 var smk: Array = []
 var smk_mm: MultiMesh
 var smk_mmi: MultiMeshInstance3D
 const Weather := preload("res://scripts/weather.gd")
-var smk_cap: int = Settings.pick(70, 110, SMK_N)   # fewer, the same-looking plume: each puff is sorted and placed every frame
+var smk_cap: int = Settings.pick(90, 150, SMK_N)   # fewer, the same-looking plume: each puff is sorted and placed every frame
 
 func start(job: Dictionary) -> void:
 	LR.game = self
@@ -114,6 +114,7 @@ func start(job: Dictionary) -> void:
 func reset_state() -> void:
 	s = 0; v = 0; thr = 0; brk = 0; brk_hold = false; gear = 1; dir = 1; t = 0
 	lock = false; auto = null; dist = 0; smoke_t = 0; chuff = 0; clack = 0
+	Battery.reset()
 
 func place() -> void:
 	if LR.jobs and LR.jobs.ra != null:
@@ -148,6 +149,7 @@ func auto_drive(dt: float) -> void:
 	v += clampf(want - v, -2.2 * dt, 2.2 * dt)
 
 func physics(dt: float) -> void:
+	var v_was := v
 	var E: Dictionary = LR.eng
 	var cutd = LR.jobs.cut if LR.jobs else null
 	var n: int = (cutd.ng if cutd != null else train.vehs.size()) - 1
@@ -163,7 +165,7 @@ func physics(dt: float) -> void:
 		var tgt: float = th * E.vmax
 		var sv := v * gear
 		var a := 0.0
-		var pull: float = LR.jobs.job.get("pull", 1.0) if LR.jobs else 1.0   # the Indian Pacific: a continent in eight minutes needs a quick getaway
+		var pull: float = (LR.jobs.job.get("pull", 1.0) if LR.jobs else 1.0) * Battery.pull_k()   # the Indian Pacific: a continent in eight minutes needs a quick getaway
 		var dec: float = brk * E.brk / (1 + 0.03 * n) + (3.0 if lock else 0.0)
 		if th > 0 and sv < tgt - 0.1:
 			if E.id == "shinkansen" or E.id == "zero" or E.id == "tgv":   # every car is motored (the TGV: a power car at each end): no drag from trailing cars, full pull until near top speed
@@ -178,6 +180,8 @@ func physics(dt: float) -> void:
 			var v2 := nv - sg * dec * dt
 			nv = 0.0 if signf(v2) != sg else v2
 		v = nv
+	if Battery.fitted():
+		Battery.step(self, v_was, dt)
 	var tr := LR.track
 	dist += absf(v * dt)
 	if LR.jobs and LR.jobs.ra != null and LR.jobs.ra.stage == "loop":
@@ -236,23 +240,96 @@ func spawn_p(p: Vector3, vel: Vector3, o := {}) -> void:
 	q.merge(o, true)
 	smk.append(q)
 
+## Steam. The exhaust goes up in beats, as many to a turn of the wheels as the engine you hear: separate white clouds as she
+## sets off, running together into a plume at speed. It leaves the chimney fast, slows, swells, drifts off on the wind and
+## thins away; it hangs longer in the cold, the wet and the dark, and turns grey when the fire is worked hard. Also the
+## cylinder cocks blowing as she starts, the safety valves lifting when she stands a while, and the whistle's jet.
+const BEATS := {"bigboy": [5.03, 8.0], "qj": [4.71, 4.0], "hudson": [6.31, 4.0], "black5": [5.74, 4.0]}   # the driving wheels' way round, beats to a turn (as sfx.gd)
+const STEAM_K := {"bigboy": 1.45, "qj": 1.2, "hudson": 1.1}   # how big the engine's clouds are
+var beat_t := 0.0
+var cocks := 0.0      # seconds the cylinder cocks have left to blow
+var stand_t := 0.0    # how long she has stood
+var valve := 0.0      # seconds the safety valves have left to blow
+var jet_t := 0.0
+
+func _steam(e: Train.Veh, dt: float) -> void:
+	var X := e.global_transform
+	var fw := X.basis.z
+	var side := X.basis.x
+	var av := absf(v)
+	var th: float = 0.0 if lock else thr
+	var k: float = STEAM_K.get(LR.eng.id, 1.0)
+	var cur: Dictionary = Weather.cur
+	var cold: float = clampf(float(cur.snow) + 0.6 * float(cur.rain) + 0.5 * float(cur.fog) + 0.35 * preload("res://scripts/daycycle.gd").night_now, 0.0, 1.0)
+	var fire: float = Headlights.darkness() * (0.25 + 0.75 * th)
+	var chim: Vector3 = X * e.smoke
+	var run := fw * v * dir
+	var life := lerpf(3.6, 5.4, cold) * (0.8 + 0.2 * k)
+	var most := smk_cap * 0.8 / life          # puffs a second the quality allows without cutting old ones off short
+	# the exhaust
+	if th > 0.02 and (av > 0.05 or th > 0.05):
+		var B: Array = BEATS.get(LR.eng.id, [6.38, 4.0])
+		var rate: float = maxf(av, th * 1.2) / B[0] * B[1]
+		beat_t += dt * rate
+		var per: float = clampf(most * (0.45 + 0.55 * th) / maxf(rate, 0.1), 0.0, 4.0)   # puffs to a beat
+		while beat_t >= 1.0:
+			beat_t -= 1.0
+			smoke_t += per
+			var soot: float = (0.04 + 0.3 * maxf(0.0, sin(t * 0.23))) * th * (1.25 if LR.eng.id in ["bigboy", "qj"] else 1.0)
+			var i := 0
+			while smoke_t >= 1.0:
+				smoke_t -= 1.0
+				var up := 5.5 + 6.5 * th + randf() * 1.5 - i * 1.3   # the head of each beat climbs away from its tail
+				i += 1
+				spawn_p(chim + Vector3(randf() - 0.5, 0, randf() - 0.5) * 0.25, Vector3((randf() - 0.5) * 1.1, up, (randf() - 0.5) * 1.1) + run * 0.55,
+					{"life": life * randf_range(0.8, 1.15), "s0": 0.55 * k, "s1": (4.6 + 2.6 * th + randf() * 1.4) * k, "sh": clampf((1.0 - soot) * randf_range(0.93, 1.04), 0.25, 1.0),
+					"a": 0.5 + 0.2 * th + 0.1 * cold, "g": 0.0, "tint": -fire * 0.4 if fire > 0.02 else 0.0, "gas": true})
+	else:   # shut off: the blower keeps a wisp going
+		smoke_t += dt * 3.0
+		while smoke_t >= 1.0:
+			smoke_t -= 1.0
+			spawn_p(chim, Vector3((randf() - 0.5) * 0.5, 1.8 + randf() * 0.8, (randf() - 0.5) * 0.5) + run * 0.5, {"life": life * 0.7, "s0": 0.35 * k, "s1": 2.8 * k, "sh": 0.8, "a": 0.32, "g": 0.0, "tint": -fire * 0.2, "gas": true})
+	# the cylinder cocks: open while she stands, blowing out over the ballast for the first few turns of the wheels
+	if av < 0.3 and th < 0.02:
+		cocks = 5.5
+	elif av > 0.05 or th > 0.05:
+		cocks = maxf(0.0, cocks - dt)
+	stand_t = stand_t + dt if av < 0.1 else 0.0
+	valve = maxf(0.0, valve - dt)
+	if stand_t > 14.0:
+		stand_t = -26.0 - randf() * 20.0   # (longer before they lift again)
+		valve = 4.5
+	jet_t += dt * (13.0 if LR.quality > 0 else 8.0)
+	while jet_t >= 1.0:
+		jet_t -= 1.0
+		if cocks > 0.0 and th > 0.02:
+			for sx in [-1.0, 1.0]:
+				var p: Vector3 = X * Vector3(sx * 1.35, 0.62, e.smoke.z - 0.2)
+				spawn_p(p, side * sx * (4.2 + randf() * 2.2) + fw * (randf() - 0.2) * 2.4 + Vector3(0, 0.4 + randf() * 0.5, 0) + run, {"life": 1.0 + randf() * 0.7, "s0": 0.2, "s1": (2.0 + randf()) * k, "sh": 1.0, "a": 0.5 * minf(1.0, cocks), "g": 0.0, "tint": 0.0, "gas": true})
+		var dome: Vector3 = X * Vector3(0, e.smoke.y - 0.25, lerpf(e.smoke.z, e.cab.z if e.cab != null else 0.0, 0.66))
+		if valve > 0.0 or (LR.sfx and LR.sfx.horn_held):
+			var h: bool = LR.sfx.horn_held if LR.sfx else false
+			spawn_p(dome + side * (0.35 if h else 0.0), Vector3((randf() - 0.5) * 0.7, 7.0 + randf() * 3.0, (randf() - 0.5) * 0.7) + run * 0.6, {"life": 1.5 + randf() * 0.6, "s0": 0.16, "s1": 2.1 * k, "sh": 1.0, "a": 0.6, "g": 0.0, "tint": 0.0, "gas": true})
+
 func smoke_update(dt: float) -> void:
 	var e: Train.Veh = train.vehs[0]
 	if e.smoke != null and not (LR.jobs and LR.jobs.turn):
-		var st = LR.is_steam()
-		var rate := (5 + thr * 22 + absf(v) * 0.6) if st else (1.5 + thr * 12)
-		smoke_t += dt * rate
-		while smoke_t > 1:
-			smoke_t -= 1
-			var p: Vector3 = e.global_transform * e.smoke
-			var fw := e.global_transform.basis.z
-			var vel := Vector3((randf() - 0.5) * 0.8, (3.2 if st else 2.0) + randf() * 1.5 + thr * 2, (randf() - 0.5) * 0.8) + fw * v * 0.25 * dir
-			spawn_p(p + Vector3((randf() - 0.5) * 0.3, 0, (randf() - 0.5) * 0.3), vel, {"life": (3.2 + randf()) if st else 1.8, "s0": 0.7 if st else 0.35, "s1": 6.5 if st else 2.6,
-				"sh": (0.92 - thr * 0.35) if st else 0.22, "a": 0.55 if st else 0.35, "g": 0.0, "tint": 0.0})
+		if LR.is_steam():
+			_steam(e, dt)
+		else:
+			smoke_t += dt * (1.5 + thr * 12)
+			while smoke_t > 1:
+				smoke_t -= 1
+				var fw := e.global_transform.basis.z
+				var vel := Vector3((randf() - 0.5) * 0.8, 2.0 + randf() * 1.5 + thr * 2, (randf() - 0.5) * 0.8) + fw * v * 0.25 * dir
+				spawn_p(e.global_transform * e.smoke + Vector3((randf() - 0.5) * 0.3, 0, (randf() - 0.5) * 0.3), vel, {"life": 1.8, "s0": 0.35, "s1": 2.6, "sh": 0.22, "a": 0.35, "g": 0.0, "tint": 0.0})
 	var keep := []
 	for q in smk:
 		q.age += dt
-		if q.g > 0:
+		if q.has("gas"):   # it bursts out, stops against the air, then rises gently and goes with the wind
+			var dr: float = exp(-dt * 1.9)
+			q.v = Vector3(lerpf(1.1, q.v.x, dr), lerpf(0.85, q.v.y, dr), lerpf(0.35, q.v.z, dr))
+		elif q.g > 0:
 			q.v.y -= q.g * dt
 		else:
 			q.v.y *= 1 - dt * 0.35
@@ -273,7 +350,7 @@ func smoke_draw() -> void:
 		var f: float = q.age / q.life
 		var sz := lerpf(q.s0, q.s1, sqrt(f))
 		smk_mm.set_instance_transform(k, Transform3D(Basis.from_scale(Vector3(sz, sz, sz)), q.p))
-		smk_mm.set_instance_custom_data(k, Color(q.a * (1 - f) * minf(1, q.age * 6), q.sh, q.sd, q.tint))
+		smk_mm.set_instance_custom_data(k, Color(q.a * (1 - f) * minf(1, q.age * 6), q.sh, q.sd, q.tint * maxf(0.0, 1.0 - q.age * 1.8) if q.tint < 0.0 else q.tint))   # (the fire's light only reaches the plume's foot)
 
 # ---------- camera ----------
 func in_tunnel() -> bool:
@@ -532,4 +609,4 @@ func apply_quality() -> void:
 		for v in train.vehs:
 			if v.fine and not (v.cabin and v.cabin.visible and not LR.open_cab()):
 				v.fine.visible = LR.quality >= 1
-	smk_cap = Settings.pick(70, 110, SMK_N)
+	smk_cap = Settings.pick(90, 150, SMK_N)

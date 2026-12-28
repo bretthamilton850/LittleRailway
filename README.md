@@ -22,7 +22,8 @@ Pick passenger, freight or tram, flick through the engines, and drive one: load 
 | **Freight** | GP9 (SRY 128) | Vancouver Island Log Run |
 | | EMD FT103 (Southern 6100) | The Rathole (Cincinnati to Chattanooga) |
 | | Datong QJ | Jingpeng Pass (Daban to Jingpeng, Inner Mongolia) |
-| | Big Boy, DDA40X "Centennial" (and the FT103 and GP9) | Pilbara iron ore |
+| | Fortescue 601 (battery) | Pilbara iron ore |
+| | Big Boy, DDA40X "Centennial" | The Overland Route (Cheyenne to Ogden) |
 | **Tram** | W8, Z3, G class | Melbourne City Circle |
 | | Cable car | San Francisco, Powell-Hyde |
 

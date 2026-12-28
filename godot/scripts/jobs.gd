@@ -17,7 +17,12 @@ const TXT := {
 		"slow_home": "Slow down! Daban yard and its points are coming up.", "loaded": "Wagons full of coal!", "done": "All the coal is on its way to the power station!"},
 	"goods": {"load": "Load the freight", "unload": "Unload onto the barge", "home": "Ludlow yard", "away": "Chattanooga", "slow": "Slow down! The freight house is coming up.",
 		"slow_home": "Slow down! Ludlow yard and its points are coming up.", "loaded": "All the freight is on!", "done": "All the freight is on the barge!",
-		"slow_port": "Slow down! Chattanooga is coming up."}}
+		"slow_port": "Slow down! Chattanooga is coming up."},
+	"mixed": {"load": "Load the freight", "unload": "Unload the train", "home": "Cheyenne yard", "away": "Ogden", "slow": "Slow down! The freight town is coming up.",
+		"slow_home": "Slow down! Cheyenne yard and its points are coming up.", "loaded": "Everything is aboard!", "done": "The whole train is unloaded!",
+		"slow_port": "Slow down! Ogden is coming up."}}
+## what each town on the Overland Route puts on the train
+const MIXED := [["Load the machinery and the crates", "machinery and crates", ["flat", "box"]], ["Load the coal", "coal", ["hop"]], ["Load the cattle and sheep", "livestock", ["stock"]]]
 
 var job: Dictionary
 var txt: Dictionary
@@ -48,7 +53,7 @@ var cut2 := {}        # a yard with a third road (the log run): the rest of the 
 var yard_all := []    # every vehicle of the train, while some of them stand apart on that road
 var stop_i := 0       # the Rathole: which freight town is next (SITES.loads)
 ## which side of the main line the run-around loop is on, at the home and far ends (+ = track right)
-const LOOP_SIDE := {"logging": [1, -1], "mining": [-1, -1], "coal": [1, 1], "highlands": [-1, -1], "rathole": [1, -1], "indianpacific": [-1, -1], "scotsman": [-1, -1], "mountain": [-1, -1], "limiteds": [-1, -1], "superchief": [-1, -1]}
+const LOOP_SIDE := {"logging": [1, -1], "mining": [-1, -1], "coal": [1, 1], "highlands": [-1, -1], "rathole": [1, -1], "overland": [1, -1], "indianpacific": [-1, -1], "scotsman": [-1, -1], "mountain": [-1, -1], "limiteds": [-1, -1], "superchief": [-1, -1]}
 const LOOP_OFF := 6.5
 var next := 0
 var leg_start := false   # terminus: the train stands at the start of a leg; its first stop is for boarding only
@@ -300,7 +305,7 @@ func freight_update() -> void:
 		var ok := is_stopped() and g.dir == 1 and cut == null and not g.train.propel and wagons_in(load_site())
 		if ok and P == "toLoad":
 			phase = "readyLoad"
-			show_action(txt.load, start_load)
+			show_action(MIXED[stop_i][0] if job.cargo == "mixed" else txt.load, start_load)
 		elif not ok and P == "readyLoad":
 			phase = "toLoad"
 			hide_action()
@@ -372,6 +377,9 @@ func start_load() -> void:
 	if job.cargo == "goods":
 		_load_goods()
 		return
+	if job.cargo == "mixed":
+		_load_mixed()
+		return
 	_hold(-1.2 if job.cargo == "logs" else -0.9, 34)
 	var done := func():
 		g.lock = false
@@ -431,6 +439,9 @@ func start_unload() -> void:
 	phase = "unloading"
 	if job.cargo == "goods":
 		_unload_goods()
+		return
+	if job.cargo == "mixed":
+		_unload_mixed()
 		return
 	_hold(1.3 if job.cargo == "logs" else 1.0, 38)
 	var done := func():
@@ -1301,7 +1312,7 @@ func cut_step(dt: float) -> void:
 			g.v = ev * g.dir
 			LR.sfx.bump(closing)
 			LR.hud.toast("Bump! Ease on gently (under 5 km/h) to couple up")
-		elif closing > -0.05 and C.age > 2.0:
+		elif closing > 0.0005 and C.age > 2.0:   # really pushing: standing against them just after uncoupling must not couple up again
 			g.v = vc * g.dir
 			_recouple()
 			return
@@ -1794,6 +1805,133 @@ func _unload_goods() -> void:
 			C.q({"t": "call", "fn": _c_on_ship.bind(C, SH, P, v.ck)})
 		C.q({"t": "hook", "y": safe}).q({"t": "go", "s": home, "x": 4.0}).q({"t": "call", "fn": fin})
 
+## ---------- the Overland Route (overland.js): machinery and crates, coal, livestock, each at its own town ----------
+## the train creeps to exactly where the cars stand by their chutes, ramps and docks, then do_it
+func _creep(site: Dictionary, do_it: Callable) -> void:
+	g.auto = {"list": [{"front": zone_front(site), "pause": 0.4}], "done": do_it}
+
+func _of(kinds: Array) -> Array:
+	return wagons().filter(func(v): return v.car in kinds)
+
+func _set_load(v, k: float) -> void:
+	v.load = k
+	v.update_parts()
+
+func _load_mixed() -> void:
+	_hold([-1.1, -0.75, 0.95][stop_i], [40, 34, 34][stop_i])
+	g.pitch = 0.42
+	_creep(load_site(), _do_load_mixed)
+
+func _do_load_mixed() -> void:
+	g.lock = true
+	var A: Props.Freight = w.anim("fr%d" % stop_i)
+	var left := [0]
+	var done := func():
+		g.lock = false
+		stop_i += 1
+		LR.sfx.horn_soon()
+		if stop_i < w.sites.loads.size():
+			phase = "toLoad"
+			LR.hud.toast("Loaded! Next stop %s, for the %s" % [load_site().name, MIXED[stop_i][1]])
+			set_obj("Drive on to %s for the %s" % [load_site().name, MIXED[stop_i][1]], zone_front(load_site()), txt.slow)
+		else:
+			phase = "toUnload"
+			LR.hud.toast(txt.loaded)
+			set_obj("Take the freight down the canyons to Ogden", zone_front(w.sites.unload), txt.slow_port)
+	var fin := func():
+		left[0] -= 1
+		if left[0] == 0:
+			done.call()
+	if stop_i == 0:
+		left[0] = 3   # the crane, and the two boxcars
+		var C: Props.Gantry = w.anim("rmg0")
+		var safe: float = C.F().origin.y + C.Ht - 3.0
+		var fl := _of(["flat"])
+		fl.sort_custom(func(a, b): return a.sc < b.sc)
+		for v in fl:
+			var p = C.pick_for(v.ck, v.sc)
+			C.q({"t": "hook", "y": safe}).q({"t": "go", "s": p.s, "x": p.lat})
+			C.q({"t": "hook", "y": p.y + 2.59}).q({"t": "call", "fn": _c_grab.bind(C, p)}).q({"t": "hook", "y": safe})
+			C.q({"t": "go", "s": v.sc, "x": 0.0}).q({"t": "hook", "y": v.global_position.y + 1.55 + 2.59})
+			C.q({"t": "call", "fn": _c_on_wagon.bind(C, v)})
+		C.q({"t": "hook", "y": safe}).q({"t": "go", "s": C.s, "x": 6.0}).q({"t": "call", "fn": fin})
+		var bx := _of(["box"])
+		for i in bx.size():
+			_fill_box(A, i, bx[i], fin)
+	elif stop_i == 1:
+		var hs := _of(["hop"])
+		left[0] = hs.size()
+		for i in hs.size():
+			A.do(6.0, _pour.bind(A.chutes[i], hs[i], true), fin, i * 2.2)
+	else:
+		var ss := _of(["stock"])
+		left[0] = ss.size()
+		for i in ss.size():
+			var v = ss[i]
+			A.walk(i, false, func(k): if k >= 1.0: _set_load(v, 1.0), fin, i * 1.5)
+
+## the men wheel the crates in and the doors slide shut; the last of them says so (fin)
+func _fill_box(A: Props.Freight, i: int, v, fin: Callable) -> void:
+	A.walk(i, false, func(_k): LR.sfx.play("bump", 0.25), func(): A.do(1.6, func(k): _set_load(v, k), func():
+		LR.sfx.play("bump", 0.5)
+		fin.call()), i * 2.0)
+
+## coal running into a hopper from the chute at P, or out of its foot into the pit; k 0..1
+func _pour(k: float, P: Vector3, v, into: bool) -> void:
+	_set_load(v, k if into else 1.0 - k)
+	if k < 0.97:
+		for q in 2:
+			g.spawn_p(P + Vector3((randf() - 0.5) * 0.8, 0, (randf() - 0.5) * 0.8), Vector3(0, -1, 0), {"sh": 0.12, "tint": 1.0, "s0": 0.4, "s1": 0.8, "life": 0.7 if into else 0.35})
+		LR.sfx.pour(0.016)
+
+func _unload_mixed() -> void:
+	_hold(1.0, 62)
+	g.pitch = 0.42
+	_creep(w.sites.unload, _do_unload_mixed)
+
+func _do_unload_mixed() -> void:
+	g.lock = true
+	var A: Props.Freight = w.anim("fr3")
+	var C: Props.Gantry = w.anim("sts0")
+	var SH: Props.Ship = w.anim("ship")
+	var fl := _of(["flat"])
+	var bx := _of(["box"])
+	var hs := _of(["hop"])
+	var ss := _of(["stock"])
+	var left := [1 + bx.size() + hs.size() + ss.size()]
+	var fin := func():
+		left[0] -= 1
+		if left[0] > 0:
+			return
+		g.lock = false
+		count += 1
+		DayCycle.ret = true
+		phase = "toTT"
+		LR.hud.toast(txt.done)
+		LR.sfx.play("chime")
+		LR.sfx.horn_soon()
+		set_obj("Uncouple the freight cars and drive the engine onto the turntable", tr.L - 0.5 if g.dir > 0 else 0.5, null)
+	var safe: float = C.F().origin.y + C.Ht - 3.0
+	var home: float = C.s
+	for i in fl.size():
+		var v = fl[i]
+		var P: Vector3 = SH.world(SH.slot(i))
+		var a: Vector2 = C.aim(P)
+		C.q({"t": "hook", "y": safe}).q({"t": "go", "s": v.sc, "x": 0.0}).q({"t": "hook", "y": v.global_position.y + 1.55 + 2.59})
+		C.q({"t": "call", "fn": _c_off_wagon.bind(C, v)}).q({"t": "hook", "y": safe})
+		C.q({"t": "go", "s": a.x, "x": a.y}).q({"t": "hook", "y": P.y + 2.59})
+		C.q({"t": "call", "fn": _c_on_ship.bind(C, SH, P, v.ck)})
+	C.q({"t": "hook", "y": safe}).q({"t": "go", "s": home, "x": 6.0}).q({"t": "call", "fn": fin})
+	for i in bx.size():
+		var v = bx[i]
+		var out := func(): A.walk(i, true, func(_k): LR.sfx.play("bump", 0.25), fin)
+		A.do(1.6, func(k): _set_load(v, 1.0 - k), out, i * 1.0)
+	for i in hs.size():
+		A.do(5.0, _pour.bind(A.chutes[i], hs[i], false), fin, 2.0 + i * 3.0)
+	for i in ss.size():
+		_set_load(ss[i], 0.0)
+		A.walk(bx.size() + i, true, func(_k): pass, fin, 1.0 + i * 1.5)
+
 ## the yard on the way home: the points for the main line; then, turned at home, the flatcars pushed back onto
 ## their siding and the engine backed into the shed. True while the yard's own phases are running.
 func _shed_step(stopped: bool, sp: float, lo: float) -> bool:
@@ -1887,7 +2025,7 @@ func _shed_step(stopped: bool, sp: float, lo: float) -> bool:
 	return false
 
 func _wag() -> String:
-	return {"logs": "log cars", "coal": "wagons"}.get(job.cargo, "flatcars")
+	return {"logs": "log cars", "coal": "wagons", "mixed": "freight cars"}.get(job.cargo, "flatcars")
 
 func _home() -> void:
 	phase = "home"
@@ -1895,7 +2033,7 @@ func _home() -> void:
 	LR.sfx.play("stop_thud")
 	var when := "Good night!" if DayCycle.dark() else "Good morning!"
 	set_obj("Home! The %s are on their siding and the engine is in the shed. %s" % [_wag(), when], null)
-	LR.hud.toast("Job done! %d loads are on the barge" % delivered if job.cargo == "goods" else "Job done! The logs are on the barge and the engine is home")
+	LR.hud.toast("Job done! The freight is in Ogden and the engine is home" if job.cargo == "mixed" else "Job done! %d loads are on the barge" % delivered if job.cargo == "goods" else "Job done! The logs are on the barge and the engine is home")
 	show_action("Run again", func(): LR.hud.restart.emit())
 
 # ---------- a line with a branch of its own (the TGV's run to Lyon): its station is the last in the list ----------

@@ -353,11 +353,13 @@ function sceneMining(){return{id:'mining',closed:false,cell:20,margin:800,flatW:
   nat(x,z){let h=30+fbm(x/380,z/380,4,71)*16+fbm(x/90,z/90,3,72)*3;const m=fbm(x/700,z/700,3,73);h+=sstep(.22,.3,m)*45+sstep(.35,.42,m)*25;
     const zc=x>1150?-244:-252-14*Math.sin(x/260);h=lerp(h,-6-Math.max(0,zc-z)*.05,sstep(zc+14,zc-12,z)*sstep(600,1000,x));return h},
   post(x,z,h){if(x>1150&&z<-244)h=Math.min(h,-3.5-(-244-z)*.08);const pc=SITES.pit;if(pc){const d=Math.hypot(x-pc[0],z-pc[1]);if(d<220){const dep=70*(1-sstep(40,220,d));h=Math.min(h,h-Math.floor(dep/9)*9)}}return applyFlatSpots(x,z,h)},
-  flags(){ttFlags();SITES.load={c:95,half:30};SITES.unload={c:TR.L-142,half:30};const F=frS(230,280,0);SITES.pit=[F.at[0],F.at[2]]},
+  flags(){ttFlags();SITES.load={c:118,half:30};SITES.unload={c:TR.L-142,half:30};const F=frS(230,280,0);SITES.pit=[F.at[0],F.at[2]]},
   /* the Pilbara: rocks everywhere (big outcrops in places), spinifex hummocks over everything, a few scattered trees */
   rocks:{n:3600,cols:[0x8a3e22,0x7a3a24,0x9b5a35,0x6e3320,0xa0522d],size:[.3,3.6],dens:(x,z,h)=>h<2?0:.45+.55*sstep(.0,.4,fbm(x/180,z/180,2,31))},
   trees:{n:9000,t:[['spin',.86],['bush',.08],['gum',.06]],dens:(x,z,h,d)=>h<2?0:(d<22?.5:1)*(.45+.55*sstep(.0,.35,fbm(x/200,z/200,2,74)))},
-  decorate(R){SITES.tt=[buildTurntable(false),buildTurntable(true)];buildMine(R);buildPort(R);occupied.push([SITES.pit[0],SITES.pit[1],230]);buildMineSite(R);buildPortWorks(R);buildPortTown(R)}}}
+  decorate(R){SITES.tt=[buildTurntable(false),buildTurntable(true)];buildMine(R);buildPort(R);occupied.push([SITES.pit[0],SITES.pit[1],230]);buildMineSite(R);buildPortWorks(R);buildPortTown(R);buildChargers()}}}
+/* the battery locomotive's chargers: by the turntable at each end, white cabinets under a sunshade, a cable on its arm */
+function buildChargers(){const g=new GB();for(const s of[66,TR.L-66]){const F=onGround(frS(s,10.5,0)),P=([x,y,z])=>placeIn(F,[-x,y,z]),W={c:0xe6e8ea,r:.45,m:.1,R:F.R},N={c:0x31458c,r:.45,R:F.R},Gn={c:0x46b873,r:.5,e:.15,R:F.R};g.box(4,.4,9,{c:0xa8a094,r:.95,mode:3,R:F.R,at:P([0,.1,0])});for(const z of[-2.8,0,2.8]){g.box(1.8,2.6,2.2,{...W,at:P([0,1.6,z])});g.box(1.84,.5,2.24,{...N,at:P([0,.6,z])});g.box(.04,.7,.42,{...Gn,at:P([-.92,1.9,z])});g.box(.04,.12,.2,{...Gn,at:P([-.92,2.32,z])})}for(const x of[-1.7,1.7])for(const z of[-4.2,4.2])g.box(.16,4,.16,{c:0x8a9096,m:.4,r:.5,R:F.R,at:P([x,2.1,z])});g.box(4.6,.14,9.6,{c:0xd8dadc,r:.5,m:.2,R:F.R,at:P([0,4.15,0])});g.seg(P([-1.7,3.6,0]),P([-4.6,3.9,0]),.14,{c:0xf4c33a,r:.5});g.seg(P([-4.6,3.9,0]),P([-4.7,2.1,0]),.09,{c:0x26282b,r:.8});g.box(.24,.5,.3,{c:0x26282b,r:.6,R:F.R,at:P([-4.7,1.9,0])});occupied.push([F.at[0],F.at[2],8])}addStatic(g.mesh())}
 
 /* ---------- city terminal shed and mountain chalet ---------- */
 /* Grand Central City terminus: a glazed iron train shed on arched ribs with glazed end screens, island platforms
@@ -502,7 +504,7 @@ const BANFF_LATS={ave:80,front:58,back:102,houses:128,fairmont:-250};   // the t
 function buildBanff(st,R){const g=new GB(),rd=new GB(),sg=new GB();
   const STONE={c:0x8c8174,r:.92,mode:7},TRIM={c:0xb8ad98,r:.85,mode:7},COPPER={c:0x4a6258,r:.6,m:.2,mode:8},SNOW={c:0xeef2f6,r:.85},
     LIT={c:0xffd27a,r:.3,e:.7},DARK={c:0x4a2e1a,r:.8,mode:2},SLATE={c:0x4a4440,r:.7,mode:8};
-  const frame=(s,lat,yaw=0)=>{const F=frS(s,lat,0);return{at:F.at,R:yaw?mulR(F.R,eul([0,yaw,0])):F.R}};
+  const frame=(s,lat,yaw=0)=>{const F=frS(s,10.5,0);return{at:F.at,R:yaw?mulR(F.R,eul([0,yaw,0])):F.R}};
   // windows on the four faces of a block (frame B, sizes dx across, dz along, from y0 to y1)
   const wins=(B,dx,dz,y0,y1,sp=3.1,rowH=3.3,skipFront=0)=>{for(let y=y0+1.6;y<y1-1.4;y+=rowH){
       for(let z=-dz/2+sp*.8;z<=dz/2-sp*.8;z+=sp)for(const sx of[-1,1]){if(skipFront&&sx===skipFront&&y<y0+4)continue;g.box(.12,1.7,1.1,{...LIT,R:B.R,at:placeIn(B,[sx*(dx/2+.03),y,z])})}
@@ -919,9 +921,9 @@ function buildRiverside(R){const g=new GB();for(let x=3600;x<10200;x+=380){const
 /* ---------- stock standing about in yards ---------- */
 const RX=F=>mulR(F.R,eul([0,0,PI/2]));
 function wheelset(g,F,z,r){for(const x of[-.75,.75])g.cx(r,.14,{c:0x1c1c1c,m:.5,R:RX(F),at:placeIn(F,[x,.12+r,z])},12)}
-function coalWagon(g,F,full){const P=lp=>placeIn(F,lp),W={c:0x3a2e26,r:.92,mode:2,R:F.R};
-  g.box(2.1,.3,5.6,{c:0x1e1e20,m:.3,R:F.R,at:P([0,1.0,0])});g.box(2.6,1.7,5.8,{...W,at:P([0,2.05,0])});
-  for(const z of[-2.9,-1,1,2.9])g.box(2.66,1.72,.12,{c:0x1e1e20,m:.4,R:F.R,at:P([0,2.05,z])});
+function coalWagon(g,F,full){const P=([x,y,z])=>placeIn(F,[-x,y,z]),W={c:0x3a2e26,r:.92,mode:2,R:F.R};
+  g.box(2.1,.3,5.6,{c:0x1e1e20,m:.3,R:F.R,at:P([0,1.0,0])});if(full)g.box(2.6,1.7,5.8,{...W,at:P([0,2.05,0])});else tub(g,2.42,5.62,1.25,2.86,0x3a2e26,0x2a221d,{F,t:.09});
+  for(const z of[-2.9,-1,1,2.9])for(const q of full?[0]:[-1.3,1.3])g.box(full?2.66:.08,1.72,.12,{c:0x1e1e20,m:.4,R:F.R,at:P([q,2.05,z])});
   if(full){g.box(2.4,.3,5.6,{c:0x141416,r:.95,R:F.R,at:P([0,2.95,0])});g.add(sphP(1,8,5),{c:0x141416,r:.95,s:[1.1,.35,2.4],R:F.R,at:P([0,3.05,0])})}
   for(const z of[-3.05,3.05])for(const x of[-.85,.85])g.cyl(.12,.12,.35,6,{c:0x2a2c2e,m:.5,R:mulR(F.R,eul([PI/2,0,0])),at:P([x,1.05,z])});
   wheelset(g,F,-1.8,.45);wheelset(g,F,1.8,.45)}
@@ -967,7 +969,7 @@ function buildColliery(R){const g=new GB();const S={c:0x5a5e62,r:.5,m:.5,mode:6}
   for(let k=0;k<6;k++){const Fm=onGround(frS(sL+70+k*3.4,-48,0));g.box(1.6,1.1,2.6,{c:0x3a3c3e,m:.3,R:Fm.R,at:placeIn(Fm,[0,1.1,0])});g.box(1.4,.5,2.4,{...CO,R:Fm.R,at:placeIn(Fm,[0,1.8,0])})}
   addStatic(g.mesh());
   occupied.push([F.at[0],F.at[2],12],[Fw.at[0],Fw.at[2],20],[pile.at[0],pile.at[2],26],[Fh.at[0],Fh.at[2],10],[Fe.at[0],Fe.at[2],14],[Fc.at[0],Fc.at[2],6],[Fb.at[0],Fb.at[2],18],[Fs.at[0],Fs.at[2],60]);
-  for(let s=TR.L-340;s<TR.L;s+=10)for(const lat of[4,9]){const Fo=frS(s,lat,0);occupied.push([Fo.at[0],Fo.at[2],9])}}   // the run-round loop
+  for(let s=TR.L-340;s<TR.L;s+=10)for(const lat of[4,9]){const Fo=frS(s,10.5,0);occupied.push([Fo.at[0],Fo.at[2],9])}}   // the run-round loop
 
 const wF=(x,z,yaw=0,dy=0)=>({at:[x,heightAt(x,z)+dy,z],R:eul([0,yaw,0])});
 /* ---------- scene: the Tōkaidō Shinkansen, Tokyo to Shin-Osaka ----------

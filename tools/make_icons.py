@@ -406,7 +406,29 @@ for x in (61,67): d.rectangle([x*S,46*S,(x+3)*S,52*S],fill=T)
 line(d,[(4,60),(78,60)],4); d.arc(P(62,60,92,76),270,90,fill=C,width=int(4*S)); line(d,[(18,76),(78,76)],4); d.arc(P(4,76,32,92),90,270,fill=C,width=int(4*S)); line(d,[(18,92),(92,92)],4)
 save(im,'gotthard')
 
-o=Image.new('RGBA',(106*39+10,110),(13,17,22,255))
-for i,n in enumerate(['logging','mining','scotsman','mountain','sydney','steam','diesel','electric','shinkansen','bigboy','hst','dda40x','ea','qj','zero','hudson','coal','re460','wclass','zclass','gclass','melbourne','highlands','sanfrancisco','cablecar','gp9','f7','tgv','rathole','london','tgvalpes','indianpacific','class710','nrclass','black5','gp40','limiteds','superchief','gotthard']):
+# fortescue: the battery locomotive: a low square nose with its porch, the cab, a tall flat body with a battery on its side
+im,d=new(); rails(d)
+rr(d,(24,32,93,66),1.5); rr(d,(12,42,26,66),1.5); rr(d,(2,60,14,66),1)
+d.polygon([tuple(P(x,y)) for x,y in [(24,28),(40,28),(40,44),(17,44)]],fill=C)
+d.polygon([tuple(P(x,y)) for x,y in [(24,32),(31,32),(31,40),(20,40)]],fill=T)
+line(d,[(4,50),(4,60)],1.6); line(d,[(4,50),(12,50)],1.6)
+rr(d,(56,42,82,58),2,col=A); rr(d,(82,47,85,53),.8,col=A)
+d.polygon([tuple(P(x,y)) for x,y in [(71,43),(62,51),(68,51),(66,57),(76,49),(70,49)]],fill=C)
+wheels(d,[18,26,35,43],77,3.4); wheels(d,[62,70,79,87],77,3.4)
+save(im,'fortescue')
+
+# overland: a butte over a truss bridge, the sun behind
+im,d=new()
+circ(d,70,34,13,col=A)
+d.polygon([tuple(P(x,y)) for x,y in [(6,58),(14,46),(17,20),(40,18),(44,44),(56,58)]],fill=C)
+line(d,[(16,30),(42,29)],1.8,col=T); line(d,[(15,39),(43,38)],1.8,col=T)
+line(d,[(4,76),(92,76)],3); line(d,[(14,76),(24,62),(72,62),(82,76)],2.6)
+for x in (24,36,48,60,72): line(d,[(x,62),(x,76)],2)
+line(d,[(24,62),(36,76),(48,62),(60,76),(72,62)],1.8)
+rr(d,(29,78,34,92),1); rr(d,(62,78,67,92),1)
+save(im,'overland')
+
+o=Image.new('RGBA',(106*41+10,110),(13,17,22,255))
+for i,n in enumerate(['logging','mining','scotsman','mountain','sydney','steam','diesel','electric','shinkansen','bigboy','hst','dda40x','ea','qj','zero','hudson','coal','re460','wclass','zclass','gclass','melbourne','highlands','sanfrancisco','cablecar','gp9','f7','tgv','rathole','london','tgvalpes','indianpacific','class710','nrclass','black5','gp40','limiteds','superchief','gotthard','fortescue','overland']):
     o.alpha_composite(Image.open(f'/home/claude/littlerailway/godot/data/ui/icon_{n}.pngd'),(i*106,7))
 o.resize((o.width*2,o.height*2)).save('/tmp/icons.png')
