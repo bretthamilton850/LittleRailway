@@ -11,23 +11,23 @@ static var force := ""        # tests can pin it
 static var night_now := 0.0   # 0 by day .. 1 at night, for the headlights
 static var clock := 12.0      # "clock" lines: the hour now
 static var hour_now := 12.0   # the hour now on any line with a day cycle
-static var ret := false       # the container run: the boxes are on the ship and the train is on its way home
+static var ret := false       # the Rathole and the Jingpeng Pass: the train is on its way home
 
-const ROUTES: Array[String] = ["highlands", "container", "limiteds"]
-## lines where the whole run, out and back, is one day or one night (the container run): progress runs 0 at the yard to
-## 1 at the port, then on to 2 back at the yard; 70% of runs leave at dawn (the port at dusk, home in the dark), the rest
+const ROUTES: Array[String] = ["highlands", "rathole", "coal", "limiteds", "overland"]
+## lines where the whole run, out and back, is one day or one night (the Rathole): progress runs 0 at the yard to
+## 1 at Chattanooga, then on to 2 back at the yard; 70% of runs leave at dawn (Chattanooga at dusk, home in the dark), the rest
 ## at dusk (through the night, the port at dawn, home in the morning). The lamps follow the sun.
-const TRIP := ["container"]
+const TRIP := ["rathole", "coal", "overland"]
 ## lines with day and night legs whose overnight run sets out and arrives in daylight: the lamps go by the sun
 const LAMPS := ["limiteds"]
 ## lines on a running clock (the cable car goes round and round, no legs): a run starts at a random hour (morning,
 ## midday, afternoon, golden hour, dusk or night) and the clock runs on at CLOCK_RATE times real time
-const CLOCK := ["sanfrancisco", "london"]
+const CLOCK := ["sanfrancisco", "london", "gotthard"]
 const CLOCK_RATE := 12.0
 const CLOCK_STARTS := [[7.4, 1.0], [10.0, 1.2], [13.0, 1.2], [15.5, 1.2], [17.9, 1.0], [19.4, 0.8], [21.5, 0.8]]
 ## a line's own timetable of start hours (hour, weight): the London commuter line runs from the first train before dawn
 ## through the rush hours to the last train after midnight
-const CLOCK_STARTS_BY := {"london": [[5.6, 0.7], [7.8, 1.2], [10.5, 0.9], [13.5, 0.9], [16.0, 0.9], [17.8, 1.2], [19.6, 1.0], [21.4, 1.0], [23.2, 0.8], [0.4, 0.5]]}
+const CLOCK_STARTS_BY := {"gotthard": [[7.2, 1.0], [9.2, 1.1], [11.2, 1.1], [13.2, 1.1], [15.2, 1.1], [17.2, 1.0], [18.4, 0.7], [20.6, 0.4]], "london": [[5.6, 0.7], [7.8, 1.2], [10.5, 0.9], [13.5, 0.9], [16.0, 0.9], [17.8, 1.2], [19.6, 1.0], [21.4, 1.0], [23.2, 0.8], [0.4, 0.5]]}
 const Weather := preload("res://scripts/weather.gd")
 # progress along the leg (0 at the first station, 1 at the last) -> hour of day (past 24 = next morning)
 const KEYS := {
@@ -40,9 +40,19 @@ const KEYS := {
 		"day": [[0.0, 7.6], [0.4, 12.5], [0.7, 17.0], [0.86, 18.9], [1.0, 20.6]],
 		"night": [[0.0, 15.75], [0.17, 18.8], [0.3, 20.5], [0.62, 28.6], [0.7, 30.0], [1.0, 32.4]],
 	},
-	"container": {
-		"day": [[0.0, 5.3], [0.07, 5.85], [0.5, 12.5], [1.0, 19.1], [1.5, 21.0], [2.0, 22.4]],
-		"night": [[0.0, 18.4], [0.07, 18.95], [0.5, 24.5], [1.0, 29.9], [1.5, 31.4], [2.0, 32.6]],
+	# Daban, over the pass to the mine and back: out in the morning and home at sunset, or out at dusk and home after sunrise
+	"coal": {
+		"day": [[0.0, 7.2], [0.08, 7.8], [0.5, 10.5], [1.0, 13.5], [1.5, 16.6], [1.9, 18.6], [2.0, 19.4]],
+		"night": [[0.0, 17.7], [0.08, 18.4], [0.5, 21.5], [1.0, 26.0], [1.5, 29.6], [1.75, 30.6], [2.0, 32.0]],
+	},
+	# out of Cheyenne at breakfast, Ogden at sunset, home through the night; or away at dusk, Ogden at breakfast, home by noon
+	"overland": {
+		"day": [[0.0, 7.2], [0.06, 7.8], [0.5, 12.5], [0.8, 16.4], [1.0, 18.4], [1.3, 20.2], [2.0, 22.5]],
+		"night": [[0.0, 17.5], [0.06, 18.0], [0.2, 19.2], [0.5, 24.5], [0.76, 30.2], [1.0, 32.5], [2.0, 36.0]],
+	},
+	"rathole": {
+		"day": [[0.0, 7.0], [0.07, 7.6], [0.5, 12.5], [1.0, 18.3], [1.5, 20.4], [2.0, 22.2]],
+		"night": [[0.0, 17.6], [0.07, 18.3], [0.5, 24.5], [1.0, 30.6], [1.5, 32.0], [2.0, 33.4]],
 	},
 }
 ## lines that keep a timetable over several days (the Indian Pacific): [stations passed (1.5 = halfway from the second to
@@ -78,12 +88,14 @@ static var asleep := false    # the night is passing
 ## timetable lines under the southern sky (the sun in the north at noon)
 const SOUTH := ["indianpacific"]
 ## timetable lines laid out running west along +x (z is north): the sun goes round the other way, and the HUD turns the map
-const WEST := ["superchief"]
+const WEST := ["superchief", "coal", "overland"]
+## clock lines laid out running south along +x (z is west)
+const SOUTHWARD := ["gotthard", "rathole"]
 static var stns: Array = []       # a timetable line's stations as [middle, how far past it the train's front stops]
 static var stops: Array = []      # where the train's front stops at each, on this leg
 static var table: Array = []      # the leg's timetable as [progress 0..1, hour]
 ## lines whose nights are lifted (0..1): brighter ambient, moon and fill, a lighter night sky
-const NIGHT_LIFT := {"london": 1.0, "container": 0.6, "sanfrancisco": 0.3, "indianpacific": 1.0, "mountain": 1.0, "highlands": 2.0, "limiteds": 1.4, "superchief": 1.4}
+const NIGHT_LIFT := {"london": 1.0, "rathole": 1.7, "overland": 1.6, "coal": 1.4, "sanfrancisco": 0.3, "indianpacific": 1.0, "mountain": 1.0, "highlands": 2.0, "limiteds": 1.4, "superchief": 1.4, "gotthard": 1.4}
 const RISE := 6.0
 const SET := 19.0
 const SET_BY := {"superchief": 20.3}   # high summer: the evening train sets out in golden light
@@ -132,7 +144,7 @@ static func dark() -> bool:
 		return _elev(hour_now) < 0.03
 	return mode == "night" or (mode == "clock" and _elev(clock) < 0.03)
 
-## the lamps go on and off with the sun on this line (a running clock, or the container run)
+## the lamps go on and off with the sun on this line (a running clock, or the Rathole)
 static func lamps_follow() -> bool:
 	return mode == "clock" or trip() or timed() or (route_id in LAMPS and mode != "")
 
@@ -208,7 +220,7 @@ func setup(world: Node) -> void:
 	var st: Array = world.stations
 	if trip():   # from the yard to the port's cranes
 		p0 = 0.0
-		p1 = float(world.sites.unload.c)
+		p1 = maxf(float(world.sites.load.c), float(world.sites.unload.c))   # the far end: the wharf, or the mine
 	elif st.size() >= 2:
 		p0 = float(st[0].s)
 		p1 = float(st[st.size() - 1].s)
@@ -280,6 +292,8 @@ func apply(world: Node, s: float) -> void:
 	if mode == "clock":   # the real sun: rising in the east, south at noon, setting in the west (x east, z south)
 		var th := (fmod(hour, 24.0) - 6.0) / 12.0 * PI
 		d = Vector3(cos(th) * cos(el), sin(el), sin(th) * cos(el) * 0.8 + 0.25).normalized()
+		if route_id in SOUTHWARD:
+			d = Vector3(d.z, d.y, -d.x)
 	if timed():   # the same, north at noon under the southern sky
 		var th := (fmod(hour, 24.0) - 6.0) / 13.0 * PI
 		d = Vector3(cos(th) * cos(el), sin(el), (sin(th) * cos(el) * 0.8 + 0.25) * (-1.0 if route_id in SOUTH else 1.0)).normalized()

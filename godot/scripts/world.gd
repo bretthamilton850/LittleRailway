@@ -29,6 +29,7 @@ var smoke_mat: ShaderMaterial
 var water_y := -100.0
 var hf_tex: ImageTexture
 var fogb := 0.0
+var glows: Glows   # the glow round the lamps at night
 
 func build(job_id: String) -> void:
 	Mats.water_mats.clear()
@@ -69,6 +70,9 @@ func build(job_id: String) -> void:
 			add_child(n)
 	_tree_shadow_build()
 	_tree_lod_build()
+	glows = Glows.new()
+	add_child(glows)
+	glows.setup(job_id)
 	_portals()
 	if int(m.water) >= 0:
 		var w := LRData.node(pack, int(m.water))
@@ -258,7 +262,7 @@ func _sky_params(m: ShaderMaterial) -> void:
 
 func _smoke_mat() -> void:
 	smoke_mat = ShaderMaterial.new()
-	smoke_mat.shader = Mats.shader("smoke", Mats.SMOKE.replace("{NOISE}", Mats.NOISE))
+	smoke_mat.shader = Mats.shader("smoke", Mats.SMOKE.replace("{NOISE}", Mats.NOISE).replace("{BEAM}", Mats.BEAM))
 	_sky_params(smoke_mat)
 
 var fog_raw := 0.0
@@ -369,7 +373,7 @@ func _grass() -> void:
 					g.add_vertex(p)
 	var mesh := g.commit()
 	grass_mat = ShaderMaterial.new()
-	grass_mat.shader = Mats.shader("grass", Mats.GRASS.replace("{NOISE}", Mats.NOISE))
+	grass_mat.shader = Mats.shader("grass", Mats.GRASS.replace("{NOISE}", Mats.NOISE).replace("{BEAM}", Mats.BEAM))
 	var tp: Dictionary = sc.tp
 	grass_mat.set_shader_parameter("grassA", Mats.v(LRData.lin(tp.grassA)))
 	grass_mat.set_shader_parameter("grassB", Mats.v(LRData.lin(tp.grassB)))
@@ -494,7 +498,7 @@ func _portals() -> void:
 	var prev := tr.in_flag(0.0, Track.F_TUN)
 	while s < tr.L:
 		var cur := tr.in_flag(s, Track.F_TUN)
-		if cur != prev and P.size() < 12:
+		if cur != prev and P.size() < 16:
 			var sp := s - tr.ds * 0.5
 			var out := 1 if prev else -1   # which way the open air is, along the track
 			var a := tr.at(sp)
@@ -522,6 +526,8 @@ func _cutting_walls(mb, sp: float, out: int) -> void:
 	while q < PORTAL_CUT:
 		var s0 := sp + out * q
 		var s1 := sp + out * (q + 2.0)
+		if tr.in_flag(s0, Track.F_BRIDGE):   # the line comes straight off a bridge: no cutting there
+			break
 		var a := tr.at(s0)
 		var b := tr.at(s1)
 		var z := b - a
@@ -617,7 +623,7 @@ var lod_src := {}     # detailed mesh -> {"cells": {Vector2i: PackedFloat32Array
 var lod_nodes := {}   # detailed mesh -> MultiMeshInstance3D
 var lod_far := {}     # detailed mesh -> simple mesh
 var lod_at := Vector3(1e9, 0, 1e9)
-const FILLER_ROUTES := ["logging", "mountain", "mining", "shinkansen", "highlands"]
+const FILLER_ROUTES := ["logging", "rathole", "overland", "mountain", "mining", "shinkansen", "highlands"]
 const FRONT_ROW := 22.0   # trees nearer the line than this are the detailed front row
 var filler_mesh := {}
 var lod_r := 0.0
