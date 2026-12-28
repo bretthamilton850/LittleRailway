@@ -21,7 +21,7 @@ function holeP(w,r,t,seg=24){const p=[],n=[],i=[];const h=w/2;
   const b=p.length/3;for(let k=0;k<seg;k++){const a=k/seg*6.28318,c=Math.cos(a),s=Math.sin(a);p.push(c*r,s*r,t/2,c*r,s*r,-t/2);n.push(-c,-s,0,-c,-s,0)}
   for(let k=0;k<seg;k++){const a=b+k*2,c2=b+((k+1)%seg)*2;i.push(a,a+1,c2,a+1,c2+1,c2)}return{p,n,i}}
 function atlas(regions){const K=2,S=1024*K,C=document.createElement('canvas');C.width=C.height=S;const x=C.getContext('2d');let px=0,py=0,rh=0;const R={};
-  for(const k in regions){const[w0,h0,f]=regions[k];const w=w0*K,h=h0*K;if(px+w>S){px=0;py+=rh;rh=0}x.save();x.translate(px,py);x.beginPath();x.rect(0,0,w,h);x.clip();x.scale(K,K);f(x,w0,h0);x.restore();
+  for(const k in regions){const[w0,h0,f]=regions[k];const w=w0*K,h=h0*K;if(px+w>S){px=0;py+=rh;rh=0}if(py+h>S+8)console.error('atlas overflow at '+k);x.save();x.translate(px,py);x.beginPath();x.rect(0,0,w,h);x.clip();x.scale(K,K);f(x,w0,h0);x.restore();
     R[k]=[(px+.5)/S,1-(py+h-.5)/S,(px+w-.5)/S,1-(py+.5)/S];px+=w+8;rh=Math.max(rh,h+8)}return{tex:makeTex(C),R}}
 function decal(g,c,U,V,su,sv,rect,o={}){const p=[],u=[];const N=nrm3(cross3(U,V));const off=sc3(N,.004);
   [[-1,-1,rect[0],rect[1]],[1,-1,rect[2],rect[1]],[1,1,rect[2],rect[3]],[-1,1,rect[0],rect[3]]].forEach(([a,b,uu,vv])=>{p.push(...add3(add3(c,off),add3(sc3(U,a*su/2),sc3(V,b*sv/2))));u.push(uu,vv)});
