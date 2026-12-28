@@ -58,7 +58,7 @@ const JOBS=[
  {id:'highlands',cat:'passenger',eng:'black5',engs:['black5'],name:'The Jacobite',kind:'terminus',car:'coach',
   blurb:'The West Highland Line from Fort William to Mallaig: by day the Jacobite steam run along Loch Eil, over the Glenfinnan Viaduct (have your camera ready) and past the lochs to the harbour; or the night sleeper, arriving at dawn.'},
  {id:'indianpacific',cat:'passenger',eng:'nrclass',engs:['nrclass'],name:'Indian Pacific',kind:'terminus',car:'coach',pull:2.2,
-  blurb:'Australia from ocean to ocean in under eight minutes: leave Perth in the morning, Kalgoorlie at midday, dinner under the stars at Rawlinna on the Nullarbor, Adelaide the next day, Broken Hill that evening and Sydney the morning after. Then take the train back to Perth.'},
+  blurb:'Australia from ocean to ocean in about twelve minutes: leave Perth in the morning, Kalgoorlie at midday, dinner under the stars at Rawlinna on the Nullarbor, Adelaide the next day, Broken Hill that evening and Sydney the morning after. Then take the train back to Perth.'},
  {id:'limiteds',cat:'passenger',eng:'hudson',engs:['ea','hudson'],name:'The Chicago Limiteds',kind:'terminus',car:'coach',pull:1.1,
   scenes:{ea:'capitol',hudson:'century'},names:{ea:'Capitol Limited',hudson:'20th Century Limited'},
   blurb:'Two great trains of 1938 on one line out of Chicago. In Ohio it divides: the B&O diesel takes the Capitol Limited to Washington by Pittsburgh and Harpers Ferry; the Hudson takes the 20th Century Limited to New York along Lake Erie and down the Hudson River. By day, or overnight.'},

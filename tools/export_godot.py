@@ -238,6 +238,7 @@ def finish(name, js, bin_, world):
     with open(os.path.join(OUT, name + '.json'), 'w') as f: json.dump(out, f, separators=(',', ':'))
     if out.get('chunks') and out.get('trees') is not None:   # merge chunks and tree tiles to cut draw calls
         sys.path.insert(0, os.path.dirname(__file__)); import optimise_pack; optimise_pack.optimise(os.path.join(OUT, name))
+        import bake_glows; bake_glows.bake(name)   # where the lamps are, for their glow at night
     print(name, 'meshes', len(out['meshes']), 'chunks', len(out.get('chunks', [])), 'bin MB', round(W.off / 1e6, 1))
 
 
