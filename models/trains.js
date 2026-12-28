@@ -21,6 +21,7 @@ function tub(g,W,L,y0,y1,C,I,o={}){const F=o.F,B=(w,h,d,c,x,y,z,q={})=>F?g.box(w
     if(sl){const l=Math.hypot(sl,H*.7),a=Math.atan2(H*.7,sl),RR=eul([s*(a-0),0,0]);g.box(W-.04,.03,l,{c:I,r:.95,R:F?mulR(F.R,eul([-s*a,0,0])):eul([-s*a,0,0]),at:F?placeIn(F,[0,y0+H*.35,s*(L/2-sl/2)]):[0,y0+H*.35,s*(L/2-sl/2)]})}}
   B(W,.06,L,I,0,y0+.02,0,{r:.97,m:0});if(o.tie)for(const z of o.tie)B(W,.09,.09,C,0,y1-.32,z)}
 function buildCar(id,eng,idx=0){let v;
+  if(id==='box')return ovBoxcar(idx);if(id==='hop')return ovHopper();if(id==='stock')return ovStockcar(idx);   // the Overland Route's mixed freight (overland.js)
   if(id==='coach'){v=eng==='steam'?teakCoach():eng==='diesel'?pullmanCoach():eng==='shinkansen'?shinkansenCar(false,idx%3===1,idx):eng==='zero'?zeroCar(false,idx%2===1,idx):eng==='hst'?mk3Coach(idx):eng==='ea'?boCoach(idx):eng==='hudson'?nycCoach(idx):eng==='re460'?ewCoach(idx,false):eng==='f7'?atsfCoach(idx):eng==='tgv'?tgvCoach(idx):eng==='class710'?class710Car(false,idx%2===0):eng==='nrclass'?nrCoach(idx):eng==='black5'?mk1Coach(idx):eng==='gp40'?rmCoach(idx):waratahCar(false,idx%2===0);v.kind='coach';return v}
   if(id==='logcar'){v=newV(14,4.6);const g=v.g;g.box(2.7,.3,13.6,{c:0x5a4636,r:.85,mode:2,at:[0,1.4,0]});g.box(2.2,.35,13.6,{c:0x2a2c2f,at:[0,1.1,0]});
     for(let z=-6;z<=6;z+=3)for(const sx of[-1,1])g.box(.14,2.0,.14,{c:0x2a2c2f,m:.4,at:[sx*1.3,2.5,z]});for(const s of[1,-1])g.box(2.7,1.6,.15,{c:0x3a2c20,mode:2,at:[0,2.3,s*6.7]});

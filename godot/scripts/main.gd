@@ -74,7 +74,11 @@ func start(job_id: String, eng_id := "") -> void:
 	var E: Dictionary = LR.engines.filter(func(e): return e.id == job.eng)[0]
 	job.cars = []
 	var last := -1
-	for k in int(E.wagons):
+	if job.car == "mixed":   # the Overland Route: machinery on flatcars, two boxcars, coal hoppers, cattle and sheep (overland.js OV_CARS)
+		var loads := [0, 1, 2, 3, 4, 5]
+		loads.shuffle()
+		job.cars = ["flat|%d" % loads[0], "flat|%d" % loads[1], "flat|%d" % loads[2], "box|0", "box|1", "hop", "hop", "hop", "stock|0", "stock|1"]
+	for k in (0 if job.car == "mixed" else int(E.wagons)):
 		if job.car == "flat":   # the Rathole's flatcars: a different load on each, no two alike side by side
 			var c := randi() % 6
 			while c == last:

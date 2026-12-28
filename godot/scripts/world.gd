@@ -29,6 +29,7 @@ var smoke_mat: ShaderMaterial
 var water_y := -100.0
 var hf_tex: ImageTexture
 var fogb := 0.0
+var glows: Glows   # the glow round the lamps at night
 
 func build(job_id: String) -> void:
 	Mats.water_mats.clear()
@@ -69,6 +70,9 @@ func build(job_id: String) -> void:
 			add_child(n)
 	_tree_shadow_build()
 	_tree_lod_build()
+	glows = Glows.new()
+	add_child(glows)
+	glows.setup(job_id)
 	_portals()
 	if int(m.water) >= 0:
 		var w := LRData.node(pack, int(m.water))
@@ -258,7 +262,7 @@ func _sky_params(m: ShaderMaterial) -> void:
 
 func _smoke_mat() -> void:
 	smoke_mat = ShaderMaterial.new()
-	smoke_mat.shader = Mats.shader("smoke", Mats.SMOKE.replace("{NOISE}", Mats.NOISE))
+	smoke_mat.shader = Mats.shader("smoke", Mats.SMOKE.replace("{NOISE}", Mats.NOISE).replace("{BEAM}", Mats.BEAM))
 	_sky_params(smoke_mat)
 
 var fog_raw := 0.0
@@ -619,7 +623,7 @@ var lod_src := {}     # detailed mesh -> {"cells": {Vector2i: PackedFloat32Array
 var lod_nodes := {}   # detailed mesh -> MultiMeshInstance3D
 var lod_far := {}     # detailed mesh -> simple mesh
 var lod_at := Vector3(1e9, 0, 1e9)
-const FILLER_ROUTES := ["logging", "rathole", "mountain", "mining", "shinkansen", "highlands"]
+const FILLER_ROUTES := ["logging", "rathole", "overland", "mountain", "mining", "shinkansen", "highlands"]
 const FRONT_ROW := 22.0   # trees nearer the line than this are the detailed front row
 var filler_mesh := {}
 var lod_r := 0.0

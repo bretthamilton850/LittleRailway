@@ -52,7 +52,8 @@ window.__EXP=function(kind,arg){
     const statics=STATIC.map(s=>({m:mesh(s.m),M:A(s.M)}));
     const anims=ANIMS.map(a=>{
       if(a.gantry)return{type:'gantry',look:a.look,s:a.s,x:a.x,Ht:a.Ht,hookY:a.hookY,still:!!a.still,mb:mesh(a.mb),mt:mesh(a.mt),mg:mesh(a.mg),rope:mesh(a.rope),ml:a.ml.map(mesh),picks:a.picks};
-      if(a.ship)return{type:'ship',F:Fr(a.F),mesh:mesh(a.mesh),ml:a.ml.map(mesh),bays:a.bays,rows:a.rows,y0:a.y0};
+      if(a.ship)return{type:'ship',F:Fr(a.F),mesh:mesh(a.mesh),ml:a.ml.map(mesh),bays:a.bays,rows:a.rows,y0:a.y0,cap:a.cap||120};
+      if(a.freight)return{type:'freight',ml:a.ml.map(mesh),walks:a.walks,chutes:a.chutes};
       if(a.deck)return{type:'tt',s:a.s,end:a.end,C:A(a.C),F:Fr(a.F),deck:mesh(a.deck)};
       if(a.mh)return{type:'crane',s:a.s,lat:a.lat,th:a.th,Ht:a.Ht,Rch:a.Rch,sg:a.sg,hookY:a.hookY,mb:mesh(a.mb),mh:mesh(a.mh),mg:mesh(a.mg),ml:mesh(a.ml),rope:mesh(a.rope)};
       if(a.stacks)return{type:'barge',F:Fr(a.F),s0:a.s0,mesh:mesh(a.mesh),ml:mesh(a.ml)};
@@ -89,6 +90,7 @@ window.__EXP=function(kind,arg){
     vs['black5']=V(buildBlackFive());vs['tender_black5']=V(buildBlackFiveTender());for(const i of[0,1])vs['coach|black5|'+i]=V(buildCar('coach','black5',i));
     vs['gp40']=V(buildGP40());for(const i of[0,1])vs['coach|gp40|'+i]=V(buildCar('coach','gp40',i));
     vs['fortescue']=V(buildFortescue());
+    OVC=null;for(const k of[0,1])vs['box|'+k]=V(buildCar('box','',k));vs['hop']=V(buildCar('hop'));for(const k of[0,1])vs['stock|'+k]=V(buildCar('stock','',k));vs['mixed']=vs['flat|0'];   // the Overland Route's mixed freight ('mixed': the longest of them, for check_platforms.py)
     out={vehicles:vs,engines:ENGINES,jobs:JOBS};
   }
   out.meshes=meshes;out.textures=texs;
@@ -236,13 +238,14 @@ def finish(name, js, bin_, world):
     with open(os.path.join(OUT, name + '.json'), 'w') as f: json.dump(out, f, separators=(',', ':'))
     if out.get('chunks') and out.get('trees') is not None:   # merge chunks and tree tiles to cut draw calls
         sys.path.insert(0, os.path.dirname(__file__)); import optimise_pack; optimise_pack.optimise(os.path.join(OUT, name))
+        import bake_glows; bake_glows.bake(name)   # where the lamps are, for their glow at night
     print(name, 'meshes', len(out['meshes']), 'chunks', len(out.get('chunks', [])), 'bin MB', round(W.off / 1e6, 1))
 
 
 async def main():
     os.makedirs(OUT, exist_ok=True)
     only = sys.argv[1:]
-    jobs = ['vehicles', 'logging', 'scotsman', 'mining', 'mountain', 'sydney', 'shinkansen', 'coal', 'melbourne', 'highlands', 'sanfrancisco', 'rathole', 'london', 'tgvalpes', 'indianpacific', 'capitol', 'century', 'superchief', 'gotthard']
+    jobs = ['vehicles', 'logging', 'scotsman', 'mining', 'mountain', 'sydney', 'shinkansen', 'coal', 'melbourne', 'highlands', 'sanfrancisco', 'rathole', 'london', 'tgvalpes', 'indianpacific', 'capitol', 'century', 'superchief', 'gotthard', 'overland']
     bad = [j for j in only if j not in jobs]
     if bad: sys.exit(f'unknown part {bad}; choose from {jobs}')
     async with async_playwright() as p:
