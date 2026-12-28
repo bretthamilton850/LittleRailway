@@ -9,15 +9,20 @@ extends Node
 ##           back the other way as the other kind of run (day or night sleeper)
 
 const TXT := {
-	"logs": {"load": "Load the logs", "unload": "Unload the logs", "home": "the logging camp", "away": "the dock", "slow": "Slow down! The dock is coming up.",
-		"slow_home": "Slow down for the camp turntable!", "loaded": "All loaded! Take the logs to the dock.", "done": "Logs delivered to the barge!"},
+	"logs": {"load": "Load the logs", "unload": "Unload the logs", "home": "the yard", "away": "the dock at Nanaimo", "slow": "Slow down! The dock is coming up.", "slow_load": "Slow down! The logging camp is coming up.",
+		"slow_home": "Slow down! The yard and its points are coming up.", "loaded": "All loaded! Take the logs to the dock.", "done": "Logs delivered to the barge!"},
 	"ore": {"load": "Load the ore", "unload": "Unload the ore", "home": "the mine", "away": "the port", "slow": "Slow down! The port is coming up.",
 		"slow_home": "Slow down for the mine turntable!", "loaded": "Hoppers full! Take the ore to the port.", "done": "Ore is on its way to the ship!"},
-	"coal": {"load": "Load the coal", "unload": "Unload the coal", "home": "the Newcastle yard", "away": "the colliery", "slow": "Slow down! The colliery is coming up.",
-		"slow_home": "Slow down! The yard and its points are coming up.", "loaded": "Hoppers full of coal!", "done": "Coal tipped into the yard hopper!"},
-	"containers": {"load": "Load the containers", "unload": "Unload onto the ship", "home": "Hobart Yard", "away": "the Port of Long Beach", "slow": "Slow down! The warehouse is coming up.",
-		"slow_home": "Slow down! Hobart Yard and its points are coming up.", "loaded": "All the containers are on!", "done": "Every container is on the ship!",
-		"slow_port": "Slow down! The port is coming up: stop beside the cranes."}}
+	"coal": {"load": "Load the coal", "unload": "Unload the coal", "home": "Daban yard", "away": "the mine", "slow": "Slow down! The mine is coming up.",
+		"slow_home": "Slow down! Daban yard and its points are coming up.", "loaded": "Wagons full of coal!", "done": "All the coal is on its way to the power station!"},
+	"goods": {"load": "Load the freight", "unload": "Unload onto the barge", "home": "Ludlow yard", "away": "Chattanooga", "slow": "Slow down! The freight house is coming up.",
+		"slow_home": "Slow down! Ludlow yard and its points are coming up.", "loaded": "All the freight is on!", "done": "All the freight is on the barge!",
+		"slow_port": "Slow down! Chattanooga is coming up."},
+	"mixed": {"load": "Load the freight", "unload": "Unload the train", "home": "Cheyenne yard", "away": "Ogden", "slow": "Slow down! The freight town is coming up.",
+		"slow_home": "Slow down! Cheyenne yard and its points are coming up.", "loaded": "Everything is aboard!", "done": "The whole train is unloaded!",
+		"slow_port": "Slow down! Ogden is coming up."}}
+## what each town on the Overland Route puts on the train
+const MIXED := [["Load the machinery and the crates", "machinery and crates", ["flat", "box"]], ["Load the coal", "coal", ["hop"]], ["Load the cattle and sheep", "livestock", ["stock"]]]
 
 var job: Dictionary
 var txt: Dictionary
@@ -43,10 +48,12 @@ var cut = null        # wagons the driver has uncoupled: {ws, off, cs, cv, o, ng
 var loops := {}       # turntable end -> loop line route {R, Q, a3, side}
 var yard_told := 0.0  # the coal yard: when the last "set the points" reminder was given
 const ROAD_NAMES := ["Hopper road", "Wagon siding", "Engine siding"]
-const ROAD_NAMES_SHED := ["Main line", "Wagon siding", "Engine shed"]   # the container run's yard
-var stop_i := 0       # the container run: which warehouse is next (SITES.loads)
+const ROAD_NAMES_SHED := ["Main line", "Wagon siding", "Engine shed"]   # a yard with an engine house
+var cut2 := {}        # a yard with a third road (the log run): the rest of the empties, on it, until the first cut is coupled up
+var yard_all := []    # every vehicle of the train, while some of them stand apart on that road
+var stop_i := 0       # the Rathole: which freight town is next (SITES.loads)
 ## which side of the main line the run-around loop is on, at the home and far ends (+ = track right)
-const LOOP_SIDE := {"logging": [1, -1], "mining": [-1, -1], "coal": [1, 1], "highlands": [-1, -1], "container": [1, -1], "indianpacific": [-1, -1], "scotsman": [-1, -1], "mountain": [-1, -1], "limiteds": [-1, -1], "superchief": [-1, -1]}
+const LOOP_SIDE := {"logging": [1, -1], "mining": [-1, -1], "coal": [1, 1], "highlands": [-1, -1], "rathole": [1, -1], "overland": [1, -1], "indianpacific": [-1, -1], "scotsman": [-1, -1], "mountain": [-1, -1], "limiteds": [-1, -1], "superchief": [-1, -1]}
 const LOOP_OFF := 6.5
 var next := 0
 var leg_start := false   # terminus: the train stands at the start of a leg; its first stop is for boarding only
@@ -77,7 +84,7 @@ func wagons_off() -> float:
 func zone_front(z: Dictionary) -> float:
 	return z.c + g.dir * wagons_off()
 
-## where the train loads next: the warehouse it is heading for on the container run, else the one loading place
+## where the train loads next: the town it is heading for on the Rathole, else the one loading place
 func load_site() -> Dictionary:
 	if job.get("shed", false) and w.sites.has("loads"):
 		return w.sites.loads[clampi(stop_i, 0, w.sites.loads.size() - 1)]
@@ -205,6 +212,11 @@ func start(j: Dictionary) -> void:
 	loops = {}
 	stop_i = 0
 	delivered = 0
+	if not yard_all.is_empty() and yard_all[0] == g.train.vehs[0]:   # started again with cars still on the far siding
+		g.train.vehs = yard_all.duplicate()
+	yard_all = []
+	cut2 = {}
+	DayCycle.ret = false
 	hide_action()
 	g.reset_state()
 	if job.kind == "freight":
@@ -247,6 +259,9 @@ func start(j: Dictionary) -> void:
 	g.place()
 	g.snap = true
 	g.ts = null
+	if phase == "yardOut" and job.get("shed", false):   # seen from in front: the shed's roof would hide the engine from behind
+		g.yaw = 2.55
+		g.pitch = 0.16
 
 # ---------- per frame ----------
 func update(dt: float) -> void:
@@ -290,7 +305,7 @@ func freight_update() -> void:
 		var ok := is_stopped() and g.dir == 1 and cut == null and not g.train.propel and wagons_in(load_site())
 		if ok and P == "toLoad":
 			phase = "readyLoad"
-			show_action(txt.load, start_load)
+			show_action(MIXED[stop_i][0] if job.cargo == "mixed" else txt.load, start_load)
 		elif not ok and P == "readyLoad":
 			phase = "toLoad"
 			hide_action()
@@ -359,8 +374,11 @@ func _hold(cargo_yaw: float, d: float) -> void:
 
 func start_load() -> void:
 	phase = "loading"
-	if job.cargo == "containers":
-		_load_containers()
+	if job.cargo == "goods":
+		_load_goods()
+		return
+	if job.cargo == "mixed":
+		_load_mixed()
 		return
 	_hold(-1.2 if job.cargo == "logs" else -0.9, 34)
 	var done := func():
@@ -419,13 +437,17 @@ func _drop_on_barge(C, B) -> void:
 
 func start_unload() -> void:
 	phase = "unloading"
-	if job.cargo == "containers":
-		_unload_containers()
+	if job.cargo == "goods":
+		_unload_goods()
+		return
+	if job.cargo == "mixed":
+		_unload_mixed()
 		return
 	_hold(1.3 if job.cargo == "logs" else 1.0, 38)
 	var done := func():
 		g.lock = false
 		count += 1
+		DayCycle.ret = job.get("shed", false)
 		phase = "toTT"
 		LR.hud.toast(txt.done)
 		LR.sfx.play("chime")
@@ -803,17 +825,18 @@ func _couple() -> void:
 	if job.kind == "terminus":
 		_next_leg(w.stations[arr_i])
 		return
-	if job.get("shed", false):
+	if job.get("shed", false) and not (t.end > 0 and job.get("loadFar", false)):
 		if t.end > 0:
 			phase = "toTT"
 			set_obj("Head home to %s. Set the points for the main line on the way in, then uncouple by the turntable" % txt.home, 0.5, txt.slow_home)
 		else:   # turned at home: the engine is at the top end of its flatcars
 			phase = "yardIn"
-			set_obj("Pull the flatcars up the yard, past the points", float(tr.yard.sp) + g.train.length + 10.0, null)
+			set_obj("Pull the %s up the yard, past the points" % _wag(), float(tr.yard.sp) + g.train.length + 10.0, null)
 		return
 	if t.end > 0 and job.get("loadFar", false):
 		phase = "toUnload"
-		set_obj("Take the coal down to the yard. Set the points for the hopper road on the way in", zone_front(w.sites.unload), txt.slow_home)
+		DayCycle.ret = true   # over the pass again with the coal
+		set_obj("Take the coal back over the pass to %s. Set the points for the main line on the way in" % txt.home, zone_front(w.sites.unload), txt.slow_home)
 	elif t.end > 0:
 		phase = "toTT"
 		set_obj("Head back to %s, uncouple and drive onto the turntable" % txt.home, 0.5, txt.slow_home)
@@ -839,6 +862,13 @@ func _yard_start() -> void:
 	for k in ng:
 		len_g += T.vehs[k].len
 	len_g += (ng - 1) * 0.5
+	# with a third road (the log run) the empties stand on two sidings, to be collected one after the other
+	if Y.sid.size() > 2 and ws.size() > 1:
+		yard_all = T.vehs.duplicate()
+		var n1 := (ws.size() + 1) / 2
+		cut2 = _park(ws.slice(n1), 3, sp - tl - 6.0)
+		ws = ws.slice(0, n1)
+		T.vehs = T.vehs.slice(0, ng) + ws
 	# the empties on the wagon siding, their top end a little short of the points
 	var c: float = sp - tl - 6.0 - ws[0].len / 2
 	var off := []
@@ -860,11 +890,30 @@ func _yard_start() -> void:
 	g.s = sp - tl - 4.0
 	phase = "yardOut"
 	if job.get("shed", false):
-		set_obj("Drive out of the engine shed, over the points onto the main line", sp + 4.0 + len_g, null)
-		LR.hud.toast("Good %s! Your empty flatcars are waiting on the next siding" % ("morning" if not DayCycle.is_night_leg() else "evening"))
+		set_obj("Drive out, past the points", sp + 4.0 + len_g, null)
+		LR.hud.toast("Good %s! Your empty %s are on two sidings" % ["evening" if DayCycle.is_night_leg() else "morning", _wag()])
 	else:
 		set_obj("Drive forward out of the engine siding, over the points onto the main line", sp + 4.0 + len_g, null)
 		LR.hud.toast("Welcome to the coal yard! Your empty wagons are on the next siding")
+
+## stand wagons on a yard road with their top end at `top`; returns them as a cut waiting to be collected
+func _park(ws: Array, r: int, top: float) -> Dictionary:
+	var c: float = top - ws[0].len / 2
+	var off := []
+	for i in ws.size():
+		var v: Train.Veh = ws[i]
+		if i > 0:
+			c -= ws[i - 1].len / 2 + 0.5 + v.len / 2
+		v.sc = c
+		v.load = 0.0
+		v.update_parts()
+		off.append(c - ws[0].sc)
+	var C := {"ws": ws, "off": off, "cs": ws[0].sc, "cv": 0.0, "o": 1, "ng": 0, "len_g": 0.0, "age": 5.0, "route": r}
+	tr.vroute = r
+	for v in ws:
+		v.transform = tr.veh_xform(v.sc + v.bh, v.sc - v.bh)
+	tr.vroute = 0
+	return C
 
 ## is any vehicle on the points (the turnout) right now?
 func points_fouled() -> bool:
@@ -918,6 +967,8 @@ func switch_points() -> void:
 	LR.hud.update_hud(true)
 
 func road_name(r: int) -> String:
+	if r > 0 and tr.yard.sid.size() > 2:
+		return String(tr.yard.sid[r - 1].name)
 	return (ROAD_NAMES_SHED if job.get("shed", false) else ROAD_NAMES)[r]
 
 func points_label() -> String:
@@ -934,7 +985,7 @@ func points_urge() -> bool:
 	if _loop_pts_active():
 		return (ra.stage == "loop" and int(ra.lp.pts) != 1) or (ra.stage == "main" and int(ra.lp.pts) != 0)
 	if job.get("shed", false):
-		return phase in ["yardSwitch", "yardSet", "yardSet2"] or (phase in ["toTT", "readyTT"] and DayCycle.ret and tr.route != 0 and g.s > float(tr.yard.sp))
+		return phase in ["yardSwitch", "yardSwitchB", "yardSet", "yardSet2"] or ((phase in ["toTT", "readyTT"] or (phase == "toUnload" and job.get("loadFar", false))) and DayCycle.ret and tr.route != 0 and g.s > float(tr.yard.sp))
 	return phase == "yardSwitch" or (phase == "toUnload" and tr.route != 0)
 
 ## a little track plan for the points button, for drivers who don't read: each road a line (x 0..1 toward the
@@ -946,6 +997,15 @@ func points_diagram() -> Dictionary:
 		var main := [Vector2(0, 0.78), Vector2(1, 0.78)]
 		var loop := [Vector2(0, 0.22), Vector2(0.55, 0.22), Vector2(0.8, 0.78), Vector2(1, 0.78)]
 		return {"roads": [main, loop], "sel": int(ra.lp.pts)}
+	if tr.yard.sid.size() > 2:   # the log run's four roads, laid out as they lie side by side
+		var order := range(tr.yard.sid.size())
+		order.sort_custom(func(a, b): return absf(tr.yard.sid[a].off) < absf(tr.yard.sid[b].off))
+		var roads := [[Vector2(0, 0.14), Vector2(1, 0.14)]]
+		roads.resize(tr.yard.sid.size() + 1)
+		for k in order.size():
+			var y: float = 0.14 + 0.74 * (k + 1) / order.size()
+			roads[order[k] + 1] = [Vector2(0, y), Vector2(0.45 - 0.08 * k, y), Vector2(0.78, 0.14), Vector2(1, 0.14)]
+		return {"roads": roads, "sel": tr.route}
 	var r0 := [Vector2(0, 0.18), Vector2(1, 0.18)]
 	var r1 := [Vector2(0, 0.52), Vector2(0.45, 0.52), Vector2(0.75, 0.18), Vector2(1, 0.18)]
 	var r2 := [Vector2(0, 0.86), Vector2(0.3, 0.86), Vector2(0.75, 0.18), Vector2(1, 0.18)]
@@ -989,19 +1049,36 @@ func yard_step(dt: float) -> void:
 		"yardOut":
 			if lo > sp + 2.0 and cut != null:
 				phase = "yardSwitch"
-				set_obj("Stop, then set the points for the wagon siding", null)
-				LR.hud.toast("Clear of the points! Stop and set them for the wagon siding")
+				set_obj("Stop, then set the points for the %s" % road_name(1).to_lower(), null)
+				LR.hud.toast("Clear of the points! Stop and set them for the %s" % road_name(1).to_lower())
+		"yardOutB":   # the first empties are on: pull them clear, then back onto the rest
+			if lo > sp + 2.0:
+				phase = "yardSwitchB"
+				set_obj("Stop, then set the points for the %s" % road_name(3).to_lower(), null)
+				LR.hud.toast("Clear of the points! Stop and set them for the %s" % road_name(3).to_lower())
+		"yardSwitchB":
+			if tr.route == 3:
+				phase = "yardBackB"
+				set_obj("Back gently onto the other %s" % _wag(), cut.cs if cut != null else null)
+				LR.hud.toast("Points set! Change to reverse, gently")
+			elif stopped and yard_told <= 0:
+				LR.hud.toast("Tap the Points button until it shows the %s" % road_name(3).to_lower())
+				yard_told = 6.0
+		"yardBackB":
+			if tr.route != 3 and g.train.route != 3 and yard_told <= 0:
+				LR.hud.toast("The points must be set for the %s" % road_name(3).to_lower())
+				yard_told = 6.0
 		"yardSwitch":
 			if tr.route == 1:
 				phase = "yardBack"
 				set_obj("Change to reverse and back gently onto the empty wagons", cut.cs if cut != null else null)
 				LR.hud.toast("Points set! Now back onto the wagons (under 5 km/h)")
 			elif stopped and yard_told <= 0:
-				LR.hud.toast("Tap the Points button until it shows the wagon siding")
+				LR.hud.toast("Tap the Points button until it shows the %s" % road_name(1).to_lower())
 				yard_told = 6.0
 		"yardBack":
 			if tr.route != 1 and g.train.route != 1 and yard_told <= 0:
-				LR.hud.toast("The points must be set for the wagon siding")
+				LR.hud.toast("The points must be set for the %s" % road_name(1).to_lower())
 				yard_told = 6.0
 		"toUnload", "readyUnload":
 			# coming home loaded: the points must be set for the hopper road before the train reaches them
@@ -1235,7 +1312,7 @@ func cut_step(dt: float) -> void:
 			g.v = ev * g.dir
 			LR.sfx.bump(closing)
 			LR.hud.toast("Bump! Ease on gently (under 5 km/h) to couple up")
-		elif closing > -0.05 and C.age > 2.0:
+		elif closing > 0.0005 and C.age > 2.0:   # really pushing: standing against them just after uncoupling must not couple up again
 			g.v = vc * g.dir
 			_recouple()
 			return
@@ -1263,13 +1340,29 @@ func _recouple() -> void:
 	var T: Train = g.train
 	var ws: Array = C.ws.duplicate()
 	var e_mid: float = g.s - g.dir * C.len_g / 2
-	if job.get("yard", false) and phase == "yardBack" and job.get("shed", false):   # the empty flatcars are on
+	var more: Dictionary = {}
+	if phase == "yardBack" and not cut2.is_empty():   # half the empties are on; the rest wait on the far siding
+		more = cut2
+		cut2 = {}
+		phase = "yardOutB"
+	elif phase == "yardBackB" and w.sites.has("loads"):
+		yard_all = []
 		phase = "toLoad"
 		stop_i = 0
-		set_obj("Drive out of the yard and down to the warehouse at %s" % load_site().name, zone_front(load_site()), txt.slow)
+	elif phase in ["yardBack", "yardBackB"] and job.get("shed", false) and not w.sites.has("loads"):
+		yard_all = []
+		phase = "toLoad"
+		if job.cargo == "coal":
+			set_obj("Take the empty wagons over the pass to the mine", zone_front(w.sites.load), txt.slow)
+		else:
+			set_obj("Drive out of the yard and up to the logging camp", zone_front(w.sites.load), txt.slow_load)
+	elif job.get("yard", false) and phase == "yardBack" and job.get("shed", false):   # the empty flatcars are on
+		phase = "toLoad"
+		stop_i = 0
+		set_obj("Drive out of the yard and down to %s" % load_site().name, zone_front(load_site()), txt.slow)
 	elif job.get("yard", false) and phase == "yardBack":   # the empties are on: off up to the colliery
 		phase = "toLoad"
-		set_obj("Drive forward out of the siding and up the valley to the colliery", zone_front(w.sites.load), txt.slow)
+		set_obj("Drive forward out of the siding to %s" % txt.away, zone_front(w.sites.load), txt.slow)
 	ws.sort_custom(func(a, b): return absf(a.sc - e_mid) < absf(b.sc - e_mid))
 	var ahead: bool = (ws[0].sc - g.s) * g.dir > 0   # the wagons are at the engine's front: it pushes them
 	T.vehs = T.vehs.slice(0, C.ng) + ws
@@ -1279,10 +1372,19 @@ func _recouple() -> void:
 	T.length += (T.vehs.size() - 1) * 0.5
 	cut = null
 	T.set_propel(ahead)
+	if not more.is_empty():
+		cut = more
+		cut.ng = T.vehs.size()
+		cut.len_g = T.length
+		set_obj("That's the first half! Drive forward again, over the points", float(tr.yard.sp) + 4.0 + T.length, null)
 	g.place()
 	LR.sfx.play("stop_thud")
 	LR.sfx.play("chime")
 	LR.hud.toast("Coupled up!")
+	if phase == "toLoad" and w.sites.has("loads"):
+		set_obj("Drive out of the yard and down to %s" % load_site().name, zone_front(load_site()), txt.slow)
+	elif phase == "toLoad" and job.cargo == "logs" and job.get("yard", false):
+		set_obj("Drive out of the yard and up to the logging camp", zone_front(w.sites.load), txt.slow_load)
 	LR.hud.update_hud(true)
 
 # ---------- passengers ----------
@@ -1577,8 +1679,8 @@ func _st_i(st: Dictionary) -> int:
 			return i
 	return -1
 
-# ---------- the container run (container.js): three warehouses, the port, and home to the shed ----------
-var delivered := 0   # boxes put on the ship this run
+# ---------- the Rathole (rathole.js): three freight towns, the wharf, and home to the engine house ----------
+var delivered := 0   # loads put on the barge this run
 
 func _eng_len() -> float:
 	var T: Train = g.train
@@ -1590,9 +1692,10 @@ func _eng_len() -> float:
 
 ## the warehouse's gantry lifts its share of the boxes (a third of the train, from the engine end) off the stack
 ## onto the flatcars, each box onto the flatcar of its colour
-func _load_containers() -> void:
+func _load_goods() -> void:
 	var C = w.anim("rmg%d" % stop_i)
-	_hold(1.15, 46)
+	_hold(-1.1, 36)   # from the depot side: the freight house stands on the other
+	g.pitch = 0.4
 	var ws := wagons()
 	var n := ws.size()
 	var mine := []
@@ -1606,11 +1709,11 @@ func _load_containers() -> void:
 		if stop_i < w.sites.loads.size():
 			phase = "toLoad"
 			LR.hud.toast("Loaded! On to %s" % load_site().name)
-			set_obj("Drive on to the warehouse at %s" % load_site().name, zone_front(load_site()), txt.slow)
+			set_obj("Drive on to the freight house at %s" % load_site().name, zone_front(load_site()), txt.slow)
 		else:
 			phase = "toUnload"
 			LR.hud.toast(txt.loaded)
-			set_obj("Take the containers to %s" % txt.away, zone_front(w.sites.unload), txt.slow_port)
+			set_obj("Take the freight to %s" % txt.away, zone_front(w.sites.unload), txt.slow_port)
 	if C == null or mine.is_empty():
 		done.call()
 		return
@@ -1653,7 +1756,7 @@ func _c_on_ship(C, SH, P: Vector3, k: int) -> void:
 
 ## the two ship-to-shore cranes each take the boxes off their half of the train, from the middle outward, and put
 ## them in the bays beside them, quay side first
-func _unload_containers() -> void:
+func _unload_goods() -> void:
 	var c: float = w.sites.unload.c
 	var CA = w.anim("sts0")
 	var CB = w.anim("sts1")
@@ -1702,11 +1805,148 @@ func _unload_containers() -> void:
 			C.q({"t": "call", "fn": _c_on_ship.bind(C, SH, P, v.ck)})
 		C.q({"t": "hook", "y": safe}).q({"t": "go", "s": home, "x": 4.0}).q({"t": "call", "fn": fin})
 
+## ---------- the Overland Route (overland.js): machinery and crates, coal, livestock, each at its own town ----------
+## the train creeps to exactly where the cars stand by their chutes, ramps and docks, then do_it
+func _creep(site: Dictionary, do_it: Callable) -> void:
+	g.auto = {"list": [{"front": zone_front(site), "pause": 0.4}], "done": do_it}
+
+func _of(kinds: Array) -> Array:
+	return wagons().filter(func(v): return v.car in kinds)
+
+func _set_load(v, k: float) -> void:
+	v.load = k
+	v.update_parts()
+
+func _load_mixed() -> void:
+	_hold([-1.1, -0.75, 0.95][stop_i], [40, 34, 34][stop_i])
+	g.pitch = 0.42
+	_creep(load_site(), _do_load_mixed)
+
+func _do_load_mixed() -> void:
+	g.lock = true
+	var A: Props.Freight = w.anim("fr%d" % stop_i)
+	var left := [0]
+	var done := func():
+		g.lock = false
+		stop_i += 1
+		LR.sfx.horn_soon()
+		if stop_i < w.sites.loads.size():
+			phase = "toLoad"
+			LR.hud.toast("Loaded! Next stop %s, for the %s" % [load_site().name, MIXED[stop_i][1]])
+			set_obj("Drive on to %s for the %s" % [load_site().name, MIXED[stop_i][1]], zone_front(load_site()), txt.slow)
+		else:
+			phase = "toUnload"
+			LR.hud.toast(txt.loaded)
+			set_obj("Take the freight down the canyons to Ogden", zone_front(w.sites.unload), txt.slow_port)
+	var fin := func():
+		left[0] -= 1
+		if left[0] == 0:
+			done.call()
+	if stop_i == 0:
+		left[0] = 3   # the crane, and the two boxcars
+		var C: Props.Gantry = w.anim("rmg0")
+		var safe: float = C.F().origin.y + C.Ht - 3.0
+		var fl := _of(["flat"])
+		fl.sort_custom(func(a, b): return a.sc < b.sc)
+		for v in fl:
+			var p = C.pick_for(v.ck, v.sc)
+			C.q({"t": "hook", "y": safe}).q({"t": "go", "s": p.s, "x": p.lat})
+			C.q({"t": "hook", "y": p.y + 2.59}).q({"t": "call", "fn": _c_grab.bind(C, p)}).q({"t": "hook", "y": safe})
+			C.q({"t": "go", "s": v.sc, "x": 0.0}).q({"t": "hook", "y": v.global_position.y + 1.55 + 2.59})
+			C.q({"t": "call", "fn": _c_on_wagon.bind(C, v)})
+		C.q({"t": "hook", "y": safe}).q({"t": "go", "s": C.s, "x": 6.0}).q({"t": "call", "fn": fin})
+		var bx := _of(["box"])
+		for i in bx.size():
+			_fill_box(A, i, bx[i], fin)
+	elif stop_i == 1:
+		var hs := _of(["hop"])
+		left[0] = hs.size()
+		for i in hs.size():
+			A.do(6.0, _pour.bind(A.chutes[i], hs[i], true), fin, i * 2.2)
+	else:
+		var ss := _of(["stock"])
+		left[0] = ss.size()
+		for i in ss.size():
+			var v = ss[i]
+			A.walk(i, false, func(k): if k >= 1.0: _set_load(v, 1.0), fin, i * 1.5)
+
+## the men wheel the crates in and the doors slide shut; the last of them says so (fin)
+func _fill_box(A: Props.Freight, i: int, v, fin: Callable) -> void:
+	A.walk(i, false, func(_k): LR.sfx.play("bump", 0.25), func(): A.do(1.6, func(k): _set_load(v, k), func():
+		LR.sfx.play("bump", 0.5)
+		fin.call()), i * 2.0)
+
+## coal running into a hopper from the chute at P, or out of its foot into the pit; k 0..1
+func _pour(k: float, P: Vector3, v, into: bool) -> void:
+	_set_load(v, k if into else 1.0 - k)
+	if k < 0.97:
+		for q in 2:
+			g.spawn_p(P + Vector3((randf() - 0.5) * 0.8, 0, (randf() - 0.5) * 0.8), Vector3(0, -1, 0), {"sh": 0.12, "tint": 1.0, "s0": 0.4, "s1": 0.8, "life": 0.7 if into else 0.35})
+		LR.sfx.pour(0.016)
+
+func _unload_mixed() -> void:
+	_hold(1.0, 62)
+	g.pitch = 0.42
+	_creep(w.sites.unload, _do_unload_mixed)
+
+func _do_unload_mixed() -> void:
+	g.lock = true
+	var A: Props.Freight = w.anim("fr3")
+	var C: Props.Gantry = w.anim("sts0")
+	var SH: Props.Ship = w.anim("ship")
+	var fl := _of(["flat"])
+	var bx := _of(["box"])
+	var hs := _of(["hop"])
+	var ss := _of(["stock"])
+	var left := [1 + bx.size() + hs.size() + ss.size()]
+	var fin := func():
+		left[0] -= 1
+		if left[0] > 0:
+			return
+		g.lock = false
+		count += 1
+		DayCycle.ret = true
+		phase = "toTT"
+		LR.hud.toast(txt.done)
+		LR.sfx.play("chime")
+		LR.sfx.horn_soon()
+		set_obj("Uncouple the freight cars and drive the engine onto the turntable", tr.L - 0.5 if g.dir > 0 else 0.5, null)
+	var safe: float = C.F().origin.y + C.Ht - 3.0
+	var home: float = C.s
+	for i in fl.size():
+		var v = fl[i]
+		var P: Vector3 = SH.world(SH.slot(i))
+		var a: Vector2 = C.aim(P)
+		C.q({"t": "hook", "y": safe}).q({"t": "go", "s": v.sc, "x": 0.0}).q({"t": "hook", "y": v.global_position.y + 1.55 + 2.59})
+		C.q({"t": "call", "fn": _c_off_wagon.bind(C, v)}).q({"t": "hook", "y": safe})
+		C.q({"t": "go", "s": a.x, "x": a.y}).q({"t": "hook", "y": P.y + 2.59})
+		C.q({"t": "call", "fn": _c_on_ship.bind(C, SH, P, v.ck)})
+	C.q({"t": "hook", "y": safe}).q({"t": "go", "s": home, "x": 6.0}).q({"t": "call", "fn": fin})
+	for i in bx.size():
+		var v = bx[i]
+		var out := func(): A.walk(i, true, func(_k): LR.sfx.play("bump", 0.25), fin)
+		A.do(1.6, func(k): _set_load(v, 1.0 - k), out, i * 1.0)
+	for i in hs.size():
+		A.do(5.0, _pour.bind(A.chutes[i], hs[i], false), fin, 2.0 + i * 3.0)
+	for i in ss.size():
+		_set_load(ss[i], 0.0)
+		A.walk(bx.size() + i, true, func(_k): pass, fin, 1.0 + i * 1.5)
+
 ## the yard on the way home: the points for the main line; then, turned at home, the flatcars pushed back onto
-## their siding and the engine backed into the shed. True while the container run's own phases are running.
+## their siding and the engine backed into the shed. True while the yard's own phases are running.
 func _shed_step(stopped: bool, sp: float, lo: float) -> bool:
 	var tl := float(tr.yard.tl)
 	match phase:
+		"toUnload" when job.get("loadFar", false):   # coming home loaded: the unloading place is on the main line, in the yard
+			if g.dir < 0 and tr.route != 0 and lo > sp and lo - sp < 500 and yard_told <= 0:
+				LR.hud.toast("Set the points for the main line!")
+				LR.hud.show_mission(4)
+				LR.sfx.play("bell")
+				yard_told = 8.0
+			if g.train.route != 0 and g.s < sp - 10 and stopped and yard_told <= 0:
+				LR.hud.toast("Wrong road! Back out past the points, then set them for the main line")
+				yard_told = 6.0
+			return true
 		"toLoad", "readyLoad", "toUnload", "readyUnload", "loading", "unloading", "turning":
 			return true
 		"toTT", "readyTT":
@@ -1725,33 +1965,33 @@ func _shed_step(stopped: bool, sp: float, lo: float) -> bool:
 		"yardIn":
 			if cut == null and lo > sp + 2.0:
 				phase = "yardSet"
-				set_obj("Stop, then set the points for the wagon siding", null)
-				LR.hud.toast("Clear of the points! Stop and set them for the wagon siding")
+				set_obj("Stop, then set the points for the %s" % road_name(1).to_lower(), null)
+				LR.hud.toast("Clear of the points! Stop and set them for the %s" % road_name(1).to_lower())
 			return true
 		"yardSet":
 			if tr.route == 1:
 				phase = "yardDrop"
-				set_obj("Change to reverse and push the flatcars into the wagon siding", sp - tl + _eng_len() - 2.0, null)
-				LR.hud.toast("Points set! Now back the flatcars into the siding (under 5 km/h)")
+				set_obj("Change to reverse and push the %s into the %s" % [_wag(), road_name(1).to_lower()], sp - tl + _eng_len() - 2.0, null)
+				LR.hud.toast("Points set! Now back the %s into the siding (under 5 km/h)" % _wag())
 			elif stopped and yard_told <= 0:
-				LR.hud.toast("Tap the Points button until it shows the wagon siding")
+				LR.hud.toast("Tap the Points button until it shows the %s" % road_name(1).to_lower())
 				yard_told = 6.0
 			return true
 		"yardDrop":
 			if cut == null:
 				var wtop := g.s - g.dir * _eng_len() - 0.5   # the flatcars' top end, behind the engine
 				if g.train.route == 1 and wtop < sp - tl - 1.0 and stopped and yard_told <= 0:
-					set_obj("Uncouple the flatcars", null)
-					LR.hud.toast("All in the siding! Now uncouple the flatcars")
+					set_obj("Uncouple the %s" % _wag(), null)
+					LR.hud.toast("All in the siding! Now uncouple the %s" % _wag())
 					yard_told = 8.0
 			else:
 				var span := _cut_span()
 				if int(cut.get("route", 0)) == 1 and span.y < sp - tl - 0.5 and absf(cut.cv) < 0.05:
 					phase = "yardOut2"
 					set_obj("Drive forward out of the siding, over the points", sp + 4.0 + float(cut.len_g), null)
-					LR.hud.toast("The flatcars are home! Now put the engine away")
+					LR.hud.toast("The %s are home! Now put the engine away" % _wag())
 				elif stopped and yard_told <= 0:
-					LR.hud.toast("Back on and push the flatcars right into the siding, clear of the points")
+					LR.hud.toast("Back on and push the wagons right into the siding, clear of the points")
 					yard_told = 6.0
 			return true
 		"yardOut2":
@@ -1764,6 +2004,8 @@ func _shed_step(stopped: bool, sp: float, lo: float) -> bool:
 			if tr.route == 2:
 				phase = "yardShed"
 				set_obj("Change to reverse and back gently into the engine shed", float(w.sites.shed[1]) - 2.0, null)
+				g.yaw = 2.55
+				g.pitch = 0.16
 				LR.hud.toast("Points set! Back into the shed")
 			elif stopped and yard_told <= 0:
 				LR.hud.toast("Tap the Points button until it shows the engine shed")
@@ -1782,13 +2024,16 @@ func _shed_step(stopped: bool, sp: float, lo: float) -> bool:
 			return true
 	return false
 
+func _wag() -> String:
+	return {"logs": "log cars", "coal": "wagons", "mixed": "freight cars"}.get(job.cargo, "flatcars")
+
 func _home() -> void:
 	phase = "home"
 	LR.sfx.play("chime")
 	LR.sfx.play("stop_thud")
 	var when := "Good night!" if DayCycle.dark() else "Good morning!"
-	set_obj("Home! The flatcars are on their siding and the engine is in the shed. %s" % when, null)
-	LR.hud.toast("Job done! %d containers are on the ship" % delivered)
+	set_obj("Home! The %s are on their siding and the engine is in the shed. %s" % [_wag(), when], null)
+	LR.hud.toast("Job done! The freight is in Ogden and the engine is home" if job.cargo == "mixed" else "Job done! %d loads are on the barge" % delivered if job.cargo == "goods" else "Job done! The logs are on the barge and the engine is home")
 	show_action("Run again", func(): LR.hud.restart.emit())
 
 # ---------- a line with a branch of its own (the TGV's run to Lyon): its station is the last in the list ----------

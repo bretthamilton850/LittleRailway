@@ -74,8 +74,12 @@ func start(job_id: String, eng_id := "") -> void:
 	var E: Dictionary = LR.engines.filter(func(e): return e.id == job.eng)[0]
 	job.cars = []
 	var last := -1
-	for k in int(E.wagons):
-		if job.car == "flat":   # the container flatcars: a box of a different colour on each, no two alike side by side
+	if job.car == "mixed":   # the Overland Route: machinery on flatcars, two boxcars, coal hoppers, cattle and sheep (overland.js OV_CARS)
+		var loads := [0, 1, 2, 3, 4, 5]
+		loads.shuffle()
+		job.cars = ["flat|%d" % loads[0], "flat|%d" % loads[1], "flat|%d" % loads[2], "box|0", "box|1", "hop", "hop", "hop", "stock|0", "stock|1"]
+	for k in (0 if job.car == "mixed" else int(E.wagons)):
+		if job.car == "flat":   # the Rathole's flatcars: a different load on each, no two alike side by side
 			var c := randi() % 6
 			while c == last:
 				c = randi() % 6
@@ -97,7 +101,7 @@ func start(job_id: String, eng_id := "") -> void:
 	LR.jobs = jobs
 	add_child(jobs)
 	game.start(job)
-	hud.apply_theme({"shinkansen": "electric", "tgv": "electric", "bigboy": "steam", "hst": "diesel", "dda40x": "diesel", "gp9": "diesel", "f7": "diesel", "nrclass": "diesel", "gp40": "diesel", "ea": "diesel", "qj": "steam", "hudson": "steam", "black5": "steam", "zero": "electric", "re460": "electric", "class710": "electric", "wclass": "electric", "zclass": "electric", "gclass": "electric", "cablecar": "diesel"}.get(LR.eng.id, LR.eng.id))
+	hud.apply_theme({"shinkansen": "electric", "tgv": "electric", "bigboy": "steam", "hst": "diesel", "dda40x": "diesel", "gp9": "diesel", "f7": "diesel", "nrclass": "diesel", "gp40": "diesel", "ea": "diesel", "qj": "steam", "hudson": "steam", "black5": "steam", "zero": "electric", "re460": "electric", "fortescue": "electric", "class710": "electric", "wclass": "electric", "zclass": "electric", "gclass": "electric", "cablecar": "diesel"}.get(LR.eng.id, LR.eng.id))
 	hud.build_mini()
 	jobs.start(job)
 	hud.set_lever(0)

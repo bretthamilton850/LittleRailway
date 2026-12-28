@@ -1,6 +1,6 @@
 class_name Props
-## Moving props ported from props.js: turntables, cranes, the log barge and the ore conveyor + ship, and the container
-## run's gantry cranes and container ship (container.js).
+## Moving props ported from props.js: turntables, cranes, the log barge and the ore conveyor + ship, and the Rathole's
+## gantry cranes and river barge (rathole.js).
 
 static func make(pack: Dictionary, a: Dictionary) -> Node3D:
 	match a.type:
@@ -10,6 +10,7 @@ static func make(pack: Dictionary, a: Dictionary) -> Node3D:
 		"conveyor": return Conveyor.new(pack, a)
 		"gantry": return Gantry.new(pack, a)
 		"ship": return Ship.new(pack, a)
+		"freight": return Freight.new(pack, a)
 	return Node3D.new()
 
 static func mi(pack: Dictionary, id: int) -> GeometryInstance3D:
@@ -277,7 +278,7 @@ class Conveyor extends Node3D:
 			mm.set_instance_transform(k, Transform3D(Basis.from_scale(Vector3(sc, sc, sc)), p + Vector3(0, 0.9, 0)))
 
 
-## A gantry crane straddling the line (container.js makeGantry): a warehouse's rail-mounted gantry or a ship-to-shore
+## A gantry crane straddling the line (rathole.js rhGantry): a freight town's gantry or a dock
 ## crane on the quay. It runs along the line (s), its trolley across it (x: metres right of the line, at height Ht)
 ## and the spreader up and down (hook_y, world height of the spreader's foot = the top of the box it holds).
 ## A warehouse crane has boxes waiting on the stack for the train (picks: [s, lat, y, colour]).
@@ -420,7 +421,7 @@ class Gantry extends Node3D:
 			nr.transform = Transform3D(Basis(f.basis.x, Vector3(0, len, 0), f.basis.z), Vector3(hk.x, hk.y + 1.2 + len / 2, hk.z))
 
 
-## The container ship at the quay: the train's boxes go on top of the cargo already in the bays beside the train,
+## The river barge at the wharf: the train's boxes go on top of the cargo already in the bays beside the train,
 ## quay side first (bays: [local z, s along the line]; rows: each bay's row x, quay side first; y0: the tier's foot).
 class Ship extends Node3D:
 	var F: Transform3D
@@ -430,6 +431,7 @@ class Ship extends Node3D:
 	var bays: Array = []
 	var rows: Array = []
 	var y0 := 0.0
+	var cap := 120
 	var used := {}    # bay -> how many boxes it has had from trains
 	var boxes: Array = []
 
@@ -443,6 +445,7 @@ class Ship extends Node3D:
 		bays = a.bays
 		rows = a.rows
 		y0 = a.y0
+		cap = int(a.get("cap", 120))
 
 	## the next free place in bay b (local): along its rows, then a tier higher
 	func slot(b: int) -> Vector3:
@@ -459,7 +462,7 @@ class Ship extends Node3D:
 		return F * l
 
 	func put(p_world: Vector3, k: int) -> void:
-		if boxes.size() >= 120:   # she sails, and an empty berth's worth starts again
+		if boxes.size() >= cap:   # she sails, and an empty berth's worth starts again
 			for n in boxes:
 				n.queue_free()
 			boxes.clear()
@@ -471,3 +474,86 @@ class Ship extends Node3D:
 
 	func upd(_dt: float) -> void:
 		pass
+
+
+## A freight town's other work on the Overland Route (overland.js ovFreight): animals and men with hand trucks walking
+## between the shore and the cars' doors (walks: {p: the way from the shore to the car, k: which walker, n: how many}),
+## and coal running down the chutes (chutes: where it falls from). Things to do run side by side: do(seconds, step(k), done).
+class Freight extends Node3D:
+	const PACE := [1.7, 1.6, 1.9]     # m/s: a cow, a sheep, a man with a crate
+	const GAP := [2.6, 1.35, 3.0]     # m between one and the next
+	var pack: Dictionary
+	var ml: Array = []
+	var walks: Array = []
+	var chutes: Array = []
+	var jobs: Array = []
+	var pool: Array = [[], [], []]
+
+	func _init(p: Dictionary, a: Dictionary) -> void:
+		pack = p
+		ml = a.ml
+		for w in a.walks:
+			var pts := PackedVector3Array()
+			for q in w.p:
+				pts.append(LR.v3(q))
+			walks.append({"p": pts, "k": int(w.k), "n": int(w.n)})
+		for q in a.chutes:
+			chutes.append(LR.v3(q))
+
+	func do(dur: float, step: Callable, done: Callable, wait := 0.0) -> void:
+		jobs.append({"t": -wait, "dur": dur, "step": step, "done": done})
+
+	## walker i's file goes along its way (out: from the car to the shore); each(k) as each one arrives, the share so far
+	func walk(i: int, out: bool, each: Callable, done: Callable, wait := 0.0) -> void:
+		var W: Dictionary = walks[i]
+		var pts: PackedVector3Array = W.p.duplicate()
+		if out:
+			pts.reverse()
+		var L := 0.0
+		for q in pts.size() - 1:
+			L += pts[q].distance_to(pts[q + 1])
+		var pace: float = PACE[W.k]
+		var gap: float = GAP[W.k]
+		var ns := []
+		for q in W.n:
+			var n: Node3D = pool[W.k].pop_back() if not pool[W.k].is_empty() else null
+			if n == null:
+				n = Props.mi(pack, int(ml[W.k]))
+				add_child(n)
+			n.visible = false
+			ns.append(n)
+		var got := [0]
+		var step := func(t: float):
+			for q in ns.size():
+				var d := t * pace - q * gap
+				var on: bool = d > 0.0 and d < L
+				ns[q].visible = on
+				if d >= L and got[0] <= q:
+					got[0] = q + 1
+					each.call(float(got[0]) / ns.size())
+				if not on:
+					continue
+				var e := 0
+				while e < pts.size() - 2 and d > pts[e].distance_to(pts[e + 1]):
+					d -= pts[e].distance_to(pts[e + 1])
+					e += 1
+				var u := (pts[e + 1] - pts[e]).normalized()
+				var bob := absf(sin((t * pace + q * 0.37) * (3.2 if W.k != 1 else 5.0))) * 0.05
+				var side := Vector3(u.z, 0, -u.x) * (0.28 * sin(q * 2.4) if W.k != 2 else 0.0)
+				ns[q].transform = Transform3D(Basis.looking_at(-u, Vector3.UP), pts[e] + u * d + side + Vector3(0, bob, 0))
+		var fin := func():
+			for n in ns:
+				n.visible = false
+				pool[W.k].append(n)
+			done.call()
+		jobs.append({"t": -wait, "dur": (L + gap * (ns.size() - 1)) / pace + 0.1, "step": step, "done": fin, "secs": true})
+
+	func upd(dt: float) -> void:
+		for J in jobs.duplicate():
+			J.t += dt
+			if J.t < 0.0:
+				continue
+			J.step.call(J.t if J.get("secs", false) else minf(1.0, J.t / J.dur))
+			if J.t >= J.dur:
+				jobs.erase(J)
+				J.done.call()

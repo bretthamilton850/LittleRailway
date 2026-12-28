@@ -28,6 +28,7 @@ var toast_p: PanelContainer
 var toast_l: Label
 var act_b: Button
 var uc_b: Button
+var bat_c: Control   # the battery locomotive's charge, beside the speedometer
 var pts_b: Button   # the coal yard's points: tap for the next road
 var pts_icon: Control
 var lamp_b: Button   # headlights switch
@@ -194,6 +195,10 @@ func _build() -> void:
 	gauge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	gauge.draw.connect(_draw_gauge)
 	add_child(gauge)
+	bat_c = Control.new()
+	bat_c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bat_c.draw.connect(_draw_battery)
+	add_child(bat_c)
 	lever = Control.new()
 	lever.mouse_filter = Control.MOUSE_FILTER_STOP
 	lever.draw.connect(_draw_lever)
@@ -480,6 +485,8 @@ func apply_theme(id: String) -> void:
 	theme_id = id
 	var L: Dictionary = lay[id]
 	_place(gauge, L.gauge, "C", "B")
+	_place(bat_c, [572, 318, 128, 84], "C", "B")
+	bat_c.visible = Battery.fitted()
 	_place(lever, L.lever, "R", "B")
 	_place(brake_c, L.brake, "R", "B")
 	_place(horn, [L.hornW[0] - 10, 0, L.hornW[2] + 20, L.hornW[3] + 30], "R", "T")
@@ -555,6 +562,63 @@ func _draw_gauge() -> void:
 	gauge.draw_set_transform(sz / 2, deg_to_rad(_ga(kmh, mx)), Vector2.ONE)
 	gauge.draw_texture_rect(tex["needle_" + theme_id], Rect2(-sz / 2, sz), false)
 	gauge.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+
+# ---------- the battery locomotive's charge ----------
+## a battery drawn plainly for drivers who don't read: ten cells, green, then amber, then red as they run down; a bolt on
+## it while it charges, the cells filling in a ripple; under it a bar that swings left as the motors draw on the battery
+## and right as braking (or the charger) fills it
+func _draw_battery() -> void:
+	var c := bat_c
+	var w := c.size.x
+	var h := c.size.y
+	var k := h / 84.0
+	var panel := StyleBoxFlat.new()
+	panel.bg_color = Color("#14181c")
+	panel.set_corner_radius_all(int(9 * k))
+	panel.border_color = Color("#5a636b")
+	panel.set_border_width_all(maxi(1, int(2 * k)))
+	c.draw_style_box(panel, Rect2(0, 0, w, h))
+	var q := Battery.q
+	var fl := Battery.flow
+	var chg := fl > 0.04
+	var col := Color("#3dff8a") if q > 0.4 else (Color("#ffc93c") if q > 0.18 else Color("#ff5a4a"))
+	var r := Rect2(10 * k, 10 * k, w - 58 * k, 36 * k)
+	var line := Color("#dfe6ea")
+	c.draw_rect(r, line, false, 2.5 * k)
+	c.draw_rect(Rect2(r.end.x + 1 * k, r.position.y + 11 * k, 5 * k, 14 * k), line)
+	var n := 8
+	var cw := (r.size.x - 8 * k) / n
+	var rip := fmod(LR.game.time * 7.0, n + 4.0) if LR.game else 0.0
+	for i in n:
+		var full := clampf(q * n - i, 0.0, 1.0)
+		var a := Rect2(r.position.x + 4 * k + i * cw + 1 * k, r.position.y + 5 * k, cw - 2 * k, r.size.y - 10 * k)
+		c.draw_rect(a, Color("#222a2e"))
+		if full > 0.02:
+			var cc := col
+			if chg:
+				cc = col.lerp(Color.WHITE, 0.55 * maxf(0.0, 1.0 - absf(i - rip)))
+			c.draw_rect(Rect2(a.position, Vector2(a.size.x * full, a.size.y)), cc)
+	var t := "%d%%" % int(round(q * 100))
+	c.draw_string(LR.mono, Vector2(w - 41 * k, 34 * k), t, HORIZONTAL_ALIGNMENT_CENTER, 38 * k, int(15 * k), col)
+	if chg:   # the bolt
+		var o := r.get_center()
+		var pts := PackedVector2Array()
+		for p in [[3, -15], [-8, 2], [-1, 2], [-4, 15], [8, -3], [1, -3]]:
+			pts.append(o + Vector2(p[0], p[1]) * k)
+		c.draw_colored_polygon(pts, Color("#14181c"))
+		var inner := PackedVector2Array()
+		for p in pts:
+			inner.append(o + (p - o) * 0.78)
+		c.draw_colored_polygon(inner, Color("#fff3b0"))
+	# the flow bar
+	var b := Rect2(10 * k, 56 * k, w - 20 * k, 9 * k)
+	c.draw_rect(b, Color("#222a2e"))
+	var m := b.get_center().x
+	var x := fl * b.size.x * 0.5
+	c.draw_rect(Rect2(minf(m, m + x), b.position.y, absf(x), b.size.y), Color("#3dff8a") if fl > 0 else Color("#ff9a3c"))
+	c.draw_rect(Rect2(m - 1 * k, b.position.y - 2 * k, 2 * k, b.size.y + 4 * k), line)
+	c.draw_string(LR.font, Vector2(10 * k, 78 * k), "POWER", HORIZONTAL_ALIGNMENT_LEFT, -1, int(10 * k), Color("#ff9a3c") if fl < -0.04 else Color("#7c878f"))
+	c.draw_string(LR.font, Vector2(10 * k, 78 * k), "PLUGGED IN" if Battery.plugged and chg else "CHARGE", HORIZONTAL_ALIGNMENT_RIGHT, w - 20 * k, int(10 * k), Color("#3dff8a") if chg else Color("#7c878f"))
 
 # ---------- power lever ----------
 func notches() -> int:
@@ -893,6 +957,8 @@ func _draw_limit() -> void:
 func update_hud(force := false) -> void:
 	lim_c.queue_redraw()
 	gauge.queue_redraw()
+	if bat_c.visible:
+		bat_c.queue_redraw()
 	lever.queue_redraw()
 	if grip_c.visible and LR.game:
 		var ga := move_toward(grip_a, 1.0 if LR.game.thr > 0 else 0.0, get_process_delta_time() * 5.0)

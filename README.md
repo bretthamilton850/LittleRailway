@@ -19,11 +19,15 @@ Pick passenger, freight or tram, flick through the engines, and drive one: load 
 | | SBB Re 460 | The Gotthard Line (Zürich to Lugano) |
 | | Shinkansen 500 Series and 0 Series | Tōkaidō Shinkansen (Tokyo to Shin-Osaka) |
 | | TGV Sud-Est | Paris to the Alps, or Lyon |
-| **Freight** | Big Boy, DDA40X "Centennial", EMD FT103, Datong QJ, EMD GP9 | any of: Pacific Northwest logging, Pilbara iron ore, Hunter Valley coal, Los Angeles containers |
+| **Freight** | GP9 (SRY 128) | Vancouver Island Log Run |
+| | EMD FT103 (Southern 6100) | The Rathole (Cincinnati to Chattanooga) |
+| | Datong QJ | Jingpeng Pass (Daban to Jingpeng, Inner Mongolia) |
+| | Fortescue 601 (battery) | Pilbara iron ore |
+| | Big Boy, DDA40X "Centennial" | The Overland Route (Cheyenne to Ogden) |
 | **Tram** | W8, Z3, G class | Melbourne City Circle |
 | | Cable car | San Francisco, Powell-Hyde |
 
-Freight engines load at one end and unload at the other (logs onto a barge, ore into a ship, coal at the colliery), then turn on the turntable and run round their wagons. Passenger trains stop at every station to let people off and on. The trams stop at the tram stops and give way at the traffic lights.
+Freight engines load at one end and unload at the other (logs onto a barge, ore into a ship, coal at the mine), then turn on the turntable and run round their wagons. Passenger trains stop at every station to let people off and on. The trams stop at the tram stops and give way at the traffic lights.
 
 ## Get it on your phone
 

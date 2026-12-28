@@ -17,9 +17,9 @@ const CAT_ORDER := ["passenger", "freight", "tram"]
 const CAT_ICON := {"passenger": "steam", "freight": "logging", "tram": "wclass"}
 const CAT_PIC := {"passenger": "steam", "freight": "bigboy", "tram": "wclass"}
 ## the order the lines are listed in (any not named here goes on the end); the engines come in the order of their lines
-const ORDER := ["logging", "mining", "coal", "container", "scotsman", "mountain", "highlands", "limiteds", "superchief", "indianpacific", "sydney", "london", "gotthard", "shinkansen", "tgvalpes", "melbourne", "sanfrancisco"]
-const SHORT := {"gotthard": "The Gotthard Line", "logging": "Pacific Northwest Logging", "mining": "Pilbara Iron Ore", "coal": "Hunter Valley Coal", "container": "LA Container Run", "scotsman": "The Flying Scotsman", "mountain": "Rocky Mountaineer", "highlands": "The Jacobite", "limiteds": "The Chicago Limiteds", "superchief": "Super Chief", "indianpacific": "Indian Pacific", "sydney": "T1 North Shore Line", "london": "London Commuter Line", "shinkansen": "Tōkaidō Shinkansen", "tgvalpes": "TGV Paris to the Alps", "melbourne": "Melbourne City Circle", "sanfrancisco": "Powell-Hyde Cable Car"}
-const WHERE := {"gotthard": "Zürich → Wassen → Lugano", "logging": "Cascade foothills → Puget Sound dock", "mining": "Pilbara mine → Port Hedland", "coal": "Newcastle yard → Hunter Valley colliery", "container": "Hobart Yard → Port of Long Beach · dawn or dusk", "scotsman": "London King's Cross → York → Edinburgh",
+const ORDER := ["logging", "mining", "coal", "rathole", "overland", "scotsman", "mountain", "highlands", "limiteds", "superchief", "indianpacific", "sydney", "london", "gotthard", "shinkansen", "tgvalpes", "melbourne", "sanfrancisco"]
+const SHORT := {"gotthard": "The Gotthard Line", "logging": "Vancouver Island Log Run", "mining": "Pilbara Iron Ore", "coal": "Jingpeng Pass", "rathole": "The Rathole", "overland": "The Overland Route", "scotsman": "The Flying Scotsman", "mountain": "Rocky Mountaineer", "highlands": "The Jacobite", "limiteds": "The Chicago Limiteds", "superchief": "Super Chief", "indianpacific": "Indian Pacific", "sydney": "T1 North Shore Line", "london": "London Commuter Line", "shinkansen": "Tōkaidō Shinkansen", "tgvalpes": "TGV Paris to the Alps", "melbourne": "Melbourne City Circle", "sanfrancisco": "Powell-Hyde Cable Car"}
+const WHERE := {"gotthard": "Zürich → Wassen → Lugano", "logging": "Forest yard → Nanaimo dock", "mining": "Pilbara mine → Port Hedland", "coal": "Daban → Simingyi → Jingpeng", "rathole": "Cincinnati → Chattanooga", "overland": "Cheyenne → Sherman Hill → Ogden", "scotsman": "London King's Cross → York → Edinburgh",
 	"mountain": "Vancouver → Kamloops → Banff · two days", "highlands": "Fort William → Mallaig · steam by day, or the sleeper", "limiteds": "Chicago → Washington, or New York · 1938", "superchief": "Chicago → Albuquerque → Los Angeles · 1950, two nights", "indianpacific": "Perth → Nullarbor → Sydney · two nights", "london": "Liverpool Street → Chingford · day or night", "sydney": "Town Hall → Hornsby · 11 stations", "tgvalpes": "Paris → the snowy Alps, or Lyon", "shinkansen": "Tokyo → Kyoto → Shin-Osaka", "melbourne": "Flinders St → Docklands → La Trobe St → Parliament", "sanfrancisco": "Union Square → Nob Hill → Fisherman's Wharf"}
 
 ## where a train goes when its engine has a road of its own on the line
@@ -368,7 +368,13 @@ func jobs_in(cat: String) -> Array:
 
 ## the lines an engine works
 func jobs_of(eng: String) -> Array:
-	return jobs_in(_eng(eng).cat).filter(func(id): return engines_for(id).has(eng))
+	var js := jobs_in(_eng(eng).cat).filter(func(id): return engines_for(id).has(eng))
+	for id in js:   # the engine's own line first
+		if _job(id).eng == eng:
+			js.erase(id)
+			js.push_front(id)
+			break
+	return js
 
 ## the engines of a category that have a line to run on, in the order of their lines
 func engines_in(cat: String) -> Array:
@@ -483,6 +489,7 @@ func _select_job(id: String) -> void:
 func _select_eng(id: String) -> void:
 	eng_id = id
 	seen[cat_id] = id
+	job_id = ""   # its own line first
 	_details()
 
 func render() -> void:
