@@ -12,7 +12,8 @@ class Veh extends Node3D:
 	var parts: Array = [] # {n, kind, x,y,z, r, side, a}
 	var inter: GeometryInstance3D
 	var load := 0.0
-	var ck := 0           # a container flatcar's box colour (container.js CTN)
+	var car := ""         # what kind of car (flat, box, hop, stock...)
+	var ck := 0           # a flatcar's kind of load (rathole.js rhLoad)
 	var wa := 0.0
 	var sc := 0.0
 	var is_eng := false
@@ -92,6 +93,8 @@ void fragment(){ vec2 q = abs(UV - .5) * 2.; ALBEDO = vec3(0.); ALPHA = .5 * (1.
 					else:
 						n.visible = load >= 1.0
 						n.position = Vector3(p.x, p.y, p.z)
+				"door":   # a boxcar's sliding door: open until the car is loaded
+					n.position = Vector3(p.x, p.y, p.z + p.r * (1.0 - load))
 				_:
 					if rod.is_empty():
 						continue
@@ -170,8 +173,9 @@ func build(job: Dictionary) -> void:
 		keys.append("rearcab_" + id)
 	for k in keys:
 		var v := Veh.new(pk, V[k])
-		if k.begins_with("flat|"):   # a container flatcar: the colour of the box it carries
+		if k.begins_with("flat|"):   # a flatcar: the kind of load it carries
 			v.ck = int(k.get_slice("|", 1))
+		v.car = k.get_slice("|", 0)
 		add_child(v)
 		vehs.append(v)
 	vehs[0].is_eng = true
@@ -198,6 +202,7 @@ func build(job: Dictionary) -> void:
 		hl.setup(e, e.lamps)
 		if id == "electric" or id in PUSH_PULL:
 			var hr := Headlights.new()
+			hl.end_dir = 1
 			hr.end_dir = -1
 			var rv: Veh = vehs[vehs.size() - 1]
 			hr.setup(rv, e.lamps)
