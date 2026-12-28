@@ -95,12 +95,8 @@ func _ready() -> void:
 		icons[k] = LRData.ui_texture("icon_" + k)
 	for e in LR.engines:
 		tex[e.id] = LRData.ui_texture("hero_" + e.id)
-		if tex[e.id] == null:
-			tex[e.id] = LRData.ui_texture("thumb_" + e.id)
 	for j in LR.job_list:
 		tex[j.id] = LRData.ui_texture("hero_" + j.id)
-		if tex[j.id] == null:
-			tex[j.id] = LRData.ui_texture("job_" + j.id)
 	var bg := ColorRect.new()
 	bg.color = BG
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

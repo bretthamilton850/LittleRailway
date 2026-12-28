@@ -9,10 +9,8 @@
    (SITES.turns with `ends`: the driver changes ends and s is mirrored about the buffers).
    The centre line CHC carries it all: the two tracks lie chH(c) either side of it, c metres from the buffers. */
 const CH_G=5,CH_RAIL=12,CH_LOW=5.72;              // the ground, the rails on the structure, the rails at street level
-const CH_LOOP=[0,0,400,606];                      // Wells, Lake, Wabash, Van Buren
 const CH_NS=[[-154,'Wacker'],[-82,'Franklin'],[0,'Wells'],[77,'LaSalle'],[154,'Clark'],[226,'Dearborn'],[308,'State'],[400,'Wabash'],[487,'Michigan']];
 const CH_EW=[[-62,'Wacker'],[0,'Lake'],[83,'Randolph'],[172,'Washington'],[255,'Madison'],[344,'Monroe'],[434,'Adams'],[516,'Jackson'],[606,'Van Buren'],[700,'Ida B. Wells']];
-const CH_TIP=[-1730,-2405];
 /* the way in, as corners with radii */
 const CH_WAY=[[-1730,-2405,0],[-843,-2405,60],[-843,-1780,60],[-387,-1780,60],[-387,-890,60],[-106,-890,60],[-106,-650,120],[-41,-545,120],[-41,-425,110],[0,-345,110],[0,0,0]];
 /* corners rounded off with arcs, a point every st metres: [x, z] */
@@ -37,7 +35,6 @@ function chRib(g,p,lat,prof,s0,s1,o){const a=Math.max(0,Math.round(s0/p.ds)),b=M
 
 let CHC=null;   // the centre line, with c along it
 const chWayPts=()=>chRound(CH_WAY,5);
-const chLoopPts=()=>chRound([[0,0,30],[0,606,30],[400,606,30],[400,0,30]],5,true);
 /* half the distance between the two tracks, c metres from Kimball's buffers: together in the terminus, 4.2 m apart along the
    line, wide apart for the four tracks of the main line, wider still round the island platforms */
 let CH_C={};

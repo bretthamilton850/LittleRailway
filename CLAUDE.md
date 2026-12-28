@@ -3,7 +3,7 @@
 ## Where things live
 - `godot/`: the game (Godot 4.3). `godot/data/` holds everything baked for it.
 - `models/`: the JavaScript that builds every engine, wagon, route, prop and texture in code. It is not a game of its own: `tools/export_godot.py` loads it (`models/export.html`) in headless Chromium and bakes it into `godot/data/` (`.json`, `.bin`, `.pngd`). Change a model or route here, then re-export.
-- The HUD art in `godot/data/ui/` (gauges, lever, brake, pull cord, camera buttons, `layout.json`, the old `thumb_`/`job_` pictures) and the clips in `godot/data/snd/` that `tools/make_sounds.py` doesn't make were recorded once from the old web version, which has been removed. They are fixed assets now: edit them as images or sounds, or draw new ones in the Godot HUD.
+- The HUD art in `godot/data/ui/` (gauges, lever, brake, pull cord, camera buttons, `layout.json`) and the clips in `godot/data/snd/` that `tools/make_sounds.py` doesn't make were recorded once from the old web version, which has been removed. They are fixed assets now: edit them as images or sounds, or draw new ones in the Godot HUD.
 - Run the exporter with an installed Chrome by setting `CHROME=/path/to/chrome` when Playwright's own Chromium isn't there.
 
 ## Categories
@@ -34,7 +34,7 @@ Commuter and high-speed trains and lines are passenger ones with a `fit` (`commu
 |           | sanfrancisco       | San Francisco cable car, Powell-Hyde (cablecar) |
 |           | lisboa             | Carris Remodelado 543 (remodelado) |
 
-An engine on no route isn't shown in the menu; put its id in a route's `engs` to bring it back (then `tools/patch_jobs.py`). A job with an `engs` list is worked only by those engines (world.js `enginesFor`, menu.gd `engines_for`, check_platforms.py). There is no preview mode: a track with no engine of its own isn't offered (menu.gd `jobs_in` leaves out a job whose `engs` is empty; add the new engine's id there to bring it back).
+An engine on no route isn't shown in the menu; put its id in a route's `engs` to bring it back (then `tools/patch_jobs.py`). A job with an `engs` list is worked only by those engines (menu.gd `engines_for`, check_platforms.py). There is no preview mode: a track with no engine of its own isn't offered (menu.gd `jobs_in` leaves out a job whose `engs` is empty; add the new engine's id there to bring it back).
 
 ## Routes and their settings
 Route names live in `JOBS` (world.js) and the menu's `SHORT`/`WHERE` (menu.gd); weather odds per route in `weather.gd` `CHANCE`. Re-export `vehicles` after renaming (it carries the job names). To change only the jobs (a new route) without redrawing every vehicle atlas, `python3 tools/patch_jobs.py` copies `ENGINES`/`JOBS` into `vehicles.json`.
@@ -359,6 +359,7 @@ The Godot HUD shows a numbered dial face `gauge_<look>_<dial>` (`godot/data/ui/`
 - Other trams (`melTraffic` `tlanes`, exported as lanes with `tram:true`, `stops` and `next`; traffic.gd `_spawn_tram`, `_place_tram`): Z3s and G classes only (`TRAM_KEYS`; the W8s are the City Circle's own), the G's three sections each laid on its own chord. They run anticlockwise on the inner track (about one every 600 m) and up and down William, Elizabeth and Swanston Streets (the north-going on the west track; William and Elizabeth turn back short of Flinders St, Swanston runs on to Princes Bridge, its rails drawn that far). The cross-street lines are shuttles: at a line's end the tram stands 20 s, then changes ends (`rev`: sections in the other order, each turned round) onto the other track's lane (`next`) when its start is clear and nobody is within 70 m to see the hop. They follow one another like the cars, obey the lights (`m` round the route, `c` across it), wait while the City Circle tram is across their way, and dwell 14 s at each stop; the inner track's stops are mid-block, clear of every intersection.
 - Keep the box clear (`_limit`, `BOX`): no car or tram goes past its stop line unless there is room beyond the intersection for its whole length, so queues never block a crossing. Stops and line ends are set `GAP0` beyond the point so the following model actually reaches them. Loop lanes wrap `d` so each lane stays in order of position. Running into a cross-street tram crashes like a car (`_crash_tram`: both stop, the run restarts); the inner-track trams are on the other track and are not tested.
 - Nicholson St has a lane each way (`nLanes`): north from La Trobe St, south merging onto Spring St's (the join is gated by the lane's last entry), and its cross streets lanes across both tracks.
+- What it costs (traffic.gd `tick`): each light, and whether the tram is in the way, is worked out once a frame (`_look_round`); a vehicle over 150 m (`FAR`) from both the camera and the tram moves every 5th frame only, by the time saved up (`acc`). Before this the traffic was the dearest thing in the game. test.gd `costs()` times each part of a frame; `traffic_overlaps()` looks for cars standing in one another.
 - Cars: about 300 at a time (lanes round the route every ~55 m, cross streets every ~34 m, new ones every 4-10 s, at most 330).
 
 ## HUD

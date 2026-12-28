@@ -19,14 +19,9 @@ const basis=(X,Y,Z)=>[X[0],X[1],X[2],Y[0],Y[1],Y[2],Z[0],Z[1],Z[2]];
 const I4=m4R([1,0,0,0,1,0,0,0,1],[0,0,0]);
 function eul(r){const[a,b,c]=r;const ca=Math.cos(a),sa=Math.sin(a),cb=Math.cos(b),sb=Math.sin(b),cc=Math.cos(c),scc=Math.sin(c);
   return[cc*cb,scc*cb,-sb, cc*sb*sa-scc*ca,scc*sb*sa+cc*ca,cb*sa, cc*sb*ca+scc*sa,scc*sb*ca-cc*sa,cb*ca]}
-function persp(fy,as,n,f){const t=1/Math.tan(fy/2),o=new Float32Array(16);o[0]=t/as;o[5]=t;o[10]=(f+n)/(n-f);o[11]=-1;o[14]=2*f*n/(n-f);return o}
-function ortho(l,r,b,t,n,f){const o=new Float32Array(16);o[0]=2/(r-l);o[5]=2/(t-b);o[10]=-2/(f-n);o[12]=-(r+l)/(r-l);o[13]=-(t+b)/(t-b);o[14]=-(f+n)/(f-n);o[15]=1;return o}
-function lookAt(e,c,up){const z=nrm3(sub3(e,c)),x=nrm3(cross3(up,z)),y=cross3(z,x);return new Float32Array([x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-dot3(x,e),-dot3(y,e),-dot3(z,e),1])}
 const xf=(m,p)=>[m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12],m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13],m[2]*p[0]+m[6]*p[1]+m[10]*p[2]+m[14]];
-const xd=(m,p)=>[m[0]*p[0]+m[4]*p[1]+m[8]*p[2],m[1]*p[0]+m[5]*p[1]+m[9]*p[2],m[2]*p[0]+m[6]*p[1]+m[10]*p[2]];
 function planes(vp){const r=i=>[vp[i],vp[4+i],vp[8+i],vp[12+i]];const R=[r(0),r(1),r(2),r(3)],out=[];
   for(const[s,q]of[[1,R[0]],[-1,R[0]],[1,R[1]],[-1,R[1]],[1,R[2]],[-1,R[2]]]){const a=[R[3][0]+s*q[0],R[3][1]+s*q[1],R[3][2]+s*q[2],R[3][3]+s*q[3]];const l=Math.hypot(a[0],a[1],a[2]);out.push(a.map(v=>v/l))}return out}
-const sphereVis=(pl,c,r)=>{for(const p of pl)if(p[0]*c[0]+p[1]*c[1]+p[2]*c[2]+p[3]<-r)return false;return true};
 function rng(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function hash2(x,z,s){let h=(Math.imul(x|0,374761393)+Math.imul(z|0,668265263)+Math.imul(s|0,1442695041))|0;h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296}
 function vnoise(x,z,s){const xi=Math.floor(x),zi=Math.floor(z);let fx=x-xi,fz=z-zi;fx=fx*fx*(3-2*fx);fz=fz*fz*(3-2*fz);const a=hash2(xi,zi,s),b=hash2(xi+1,zi,s),c=hash2(xi,zi+1,s),d=hash2(xi+1,zi+1,s);return a+(b-a)*fx+(c-a)*fz+(a-b-c+d)*fx*fz}
@@ -62,20 +57,7 @@ setupShadow();
 
 /* HDR render target (multisampled) + bloom chain */
 const POST={w:0,h:0,samples:0,lv:[]};
-function colTex(w,h){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,EXT_F?gl.RGBA16F:gl.RGBA8,w,h,0,gl.RGBA,EXT_F?gl.HALF_FLOAT:gl.UNSIGNED_BYTE,null);
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);return t}
-function fbFor(t){const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);return f}
-function setupPost(w,h){const smp=Math.min(Q().samples,gl.getParameter(gl.MAX_SAMPLES));if(POST.w===w&&POST.h===h&&POST.samples===smp)return;
-  if(POST.msFB){gl.deleteFramebuffer(POST.msFB);gl.deleteRenderbuffer(POST.cRB);gl.deleteRenderbuffer(POST.dRB);gl.deleteFramebuffer(POST.resFB);gl.deleteTexture(POST.res);POST.lv.forEach(l=>{gl.deleteTexture(l.t);gl.deleteFramebuffer(l.f)})}
-  POST.w=w;POST.h=h;POST.samples=smp;
-  POST.msFB=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,POST.msFB);
-  POST.cRB=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,POST.cRB);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,smp,EXT_F?gl.RGBA16F:gl.RGBA8,w,h);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.RENDERBUFFER,POST.cRB);
-  POST.dRB=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,POST.dRB);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,smp,gl.DEPTH_COMPONENT24,w,h);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,POST.dRB);
-  POST.res=colTex(w,h);POST.resFB=fbFor(POST.res);POST.lv=[];let lw=w,lh=h;
-  for(let i=0;i<5;i++){lw=Math.max(1,lw>>1);lh=Math.max(1,lh>>1);const t=colTex(lw,lh);POST.lv.push({t,f:fbFor(t),w:lw,h:lh})}
-  gl.bindFramebuffer(gl.FRAMEBUFFER,null)}
 const FSVAO=gl.createVertexArray();{gl.bindVertexArray(FSVAO);const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,0,3,-1,0,-1,3,0]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);gl.bindVertexArray(null)}
-function fsPass(P,fb,w,h){gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(0,0,w,h);gl.useProgram(P.p);gl.bindVertexArray(FSVAO);gl.drawArrays(gl.TRIANGLES,0,3)}
 
 /* textures */
 function texParams(o={}){gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);const wr=o.repeat?gl.REPEAT:gl.CLAMP_TO_EDGE;gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,wr);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,wr);

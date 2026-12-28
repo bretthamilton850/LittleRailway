@@ -8,7 +8,6 @@
 const MAX_WAGONS=10;
 const MAX_CAT={commuter:6,tram:0};   // the most cars a category may run: commuter trains six, trams as built
 const maxWagons=fit=>MAX_CAT[fit]??MAX_WAGONS;
-const CATS={passenger:'Passenger',freight:'Freight',tram:'Tram'};
 const fitOf=x=>x.fit||x.cat;   // commuter and high-speed trains are passenger trains with a `fit` of their own: it sets the platforms, the most cars, and how fast they take a curve
 /* platform length (m) for each category: MAX_WAGONS of the longest engine in it, plus a few metres to stop in.
    passenger: InterCity 125, 2 power cars + 10 Mk3 coaches = 264 m;  commuter (six cars at most): Re 460 + 6 EW IV coaches + Bt = 207 m;
@@ -85,9 +84,6 @@ const JOBS=[
  {id:'shinkansen',cat:'passenger',fit:'highspeed',eng:'shinkansen',engs:['shinkansen','zero'],name:'Tōkaidō Shinkansen',kind:'metro',car:'coach',
   blurb:'Tokyo to Shin-Osaka by day: past Mount Fuji and over the Sekigahara pass to Kyoto, then along the Yodo river into Osaka.'}];
 
-/* the engines that can work a route, and the wagons a run with one of them hauls */
-function enginesFor(job){return ENGINES.filter(e=>e.cat===job.cat&&(!job.engs||job.engs.includes(e.id)))}   // job.engs: only these engines (the cable car runs only on its own line, the trams only in Melbourne)
-function consist(job,eng){return Array(eng.wagons).fill(job.car)}
 
 /* ---------- world state ---------- */
 let SC=null,LOC=null,TR=null,HF=null,GX0=0,GZ0=0,GNX=1,GNZ=1,TST=20;
@@ -496,18 +492,6 @@ function buildTrackside(s0,s1,o={}){const g=new GB();const R=rng(Math.round(s0*1
     g.box(dep,hh+(y1-y0),wd,{c:col,r:st[1],m:st[2],mode:9,R:RR,at:[x,y0+(hh+(y1-y0))/2,z]});g.box(dep+.5,.9,wd+.5,{c:0xa8a49c,r:.8,mode:3,R:RR,at:[x,y0+hh+(y1-y0)+.3,z]});
     if(R()<.5)g.box(dep*.3,2.6,wd*.3,{c:0x9aa0a6,r:.6,mode:6,R:RR,at:[x,y0+hh+(y1-y0)+1.6,z]});occupied.push([x,z,Math.max(wd,dep)*.55])}
   if(!g.empty)addStatic(g.mesh())}
-function buildCity(cx,cz,count,o={}){const g=new GB();const R=rng(Math.round(cx*3+cz)+11);const cols=o.cols||[0x9aa3ab,0xb9b2a4,0x7f8c99,0xc8c2b6,0x6f7a84,0xa8a094,0xd2d4d6];let placed=0,tries=0;
-  while(placed<count&&tries<count*30){tries++;const a=R()*6.283,r=Math.sqrt(R())*(o.radius||320);const x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r;const w=(o.w||16)+R()*(o.wv||16),d=(o.w||16)+R()*(o.wv||16);
-    const hgt=(o.h0||25)+Math.pow(R(),1.6)*(o.h1||110)*(1-.5*r/(o.radius||320));if(!okPlace(x,z,Math.max(w,d)*.72))continue;const[dd]=nearestTrack(x,z);if(dd<Math.max(w,d)*.7+10)continue;
-    const y0=Math.min(heightAt(x-w/2,z-d/2),heightAt(x+w/2,z+d/2),heightAt(x,z))-1;if(y0<SC.water+1)continue;const yaw=o.yaw!==undefined?o.yaw+(R()<.5?0:PI/2):R()*.4;const RR=eul([0,yaw,0]);
-    const c=cols[R()*cols.length|0];const sb=hgt>45&&R()<.45,h1=sb?hgt*(.55+R()*.2):hgt;
-    g.box(w+.6,5,d+.6,{c:0x3a4148,r:.25,m:.3,mode:9,R:RR,at:[x,y0+2.5,z]});g.box(w,h1-5,d,{c,r:.6,m:.15,mode:9,R:RR,at:[x,y0+5+(h1-5)/2,z]});
-    g.box(w+.4,1.1,d+.4,{c:0x8a8f94,r:.7,R:RR,at:[x,y0+h1+.55,z]});
-    if(sb){const w2=w*(.6+R()*.2),d2=d*(.6+R()*.2);g.box(w2,hgt-h1,d2,{c:cols[R()*cols.length|0],r:.5,m:.2,mode:9,R:RR,at:[x,y0+h1+(hgt-h1)/2,z]});g.box(w2+.4,1,d2+.4,{c:0x8a8f94,r:.7,R:RR,at:[x,y0+hgt+.5,z]})}
-    const top=y0+hgt+1;if(R()<.7)g.box(w*.35,3,d*.3,{c:0x9aa0a6,r:.6,mode:6,R:RR,at:[x-w*.12,top+1.5,z]});if(R()<.5)g.cyl(1.2,1.2,3,10,{c:0xb0b4b8,r:.5,m:.4,at:[x+w*.18,top+1.5,z+d*.15]});
-    if(hgt>80&&R()<.5)g.cyl(.15,.05,12,5,{c:0xd0d0d0,r:.4,m:.6,at:[x,top+6,z]});
-    occupied.push([x,z,Math.max(w,d)*.72]);placed++}
-  if(!g.empty)addStatic(g.mesh())}
 function buildRocks(spec,R){const g=new GB();const W=GNX*TST,Hh=GNZ*TST;let placed=0,tries=0;
   while(placed<spec.n&&tries<spec.n*20){tries++;const x=GX0+30+R()*(W-60),z=GZ0+30+R()*(Hh-60);const h=heightAt(x,z);if(h<SC.water+.5)continue;const[d]=nearestTrack(x,z);if(d<9)continue;
     if(R()>(spec.dens?spec.dens(x,z,h,d):1))continue;if(!okPlace(x,z,1.5))continue;const sz=spec.size[0]+Math.pow(R(),2.2)*(spec.size[1]-spec.size[0]);
@@ -543,11 +527,6 @@ function updatePeople(dt){if(!PEOPLE)return;const M=PEOPLE.mats;PEOPLE.list.forE
   const bob=(p.state==='board'||p.state==='alight')&&p.s>0?Math.abs(Math.sin(p.ph*9))*.06:0;
   const c=Math.cos(p.yaw)*p.s,sn=Math.sin(p.yaw)*p.s;M.set([c,0,-sn,0,0,p.s,0,0,sn,0,c,0,p.x,p.y+bob,p.z,1],k*16)});
   for(const m of[PEOPLE.a,PEOPLE.b]){gl.bindBuffer(gl.ARRAY_BUFFER,m.ibuf);gl.bufferSubData(gl.ARRAY_BUFFER,0,M)}}
-/* passengers step off first, then the waiting ones board */
-function swapPassengers(st,hasPax){let nb=0,na=0;const R=rng(Math.floor(TIME*100)+7);const off=p=>{p.state='alight';p.x=p.ex;p.z=p.ez;p.wait=.3+R()*1.2;na++};
-  for(const p of st.people.filter(p=>p.state==='gone'))if(R()<.7)off(p);
-  const wait=st.people.filter(p=>p.state==='idle'||p.state==='back');if(!na&&hasPax)for(const p of wait)if(R()<.4)off(p);
-  for(const p of wait)if(p.state!=='alight'){p.state='board';nb++}return{nb,na}}
 
 /* ---------- build ---------- */
 let FOGB=0;   // the lowest the haze reaches: a little under the lowest rail

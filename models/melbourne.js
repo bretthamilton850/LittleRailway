@@ -23,7 +23,6 @@ function melRoad(u,v){const vv=clamp(v,-40,900),uu=clamp(u,-600,1750);
   const lt=Math.exp(-(((v-804)/26)**4));
   const w=lerp(sstep(-240,-10,u),sstep(-430,-30,u),lt);
   return lerp(2.6,h,w)}
-const melG=(u,v,dy=0)=>{const[x,z]=mw(u,v);return[x,melRoad(u,v)+dy,z]};
 const melP=(u,v,y)=>{const[x,z]=mw(u,v);return[x,y,z]};
 /* the Yarra's north bank (v) at u, and its width */
 const yarraN=u=>-150-Math.max(0,u-1050)*.55-6*Math.sin(u/140);

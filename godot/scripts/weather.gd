@@ -155,9 +155,6 @@ static func roll(r: String) -> String:
 static func is_bad() -> bool:
 	return cur.cloud > 0.3 or cur.fog > 0.25
 
-static func is_wet() -> bool:
-	return cur.rain > 0.05
-
 ## how far you can see, as a share of a fine day
 static func vis_k() -> float:
 	var v := 1.0 - 0.5 * maxf(cur.rain, cur.snow)

@@ -551,14 +551,17 @@ func _pull_in(p: Vector3) -> Vector3:
 	var tr := LR.track
 	var bs := s
 	var bd := 1e12
-	var k := maxf(s - 60.0, 0.0)
-	while k <= minf(s + 60.0, tr.L):
-		var a := tr.at(k)
-		var d := Vector2(a.x - p.x, a.z - p.z).length_squared()
-		if d < bd:
-			bd = d
-			bs = k
-		k += 1.5
+	for pass_n in 2:   # the nearest point of the line: every 8 m, then closely round the best
+		var mid := s if pass_n == 0 else bs
+		var reach := 56.0 if pass_n == 0 else 7.0
+		var step := 8.0 if pass_n == 0 else 1.4
+		for n in int(2.0 * reach / step) + 1:
+			var k := clampf(mid - reach + n * step, 0.0, tr.L)
+			var a := tr.at(k)
+			var d := (a.x - p.x) * (a.x - p.x) + (a.z - p.z) * (a.z - p.z)
+			if d < bd:
+				bd = d
+				bs = k
 	var F := tr.fr_s(bs, 1.0, 0)
 	var c := tr.at(bs)
 	var rt := F.origin - c

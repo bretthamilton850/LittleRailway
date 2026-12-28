@@ -213,6 +213,9 @@ def save_textures(name, texs):
         with open(os.path.join(OUT, fn), 'wb') as f:
             f.write(base64.b64decode(t['png'].split(',', 1)[1]))
         names.append({'file': fn, 'flip': t.get('flip', 0), 'rep': bool(t.get('rep'))})
+    k = len(texs)   # ones left over from an earlier, bigger export
+    while os.path.exists(old := os.path.join(OUT, f'{name}_tex{k}.pngd')):
+        os.remove(old); k += 1
     return names
 
 def finish(name, js, bin_, world):

@@ -27,6 +27,7 @@ Pick passenger, freight or tram, flick through the engines, and drive one: load 
 | | Big Boy, DDA40X "Centennial" | The Overland Route (Cheyenne to Ogden) |
 | **Tram** | W8, Z3, G class | Melbourne City Circle |
 | | Cable car | San Francisco, Powell-Hyde |
+| | Remodelado 543 | Lisbon Tram 28 |
 
 Freight engines load at one end and unload at the other (logs onto a barge, ore into a ship, coal at the mine), then turn on the turntable and run round their wagons. Passenger trains stop at every station to let people off and on. The trams stop at the tram stops and give way at the traffic lights.
 

@@ -100,15 +100,6 @@ function makeBarge(s,lat){const F=frS(s,lat,0);F.at[1]=SC.water;const g=new GB()
 /* falling ore and other particles share the smoke sprites */
 function spawnP(p,v,o){if(SMK.list.length>=SMK.N)SMK.list.shift();SMK.list.push(Object.assign({p:p.slice(),v:v.slice(),age:0,life:1.6,s0:.5,s1:.9,sh:.4,a:.9,sd:Math.random(),g:9.8,tint:1},o))}
 
-/* English field boundaries: a patchwork of hawthorn hedgerows on a rough grid between the fields, here and there a
-   dry-stone wall; each run stops short of the line, roads, buildings and water */
-function buildHedgerows(R){const g=new GB();const STEP=130;
-  for(const along of[0,1])for(let a=-1100;a<=1100;a+=STEP)for(let b=-1000;b<1000;b+=STEP){if(R()<.35)continue;
-    const jit=(R()-.5)*30,stone=R()<.15,L=STEP;
-    for(let k=0;k<L/4;k++){const t=b+k*4,px=along?a+jit:t,pz=along?t:a+jit;if(nearestTrack(px,pz)[0]<14||!okPlace(px,pz,1.5))continue;const y=heightAt(px,pz);if(y<SC.water+.6)continue;
-      if(stone)g.box(4.1,.9,.6,{c:0x9a9284,r:.95,mode:3,rot:[0,along?PI/2:0,0],at:[px,y+.4,pz]});
-      else g.add(sphP(1,6,4),{c:R()<.5?0x2f4a24:0x37542a,r:.9,s:[2.5,1.1+R()*.35,1.15],rot:[0,along?PI/2:0,0],at:[px,y+.8,pz]})}}
-  addStatic(g.mesh())}
 /* a village church: a grey stone nave with a slate roof and a square tower with a slender spire, beside the station */
 function buildChurch(st){if(!st)return;let F=null;for(const[ds,lat]of[[90,-60],[90,60],[-90,-70],[-90,70],[150,-80],[150,80]]){const f=onGround(frS(st.s+ds,lat,0));if(okPlace(f.at[0],f.at[2],16)){F=f;break}}if(!F)return;const P=lp=>placeIn(F,lp);const g=new GB(),S={c:0xa39c8e,r:.95,mode:3};
   g.box(9,8,22,{...S,R:F.R,at:P([0,4,0])});g.add(roofP(),{c:0x4a4e56,r:.7,mode:8,s:[10,4.5,22.4],R:F.R,at:P([0,8,0])});
@@ -127,74 +118,6 @@ function cropField(fg,x0,z0,nx,nz,col){const c0=Math.round((x0-GX0)/TST),r0=Math
 function fieldOk(x0,z0,nx,nz){let lo=1e9,hi=-1e9;for(let r=0;r<=nz;r++)for(let c=0;c<=nx;c++){const x=x0+c*TST,z=z0+r*TST;const h=heightAt(x,z);if(h<SC.water+1)return false;lo=Math.min(lo,h);hi=Math.max(hi,h);
     if(nearestTrack(x,z)[0]<30)return false;for(const o of occupied)if((o[0]-x)**2+(o[1]-z)**2<(o[2]+6)**2)return false}
   return hi-lo<14}
-function fenceLine(g,a,b){const L=Math.hypot(b[0]-a[0],b[1]-a[1]),k=Math.max(1,Math.round(L/10));let prev=null;
-  for(let j=0;j<=k;j++){const x=a[0]+(b[0]-a[0])*j/k,z=a[1]+(b[1]-a[1])*j/k,y=heightAt(x,z);g.box(.12,1.2,.12,{c:0x6e5a40,r:.9,at:[x,y+.5,z]});
-    if(prev&&j%2===0)g.seg([prev[0],prev[1]+1.0,prev[2]],[x,y+1.0,z],.05,{c:0x8a8478,r:.6,m:.4});if(j%2===0)prev=[x,y,z]}}
-function buildFarm(g,fg,x,z,R){const y=heightAt(x,z);const yaw=R()*6.28,RR=eul([0,yaw,0]);const P=lp=>[x+RR[0]*lp[0]+RR[6]*lp[2],y+lp[1],z+RR[2]*lp[0]+RR[8]*lp[2]];
-  const PG=lp=>{const q=P(lp);return[q[0],heightAt(q[0],q[2])+lp[1],q[2]]};
-  // farmhouse: weatherboard with an iron roof and a verandah all round
-  const wc=[0xeee8d8,0xe6dcc2,0xd8d0bc,0xb9c4b8][R()*4|0],rc=[0x8a3a2a,0x9aa3a8,0x4f6a4a,0x6b6e72][R()*4|0];
-  g.box(11,4.2,9,{c:wc,r:.85,mode:2,R:RR,at:P([0,1.6,0])});g.add(roofP(),{c:rc,r:.5,m:.3,mode:11,s:[14,3,12],R:RR,at:P([0,3.7,0])});
-  for(const a of[-1,1])for(const b of[-1,1])g.box(.14,2.6,.14,{c:0xf2eee4,r:.6,R:RR,at:P([a*6.8,1.3,b*5.8])});
-  g.box(.8,2.6,.8,{c:0x9a5236,r:.9,mode:4,R:RR,at:P([-2.5,5.8,1])});
-  for(const xx of[-3,3]){g.add(quadP(1.2,1.5),{c:0x1e2a33,r:.1,m:.4,R:RR,at:P([xx,2.2,4.53])});g.add(quadP(1.2,1.5),{c:0x1e2a33,r:.1,m:.4,R:mulR(RR,eul([0,Math.PI,0])),at:P([xx,2.2,-4.53])})}
-  g.add(quadP(1.1,2.1),{c:0x6a2a24,r:.6,R:RR,at:P([0,1.35,4.53])});g.add(sphP(1,8,6),{c:0x3d6a2a,r:.9,s:[2.4,1.6,2.4],at:PG([7.5,1.2,-6])});
-  // barn, silos, a windmill, hay
-  const bx=-20-R()*6,bz=(R()-.5)*16,RB=mulR(RR,eul([0,R()<.5?0:Math.PI/2,0]));const PB=lp=>{const q=P([bx,0,bz]);return[q[0]+RB[0]*lp[0]+RB[6]*lp[2],heightAt(q[0],q[2])+lp[1],q[2]+RB[2]*lp[0]+RB[8]*lp[2]]};
-  const barnC=[0x8a2e24,0x9aa3a8,0x7a4a30][R()*3|0];g.box(12,6,18,{c:barnC,r:.6,m:barnC===0x9aa3a8?.4:0,mode:barnC===0x7a4a30?2:11,R:RB,at:PB([0,2.6,0])});
-  g.add(roofP(),{c:0x8a9296,r:.5,m:.4,mode:11,s:[13,3.6,18.6],R:RB,at:PB([0,5.6,0])});g.add(quadP(5,4.6),{c:0x3a2a20,r:.8,mode:2,R:RB,at:PB([0,2.3,9.03])});
-  for(const d of[[-.9,0],[.9,0]])g.add(quadP(.14,4.6),{c:0xf2eee4,r:.6,R:RB,at:PB([d[0]*2.5,2.3,9.05])});
-  if(R()<.75)for(let k=0;k<(R()<.5?1:2);k++){const sp=PB([8.5,0,-5+k*5.5]);g.cyl(2.2,2.2,11,14,{c:0xb8bec2,r:.35,m:.6,mode:11,at:[sp[0],sp[1]+5.5,sp[2]]});g.cyl(2.3,.3,1.8,14,{c:0xa8aeb2,r:.35,m:.6,at:[sp[0],sp[1]+11.9,sp[2]]})}
-  if(R()<.6){const wp=PG([14+R()*6,0,10+R()*6]);for(const a of[0,1,2,3]){const q=a*Math.PI/2+Math.PI/4;g.seg([wp[0]+Math.cos(q)*1.6,wp[1],wp[2]+Math.sin(q)*1.6],[wp[0]+Math.cos(q)*.25,wp[1]+9,wp[2]+Math.sin(q)*.25],.12,{c:0x8a8f94,r:.5,m:.5})}
-    const ra=R()*6.28,fd=[Math.sin(ra),0,Math.cos(ra)],hub=[wp[0]+fd[0]*.4,wp[1]+9.3,wp[2]+fd[2]*.4];for(let b=0;b<12;b++){const a=b/12*6.283,side=cross3([0,1,0],fd);const tip=[hub[0]+side[0]*Math.cos(a)*1.8,hub[1]+Math.sin(a)*1.8,hub[2]+side[2]*Math.cos(a)*1.8];g.seg(hub,tip,.09,{c:0xd8dcde,r:.4,m:.5})}
-    g.seg([hub[0]-fd[0]*.4,hub[1],hub[2]-fd[2]*.4],[hub[0]-fd[0]*2.4,hub[1],hub[2]-fd[2]*2.4],.08,{c:0x8a8f94,r:.5,m:.5});g.cyl(1.6,1.6,1.4,12,{c:0x9aa3a8,r:.4,m:.5,mode:11,at:[wp[0]+3,wp[1]+.7,wp[2]]})}
-  for(let k=0;k<3+(R()*5|0);k++){const hp=PG([bx+(R()-.5)*14,0,bz+14+R()*8]);g.cz(.75,1.2,{c:0xc8a85a,r:.95,mode:2,R:eul([0,R()*3,0]),at:[hp[0],hp[1]+.72,hp[2]]},12)}
-  occupied.push([x,z,9],[...(()=>{const q=P([bx,0,bz]);return[q[0],q[2]]})(),12],[x,z,24]);
-  // patchwork fields round the farm, each with a post-and-wire fence
-  const COLS=[0x8a7840,0x9a8650,0x5a4026,0x4e3a26,0x4e6a2e,0x5f7436,0x7a7a3a];let nf=0;
-  for(let t=0;t<14&&nf<5;t++){const nx=3+(R()*4|0),nz=3+(R()*3|0),a=R()*6.28,dd=60+R()*90;const x0=Math.round((x+Math.cos(a)*dd-nx*TST/2-GX0)/TST)*TST+GX0,z0=Math.round((z+Math.sin(a)*dd-nz*TST/2-GZ0)/TST)*TST+GZ0;
-    if(!fieldOk(x0,z0,nx,nz))continue;if(!cropField(fg,x0,z0,nx,nz,COLS[R()*COLS.length|0]))continue;nf++;
-    const X1=x0+nx*TST,Z1=z0+nz*TST;fenceLine(g,[x0,z0],[X1,z0]);fenceLine(g,[X1,z0],[X1,Z1]);fenceLine(g,[X1,Z1],[x0,Z1]);fenceLine(g,[x0,Z1],[x0,z0]);
-    for(let r=0;r<=nz;r++)for(let c=0;c<=nx;c++)occupied.push([x0+c*TST,z0+r*TST,TST*.55]);
-    if(R()<.4)for(let k=0;k<5;k++){const cx=x0+TST*.5+R()*(nx-1)*TST,cz=z0+TST*.5+R()*(nz-1)*TST;g.cz(.7,1.2,{c:0xc8a85a,r:.95,mode:2,R:eul([0,R()*3,0]),at:[cx,heightAt(cx,cz)+.98,cz]},10)}}
-  // a few cattle in the home paddock
-  for(let k=0;k<4+(R()*4|0);k++){const cp=PG([25+R()*30,0,-25-R()*25]);const RC=eul([0,R()*6.28,0]);const C=lp=>[cp[0]+RC[0]*lp[0]+RC[6]*lp[2],cp[1]+lp[1],cp[2]+RC[2]*lp[0]+RC[8]*lp[2]];
-    const col=[0x3a2a20,0x6a3a24,0x2a2a28,0xe8e2d4][R()*4|0];g.box(.75,.8,1.7,{c:col,r:.9,R:RC,at:C([0,1.05,0])});g.box(.5,.5,.6,{c:col,r:.9,R:RC,at:C([0,1.25,1.05])});
-    for(const[a,b]of[[.25,.6],[-.25,.6],[.25,-.6],[-.25,-.6]])g.box(.16,.7,.16,{c:col,r:.9,R:RC,at:C([a,.35,b])})}}
-/* A village: a church with a spire, a pub, a general store and cottages round a crossroads, with a village green */
-function buildVillage(g,rd,x,z,R){const y=heightAt(x,z),yaw=R()*1.5,RR=eul([0,yaw,0]);const W=(u,v)=>[x+RR[0]*u+RR[6]*v,z+RR[2]*u+RR[8]*v];
-  for(const[du,dv,len,al]of[[0,0,180,'u'],[0,0,140,'v']])for(let t=-len/2;t<len/2;t+=10){const[px,pz]=al==='u'?W(du+t+5,dv):W(du,dv+t+5);if(nearestTrack(px,pz)[0]<12||heightAt(px,pz)<SC.water+.6)continue;
-    rd.box(al==='u'?10.3:7,1.2,al==='u'?7:10.3,{c:0x4a4a48,r:.85,mode:5,R:RR,at:[px,heightAt(px,pz)-.42,pz]})}
-  const bld=(u,v,face,fn)=>{const[px,pz]=W(u,v);if(!okPlace(px,pz,7)||nearestTrack(px,pz)[0]<18)return;const py=heightAt(px,pz);const RF=mulR(RR,eul([0,face,0]));const P=lp=>[px+RF[0]*lp[0]+RF[6]*lp[2],py+lp[1],pz+RF[2]*lp[0]+RF[8]*lp[2]];fn(P,RF);occupied.push([px,pz,8])};
-  // church
-  bld(-30,-20,0,(P,RF)=>{const ST={c:0xb8ac94,r:.9,mode:7};g.box(9,7,18,{...ST,R:RF,at:P([0,3,0])});g.add(roofP(),{c:0x4a4e56,r:.7,mode:8,s:[10,5,18.6],R:RF,at:P([0,6.5,0])});
-    g.box(5,13,5,{...ST,R:RF,at:P([0,6,11])});g.cyl(3.4,0,9,4,{c:0x4a4e56,r:.6,R:mulR(RF,eul([0,Math.PI/4,0])),at:P([0,17,11])});g.seg(P([0,21.5,11]),P([0,23,11]),.08,{c:0xc8a040,m:.8,r:.3});g.seg(P([-.5,22.6,11]),P([.5,22.6,11]),.08,{c:0xc8a040,m:.8,r:.3});
-    for(const z of[-5,-1,3])for(const s of[-1,1])g.add(quadP(1,2.6),{c:0x2a3a5a,r:.1,m:.4,R:mulR(RF,eul([0,s*Math.PI/2,0])),at:P([s*4.53,3.5,z])});g.add(quadP(1.8,3),{c:0x5a3422,r:.7,R:RF,at:P([0,1.5,13.53])})});
-  // pub on the corner, general store opposite
-  bld(14,-16,Math.PI,(P,RF)=>{g.box(14,7,9,{c:0xa85a3c,r:.88,mode:4,R:RF,at:P([0,3,0])});g.add(roofP(),{c:0x9aa3a8,r:.5,m:.4,mode:11,s:[15,2.6,10],R:mulR(RF,eul([0,Math.PI/2,0])),at:P([0,6.5,0])});
-    g.box(14.6,.15,2.6,{c:0x9aa3a8,r:.5,m:.4,mode:11,R:RF,at:P([0,3.4,5.8])});for(const xx of[-7,-3.5,0,3.5,7])g.box(.12,3.4,.12,{c:0x2f4a34,r:.5,R:RF,at:P([xx,1.7,7])});
-    for(const xx of[-5,-2,2,5])for(const yy of[1.6,4.8])g.add(quadP(1.2,1.5),{c:0x1e2a33,r:.1,m:.4,R:RF,at:P([xx,yy,4.53])});g.box(3,.8,.1,{c:0x2f4a34,r:.6,R:RF,at:P([0,6.2,4.6])})});
-  bld(16,16,0,(P,RF)=>{g.box(10,5,8,{c:0xe6dcc2,r:.85,mode:2,R:RF,at:P([0,2,0])});g.box(10.2,2.2,.2,{c:0xe6dcc2,r:.85,R:RF,at:P([0,5.4,4])});g.add(roofP(),{c:0x8a3a2a,r:.5,m:.3,mode:11,s:[11,2,9],R:mulR(RF,eul([0,Math.PI/2,0])),at:P([0,4.5,-.3])});
-    g.add(quadP(3.4,1.8),{c:0x1e2a33,r:.1,m:.4,R:RF,at:P([-2.4,1.6,4.03])});g.add(quadP(3.4,1.8),{c:0x1e2a33,r:.1,m:.4,R:RF,at:P([2.4,1.6,4.03])});g.add(quadP(1,2.2),{c:0x2f4f6a,r:.6,R:RF,at:P([0,1.1,4.04])});
-    g.box(10.4,.12,2.4,{c:0x8a3a2a,r:.5,m:.3,mode:11,R:RF,at:P([0,3,5.1])})});
-  // village green with a war memorial and a couple of big trees
-  {const[gx,gz]=W(-26,22);if(okPlace(gx,gz,12)){const gy=heightAt(gx,gz);g.box(1.4,.6,1.4,{c:0xb8ac94,r:.9,mode:7,at:[gx,gy+.3,gz]});g.box(.7,3.2,.7,{c:0xc8bca4,r:.9,mode:7,at:[gx,gy+2.2,gz]});
-    for(const[a,b]of[[8,6],[-7,-5]])(SC.extraTrees=SC.extraTrees||[]).push([gx+a,gz+b,'round']);occupied.push([gx,gz,14])}}
-  // cottages along the roads
-  const WC=[0xeee8d8,0xe6dcc2,0xa85a3c,0xc9a37a,0xd8cdb4],RCL=[0x8a3a2a,0x5a5d66,0x9aa3a8,0x6e3a2a];
-  for(let k=0;k<26;k++){const al=R()<.6,t=(R()-.5)*(al?160:120),side=R()<.5?1:-1;const u=al?t:side*14,v=al?side*14:t;if(Math.abs(u)<20&&Math.abs(v)<20)continue;
-    bld(u,v,al?(side>0?Math.PI:0):(side>0?-Math.PI/2:Math.PI/2),(P,RF)=>{const w=7+R()*2,d=6+R()*2,hh=3+R()*.5,wc=WC[R()*WC.length|0],rc=RCL[R()*RCL.length|0];
-      g.box(w,hh+1,d,{c:wc,r:.88,mode:wc===0xa85a3c?4:2,R:RF,at:P([0,hh/2-.3,0])});g.add(roofP(),{c:rc,r:.6,m:rc===0x9aa3a8?.4:0,mode:rc===0x9aa3a8?11:8,s:[d+.7,2.2,w+.7],R:mulR(RF,eul([0,Math.PI/2,0])),at:P([0,hh-.02,0])});
-      for(const xx of[-w/4-.3,w/4+.4])g.add(quadP(1.1,1.3),{c:0x1e2a33,r:.1,m:.4,R:RF,at:P([xx,hh*.55,d/2+.03])});g.add(quadP(1,2),{c:[0x5a3422,0x2f4f6a,0x7a2a22,0x3d5a3a][R()*4|0],r:.6,R:RF,at:P([0,1,d/2+.03])});
-      if(R()<.6)g.box(.6,1.8,.6,{c:0x9a5236,r:.9,mode:4,R:RF,at:P([w/3,hh+1,-d/5])});if(R()<.5)g.box(w+3,.9,.1,{c:0xf2efe6,r:.7,R:RF,at:P([0,.45,d/2+3])})})}}
-function buildCountryside(R){const g=new GB(),fg=new GB(),rd=new GB();
-  // villages halfway between each pair of stations, well off the line
-  for(let k=0;k<STN.length;k++){const a=STN[k],b=STN[(k+1)%STN.length];let sm=(a.s+b.s)/2;if(b.s<a.s)sm=((a.s+b.s+TR.L)/2)%TR.L;
-    for(const lat of[170,-170,230,-230]){const F=frS(sm,lat,0);const[x,z]=[F.at[0],F.at[2]];if(Math.hypot(x,z)>1150||heightAt(x,z)<SC.water+2||!okPlace(x,z,60))continue;buildVillage(g,rd,x,z,R);break}}
-  // farms over the open country, inside the ring of hills
-  let nf=0;for(let t=0;t<2500&&nf<26;t++){const a=R()*6.283,r=200+R()*950;const x=Math.cos(a)*r,z=Math.sin(a)*r*.85;const h=heightAt(x,z);if(h<SC.water+1.5||nearestTrack(x,z)[0]<55||!okPlace(x,z,35))continue;
-    let lo=1e9,hi=-1e9;for(const[dx,dz]of[[-15,-15],[15,-15],[-15,15],[15,15]]){const hh=heightAt(x+dx,z+dz);lo=Math.min(lo,hh);hi=Math.max(hi,hh)}if(hi-lo>6)continue;buildFarm(g,fg,x,z,R);nf++}window.__farms=nf;
-  if(!fg.empty)addStatic(fg.mesh({cast:false}));if(!rd.empty)addStatic(rd.mesh({cast:false}));if(!g.empty)addStatic(g.mesh())}
 
 /* ---------- mine load-out bin, dump station, conveyor, ship ---------- */
 function makeOreLumps(n){const g=new GB();g.add(sphP(.45,8,6,(x,y,z)=>.8+.4*hash2(Math.round(x*9),Math.round(z*9),Math.round(y*9))),{c:0x8a3b1f,r:.9});const mats=new Float32Array(n*16),cols=new Float32Array(n*3);for(let k=0;k<n;k++){cols.set([.8+hash2(k,1,3)*.4,.8,.8],k*3)}
@@ -835,40 +758,6 @@ function sceneSydney(){SYD_AT=[0,0];URB=[['Central',650],['Town Hall',550],['Wyn
    ~28 km, mostly west to east: Shin-Minami (a big modern city) -> rice paddies and farm villages -> a mountain valley,
    climbing to about 80 m and down again -> along a river with forest on the far side of the line -> over the river on
    a long bridge -> Kitagawa. Gentle curves only (it's laid out for 300 km/h). */
-const SHK_PTS=[[-14200,12,0],[-12600,12,40],[-11000,13,0],[-9000,15,-120],[-7000,17,-90],[-5000,22,40],[-3600,34,90],[-2000,58,10],[0,80,-100],
-  [2000,60,-60],[3300,40,0],[4800,24,10],[6600,18,70],[8500,16,40],[10000,15,0],[11000,16,-280],[12100,14,-620],[14200,12,-700]];
-function shkAt(x){const P=SHK_PTS;if(x<=P[0][0])return[P[0][1],P[0][2]];for(let k=0;k<P.length-1;k++){const a=P[k],b=P[k+1];if(x<=b[0]){const t=(x-a[0])/(b[0]-a[0]),u=t*t*(3-2*t);return[lerp(a[1],b[1],u),lerp(a[2],b[2],u)]}}const L=P[P.length-1];return[L[1],L[2]]}
-/* the river: alongside the line on its south side through the river section, then on east under the bridge */
-function shkRiverZ(x){return x<10000?shkAt(x)[1]-190+18*Math.sin(x/530):-190+26*Math.sin(x/700)}
-const shkRiverOn=x=>sstep(2900,3500,x);
-const SHK_VALLEY=x=>sstep(-4600,-3400,x)*(1-sstep(2800,4300,x));
-function sceneShinkansen(){
-  return{id:'shinkansen',closed:false,cell:24,margin:1300,flatW:30,water:0,water3:0x14485a,wshallow:0x3c8f8a,grass:true,ballast:0x8a867e,sleeper:0x6d6a66,bridgeCol:0x8a9096,
-  sky:{top:0x3d7fd0,hor:0xcfe0ee,sun:[.4,.6,.35],sunC:0xfff3e0,gnd:0x6a7a58,cloud:.5,exp:.84,fog:1/3200},
-  g:{snowL:-999,sandL:-999},tp:{grassA:0x3f6a2c,grassB:0x6a8c3a,dry:0x9a9a58,rock:0x6e6a64,snow:0xffffff,sand:0xb8a882,grav:0x7a7268},
-  pts:SHK_PTS,
-  nat(x,z){const[ty,tz]=shkAt(x);const dz=Math.abs(z-tz);
-    // the land round the line sits a little below it and rolls gently; the valley walls rise steeply either side
-    let h=ty-2.5+fbm(x/600,z/600,3,141)*7+fbm(x/120,z/120,2,142)*1.5;
-    const v=SHK_VALLEY(x);h+=v*sstep(240,900,dz)*(300+220*fbm(x/400,z/400,3,143))*(.75+.25*sstep(-2500,-1000,x));
-    h+=(1-v)*sstep(1400,2600,dz)*(60+60*fbm(x/700,z/700,2,144));
-    // the river channel
-    const on=shkRiverOn(x);if(on>0){const rz=shkRiverZ(x),d=Math.abs(z-rz);const bed=-3.5+Math.min(d,40)*.02;h=lerp(h,bed,on*(1-sstep(38,86,d)))}
-    return h},
-  flags(){},flatStations:true,post:(x,z,h)=>applyFlatSpots(x,z,h),
-  paveF(x,z){const c1=Math.hypot(x+13300,z-80),c2=Math.hypot(x-13300,z+760);return .55*Math.max(1-sstep(700,950,c1),1-sstep(560,800,c2))},grassK(x,z){return 1-this.paveF(x,z)/.6},
-  stations:[{name:'Shin-Minami',at:[-13650,30],len:platLen('shinkansen'),style:'city',people0:40},{name:'Kitagawa',at:[13650,-700],len:platLen('shinkansen'),style:'city',people0:36}],
-  rocks:{n:700,cols:[0x8d8c88,0x7a7a78,0x9c9a94],size:[.5,2.8],dens:(x,z,h)=>SHK_VALLEY(x)*sstep(30,140,h-shkAt(x)[0])},
-  /* forest along the river on the north side of the line, pines up the valley walls, a few trees in the farmland */
-  trees:{n:26000,t:[['round',.5],['pine',.42],['bush',.08]],pick:(x,z,h,t)=>SHK_VALLEY(x)>.5&&t==='round'?'pine':t,
-    dens:(x,z,h,d)=>{const[ty,tz]=shkAt(x);if(shkRiverOn(x)>0&&Math.abs(z-shkRiverZ(x))<95)return 0;if(Math.abs(x)>11800&&Math.abs(z-tz)<1100)return 0;
-      const front=d<22?.38:1;const v=SHK_VALLEY(x);if(v>.3)return front*v*(h-ty<300?.75:.25);
-      const forest=sstep(3400,4200,x)*(1-sstep(10300,10900,x))*sstep(10,40,z-tz);if(forest>0)return front*forest;
-      return front*(x<-11000?0:.05)}},
-  decorate(R){const A=STN[0],B=STN[1];
-    for(const[st,c,r,hm]of[[A,[-13250,240],880,240],[B,[13350,-980],720,200]]){buildDistrict(c[0],c[1],{radius:r,hmax:hm,yaw:-.02,tree:'round',park:.04,dense:true,towers:1.1});buildShinStation(st)}
-    buildTrackside(0,TR.L,{w:s=>{const p=trackAt(s);return Math.abs(p[0])>11300?1:0},gap:28,towers:.8});
-    buildShinFarmland(R);buildRiverside(R);buildNoiseWalls()}}}
 /* the station: a long island platform under a white wave-form roof, glass screens along the platform edges, and a
    glass-and-steel concourse building beside the tracks */
 function buildShinStation(st){const g=new GB(),gl=new GB();const i0=sI(st.s-st.len/2),n=Math.round(st.len/TR.ds);
@@ -881,41 +770,6 @@ function buildShinStation(st){const g=new GB(),gl=new GB();const i0=sI(st.s-st.l
   g.box(30,1,96,{c:0xf2f3f1,r:.4,R:Fb.R,at:Q([0,18.5,0])});for(let z=-42;z<=42;z+=12)g.box(.6,18,.6,{c:0x9aa0a6,r:.4,m:.5,R:Fb.R,at:Q([13.4,9,z])});
   g.box(4,.6,30,{c:0xf2f3f1,r:.4,R:Fb.R,at:Q([-15,4.5,0])});occupied.push([Fb.at[0],Fb.at[2],48]);
   addStatic(g.mesh());addStatic(gl.mesh({alpha:.5,cast:false,ds:true}))}
-/* sound walls along the line through both cities */
-function buildNoiseWalls(){const g=new GB();for(let k=0;k<TR.N;){const p=TR.P[k];if(Math.abs(p[0])>11300&&!(TR.flag[k]&F_BRIDGE)){let e=k;while(e<TR.N&&Math.abs(TR.P[e][0])>11300)e++;
-    for(const sx of[-1,1])ribSharp(g,sx<0?[[-6.2,-.4],[-6.2,2.2],[-6.4,2.2],[-6.4,-.4]]:[[6.4,-.4],[6.4,2.2],[6.2,2.2],[6.2,-.4]],k,e-k,{c:0xb8bcc0,r:.7,mode:3});k=e}else k++}
-  addStatic(g.mesh())}
-/* farmland: patchwork rice paddies and vegetable fields on the terrain grid, farm compounds (a house with a dark tiled
-   hip roof, a white kura storehouse, plastic greenhouse tunnels), a few small villages with a shrine and its red torii */
-function buildShinFarmland(R){const g=new GB(),fg=new GB();const COLS=[0x3f7a2a,0x4f8a30,0x5c9636,0x7a9a3a,0xa89a42,0x5e4a32];let nf=0;
-  for(let t=0;t<2600&&nf<70;t++){const x=-11000+R()*6200;const[ty,tz]=shkAt(x);const side=R()<.5?-1:1,off=60+R()*900;const z=tz+side*off;if(heightAt(x,z)<SC.water+1.5||nearestTrack(x,z)[0]<45||!okPlace(x,z,30))continue;
-    const y=heightAt(x,z),yaw=R()*.3,RR=eul([0,yaw,0]);const P=lp=>[x+RR[0]*lp[0]+RR[6]*lp[2],y+lp[1],z+RR[2]*lp[0]+RR[8]*lp[2]];
-    g.box(11,4,8,{c:0xe8e0cc,r:.85,mode:2,R:RR,at:P([0,1.6,0])});g.add(roofP(),{c:0x3d4148,r:.7,mode:8,s:[13,3.2,10],R:RR,at:P([0,3.6,0])});g.box(11.4,.4,.3,{c:0x5a3a22,r:.8,R:RR,at:P([0,1,4.1])});
-    g.box(5,5,5,{c:0xf2f0ea,r:.8,R:RR,at:P([-11,2.5,2])});g.add(roofP(),{c:0x3d4148,r:.7,mode:8,s:[6.4,2.4,6.4],R:RR,at:P([-11,5,2])});g.box(5.05,1.2,5.05,{c:0x2a2c30,r:.8,R:RR,at:P([-11,.6,2])});
-    for(let k=0;k<(R()*4|0);k++)g.cz(2.6,16,{c:0xe8eef0,r:.2,m:.05,s:[1,1,1],R:RR,at:P([10+k*6,0,-14])},10);
-    (SC.extraTrees=SC.extraTrees||[]).push([P([6,0,-6])[0],P([6,0,-6])[2],'round']);occupied.push([x,z,22]);
-    for(let f=0;f<5;f++){const nx=3+(R()*5|0),nz=2+(R()*4|0),a=R()*6.28,dd=60+R()*120;const x0=Math.round((x+Math.cos(a)*dd-nx*TST/2-GX0)/TST)*TST+GX0,z0=Math.round((z+Math.sin(a)*dd-nz*TST/2-GZ0)/TST)*TST+GZ0;
-      if(!fieldOk(x0,z0,nx,nz))continue;if(cropField(fg,x0,z0,nx,nz,COLS[R()*COLS.length|0])){for(let r=0;r<=nz;r++)for(let c=0;c<=nx;c++)occupied.push([x0+c*TST,z0+r*TST,TST*.55])}}
-    nf++}
-  // the patchwork: rice paddies and vegetable plots filling the land either side of the line, in blocks between farm tracks
-  const PAD=[0x3f7a2a,0x4f8a30,0x5c9636,0x36702a,0x7a9a3a,0xa89a42,0x6a5236,0x58702e];
-  for(let x=-11000;x<-4700;x+=TST*5)for(const side of[-1,1])for(let off=34;off<760;off+=TST*4){if(R()<.18)continue;const[ty,tz]=shkAt(x);const nx=4,nz=3;
-    const x0=Math.round((x-GX0)/TST)*TST+GX0,z0=Math.round((tz+side*(off+nz*TST/2)-nz*TST/2-GZ0)/TST)*TST+GZ0;if(!fieldOk(x0,z0,nx-1,nz-1))continue;
-    if(cropField(fg,x0,z0,nx-1,nz-1,PAD[R()*PAD.length|0]))for(let r=0;r<nz;r++)for(let c=0;c<nx;c++)occupied.push([x0+c*TST,z0+r*TST,TST*.55])}
-  // villages: a cluster of houses, a shrine and its torii gate
-  for(const vx of[-10200,-7600,-5600]){const[ty,tz]=shkAt(vx);const vz=tz+(vx%2?260:-260);if(!okPlace(vx,vz,40))continue;const y0=heightAt(vx,vz);
-    for(let k=0;k<16;k++){const a=R()*6.28,r=20+R()*70,x=vx+Math.cos(a)*r,z=vz+Math.sin(a)*r;if(!okPlace(x,z,7))continue;const y=heightAt(x,z),RR=eul([0,R()*.4,0]);
-      g.box(8,3.4,7,{c:[0xe8e0cc,0xd8d0bc,0xc9b89a][R()*3|0],r:.85,mode:2,R:RR,at:[x,y+1.4,z]});g.add(roofP(),{c:[0x3d4148,0x4a3a34,0x2f4a5a][R()*3|0],r:.7,mode:8,s:[9.6,2.6,8.6],R:RR,at:[x,y+3.1,z]});occupied.push([x,z,7])}
-    const sx=vx+40,sz=vz+60;if(okPlace(sx,sz,10)){const y=heightAt(sx,sz);g.box(5,2.6,6,{c:0x8a5a30,r:.8,mode:2,at:[sx,y+1.3,sz]});g.add(roofP(),{c:0x2f5a4a,r:.6,s:[7,2.4,8],at:[sx,y+2.6,sz]});
-      for(const dx of[-1.6,1.6])g.cyl(.18,.18,4.2,8,{c:0xd8382a,r:.6,at:[sx+dx,y+2.1,sz+12]});g.box(4.6,.3,.4,{c:0x2a2a2a,r:.6,at:[sx,y+4.3,sz+12]});g.box(4.0,.25,.3,{c:0xd8382a,r:.6,at:[sx,y+3.7,sz+12]});occupied.push([sx,sz,12])}}
-  // utility poles along the farm roads beside the line
-  for(let x=-11000;x<-4600;x+=55){const[ty,tz]=shkAt(x);const z=tz+48,y=heightAt(x,z);g.cyl(.14,.12,9,6,{c:0x9a958c,r:.8,at:[x,y+4.5,z]});g.box(.1,.1,1.6,{c:0x9a958c,r:.8,at:[x,y+8.6,z]})}
-  addStatic(fg.mesh({cast:false}));addStatic(g.mesh())}
-/* along the river: a riverside road and embankment path, a few fishing huts, boats, a weir */
-function buildRiverside(R){const g=new GB();for(let x=3600;x<10200;x+=380){const rz=shkRiverZ(x);const z=rz-52,y=heightAt(x,z);if(y<1)continue;
-    if(R()<.35){const RR=eul([0,R()*.5,0]);g.box(4,2.6,5,{c:0x7a5a3a,r:.85,mode:2,R:RR,at:[x,y+1.3,z]});g.add(roofP(),{c:0x3d4148,r:.7,s:[5,1.6,6],R:RR,at:[x,y+2.6,z]})}}
-  for(let k=0;k<8;k++){const x=4000+R()*6000,z=shkRiverZ(x)+(R()-.5)*30;g.add(sphP(1,10,6),{c:[0xf2eee4,0x2f6a8a,0xc8443a][k%3],r:.6,s:[.8,.35,2.6],R:eul([0,R()*.6,0]),at:[x,.25,z]})}
-  addStatic(g.mesh())}
 
 
 /* ---------- stock standing about in yards ---------- */

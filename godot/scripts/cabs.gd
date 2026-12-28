@@ -8,7 +8,6 @@ const CAB_LAYER := 2   # render layer 2: the cab interiors
 
 # colours
 const BRASS := 0x9a8650
-const COPPER := 0x8f5a38
 const STEEL := 0x9aa0a6
 const BLACK := 0x1a1a1a
 const WOOD := 0x6b4428
@@ -2226,10 +2225,6 @@ static func _shk_cw(t: float) -> float:   # the canopy's half width
 	return 0.0 if absf(u) >= 1.0 else 1.22 * sqrt(1.0 - u * u)
 
 ## the outside of the Shinkansen's nose at z: [top of the roof, half width]
-static func _shk_outside(z: float) -> Vector2:
-	var t := clampf((z - SHK_END) / SHK_NOSE, 0.0, 1.0)
-	return Vector2(_shk_top(t), _shk_half(t))
-
 ## the beak ahead of the canopy, as seen from the cab: the blue shield over its top and front, silver cheeks either side.
 ## A continuous skin (not slabs): from the cab the nose falls away almost along the line of sight, and any seam showed
 ## the track.
@@ -2276,7 +2271,6 @@ static func _shinkansen_nose(mb: MB) -> void:
 		var fl := Vector3(0, -0.15, 0)
 		quad.call(A[0], B[0], B[0] + fl, A[0] + fl, lower)
 		quad.call(A[m], B[m], B[m] + fl, A[m] + fl, lower)
-		var bot := Vector3(0, _shk_bot(ta) - A[0].y, 0)
 		quad.call(A[0] + fl, B[0] + fl, B[m] + fl, A[m] + fl, lower)
 	# its back end, closed under the foot of the canopy: looking down past the dash, the eye goes in here
 	var R0: Array = rings[0][1]
@@ -4217,7 +4211,6 @@ static func _nrclass(mb: MB, e: Vector3) -> void:
 	var g0: Vector3 = P.call(0, 2.72, 0.17)
 	var g1: Vector3 = P.call(0, 3.64, 0.43)
 	var gv := (g1 - g0).normalized()
-	var gn := Vector3(1, 0, 0).cross(gv)
 	strip.call(g0 + Vector3(0, 0, -0.03), g1 + Vector3(0, 0, -0.03), 0.17, 0.1, blk, 0.8)
 	strip.call(g0.lerp(g1, 0.5) + Vector3(0, 0, -0.09), g0.lerp(g1, 0.76) + Vector3(0, 0, -0.09), 0.11, 0.006, 0x8b8d88, 0.9)
 	mb.box(P.call(0, 3.6, 0.5), Vector3(0.16, 0.1, 0.08), 0x25282b, 0.6)                              # the camera over it
@@ -4817,7 +4810,6 @@ static func _electric(mb: MB, e: Vector3) -> void:
 	slab.call(f1, f0, 2 * W - 0.04, 0.06, desk, 0.6, 0.0)
 	mb.box(Vector3(0, (fl + f1.y) / 2, f1.z + 0.03), Vector3(2 * W - 0.04, f1.y - fl, 0.06), desk, 0.7)   # the desk front below
 	mb.box(Vector3(0, f0.y + 0.015, (f0.z + g0.z) / 2), Vector3(2 * W - 0.04, 0.03, absf(g0.z - f0.z) + 0.05), blk, 0.7)
-	var fl_len := (f0 - f1).length()
 	var on_fascia := func(x: float, t: float) -> Vector3:   # a point on the fascia: across at x, up it by t (0 bottom, 1 top)
 		return f1.lerp(f0, t) + Vector3(x, 0, 0) + fnn * 0.035
 	var pnl := func(x: float, hw: float, t: float, hh: float, rect: Rect2, em: float, frame: bool) -> void:
@@ -5671,7 +5663,6 @@ static func _cta7000(mb: MB, e: Vector3) -> void:
 	var fl := e.y - 1.36
 	var W := 1.33
 	var gy := 0x7b838c
-	var gy2 := 0x474d54
 	var bl := 0x7d8da2
 	var bk := 0x222528
 	var sst := 0x96999b

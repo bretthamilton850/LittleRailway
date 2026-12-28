@@ -21,6 +21,7 @@ var stations: Array = []     # {name,s,ps,PL,i0,n,under,people:[idx]}
 var sites: Dictionary = {}
 var anims: Array = []
 var people: Array = []       # dictionaries
+var movers := PackedInt32Array()   # those who wait at a stop: the people in the streets never move
 var people_mm: Array = []    # two MultiMeshes (body, head)
 var boats: Array = []
 var grass_mi: MultiMeshInstance3D
@@ -411,13 +412,14 @@ func _people(p) -> void:
 		var d := {"x": e[0], "y": e[1], "z": e[2], "hx": e[0], "hz": e[2], "ex": e[3], "ez": e[4], "yaw": e[5], "s": e[6], "s0": e[6], "state": "idle", "ph": randf() * 6, "wait": 0.0}
 		people.append(d)
 		if int(e[7]) >= 0:
+			movers.append(people.size() - 1)
 			stations[int(e[7])].people.append(d)
 	update_people(0)
 
 func update_people(dt: float) -> void:
 	if people.is_empty():
 		return
-	for k in people.size():
+	for k in (movers if dt > 0.0 else PackedInt32Array(range(people.size()))):   # (the first time, everyone is put in place)
 		var p: Dictionary = people[k]
 		# someone standing still on the platform doesn't move: skip them (after the first placement), so a busier
 		# platform costs nothing per frame

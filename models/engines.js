@@ -14,12 +14,6 @@ function splasherP(r,cy,cz,y0,x0,x1,seg=18){const th=Math.acos(clamp((y0-cy)/r,-
   const sp=[],si=[];pts.forEach(([y,z])=>sp.push(x0,y,z,x1,y,z));for(let k=0;k<seg;k++){const a=k*2,b=a+1,c=a+2,d=a+3;si.push(a,c,b,b,c,d)}
   const cap=(x,front)=>{const p=[x,y0,cz],i=[];pts.forEach(([y,z])=>p.push(x,y,z));for(let k=0;k<seg;k++){if(front)i.push(0,k+1,k+2);else i.push(0,k+2,k+1)}return{p,n:computeNormals(p,i),i}};
   return[{p:sp,n:computeNormals(sp,si),i:si},cap(x1,true),cap(x0,false)]}
-/* flat square panel (side w, thickness t) with a round hole of radius r, facing +z */
-function holeP(w,r,t,seg=24){const p=[],n=[],i=[];const h=w/2;
-  for(const[zf,nz]of[[t/2,1],[-t/2,-1]]){const b=p.length/3;for(let k=0;k<seg;k++){const a=k/seg*6.28318,c=Math.cos(a),s=Math.sin(a),q=h/Math.max(Math.abs(c),Math.abs(s));p.push(c*r,s*r,zf,c*q,s*q,zf);n.push(0,0,nz,0,0,nz)}
-    for(let k=0;k<seg;k++){const I=b+k*2,O=I+1,I2=b+((k+1)%seg)*2,O2=I2+1;if(nz>0)i.push(I,O,I2,O,O2,I2);else i.push(I,I2,O,O,I2,O2)}}
-  const b=p.length/3;for(let k=0;k<seg;k++){const a=k/seg*6.28318,c=Math.cos(a),s=Math.sin(a);p.push(c*r,s*r,t/2,c*r,s*r,-t/2);n.push(-c,-s,0,-c,-s,0)}
-  for(let k=0;k<seg;k++){const a=b+k*2,c2=b+((k+1)%seg)*2;i.push(a,a+1,c2,a+1,c2+1,c2)}return{p,n,i}}
 function atlas(regions){const K=2,S=1024*K,C=document.createElement('canvas');C.width=C.height=S;const x=C.getContext('2d');let px=0,py=0,rh=0;const R={};
   for(const k in regions){const[w0,h0,f]=regions[k];const w=w0*K,h=h0*K;if(px+w>S){px=0;py+=rh;rh=0}if(py+h>S+8)console.error('atlas overflow at '+k);x.save();x.translate(px,py);x.beginPath();x.rect(0,0,w,h);x.clip();x.scale(K,K);f(x,w0,h0);x.restore();
     R[k]=[(px+.5)/S,1-(py+h-.5)/S,(px+w-.5)/S,1-(py+.5)/S];px+=w+8;rh=Math.max(rh,h+8)}return{tex:makeTex(C),R}}
@@ -58,7 +52,6 @@ function profLoftP(rings,N,colF,capS,capE){const p=[],c=[],m=[],i=[];const cache
   for(let k=0;k<rings.length-1;k++)for(let j=0;j<N;j++){const a=k*N+j,b=k*N+(j+1)%N,cc=(k+1)*N+j,d=(k+1)*N+(j+1)%N;i.push(a,b,cc,b,d,cc)}
   const cap=(k,front)=>{const rg=rings[k];const b=p.length/3;push([0,rg.bot+.45*(rg.top-rg.bot),rg.z],rg);for(let j=0;j<N;j++)push(pt(rg,j),rg);for(let j=0;j<N;j++){const x=b+1+j,y=b+1+(j+1)%N;if(front)i.push(b,x,y);else i.push(b,y,x)}};
   if(capS)cap(0,false);if(capE)cap(rings.length-1,true);return{p,n:computeNormals(p,i),c,m,i}}
-const LNER_LINE=(x,w,h)=>{x.fillStyle='#f4f2ea';x.fillRect(0,0,w,h);x.fillStyle='#111';x.fillRect(0,h*.22,w,h*.56)};
 /* BR express passenger lining: orange, black, orange */
 const BR_LINE=(x,w,h)=>{x.fillStyle='#e0892c';x.fillRect(0,0,w,h);x.fillStyle='#111';x.fillRect(0,h*.22,w,h*.56)};
 /* the later BR emblem: a lion over a wheel, between two red and cream panels */
@@ -87,8 +80,6 @@ function brCrest(x,w,h,bg){x.save();x.fillStyle=bg;x.fillRect(0,0,w,h);x.scale(w
   shape(()=>{x.moveTo(90,28);x.lineTo(97,19);x.lineTo(101,31)},GO);
   shape(()=>{x.moveTo(94,30);x.bezierCurveTo(86,24,77,26,74,33);x.lineTo(61,38);x.bezierCurveTo(56,40,57,46,61,47);x.lineTo(60,53);x.bezierCurveTo(64,59,74,59,80,57);x.bezierCurveTo(94,56,100,42,94,30)},GO);
   x.fillStyle='#2a1a08';x.beginPath();x.ellipse(61,41,4.2,3,.4,0,7);x.fill();x.beginPath();x.arc(77,36.5,2.4,0,7);x.fill();x.strokeStyle='#2a1a08';x.lineWidth=2;x.beginPath();x.moveTo(61,47.5);x.quadraticCurveTo(69,51,75,47);x.stroke();x.beginPath();x.moveTo(72,32);x.lineTo(80,31);x.stroke();x.restore()}
-function goldText(x,w,h,bg,txt,size,font){x.fillStyle=bg;x.fillRect(0,0,w,h);x.font=`700 ${size}px ${font||'Georgia, "Times New Roman", serif'}`;x.textAlign='center';x.textBaseline='middle';
-  x.fillStyle='#7a1a14';x.fillText(txt,w/2+size*.05,h/2+size*.08);x.fillStyle=brassFill(x,w,h);x.fillText(txt,w/2,h/2)}
 
 /* ---------- LNER A3 Flying Scotsman (4-6-2), as BR No. 60103 ---------- */
 function buildSteam(){const v=newV(13.4,4.1),g=v.g,G=v.gl,D=v.dc;
@@ -1252,8 +1243,6 @@ function a1aTruck(v,z,wb=4.29,r=.457){const g=v.g,K={c:0x232528,r:.65,m:.35},az=
     for(const dz of az)g.cx(.15,.28,{c:0x3a3d41,m:.5,r:.45,at:[sx*1.15,r,z+dz]},10);
     for(const dz of[-wb/4,wb/4])g.box(.24,.42,.3,{c:0x303336,r:.6,m:.3,at:[sx*1.02,.85,z+dz]})}
   g.box(2.3,.3,1.0,{...K,at:[0,1.12,z]});wheels(v,az.map(d=>z+d),r,0,false)}
-/* the carbody shared by A and B units: a rounded roof, the sides tucked in a little under the band */
-function boBody(rings,colF){return profLoftP(rings,56,colF,true,true)}
 /* ---------- B&O 51 and 51X as restored (photos of 51 at the B&O Railroad Museum, and of the pair in 1937). The nose:
    the windshield's two panes on a short rake under the grey cap's visor, a long nose falling gently to a broad rounded
    front that leans back over the anti-climber; the grey cap over the nose to the headlight, a blue blade along its
@@ -1497,7 +1486,6 @@ function curvedDecal(D,rg,sx,y0,y1,zc,len,R,n=4,o={r:.28,m:.15},dx=.006){for(let
    shield over the top of the beak with the canopy set into it, silver cheeks either side; the headlights in the dark
    foot of the canopy. Plug doors with rounded corners, "JR500 WEST JAPAN" by the cab car's door, the T-shaped "wing"
    pantographs behind tall side shields, skirts and a fairing over the front bogie. End cars 27 m, the rest 25 m. ---------- */
-const SHK_GU='#c2c7cf',SHK_GD='#3d4858',SHK_BL='#2a62b8';
 const SHK={TOP:3.69,Wd:3.38,BOT:.55,NOSE:15,SV:0xb2b8c0,LO:0x969ca5,BL:0x4a68d0,NB:0x7c8ad2,RB:0x98a1c6,WB:0x2a3038,
   P:[[0,3.69],[.15,3.65],[.3,3.56],[.42,3.43],[.55,3.1],[.67,2.52],[.78,1.92],[.88,1.42],[.95,1.15],[1,1.02]],
   tip:t=>t>.95?Math.sqrt(Math.max(.0025,1-Math.pow((t-.95)/.05,2))):1,   // the tip rounds off in plan and in profile

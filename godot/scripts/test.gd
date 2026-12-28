@@ -831,7 +831,9 @@ func tram_run(n: int) -> Array:
 		var stopped := false
 		var brd := false
 		while e < 400.0:
-			var d := (j.st_front(st) - g.s) * g.dir
+			var d: float = (j.st_front(st) - g.s) * g.dir
+			if tr.closed and d < -tr.L / 2:   # round past the start of a loop
+				d += tr.L
 			var a: Array = LR.traffic.light_ahead(70.0) if LR.traffic else []
 			var red: bool = not a.is_empty() and LR.traffic.light(a[0], "m") != 0 and a[1] < d and a[1] > g.v * g.v / 3.6 - 1.0
 			if red:
@@ -854,3 +856,43 @@ func tram_run(n: int) -> Array:
 		out.append([st.name, snappedf(e, 1), waits, LR.traffic != null and LR.traffic.crash != null, LR.derail.off_rails(), g.dir, j.next, j.obj])
 		print("  ", out[-1])
 	return out
+
+## what the game's own code costs per frame, in microseconds: each part run n times over
+func costs(n := 200) -> Dictionary:
+	var out := {}
+	var parts := {
+		"physics": func(): g.physics(1.0 / 60.0),
+		"jobs": func(): LR.jobs.update(1.0 / 60.0),
+		"derail": func(): LR.derail.tick(1.0 / 60.0) if LR.derail else null,
+		"smoke": func(): g.smoke_update(1.0 / 60.0),
+		"traffic": func(): LR.traffic.tick(1.0 / 60.0) if LR.traffic else null,
+		"world": func(): w.tick(1.0 / 60.0, g.cam.global_position, g.time),
+		"sfx": func(): LR.sfx.update(1.0 / 60.0),
+		"hud": func(): LR.hud.update_hud(),
+		"camera": func(): g.update_cam(1.0 / 60.0),
+		"place": func(): g.place(),
+	}
+	for k in parts:
+		var t0 := Time.get_ticks_usec()
+		for i in n:
+			parts[k].call()
+		out[k] = int((Time.get_ticks_usec() - t0) / float(n))
+	return out
+
+## cars that stand in one another: [vehicles, overlaps, how many are moving, the biggest overlap in m]
+func traffic_overlaps() -> Array:
+	var n := 0
+	var worst := 0.0
+	var mv := 0
+	for L in LR.traffic.lanes:
+		var cs: Array = L.cars.duplicate()
+		cs.sort_custom(func(a, b): return a.d < b.d)
+		for i in cs.size():
+			if cs[i].v > 0.5:
+				mv += 1
+			if i > 0:
+				var gap: float = cs[i].d - cs[i].len - cs[i - 1].d
+				if gap < -0.3:
+					n += 1
+					worst = minf(worst, gap)
+	return [LR.traffic.cars.size(), n, mv, worst]
