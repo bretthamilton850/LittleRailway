@@ -29,8 +29,8 @@ const CLIMATE := {
 	"scotsman": {"w": {"fine": 0.52, "rain": 0.28, "fog": 0.1, "thick": 0.02, "snow": 0.04, "storm": 0.04}, "dur": [130, 300]},
 	# the Pilbara: dry and clear for long spells, now and then a summer thunderstorm
 	"mining": {"w": {"fine": 0.86, "storm": 0.08, "rain": 0.04, "fog": 0.02}, "dur": [300, 700]},
-	# the Hunter: hot, afternoon storms, fog lying in the valley
-	"coal": {"w": {"fine": 0.55, "rain": 0.12, "storm": 0.14, "fog": 0.12, "thick": 0.07}, "dur": [180, 420]},
+	# Inner Mongolia, late in the year: cold, dry and bright, snow over the pass
+	"coal": {"w": {"fine": 0.66, "snow": 0.2, "rain": 0.04, "fog": 0.07, "storm": 0.0, "thick": 0.03}, "dur": [180, 420]},
 	# the West Highlands: wet, mist down on the hills, thick fog, a little snow; mist more likely by night and at dawn
 	"highlands": {"w": {"fine": 0.25, "rain": 0.36, "fog": 0.16, "thick": 0.1, "snow": 0.07, "storm": 0.04}, "dur": [160, 380], "night_fog": 1.8},
 	# Chicago to Los Angeles: storms on the plains, snow on Raton and round Flagstaff, dry in the deserts, haze in California
@@ -57,10 +57,13 @@ const CLIMATE := {
 	# Perth to Sydney: mostly fine and dry, winter rain at the ends, summer storms, mist in the mountains; never snow
 	"indianpacific": {"w": {"fine": 0.8, "rain": 0.09, "storm": 0.04, "fog": 0.06, "thick": 0.01}, "dur": [110, 260], "night_fog": 1.2},
 	# Ohio to Tennessee: summer showers and thunder, mist in the river valleys and the gorges, a little snow in winter
+	# Wyoming and Utah: dry and windy, thunder on the plains in summer, snow on Sherman Hill and in the Wasatch, little fog
+	"overland": {"w": {"fine": 0.62, "rain": 0.12, "fog": 0.04, "thick": 0.01, "storm": 0.08, "snow": 0.13}, "dur": [170, 400], "night_fog": 1.2},
 	"rathole": {"w": {"fine": 0.52, "rain": 0.22, "fog": 0.11, "thick": 0.03, "storm": 0.08, "snow": 0.04}, "dur": [170, 400], "night_fog": 1.7},
 }
 # along some lines the climate changes: [from, to] as a share of the way along, and what to multiply the odds by
 const ZONES := {
+	"coal": [[0.0, 0.2, {"snow": 0.5}], [0.25, 0.7, {"snow": 1.8, "rain": 0.3}]],
 	"mountain": [[0.0, 0.22, {"snow": 0.0, "rain": 2.0, "fog": 1.6}], [0.22, 0.5, {"snow": 0.0, "rain": 0.35, "fog": 0.2, "thick": 0.0, "fine": 1.4}], [0.5, 1.0, {"snow": 1.6, "rain": 0.5}]],
 	"superchief": [[0.0, 0.42, {"snow": 0.0, "storm": 1.5}], [0.42, 0.54, {"snow": 2.0}], [0.54, 0.74, {"rain": 0.2, "fog": 0.0, "thick": 0.0, "snow": 0.0}], [0.74, 0.8, {"snow": 2.0}], [0.8, 0.9, {"rain": 0.1, "fog": 0.0, "thick": 0.0, "snow": 0.0, "storm": 0.3}], [0.9, 1.0, {"snow": 0.0, "storm": 0.2}]],
 	"limiteds": [[0.0, 0.4, {"storm": 1.8, "fog": 0.6}], [0.55, 0.85, {"fog": 1.8, "storm": 0.5}]],
@@ -71,6 +74,7 @@ const ZONES := {
 	"gotthard": [[0.0, 0.3, {"snow": 0.1}], [0.3, 0.6, {"snow": 2.5, "rain": 0.6}], [0.6, 1.0, {"snow": 0.0, "rain": 0.5, "fog": 0.3, "thick": 0.0}]],
 	"tgvalpes": [[0.0, 0.5, {"snow": 0.15}], [0.62, 1.0, {"snow": 5.0, "rain": 0.35, "fine": 0.8}]],
 	"indianpacific": [[0.12, 0.5, {"rain": 0.15, "storm": 0.5, "fog": 0.0, "thick": 0.0}], [0.68, 0.84, {"rain": 0.3, "fog": 0.0, "thick": 0.0}], [0.84, 0.94, {"fog": 3.0, "rain": 1.6}]],
+	"overland": [[0.12, 0.3, {"snow": 1.8, "storm": 1.4}], [0.36, 0.72, {"rain": 0.4, "snow": 0.3, "fog": 0.0, "thick": 0.0}], [0.78, 0.95, {"snow": 1.6, "fog": 1.8}]],
 	"rathole": [[0.3, 0.42, {"fog": 1.8}], [0.66, 0.8, {"fog": 2.0}]],
 }
 # what tends to follow what

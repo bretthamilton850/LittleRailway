@@ -507,6 +507,10 @@ clips['horn_black5'] = save('horn_black5', steam_whistle([261.6, 264.0], harm=(1
 clips['horn_gp40'] = save('horn_gp40', horn([311.1, 370.0, 415.3, 493.9, 622.3], 4.0, 0.05, 0.08, [1, 0.8, 0.66, 0.5, 0.4, 0.3, 0.22, 0.15, 0.1, 0.07],
                                        0.04, [(900, 1.6, 7), (1900, 2, 5), (3100, 2.5, 3)], vib=(3.6, 0.0014), rough=0.1), rms=0.3)
 
+# Fortescue 601: a big three-chime air horn, low and broad
+clips['horn_fortescue'] = save('horn_fortescue', horn([277.2, 329.6, 440.0], 4.0, 0.06, 0.07, [1, 0.88, 0.72, 0.56, 0.44, 0.32, 0.22, 0.15, 0.1, 0.07],
+                                       0.04, [(820, 1.6, 7), (1700, 2, 5), (2900, 2.5, 3)], vib=(3.0, 0.0012), rough=0.12), rms=0.3)
+
 meta_p = os.path.join(OUT, 'sounds.json')
 meta = json.load(open(meta_p))
 for k in clips:

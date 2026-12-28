@@ -145,7 +145,7 @@ func grip(on: bool) -> void:
 
 ## the brake valve sounds come in three kinds: steam, diesel and electric
 func _brake_kind() -> String:
-	return {"bigboy": "steam", "qj": "steam", "hudson": "steam", "black5": "steam", "hst": "diesel", "gp9": "diesel", "f7": "diesel", "nrclass": "diesel", "gp40": "diesel", "dda40x": "diesel", "ea": "diesel", "shinkansen": "electric", "zero": "electric", "tgv": "electric", "re460": "electric", "class710": "electric", "wclass": "electric", "zclass": "electric", "gclass": "electric"}.get(LR.eng.id, LR.eng.id)
+	return {"bigboy": "steam", "qj": "steam", "hudson": "steam", "black5": "steam", "hst": "diesel", "gp9": "diesel", "f7": "diesel", "nrclass": "diesel", "gp40": "diesel", "fortescue": "diesel", "dda40x": "diesel", "ea": "diesel", "shinkansen": "electric", "zero": "electric", "tgv": "electric", "re460": "electric", "class710": "electric", "wclass": "electric", "zclass": "electric", "gclass": "electric"}.get(LR.eng.id, LR.eng.id)
 
 func brake_apply() -> void:
 	play("brake_on_" + _brake_kind())
@@ -207,6 +207,9 @@ func update(dt: float) -> void:
 	if e == "gp9" or e == "f7":   # the GP9 (a 16-567C) and the F7 (a 16-567B): the FT's engine family
 		e = "diesel"
 	if e == "class710":   # the Aventra: AC motors and inverters, the Waratah's sounds
+		e = "electric"
+	var fb := e == "fortescue"   # the battery locomotive: no engine, only motors, inverters and the battery's cooling fans
+	if fb:
 		e = "electric"
 	var hst := e == "hst"   # the HST's Paxman Valenta: the diesel sounds, revved up into its famous scream
 	if hst:
@@ -289,6 +292,10 @@ func update(dt: float) -> void:
 	else:
 		_mix("elec_motor", 0)
 		_mix("elec_inverter", 0)
+	if fb:   # deeper and heavier than a commuter train's, singing up again as the motors turn into generators
+		var regen := maxf(Battery.flow, 0.0) if av > 0.6 else 0.0
+		_mix("elec_motor", ss.call(0.2, 3.0, av) * (0.2 + 0.4 * maxf(thr, regen)), 0.3 + av / 22.2 * 1.15)
+		_mix("elec_inverter", (1.0 - 0.7 * ss.call(8.0, 18.0, av)) * 0.26 * maxf(thr * ss.call(0.0, 0.4, av + thr), regen), 0.5 + floor(av / 1.6) * 0.07)
 	if not zr:
 		_mix("zero_motor", 0)
 		_mix("zero_blower", 0)
@@ -301,8 +308,9 @@ func update(dt: float) -> void:
 		var st := minf(floor(av / 2.8), 9.0)
 		_mix("re460_conv", ((1.0 - ss.call(16.0, 32.0, av)) * 0.2 + 0.04) * thr, 0.7 + st * 0.09)
 	else:
-		for k in ["re460_hum", "re460_fan", "re460_motor", "re460_conv"]:
+		for k in ["re460_hum", "re460_motor", "re460_conv"]:
 			_mix(k, 0)
+		_mix("re460_fan", (0.1 + 0.2 * maxf(thr, absf(Battery.flow))) if fb else 0.0, 0.72 + 0.12 * thr)
 	# the trams: the W's DC motors and compressor, the Z3's chopper, the G's inverters and fans; flanges squealing round
 	# the street corners
 	# the cable car: no motor at all. The cable always whirs in its slot under the street; gripping it, the jaws rasp

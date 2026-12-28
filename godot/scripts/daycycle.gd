@@ -11,13 +11,13 @@ static var force := ""        # tests can pin it
 static var night_now := 0.0   # 0 by day .. 1 at night, for the headlights
 static var clock := 12.0      # "clock" lines: the hour now
 static var hour_now := 12.0   # the hour now on any line with a day cycle
-static var ret := false       # the Rathole: the freight is on the barge and the train is on its way home
+static var ret := false       # the Rathole and the Jingpeng Pass: the train is on its way home
 
-const ROUTES: Array[String] = ["highlands", "rathole", "limiteds"]
+const ROUTES: Array[String] = ["highlands", "rathole", "coal", "limiteds", "overland"]
 ## lines where the whole run, out and back, is one day or one night (the Rathole): progress runs 0 at the yard to
 ## 1 at Chattanooga, then on to 2 back at the yard; 70% of runs leave at dawn (Chattanooga at dusk, home in the dark), the rest
 ## at dusk (through the night, the port at dawn, home in the morning). The lamps follow the sun.
-const TRIP := ["rathole"]
+const TRIP := ["rathole", "coal", "overland"]
 ## lines with day and night legs whose overnight run sets out and arrives in daylight: the lamps go by the sun
 const LAMPS := ["limiteds"]
 ## lines on a running clock (the cable car goes round and round, no legs): a run starts at a random hour (morning,
@@ -39,6 +39,16 @@ const KEYS := {
 	"limiteds": {
 		"day": [[0.0, 7.6], [0.4, 12.5], [0.7, 17.0], [0.86, 18.9], [1.0, 20.6]],
 		"night": [[0.0, 15.75], [0.17, 18.8], [0.3, 20.5], [0.62, 28.6], [0.7, 30.0], [1.0, 32.4]],
+	},
+	# Daban, over the pass to the mine and back: out in the morning and home at sunset, or out at dusk and home after sunrise
+	"coal": {
+		"day": [[0.0, 7.2], [0.08, 7.8], [0.5, 10.5], [1.0, 13.5], [1.5, 16.6], [1.9, 18.6], [2.0, 19.4]],
+		"night": [[0.0, 17.7], [0.08, 18.4], [0.5, 21.5], [1.0, 26.0], [1.5, 29.6], [1.75, 30.6], [2.0, 32.0]],
+	},
+	# out of Cheyenne at breakfast, Ogden at sunset, home through the night; or away at dusk, Ogden at breakfast, home by noon
+	"overland": {
+		"day": [[0.0, 7.2], [0.06, 7.8], [0.5, 12.5], [0.8, 16.4], [1.0, 18.4], [1.3, 20.2], [2.0, 22.5]],
+		"night": [[0.0, 17.5], [0.06, 18.0], [0.2, 19.2], [0.5, 24.5], [0.76, 30.2], [1.0, 32.5], [2.0, 36.0]],
 	},
 	"rathole": {
 		"day": [[0.0, 7.0], [0.07, 7.6], [0.5, 12.5], [1.0, 18.3], [1.5, 20.4], [2.0, 22.2]],
@@ -78,14 +88,14 @@ static var asleep := false    # the night is passing
 ## timetable lines under the southern sky (the sun in the north at noon)
 const SOUTH := ["indianpacific"]
 ## timetable lines laid out running west along +x (z is north): the sun goes round the other way, and the HUD turns the map
-const WEST := ["superchief"]
+const WEST := ["superchief", "coal", "overland"]
 ## clock lines laid out running south along +x (z is west)
 const SOUTHWARD := ["gotthard", "rathole"]
 static var stns: Array = []       # a timetable line's stations as [middle, how far past it the train's front stops]
 static var stops: Array = []      # where the train's front stops at each, on this leg
 static var table: Array = []      # the leg's timetable as [progress 0..1, hour]
 ## lines whose nights are lifted (0..1): brighter ambient, moon and fill, a lighter night sky
-const NIGHT_LIFT := {"london": 1.0, "rathole": 1.7, "sanfrancisco": 0.3, "indianpacific": 1.0, "mountain": 1.0, "highlands": 2.0, "limiteds": 1.4, "superchief": 1.4, "gotthard": 1.4}
+const NIGHT_LIFT := {"london": 1.0, "rathole": 1.7, "overland": 1.6, "coal": 1.4, "sanfrancisco": 0.3, "indianpacific": 1.0, "mountain": 1.0, "highlands": 2.0, "limiteds": 1.4, "superchief": 1.4, "gotthard": 1.4}
 const RISE := 6.0
 const SET := 19.0
 const SET_BY := {"superchief": 20.3}   # high summer: the evening train sets out in golden light
@@ -210,7 +220,7 @@ func setup(world: Node) -> void:
 	var st: Array = world.stations
 	if trip():   # from the yard to the port's cranes
 		p0 = 0.0
-		p1 = float(world.sites.unload.c)
+		p1 = maxf(float(world.sites.load.c), float(world.sites.unload.c))   # the far end: the wharf, or the mine
 	elif st.size() >= 2:
 		p0 = float(st[0].s)
 		p1 = float(st[st.size() - 1].s)
