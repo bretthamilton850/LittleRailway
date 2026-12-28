@@ -39,6 +39,7 @@ const ENGINES=[
  {id:'zclass',cat:'tram',wagons:0,name:'Comeng Z class (Z3)',type:'Tram',blurb:'Comeng\'s 1979 Z3 from Dandenong: a 16.6 m single-unit bogie tram with AEG chopper control, three doors a side, in Yarra Trams white and green. Top speed 70 km/h.',vmax:19.44,acc:1.4,brk:1.6,dial:80,sp:24,pw:55},
  {id:'gclass',cat:'tram',wagons:0,name:'Alstom Flexity 2 – "G class"',type:'Tram',blurb:'Melbourne\'s next generation tram, built by Alstom in Dandenong from 2024: three low-floor sections, about 25 m long, four doors a side, 420 kW. Top speed 80 km/h.',vmax:22.22,acc:1.3,brk:1.6,dial:80,sp:27,pw:60},
  {id:'cablecar',cat:'tram',wagons:0,name:'San Francisco cable car (Powell-Hyde)',type:'Cable car',blurb:'Hallidie\'s idea of 1873, still climbing Nob Hill: no motor at all. The gripman pulls the grip lever to clamp the car onto the steel cable running under the street at 15 km/h, and lets go to stop. Top speed 15 km/h, the speed of the cable.',vmax:4.17,acc:1.0,brk:1.6,dial:20,sp:5,pw:20},
+ {id:'remodelado',cat:'tram',wagons:0,name:'Carris Remodelado 543 (Lisbon)',type:'Tram',blurb:'Lisbon\'s little yellow tram: a four-wheeled car of the 1930s on 900 mm gauge, rebuilt in the 1990s with new motors and brakes, short enough for Alfama\'s corners and strong enough for its hills. Top speed 50 km/h.',vmax:13.89,acc:1.25,brk:1.7,dial:60,sp:18,pw:45},
  {id:'tgv',cat:'passenger',fit:'highspeed',wagons:6,name:'Alsthom TGV Sud-Est',type:'High-speed train',blurb:'France\'s first TGV, 1981: a power car at each end and articulated trailers between them, in the orange of the Paris-Lyon line. It set a world record of 380 km/h. Top speed 270 km/h.',vmax:75.0,acc:.9,brk:1.5,dial:300,sp:90,pw:100},
  {id:'shinkansen',cat:'passenger',fit:'highspeed',wagons:6,name:'Hitachi/Kawasaki Shinkansen 500 Series',type:'Bullet train',blurb:'JR West\'s 500 series: a 15 m kingfisher-beak nose, a round body and a fighter-jet cockpit. Top speed 300 km/h.',vmax:83.33,acc:1.0,brk:1.6,dial:320,sp:100,pw:100}];
 const JOBS=[
@@ -79,6 +80,8 @@ const JOBS=[
   blurb:'Round Melbourne\'s CBD on the free City Circle: Flinders Street Station, Docklands, Melbourne Central, the State Library and Parliament House. Stop at the red lights, and watch for the traffic crossing your path.'},
  {id:'sanfrancisco',cat:'tram',eng:'cablecar',engs:['cablecar'],name:'Powell-Hyde Cable Car',kind:'loop',car:'coach',first:'Powell & Market',
   blurb:'San Francisco\'s cable car from Powell & Market: up Powell St past Union Square and over Nob Hill, past the Cable Car Barn, up Hyde St over Russian Hill and down past Lombard Street to Fisherman\'s Wharf and Aquatic Park. Turn the car on the turntable and ride back.'},
+ {id:'lisboa',cat:'tram',eng:'remodelado',engs:['remodelado'],plat:28,name:'Lisbon Tram 28',kind:'metro',car:'coach',
+  blurb:'Lisbon\'s famous 28: from Martim Moniz up to Graça, down through the narrow lanes of Alfama past the viewpoint and the cathedral, across the Baixa, up to Chiado, down to São Bento and up again to the Basilica of Estrela and Prazeres. Steep hills, tight corners and houses close enough to touch.'},
  {id:'shinkansen',cat:'passenger',fit:'highspeed',eng:'shinkansen',engs:['shinkansen','zero'],name:'Tōkaidō Shinkansen',kind:'metro',car:'coach',
   blurb:'Tokyo to Shin-Osaka by day: past Mount Fuji and over the Sekigahara pass to Kyoto, then along the Yodo river into Osaka.'}];
 
@@ -239,6 +242,7 @@ function buildWires(){const g=new GB();const step=25;let prev=null;const last=TR
 function buildStation(st){const n=Math.round(st.len/TR.ds),i0=sI(st.s-st.len/2),ic=sI(st.s);const g=new GB(),sg=new GB();const sty=st.style;
   if(sty==='tram'){st.i0=i0;st.n=n;st.ps=i0*TR.ds;st.PL=n*TR.ds;st.ic=ic;buildTramStop(st,i0,n);STN.push(st);return}
   if(sty==='cable'){st.i0=i0;st.n=n;st.ps=i0*TR.ds;st.PL=n*TR.ds;st.ic=ic;buildCableStop(st,i0,n);STN.push(st);return}
+  if(sty==='lisboa'){st.i0=i0;st.n=n;st.ps=i0*TR.ds;st.PL=n*TR.ds;st.ic=ic;buildLisStop(st,i0,n);STN.push(st);return}
   if(sty==='ell'){buildEll(st,i0,n);STN.push(st);return}
   if(sty==='country'){ // old brick platform wall, sandstone coping, gravel-and-tar top, a white safety line
     ribSharp(g,[[1.72,-.7],[1.72,.82]],i0,n+1,{c:0x9a5a40,r:.88,mode:4});ribSharp(g,[[1.66,.82],[1.66,1.02],[2.3,1.02]],i0,n+1,{c:0xcfc4aa,r:.8,mode:7});

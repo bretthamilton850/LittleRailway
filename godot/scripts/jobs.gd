@@ -37,8 +37,8 @@ var served := 0       # everyone who has boarded this run
 var cap := 0          # what the train holds (seated, plus standing on commuter trains and trams)
 ## passengers per coach and for the engine's own cars (multiple units, driving trailers), from the real stock
 const PAX_CAR := {"steam": 56, "hst": 76, "ea": 56, "f7": 44, "nrclass": 24, "black5": 60, "gp40": 56, "tgv": 46, "hudson": 36, "electric": 180, "re460": 72, "class710": 175, "cta7000": 90, "shinkansen": 85, "zero": 100,
-	"wclass": 0, "zclass": 0, "gclass": 0}
-const PAX_OWN := {"electric": 300, "re460": 60, "class710": 330, "cta7000": 180, "shinkansen": 53, "zero": 75, "wclass": 90, "zclass": 136, "gclass": 210}
+	"wclass": 0, "zclass": 0, "gclass": 0, "remodelado": 0}
+const PAX_OWN := {"electric": 300, "re460": 60, "class710": 330, "cta7000": 180, "shinkansen": 53, "zero": 75, "wclass": 90, "zclass": 136, "gclass": 210, "remodelado": 58}
 var hint := 0.0
 var act = null        # {label, fn}
 var turn = null       # {tt, t, n, gap, fading}
@@ -1564,8 +1564,9 @@ func after_stop(st: Dictionary) -> void:
 			phase = "switch"
 			set_obj("End of the line at %s." % st.name, null)
 			var other: String = (w.stations[0] if g.dir > 0 else w.stations[w.stations.size() - 1]).name
-			show_action("Switch to the train to " + other, func():
-				LR.hud.fade("Changing to the platform for %s…" % other, func():
+			var tram: bool = job.cat == "tram"   # (the tram itself turns back; a train is changed for the one across the platform)
+			show_action(("Change ends for " if tram else "Switch to the train to ") + other, func():
+				LR.hud.fade("Walking to the other end of the tram…" if tram else "Changing to the platform for %s…" % other, func():
 					g.dir = -g.dir
 					g.s = st_front(st)
 					g.v = 0

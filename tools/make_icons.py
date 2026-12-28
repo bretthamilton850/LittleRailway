@@ -446,7 +446,28 @@ rr(d,(42.5,14,53.5,18),1,col=A); rr(d,(44,24,52,44),3,col=T); line(d,[(43,50),(4
 rr(d,(34,78,62,83),1.5)
 save(im,'cta7000')
 
-o=Image.new('RGBA',(106*43+10,110),(13,17,22,255))
-for i,n in enumerate(['logging','mining','scotsman','mountain','sydney','steam','diesel','electric','shinkansen','bigboy','hst','dda40x','ea','qj','zero','hudson','coal','re460','wclass','zclass','gclass','melbourne','highlands','sanfrancisco','cablecar','gp9','f7','tgv','rathole','london','tgvalpes','indianpacific','class710','nrclass','black5','gp40','limiteds','superchief','gotthard','fortescue','overland','chicago','cta7000']):
+# remodelado: Lisbon's little four-wheeled tram: big windows, a headlight, one short truck, the pantograph
+im,d=new(); rails(d)
+rr(d,(12,28,84,68),5); rr(d,(20,23,76,30),2)
+for k in range(5): x=25+k*11.5; rr(d,(x-4.4,35,x+4.4,48),1.2,col=T)
+rr(d,(74,35,81,48),1.2,col=T); rr(d,(15,35,18,64),1,col=T)
+line(d,[(12,54),(84,54)],2.6,col=A)
+line(d,[(44,23),(56,16),(48,9)],2.0); line(d,[(39,9),(57,9)],2.2)
+wheels(d,[37,59],76,5.4)
+save(im,'remodelado')
+
+# lisboa: a steep street with the tram climbing it between tall houses, the river below
+im,d=new()
+for x0,x1,y in ((4,20,20),(21,33,30),(63,75,30),(76,92,20)):
+    d.rectangle([x0*S,y*S,x1*S,90*S],fill=C); d.polygon([tuple(P(a,b)) for a,b in [(x0-1.5,y),((x0+x1)/2,y-8),(x1+1.5,y)]],fill=A)
+    for wy in range(y+6,80,13): rr(d,((x0+x1)/2-3,wy,(x0+x1)/2+3,wy+7),0.8,col=T)
+rr(d,(37,38,59,74),4); rr(d,(41,34,55,40),1.5)
+rr(d,(40,43,56,54),1.4,col=T); circ(d,48,62,3.4,col=A); line(d,[(37,57),(59,57)],1.8,col=T)
+line(d,[(42,76),(34,94)],2.4,col=A); line(d,[(54,76),(62,94)],2.4,col=A)
+line(d,[(48,34),(48,20)],1.6); line(d,[(41,20),(55,20)],2.0)
+save(im,'lisboa')
+
+o=Image.new('RGBA',(106*45+10,110),(13,17,22,255))
+for i,n in enumerate(['logging','mining','scotsman','mountain','sydney','steam','diesel','electric','shinkansen','bigboy','hst','dda40x','ea','qj','zero','hudson','coal','re460','wclass','zclass','gclass','melbourne','highlands','sanfrancisco','cablecar','gp9','f7','tgv','rathole','london','tgvalpes','indianpacific','class710','nrclass','black5','gp40','limiteds','superchief','gotthard','fortescue','overland','chicago','cta7000','remodelado','lisboa']):
     o.alpha_composite(Image.open(f'/home/claude/littlerailway/godot/data/ui/icon_{n}.pngd'),(i*106,7))
 o.resize((o.width*2,o.height*2)).save('/tmp/icons.png')

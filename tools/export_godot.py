@@ -92,6 +92,7 @@ window.__EXP=function(kind,arg){
     vs['fortescue']=V(buildFortescue());
     OVC=null;for(const k of[0,1])vs['box|'+k]=V(buildCar('box','',k));vs['hop']=V(buildCar('hop'));for(const k of[0,1])vs['stock|'+k]=V(buildCar('stock','',k));vs['mixed']=vs['flat|0'];   // the Overland Route's mixed freight ('mixed': the longest of them, for check_platforms.py)
     vs['cta7000']=V(ctaCar());vs['rearcab_cta7000']=V(flipV(ctaCar()));for(const i of[0,1])vs['coach|cta7000|'+i]=V(buildCar('coach','cta7000',i));   // every other car turned round: they run in pairs, back to back
+    vs['remodelado']=V(buildRemodelado());
     out={vehicles:vs,engines:ENGINES,jobs:JOBS};
   }
   out.meshes=meshes;out.textures=texs;
@@ -247,7 +248,7 @@ def finish(name, js, bin_, world):
 async def main():
     os.makedirs(OUT, exist_ok=True)
     only = sys.argv[1:]
-    jobs = ['vehicles', 'logging', 'scotsman', 'mining', 'mountain', 'sydney', 'shinkansen', 'coal', 'melbourne', 'highlands', 'sanfrancisco', 'rathole', 'london', 'chicago', 'tgvalpes', 'indianpacific', 'capitol', 'century', 'superchief', 'gotthard', 'overland']
+    jobs = ['vehicles', 'logging', 'scotsman', 'mining', 'mountain', 'sydney', 'shinkansen', 'coal', 'melbourne', 'highlands', 'sanfrancisco', 'rathole', 'london', 'chicago', 'tgvalpes', 'indianpacific', 'capitol', 'century', 'superchief', 'gotthard', 'overland', 'lisboa']
     bad = [j for j in only if j not in jobs]
     if bad: sys.exit(f'unknown part {bad}; choose from {jobs}')
     async with async_playwright() as p:

@@ -111,7 +111,7 @@ func horn_on() -> void:
 		return
 	horn_held = true
 	# the bullet train's horn is the others' sound, pitched; the Big Boy has its own deep chime
-	var hid: String = {"bigboy": "bigboy", "shinkansen": "electric", "hst": "diesel", "gp9": "diesel", "f7": "diesel", "nrclass": "nrclass", "gp40": "gp40", "dda40x": "dda", "ea": "ea", "qj": "qj", "zero": "zero", "hudson": "hudson", "black5": "black5", "re460": "re460", "tgv": "re460", "class710": "re460", "cta7000": "re460", "wclass": "wclass", "zclass": "zclass", "gclass": "gclass"}.get(LR.eng.id, LR.eng.id)
+	var hid: String = {"bigboy": "bigboy", "shinkansen": "electric", "hst": "diesel", "gp9": "diesel", "f7": "diesel", "nrclass": "nrclass", "gp40": "gp40", "dda40x": "dda", "ea": "ea", "qj": "qj", "zero": "zero", "hudson": "hudson", "black5": "black5", "re460": "re460", "tgv": "re460", "class710": "re460", "cta7000": "re460", "wclass": "wclass", "zclass": "zclass", "gclass": "gclass", "remodelado": "wclass"}.get(LR.eng.id, LR.eng.id)
 	horn_p.stream = clip("horn_" + hid)
 	horn_p.volume_db = vol("horn_" + hid, {"hudson": 1.6, "black5": 1.5, "qj": 1.6, "bigboy": 1.8}.get(hid, 0.85))
 	horn_p.pitch_scale = {"shinkansen": 1.18, "hst": 1.12, "class710": 1.1, "cta7000": 0.86}.get(LR.eng.id, 1.0)
@@ -145,7 +145,7 @@ func grip(on: bool) -> void:
 
 ## the brake valve sounds come in three kinds: steam, diesel and electric
 func _brake_kind() -> String:
-	return {"bigboy": "steam", "qj": "steam", "hudson": "steam", "black5": "steam", "hst": "diesel", "gp9": "diesel", "f7": "diesel", "nrclass": "diesel", "gp40": "diesel", "fortescue": "diesel", "dda40x": "diesel", "ea": "diesel", "shinkansen": "electric", "zero": "electric", "tgv": "electric", "re460": "electric", "class710": "electric", "cta7000": "electric", "wclass": "electric", "zclass": "electric", "gclass": "electric"}.get(LR.eng.id, LR.eng.id)
+	return {"bigboy": "steam", "qj": "steam", "hudson": "steam", "black5": "steam", "hst": "diesel", "gp9": "diesel", "f7": "diesel", "nrclass": "diesel", "gp40": "diesel", "fortescue": "diesel", "dda40x": "diesel", "ea": "diesel", "shinkansen": "electric", "zero": "electric", "tgv": "electric", "re460": "electric", "class710": "electric", "cta7000": "electric", "wclass": "electric", "zclass": "electric", "gclass": "electric", "remodelado": "electric"}.get(LR.eng.id, LR.eng.id)
 
 func brake_apply() -> void:
 	play("brake_on_" + _brake_kind())
@@ -324,13 +324,13 @@ func update(dt: float) -> void:
 	else:
 		for k in ["cc_cable", "cc_grip", "cc_roll", "cc_brake"]:
 			_mix(k, 0)
-	var tram: bool = LR.eng.id in ["wclass", "zclass", "gclass", "cablecar"]
+	var tram: bool = LR.eng.cat == "tram"
 	if tram:
 		var id: String = LR.eng.id
 		var pull: float = thr * ss.call(0.0, 1.5, av + thr)
-		_mix("w_motor", (ss.call(0.3, 3.0, av) * (0.25 + 0.5 * thr)) if id == "wclass" else 0.0, 0.35 + av / 11.0 * 1.1)
-		_mix("w_comp", (0.28 if av < 0.5 else 0.0) if id == "wclass" else 0.0)
-		if id == "wclass":   # the controller's contactors clunk as it notches up through the resistances
+		_mix("w_motor", (ss.call(0.3, 3.0, av) * (0.25 + 0.5 * thr)) if id in ["wclass", "remodelado"] else 0.0, (0.35 + av / 11.0 * 1.1) * (1.25 if id == "remodelado" else 1.0))
+		_mix("w_comp", (0.28 if av < 0.5 else 0.0) if id in ["wclass", "remodelado"] else 0.0)
+		if id in ["wclass", "remodelado"]:   # the controller's contactors clunk as it notches up through the resistances
 			var nn := int(clampf(av / 1.2, 0, 8)) if thr > 0 else -1
 			if nn != zr_notch:
 				if nn > zr_notch and nn >= 0:
@@ -345,7 +345,7 @@ func update(dt: float) -> void:
 		var t0: Vector3 = tr2.T[tr2.s_i(g.s)]
 		var t1: Vector3 = tr2.T[tr2.s_i(g.s + 8.0 * g.dir)]
 		var bend := absf(t0.x * t1.z - t0.z * t1.x)
-		_mix("tram_squeal", ss.call(0.05, 0.25, bend) * ss.call(0.8, 4.0, av) * (0.5 if id == "wclass" else 0.3) * (0.7 + 0.3 * sin(t * 3.1)), 0.9 + 0.1 * sin(t * 0.7))
+		_mix("tram_squeal", ss.call(0.05, 0.25, bend) * ss.call(0.8, 4.0, av) * (0.5 if id in ["wclass", "remodelado"] else 0.3) * (0.7 + 0.3 * sin(t * 3.1)), 0.9 + 0.1 * sin(t * 0.7))
 	else:
 		for k in ["w_motor", "w_comp", "z_chop", "z_motor", "g_inv", "g_motor", "g_hvac", "tram_squeal"]:
 			_mix(k, 0)
@@ -366,7 +366,7 @@ func update(dt: float) -> void:
 	if jn != joint:
 		joint = jn
 		if av > 1.0:
-			var base := minf(1.0, 0.35 + av / 14.0) * (0.45 if LR.eng.id in ["wclass", "zclass", "gclass", "cablecar"] else 0.95)
+			var base := minf(1.0, 0.35 + av / 14.0) * (0.45 if LR.eng.cat == "tram" else 0.95)
 			for ax in axles:
 				pending.append([ax[0] / av, base * ax[1]])
 	var keep := []

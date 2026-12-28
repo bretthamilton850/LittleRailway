@@ -31,6 +31,7 @@ var cam_mode := 0
 var yaw := -0.55
 var pitch := 0.22
 var cdist := 24.0
+var lanes := PackedFloat32Array()   # the street's half widths [left, right] every 4 m, where the line runs between houses
 var cy := 0.0
 var cp := -0.12
 var cpos := Vector3.ZERO
@@ -114,6 +115,10 @@ func start(job: Dictionary) -> void:
 	yaw = -0.55
 	pitch = 0.22
 	cdist = clampf(train.length * 0.35, 22, 40)
+	lanes = PackedFloat32Array(LR.world.sites.get("lanes", []))
+	if not lanes.is_empty():
+		cdist = 17.0
+		yaw *= 0.55
 	snap = true
 	running = true
 
@@ -417,6 +422,8 @@ func update_cam(dt: float) -> void:
 		var cpch := cos(pitch)
 		tgt = ep + Vector3(0, 2.4, 0)
 		var want := tgt + Vector3(sin(yw) * cpch * cdist, sin(pitch) * cdist, cos(yw) * cpch * cdist)
+		if not lanes.is_empty():
+			want = _in_street(want, tgt)
 		want.y = maxf(want.y, tr.height_at(want.x, want.z) + 1.3)
 		cpos = want if snap else cpos.lerp(want, 1 - exp(-dt * 7))
 		eye = cpos
@@ -463,11 +470,11 @@ func update_cam(dt: float) -> void:
 				tries += 1
 			return ss
 		if ts == null:
-			ts = {"s": pick.call(140.0), "side": 1 if randf() < 0.5 else -1}
+			ts = {"s": pick.call(140.0 if lanes.is_empty() else 42.0), "side": 1 if randf() < 0.5 else -1}
 		var rel: float = (fposmod(ts.s - s + tr.L / 2, tr.L) - tr.L / 2) if tr.closed else (ts.s - s)
 		rel *= dr
 		if rel < -train.length - 60 or rel > 420:
-			ts = {"s": pick.call(130 + randf() * 60), "side": -ts.side}
+			ts = {"s": pick.call(130 + randf() * 60 if lanes.is_empty() else 40 + randf() * 14), "side": -ts.side}
 		var mid: Vector3 = train.vehs[mini(1, train.vehs.size() - 1)].global_position
 		tgt = (ep + Vector3(0, 2, 0)).lerp(mid + Vector3(0, 2, 0), 0.4)
 		if not ts.has("up"):   # find a spot (this side, the other side, then higher) with nothing in the way
@@ -485,7 +492,7 @@ func update_cam(dt: float) -> void:
 		if not _clear(eye, tgt):
 			ts.blocked = ts.get("blocked", 0.0) + dt
 			if ts.blocked > 0.4:
-				ts = {"s": pick.call(110 + randf() * 50), "side": -ts.side}
+				ts = {"s": pick.call(110 + randf() * 50 if lanes.is_empty() else 22 + randf() * 26), "side": -ts.side}
 		else:
 			ts.blocked = 0.0
 		fovy = 0.75
@@ -511,14 +518,65 @@ func update_cam(dt: float) -> void:
 
 func _ts_eye(ss: float, side: int, upx: float) -> Vector3:
 	var tr := LR.track
-	var F := tr.fr_s(ss, side * (4.5 if tr.in_flag(ss, Track.F_BRIDGE) else 10.0), 0)
+	var out := 4.5 if tr.in_flag(ss, Track.F_BRIDGE) else 10.0
+	if not lanes.is_empty():
+		out = minf(out, _lane(ss, side) - 2.0)
+	var F := tr.fr_s(ss, side * out, 0)
 	var ty := tr.at(ss).y
 	var gy := maxf(tr.height_at(F.origin.x, F.origin.z), ty)
 	return Vector3(F.origin.x, maxf(gy + 1.8, ty + 3.2) + upx, F.origin.z)
 
+## how far the open street reaches beside the track at s, on the right (side 1) or the left (-1)
+func _lane(at_s: float, side: float) -> float:
+	var k := clampi(int(at_s / 4.0), 0, lanes.size() / 2 - 1) * 2
+	return lanes[k + 1] if side > 0 else lanes[k]
+
+## a place for the outside camera in a line that runs between houses (SITES.lanes: Lisbon): the nearest one to `want`
+## that is in the street and sees the tram, drawn in along the way there if a corner is in between
+func _in_street(want: Vector3, tgt: Vector3) -> Vector3:
+	var p := _pull_in(want)
+	for n in 5:
+		var clear := true
+		for f in [0.25, 0.5, 0.75]:
+			var q := p.lerp(tgt, f)
+			if q.distance_squared_to(_pull_in(q)) > 0.3:
+				clear = false
+				break
+		if clear:
+			break
+		p = _pull_in(p.lerp(tgt, 0.22))
+	return p
+
+func _pull_in(p: Vector3) -> Vector3:
+	var tr := LR.track
+	var bs := s
+	var bd := 1e12
+	var k := maxf(s - 60.0, 0.0)
+	while k <= minf(s + 60.0, tr.L):
+		var a := tr.at(k)
+		var d := Vector2(a.x - p.x, a.z - p.z).length_squared()
+		if d < bd:
+			bd = d
+			bs = k
+		k += 1.5
+	var F := tr.fr_s(bs, 1.0, 0)
+	var c := tr.at(bs)
+	var rt := F.origin - c
+	rt.y = 0.0
+	rt = rt.normalized()
+	var lat := (p - c).dot(rt)
+	if p.y - c.y > 21.0:
+		return p   # up over the roofs
+	return p + rt * (clampf(lat, 2.1 - _lane(bs, -1), _lane(bs, 1) - 2.1) - lat)
+
 ## is the line from a to b above the ground all the way?
 func _clear(a: Vector3, b: Vector3) -> bool:
 	var tr := LR.track
+	if not lanes.is_empty():   # and not through the houses
+		for f in [0.2, 0.4, 0.6, 0.8]:
+			var q := a.lerp(b, f)
+			if q.distance_squared_to(_pull_in(q)) > 0.5:
+				return false
 	for k in range(1, 12):
 		var p := a.lerp(b, k / 12.0)
 		if tr.height_at(p.x, p.z) > p.y - 0.6:

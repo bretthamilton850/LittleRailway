@@ -817,3 +817,40 @@ func bat() -> Array:
 
 func bat_set(q: float) -> void:
 	Battery.q = q
+
+## drive a tram line stop to stop, keeping to the limit and stopping for red lights: n stops, either way (changing ends
+## at a terminus); a line for each: [stop left, seconds, passengers, the lights waited at, crash, off the rails]
+func tram_run(n: int) -> Array:
+	var out := []
+	for i in n:
+		if j.act != null:
+			j.press_action()
+		var st: Dictionary = w.stations[j.next]
+		var e := 0.0
+		var waits := 0
+		var stopped := false
+		var brd := false
+		while e < 400.0:
+			var d := (j.st_front(st) - g.s) * g.dir
+			var a: Array = LR.traffic.light_ahead(70.0) if LR.traffic else []
+			var red: bool = not a.is_empty() and LR.traffic.light(a[0], "m") != 0 and a[1] < d and a[1] > g.v * g.v / 3.6 - 1.0
+			if red:
+				d = a[1] - 1.5
+			var want := minf(sqrt(2.0 * 0.9 * maxf(d - 0.5, 0.0)), LR.derail.limit_info()[0] / 3.6 - 0.8)
+			g.gear = 1
+			g.thr = clampf(want / LR.eng.vmax + 0.05, 0.0, 1.0) if g.v < want and d > 0.8 else 0.0
+			g.brk_hold = g.v > want + 0.3
+			if red and g.v < 0.1 and not stopped:
+				waits += 1
+			stopped = red and g.v < 0.1
+			g.sim_step(0.05)
+			e += 0.05
+			brd = brd or j.board != null
+			if (LR.traffic and LR.traffic.crash != null) or LR.derail.off_rails():
+				break
+			if brd and j.board == null and not red and g.v < 0.05:
+				break
+		g.brk_hold = false
+		out.append([st.name, snappedf(e, 1), waits, LR.traffic != null and LR.traffic.crash != null, LR.derail.off_rails(), g.dir, j.next, j.obj])
+		print("  ", out[-1])
+	return out

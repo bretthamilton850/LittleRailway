@@ -120,7 +120,7 @@ void fragment(){
       h=1.-sqrt(md)*1.3; alb*=.6+.7*id; alb*=mix(vec3(1.),vec3(1.1,.97,.84),step(.72,fract(id*7.))); bs=.04; }
     else if(mode < 2.5){ h=vn(tc*vec2(2.,26.))*.6+vn(tc*9.)*.4; alb*=.74+.45*vn(tc*vec2(1.3,17.)); bs=.014; }
     else if(mode < 3.5){ h=vn(tc*14.)*.5+vn(tc*41.)*.5; alb*=.84+.2*vn(tc*1.7)+.12*vn(tc*12.); bs=.012; }
-    else if(mode < 4.5){ vec2 b=tc/vec2(.25,.085); float row=floor(b.y); b.x+=mod(row,2.)*.5; vec2 f=fract(b); float m=step(.05,f.x)*step(.09,f.y);
+    else if(mode < 4.5){ vec2 b=tc/vec2(.25,.085); float row=floor(b.y); b.x+=mod(row,2.)*.5; vec2 f=fract(b); float m=step(.05,f.x)*step(.09,f.y); vec2 bw=fwidth(b); m=mix(m,.86,clamp(max(bw.x,bw.y)*2.-.25,0.,1.));   // the mortar fades out before it can shimmer
       float id=hash(vec2(floor(b.x),row)); alb=mix(vec3(.42,.40,.37),alb*(.72+.55*id),m); h=m*.7+vn(tc*30.)*.2; bs=.02; }
     else if(mode < 5.5){ h=vn(tc*30.); alb*=.8+.4*hash(floor(tc*70.)); bs=.008; }
     else if(mode < 6.5){ alb*=.93+.12*vn(tc*2.5); ro=clamp(ro+(vn(tc*5.)-.5)*.18,.04,1.); }
