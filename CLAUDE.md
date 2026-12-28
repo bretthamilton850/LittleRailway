@@ -27,7 +27,8 @@ Commuter and high-speed trains and lines are passenger ones with a `fit` (`commu
 | freight   | logging            | EMD GP9 "Geep" (gp9) only |
 |           | rathole            | EMD FT103, Southern 6100 (diesel) only |
 |           | coal               | Datong QJ "Qianjin" (qj) only |
-|           | mining             | EMD SD70J-BB "Fortescue 601", battery (fortescue), and until they have a line of their own ALCO 4000 class "Big Boy" (bigboy), EMD DDA40X "Centennial" (dda40x) |
+|           | mining             | EMD SD70J-BB "Fortescue 601", battery (fortescue) only |
+|           | overland           | ALCO 4000 class "Big Boy" (bigboy), EMD DDA40X "Centennial" (dda40x) |
 | tram      | melbourne          | MMTB W class W8 (wclass), Comeng Z class Z3 (zclass), Alstom Flexity 2 "G class" (gclass) |
 |           | sanfrancisco       | San Francisco cable car, Powell-Hyde (cablecar) |
 
@@ -92,6 +93,12 @@ Route names live in `JOBS` (world.js) and the menu's `SHORT`/`WHERE` (menu.gd); 
   - Flatcars `flat|0..5` (trains.js `buildCar('flat')`): a planked 1940s flatcar with one of six loads (`rhLoad`: crates, tractors, pipe, hardwood, a boiler, Tennessee marble; `Veh.ck`); main.gd gives each wagon a load at random, no two alike side by side.
   - Day or night (daycycle.gd `TRIP`, `KEYS.rathole`): by day out of Ludlow in the morning, Chattanooga at dusk, home after dark; or out at dusk, through the night, Chattanooga at dawn, home in the morning. Progress runs 0 at the yard to 1 at the wharf (`ret` set once unloaded) to 2 back home; the lamps follow the sun (`lamps_follow`).
   - `buildDistrict`'s `tree` option is a kind of tree, not a density.
+- overland: The Overland Route, the Union Pacific about 1960, Cheyenne → Sherman Hill → Laramie → Rock Springs → Green River → Evanston → Echo and Weber Canyons → Ogden (`models/overland.js`, `sceneOverland`), for the two UP giants. **It runs west along +x, so here x is west and z north** (daycycle.gd `WEST`). `OV_PTS` the line (9 km), `ovGround` the ground, `ovS(x)` the place along it. `pull` 2.4; about 8.5 minutes' driving out with the stops, under 6 home.
+  - Cheyenne (`ovCheyenne`, `OV_YARD`, `OV_SHED`: `rhShed` with its own name, the roundhouse, the depot, the Capitol's gold dome), Sherman Hill (`ovSherman`: granite heaps `ovBoulders`, the Ames Monument, snow fences), five tunnels (`OV_TUN`; ten portals of the shader's 16), Como Bluff's dinosaur dig, pronghorn and the Continental Divide (`ovPlains`), the banded buttes (`ovButte`, `OV_BUTTE`) and the Green River (`OV_GREEN`), Echo Canyon (`ovEcho`), the Devil's Slide and the thousand mile tree (`ovWeber`; the Weber River `OV_WEB` crosses under the line twice), Ogden (`ovOgden`), the lake and its trestle. Rivers above sea level are `gtStreams` ribbons. The second track (`ovSecond`) stops short of tunnels, bridges and towns.
+  - The train (`car` and `cargo` `mixed`; main.gd lays it out as `OV_CARS` lists it, keep the two the same): three flatcars, a boxcar and a fruit express reefer, three hoppers, a cattle and a sheep car (`ovBoxcar`, `ovHopper`, `ovStockcar`; ids `box|0`, `box|1`, `hop`, `stock|0`, `stock|1`; `Veh.car`). `ovOff` is where each car's middle stands from the train's: the docks, chutes and ramps are built at those places, and jobs.gd `_creep` moves the train onto them exactly before any loading.
+  - Each town loads its own cars (jobs.gd `MIXED`, `_load_mixed`): Laramie machinery by crane and crates by hand truck, Rock Springs coal down the tipple's chutes, Evanston cattle and sheep up ramps; Ogden takes everything off at once (`_unload_mixed`). props.gd `Freight` does the walking (`walks`) and the pouring (`chutes`), several things side by side. A part of kind `door` slides shut as `load` goes to 1.
+  - The job is otherwise the Rathole's (flags `yard`, `shed`). Day or night (`TRIP`, `KEYS.overland`): out at breakfast, Ogden at sunset, home in the dark; or away at dusk, Echo Canyon at sunrise, home by noon.
+  - Only plain lettering: the Union Pacific shield stays off the new cars and buildings.
 - london: Liverpool Street to Chingford (`models/london.js`, `sceneLondon`), job kind `metro`. The real stations scaled .55 about Liverpool Street (`LD_ST`, `ldXY`; x east, z south, as the clock's sun expects); `LD_PTS` the line, `ldGround` the ground (the Lea marshes `ldMarsh`, the river `ldRiverX`, reservoirs `LD_RES`, Epping Forest `ldForest`, parks `LD_PARKS`).
   - Double track: the other road (`ldOther`, 3.8 m right, 7.6 m round the island platforms; `ldRoad`, `ribVar`, its own overhead line), island platforms (`ldStation`: canopy with valance, lamps, benches, a brick waiting room, a ticket hall).
   - Brick arches wherever the rails are 2.2 m over the ground, except along platforms (`SITES.viaducts`, flagged `F_BRIDGE|F_NOBRIDGE`; `ldViaducts`: piers, arches in slices, workshops with roller shutters, now and then an iron girder span). Stations stand on made ground (`flat`).
@@ -201,7 +208,7 @@ The Godot HUD shows a numbered dial face `gauge_<look>_<dial>` (`godot/data/ui/`
 ## Wagons
 - An engine's `wagons` is how many coaches or wagons it hauls. Power cars, tenders, boosters and rear driving cars aren't counted.
 - Extra units that always run with an engine (tender, `tender_bigboy`, `tender_qj`, `tender_hudson`, `tender_black5`, `booster_ea`, `rearcab_<id>`, e.g. the Re 460's Bt driving trailer `rearcab_re460`) are added in `build` (train.gd) and `train_len` (check_platforms.py).
-- A route's `car` is the kind of wagon it uses: `coach`, `logcar`, `ore`, `coal` or `flat` (flatcars with mixed loads).
+- A route's `car` is the kind of wagon it uses: `coach`, `logcar`, `ore`, `coal`, `flat` (flatcars with mixed loads) or `mixed` (the Overland Route's freight).
 - Open wagons are hollow: `tub(g, W, L, y0, y1, C, I, o)` (trains.js) builds the thin-walled body with its own inside, for `ore`, `coal` and the parked ones (`coalWagon`, `jpGon`); the load is a separate part that rises in it.
 - Counts scale with the engine's power and role:
 

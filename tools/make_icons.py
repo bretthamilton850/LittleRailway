@@ -417,7 +417,18 @@ d.polygon([tuple(P(x,y)) for x,y in [(71,43),(62,51),(68,51),(66,57),(76,49),(70
 wheels(d,[18,26,35,43],77,3.4); wheels(d,[62,70,79,87],77,3.4)
 save(im,'fortescue')
 
-o=Image.new('RGBA',(106*40+10,110),(13,17,22,255))
-for i,n in enumerate(['logging','mining','scotsman','mountain','sydney','steam','diesel','electric','shinkansen','bigboy','hst','dda40x','ea','qj','zero','hudson','coal','re460','wclass','zclass','gclass','melbourne','highlands','sanfrancisco','cablecar','gp9','f7','tgv','rathole','london','tgvalpes','indianpacific','class710','nrclass','black5','gp40','limiteds','superchief','gotthard','fortescue']):
+# overland: a butte over a truss bridge, the sun behind
+im,d=new()
+circ(d,70,34,13,col=A)
+d.polygon([tuple(P(x,y)) for x,y in [(6,58),(14,46),(17,20),(40,18),(44,44),(56,58)]],fill=C)
+line(d,[(16,30),(42,29)],1.8,col=T); line(d,[(15,39),(43,38)],1.8,col=T)
+line(d,[(4,76),(92,76)],3); line(d,[(14,76),(24,62),(72,62),(82,76)],2.6)
+for x in (24,36,48,60,72): line(d,[(x,62),(x,76)],2)
+line(d,[(24,62),(36,76),(48,62),(60,76),(72,62)],1.8)
+rr(d,(29,78,34,92),1); rr(d,(62,78,67,92),1)
+save(im,'overland')
+
+o=Image.new('RGBA',(106*41+10,110),(13,17,22,255))
+for i,n in enumerate(['logging','mining','scotsman','mountain','sydney','steam','diesel','electric','shinkansen','bigboy','hst','dda40x','ea','qj','zero','hudson','coal','re460','wclass','zclass','gclass','melbourne','highlands','sanfrancisco','cablecar','gp9','f7','tgv','rathole','london','tgvalpes','indianpacific','class710','nrclass','black5','gp40','limiteds','superchief','gotthard','fortescue','overland']):
     o.alpha_composite(Image.open(f'/home/claude/littlerailway/godot/data/ui/icon_{n}.pngd'),(i*106,7))
 o.resize((o.width*2,o.height*2)).save('/tmp/icons.png')
