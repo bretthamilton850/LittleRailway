@@ -13,6 +13,26 @@ vec3 bumpN(vec3 N,vec3 p,float h){vec3 dx=dFdx(p),dy=dFdy(p);float hx=dFdx(h),hy
   if(abs(det)<1e-9)return N;vec3 g=sign(det)*(hx*r1+hy*r2);return normalize(abs(det)*N-g);}
 """
 
+## the headlights' light on everything they reach: a wide spill over the lineside close to the engine and a long, narrow
+## beam down the line. Worked out in the materials themselves, so it falls on ground, trees, buildings, bridges and
+## tunnel walls at every graphics quality (headlights.gd sets the lamp's place, strength and direction).
+const BEAM := """
+global uniform vec4 head_p;   // the lamps: world place, strength (0 = off)
+global uniform vec4 head_d;   // the way they point, how far they reach
+// (the eye opens up to what the lamps show: dark grass and trees are lifted, pale walls held back)
+vec3 beam(vec3 P, vec3 N, vec3 alb){
+  if(head_p.w <= 0.) return vec3(0.);
+  vec3 r = P - head_p.xyz; float L = length(r) + .01; float z = dot(r, head_d.xyz);
+  if(z < -.5 || L > head_d.w) return vec3(0.);
+  float c = z / L; float edge = 1. - smoothstep(head_d.w*.55, head_d.w, L);
+  float spill = smoothstep(.18, .86, c) * smoothstep(-.5, 5., z) / (1. + L*L*.0006);
+  float core = smoothstep(.92, .995, c) * smoothstep(4., 26., z) / (1. + L*.011);
+  float face = (.4 + .6*max(dot(N, -r/L), 0.)) * (.22 + .78*smoothstep(3., 26., L));   // light bounces about: nothing in the beam goes quite black
+  float lum = dot(alb, vec3(.3,.5,.2));
+  return mix(alb, vec3(lum), .35)/(.16 + 1.75*lum) * vec3(1., .9, .72) * head_p.w * (spill*1.5 + core*1.05) * face * edge;
+}
+"""
+
 const LIT := """
 shader_type spatial;
 render_mode {RM};
@@ -51,6 +71,7 @@ varying float metal;
 varying vec2 matv;
 varying vec3 lpos;
 {NOISE}
+{BEAM}
 void vertex(){
   bool lod_hide = false;
   if(lod_cut != 0.0){ vec2 dd = MODEL_MATRIX[3].xz - INV_VIEW_MATRIX[3].xz; lod_hide = (dot(dd,dd) > lod_cut*lod_cut) == (lod_cut > 0.0); }
@@ -132,6 +153,7 @@ void fragment(){
     if (wet > 0.) { alb *= 1. - .28*wet*(1.-indoor)*(1.-cv); ro = mix(ro, ro*.35, wet*upf); } }
   NORMAL = normalize((VIEW_MATRIX*vec4(N,0.)).xyz);
   ALBEDO = alb; ROUGHNESS = ro; METALLIC = me; EMISSION = alb*em*1.0 + glow;
+  if(indoor <= 0. && flat_lit <= 0.) EMISSION += beam(P, N, alb);
   if(flat_lit > 0.0){ float k = max(dot(N, normalize(vec3(.3,.85,.42))), 0.); ALBEDO = alb*(flat_lit*(1.65 + 1.05*k) + em) + vec3(.035,.038,.042)*(1.-ro)*(.4+.6*k); }
   if(paint > 0.0 && em < .5){
     // a lacquered finish: the sky and the ground mirrored at grazing angles (fresnel), a sharp glint of the sun,
@@ -168,6 +190,7 @@ float covered(vec3 p){ vec2 d = p.xz - roof_a.xy; return (roof_b.x > 0. && abs(d
 uniform vec4 portal_p[16]; uniform vec4 portal_d[16]; uniform int n_portal = 0; uniform float proc_far = 260.0;
 varying vec3 wpos; varying vec3 w0v; varying vec3 w1v;
 {NOISE}
+{BEAM}
 void vertex(){ w0v = COLOR.rgb*COLOR.rgb; w1v = vec3(UV2, COLOR.a); wpos = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz; }
 void fragment(){
   vec3 P = wpos; float d = length(CAMERA_POSITION_WORLD-P);
@@ -195,6 +218,7 @@ void fragment(){
   if (wet > 0.) { alb *= 1. - .3*wet*(1.-cv); tro = mix(tro, tro*.4, wet*smoothstep(.6,.95,N.y)*(1.-cv)); }
   ALBEDO = alb; ROUGHNESS = tro;
   if(near) N = bumpN(N,P,h*.05*clamp(1.-d/90.,0.,1.));
+  EMISSION = beam(P, N, alb);
   NORMAL = normalize((VIEW_MATRIX*vec4(N,0.)).xyz);
   AO = w1v.z; AO_LIGHT_AFFECT = .5;
 }
@@ -236,6 +260,7 @@ uniform sampler2D hf : filter_nearest; uniform vec3 hfi; uniform vec3 cam; unifo
 uniform vec3 grassA; uniform vec3 grassB; uniform vec3 dry;
 varying vec3 wpos; varying float vt; varying vec3 vc;
 {NOISE}
+{BEAM}
 vec4 hfs(vec2 p){ vec2 g=(p-hfi.xy)/hfi.z; vec2 S=vec2(textureSize(hf,0)); g=clamp(g,vec2(0.),S-1.001); ivec2 i=ivec2(floor(g)); vec2 f=g-vec2(i);
   vec4 a=texelFetch(hf,i,0),b=texelFetch(hf,i+ivec2(1,0),0),c=texelFetch(hf,i+ivec2(0,1),0),d=texelFetch(hf,i+ivec2(1,1),0); return mix(mix(a,b,f.x),mix(c,d,f.x),f.y); }
 void vertex(){
@@ -253,7 +278,7 @@ void vertex(){
 void fragment(){
   vec3 P=wpos; float m1=vn(P.xz*.011),m2=vn(P.xz*.045+3.),f1=vn(P.xz*1.9);
   vec3 gc=mix(grassA,grassB,smoothstep(.2,.8,m2)); gc=mix(gc,dry,smoothstep(.55,.85,m1)*.55); gc*=(.78+.42*f1)*vc;
-  ALBEDO=gc*(.32+.6*vt); ROUGHNESS=.8; AO=.55+.45*vt; AO_LIGHT_AFFECT=.3;
+  ALBEDO=gc*(.32+.6*vt); EMISSION=beam(P,vec3(0.,1.,0.),ALBEDO)*1.1; ROUGHNESS=.8; AO=.55+.45*vt; AO_LIGHT_AFFECT=.3;
 }
 """
 
@@ -324,7 +349,7 @@ static func register_noise() -> void:
 	for nm in ["wet", "snow_cover", "night_k"]:   # weather, time of day (see weather.gd); declared before any shader that reads them compiles
 		if not nm in have:
 			RenderingServer.global_shader_parameter_add(nm, RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 0.0)
-	for nm in ["roof_a", "roof_b"]:   # one covered place where no rain or snow lies (weather.gd)
+	for nm in ["roof_a", "roof_b", "head_p", "head_d"]:   # one covered place where no rain or snow lies (weather.gd); the headlights
 		if not nm in have:
 			RenderingServer.global_shader_parameter_add(nm, RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO)
 	if not "env_k" in have:   # the sky that glossy paint mirrors (set_env)
@@ -366,7 +391,7 @@ static func shader(key: String, code: String) -> Shader:
 static func lit_shader(cull: String, blend: bool) -> Shader:
 	var rm := cull + (", blend_mix, depth_draw_opaque" if blend else "")
 	var tail := "ALPHA = alpha;" if blend else ""
-	return shader("lit|" + rm, LIT.replace("{RM}", rm).replace("{NOISE}", NOISE).replace("{TAIL}", tail))
+	return shader("lit|" + rm, LIT.replace("{RM}", rm).replace("{NOISE}", NOISE).replace("{BEAM}", BEAM).replace("{TAIL}", tail))
 
 ## Material for a mesh record (exported flags: tex, at, alpha, ds, leaf, wind, water, terrain)
 static func for_record(pack: Dictionary, r: Dictionary, instanced := false) -> Material:
@@ -405,7 +430,7 @@ static func terrain(pack: Dictionary) -> ShaderMaterial:
 	if terrain_mat and terrain_mat.get_meta("pack", "") == pack.name:
 		return terrain_mat
 	var m := ShaderMaterial.new()
-	m.shader = shader("terrain", TERRAIN.replace("{NOISE}", NOISE))
+	m.shader = shader("terrain", TERRAIN.replace("{NOISE}", NOISE).replace("{BEAM}", BEAM))
 	var tp: Dictionary = pack.meta.sc.tp
 	for k in [["grassA", "grassA"], ["grassB", "grassB"], ["dry", "dry"], ["rockC", "rock"], ["snowC", "snow"], ["sandC", "sand"], ["gravC", "grav"]]:
 		var c := LRData.lin(tp[k[1]])

@@ -369,7 +369,7 @@ func _grass() -> void:
 					g.add_vertex(p)
 	var mesh := g.commit()
 	grass_mat = ShaderMaterial.new()
-	grass_mat.shader = Mats.shader("grass", Mats.GRASS.replace("{NOISE}", Mats.NOISE))
+	grass_mat.shader = Mats.shader("grass", Mats.GRASS.replace("{NOISE}", Mats.NOISE).replace("{BEAM}", Mats.BEAM))
 	var tp: Dictionary = sc.tp
 	grass_mat.set_shader_parameter("grassA", Mats.v(LRData.lin(tp.grassA)))
 	grass_mat.set_shader_parameter("grassB", Mats.v(LRData.lin(tp.grassB)))

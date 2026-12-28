@@ -1,15 +1,16 @@
 class_name Headlights
 extends Node3D
 ## The leading vehicle's headlights, switched from the HUD. Each lamp gets a soft glow that faces the camera, and a
-## pool of light runs along the track ahead (both cheap, drawn on every quality level); on High a real spotlight
-## also lights the line, the cuttings and the tunnel walls. All of it is stronger the darker it is: at night, in a
-## tunnel, under storm clouds.
+## pool of light runs along the track ahead. The beam itself is worked out in the materials (mats.gd BEAM), so it lights
+## the ground, the trees, the buildings and the tunnel walls either side of the line, on every quality level. All of it
+## is stronger the darker it is: at night, in a tunnel, under storm clouds.
 
 static var on := false
 var end_dir := 1   # which way the train must be going for these to be the front lights
 var halos: Array = []
 var pool: MeshInstance3D
-var spot: SpotLight3D
+static var beam_of: Headlights = null   # whose beam the materials are showing (a train with a cab at each end has two sets)
+var lamp_at := Vector3.ZERO
 var halo_mat: ShaderMaterial
 var pool_mat: ShaderMaterial
 var level := 0.0
@@ -44,7 +45,7 @@ void fragment(){
   float x = (UV.x - .5) * 2.;          // across the track
   float z = 1. - UV.y;                 // 0 at the train, 1 far ahead
   float a = exp(-x * x * 3.0 / (.12 + z)) * smoothstep(0., .04, z) * pow(1. - z, 1.15);
-  ALBEDO = vec3(1.0, .9, .72) * a * k * 2.3;
+  ALBEDO = vec3(1.0, .9, .72) * a * k * .4;   // the beam lights the track too
 }
 """
 
@@ -79,17 +80,7 @@ func setup(v: Train.Veh, lamps: Array) -> void:
 	pool.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	pool.extra_cull_margin = 200.0
 	add_child(pool)
-	if LR.quality >= 2:
-		spot = SpotLight3D.new()
-		spot.position = Vector3(0, centre.y + 0.1, front + 0.3)
-		spot.rotation = Vector3(-0.035, PI, 0)   # a light shines down its -z: turn it round to face +z, dipped a little
-		spot.spot_range = 240.0
-		spot.spot_angle = 21.0
-		spot.spot_attenuation = 0.45
-		spot.light_color = Color(1.0, 0.92, 0.78)
-		spot.shadow_enabled = false
-		spot.light_specular = 0.4
-		add_child(spot)
+	lamp_at = Vector3(0, centre.y, front + 0.2)
 	_apply(0.0)
 
 ## how dark it is out there: night, a tunnel, a storm
@@ -113,9 +104,38 @@ func _apply(dark: float) -> void:
 		_lay_pool()
 	for h in halos:
 		h.visible = level > 0.01
-	if spot:
-		spot.visible = level * dark > 0.02
-		spot.light_energy = level * (0.8 + 13.0 * dark)
+	_beam(level * dark)
+
+const BEAM_K := 2.6       # how bright (a tram's lamps are weaker: its streets are lit)
+const BEAM_LEN := 320.0   # how far it reaches, m
+## hand the beam to the materials. It points the way the vehicle does, turned a little toward the line some way ahead so
+## that it leads into the curves.
+func _beam(k: float) -> void:
+	if k <= 0.01:
+		if beam_of == self:
+			_no_beam()
+		return
+	var v := get_parent() as Train.Veh
+	if v == null or not v.is_inside_tree():
+		return
+	beam_of = self
+	var X := v.global_transform
+	var p := X * lamp_at
+	var d := X.basis.z.normalized()
+	if LR.track and LR.game and LR.game.train:
+		var a := LR.track.fr_r(v.sc + LR.game.dir * (v.len * 0.5 + 70.0), LR.game.train.route, 1.0).origin - p
+		if a.length() > 20.0 and a.normalized().dot(d) > 0.5:
+			d = d.lerp(a.normalized(), 0.6).normalized()
+	RenderingServer.global_shader_parameter_set("head_p", Vector4(p.x, p.y, p.z, k * BEAM_K * (0.55 if LR.eng.get("cat", "") == "tram" else 1.0)))
+	RenderingServer.global_shader_parameter_set("head_d", Vector4(d.x, d.y, d.z, BEAM_LEN))
+
+func _no_beam() -> void:
+	beam_of = null
+	RenderingServer.global_shader_parameter_set("head_p", Vector4.ZERO)
+
+func _exit_tree() -> void:
+	if beam_of == self:
+		_no_beam()
 
 const POOL_LEN := 140.0
 const POOL_W := 11.0
