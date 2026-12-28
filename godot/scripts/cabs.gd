@@ -167,7 +167,7 @@ class MB:
 			if cheap:
 				tm.set_shader_parameter("flat_lit", 1.0)
 				tm.set_shader_parameter("proc_far", 0.0)
-			tm.set_shader_parameter("tex", Cabs._gp40_atlas() if Cabs.own_atlas == "gp40" else (Cabs._fb_atlas() if Cabs.own_atlas == "fortescue" else Cabs.atlas()))
+			tm.set_shader_parameter("tex", Cabs._gp40_atlas() if Cabs.own_atlas == "gp40" else (Cabs._fb_atlas() if Cabs.own_atlas == "fortescue" else (Cabs._ct7_atlas() if Cabs.own_atlas == "cta7000" else Cabs.atlas())))
 			tm.set_shader_parameter("use_tex", true)
 			tm.set_shader_parameter("indoor", 1.0)
 			m.surface_set_material(1, tm)
@@ -685,6 +685,7 @@ static func build(id: String, eye: Vector3) -> MeshInstance3D:
 		"f7": _f7(mb, eye)
 		"tgv": _tgv(mb, eye)
 		"class710": _class710(mb, eye)
+		"cta7000": _cta7000(mb, eye)
 		"nrclass": _nrclass(mb, eye)
 		"ea": _ea(mb, eye)
 		"wclass": _tram_w(mb, eye)
@@ -5528,3 +5529,165 @@ static func _fortescue(mb: MB, e: Vector3) -> void:
 		mb.box(sp + Vector3(0, 0.5, 0.05), Vector3(0.52, 0.14, 0.52), bk, 0.85)
 		mb.box(sp + Vector3(0, 0.92, -0.22), Vector3(0.5, 0.74, 0.13), bk, 0.85, 0, 0, 0, Basis(Vector3(1, 0, 0), -0.1))
 		mb.box(sp + Vector3(0, 1.4, -0.28), Vector3(0.3, 0.2, 0.1), bk, 0.85)
+
+
+# ---------- the Chicago L 7000-series ----------
+static var _ct7_tex: ImageTexture
+const A_CT_SCR := Rect2(0, 0, 0.75, 0.5859375)          # the train's screen
+const A_CT_CTL := Rect2(0, 0.59375, 0.5, 0.40625)       # the controller's quadrant and its lettering
+const A_CT_LBL := Rect2(0.5, 0.59375, 0.5, 0.203125)    # OFF POSITION RELEASE, REV OFF FWD
+const A_CT_ALT := Rect2(0.5, 0.8046875, 0.25, 0.0625)   # ALERTER
+static func _ct7_atlas() -> ImageTexture:
+	if _ct7_tex:
+		return _ct7_tex
+	var im := Image.create(256, 256, false, Image.FORMAT_RGBA8)
+	im.fill(Color(0.03, 0.032, 0.036))
+	var wt := Color(0.88, 0.92, 0.95)
+	# the screen: slate blue, a title line, the speed large, the cars of the train, a row of keys at its foot
+	for y in 150:
+		im.fill_rect(Rect2i(0, y, 192, 1), Color(0.1, 0.16, 0.22).lerp(Color(0.2, 0.3, 0.38), y / 150.0))
+	_gp_text(im, Vector2i(5, 5), "BROWN LINE", 1, wt)
+	_gp_text(im, Vector2i(122, 5), "RUN 412", 1, wt)
+	im.fill_rect(Rect2i(4, 15, 184, 1), wt)
+	_gp_text(im, Vector2i(12, 26), "NEXT", 1, Color(0.6, 0.72, 0.8))
+	_gp_text(im, Vector2i(12, 38), "THE LOOP", 2, wt)
+	_gp_text(im, Vector2i(130, 26), "DOORS", 1, Color(0.6, 0.72, 0.8))
+	im.fill_rect(Rect2i(130, 37, 46, 14), Color(0.1, 0.55, 0.3))
+	_gp_text(im, Vector2i(134, 41), "CLOSED", 1, wt)
+	for k in 6:
+		im.fill_rect(Rect2i(12 + k * 28, 70, 25, 16), Color(0.62, 0.68, 0.72))
+		im.fill_rect(Rect2i(14 + k * 28 + (0 if k % 2 else 19), 72, 3, 12), Color(0.15, 0.45, 0.9))
+		_gp_text(im, Vector2i(20 + k * 28, 75), str(k + 1), 1, Color(0.08, 0.1, 0.12))
+	_gp_text(im, Vector2i(12, 98), "TRACTION OK   BRAKES OK", 1, Color(0.5, 0.95, 0.6))
+	im.fill_rect(Rect2i(4, 128, 184, 1), wt)
+	for k in 4:
+		im.fill_rect(Rect2i(6 + k * 46, 133, 42, 13), Color(0.05, 0.08, 0.1))
+		_gp_text(im, Vector2i(11 + k * 46, 136), ["LIGHTS", "HEAT", "SIGNS", "RADIO"][k], 1, wt)
+	# the quadrant: power above, brake below, a red line for emergency
+	var o := Vector2i(0, 152)
+	for k in 5:
+		_gp_text(im, o + Vector2i(6, 6 + k * 19), ["POWER 3", "POWER 1", "COAST", "BRAKE", "EMERG"][k], 2 if k < 0 else 1, Color(0.95, 0.75, 0.2) if k == 3 else (Color(0.95, 0.25, 0.2) if k == 4 else wt))
+		im.fill_rect(Rect2i(o.x + 60, o.y + 9 + k * 19, 40, 2), wt)
+	im.fill_rect(Rect2i(108, 156, 10, 92), Color(0.005, 0.005, 0.006))
+	_gp_text(im, Vector2i(134, 156), "OFF POSITION", 1, wt)
+	_gp_text(im, Vector2i(146, 166), "RELEASE", 1, wt)
+	_gp_text(im, Vector2i(134, 188), "REV  OFF  FWD", 1, wt)
+	_gp_text(im, Vector2i(134, 210), "ALERTER", 1, wt)
+	im.generate_mipmaps()
+	_ct7_tex = ImageTexture.create_from_image(im)
+	return _ct7_tex
+
+## the 7000-series' cab, from a photo: a narrow booth on the right-hand side. The tall windscreen with a black roller blind
+## across its top, the red emergency cord down its left side to a red ball, the coiled lead of the handset beside it; the
+## slate-blue console in the corner with a sloping black plate (the reverser key, the controller on its quadrant with a long
+## black grip, the yellow alerter), the screen on its stand in the corner, a fan over the glass; the big side window in black
+## rubber, ribbed steel below it; brushed steel pillars; a tan seat. CT7 in models/cta7000.js has the outside.
+static func _cta7000(mb: MB, e: Vector3) -> void:
+	var zf := e.z + 1.12 - 0.09      # inside the front face
+	var fl := e.y - 1.36
+	var W := 1.33
+	var gy := 0x7b838c
+	var gy2 := 0x474d54
+	var bl := 0x7d8da2
+	var bk := 0x222528
+	var sst := 0x96999b
+	var zb := zf - 1.95
+	var cl := 3.34
+	mb.box(Vector3(0, fl - 0.04, zf - 0.95), Vector3(2 * W, 0.08, 2.1), 0x2a3140, 0.95, 3)
+	mb.box(Vector3(0, cl, zf - 0.95), Vector3(2 * W, 0.05, 2.1), 0x8a8e90, 0.8)
+	mb.box(Vector3(-0.78, cl - 0.03, zf - 1.15), Vector3(0.5, 0.02, 0.3), 0xf4f2e8, 0.4, 0, 0.7)
+	# the front: slate panels round the two windscreens and the end door with its window
+	wall(mb, "z", zf, -W, W, fl, cl, [[-1.25, -0.5, 1.95, 3.04], [-0.24, 0.24, 2.08, 2.92], [0.5, 1.25, 1.95, 3.04]], gy, 0.75, 0, 0.06, bk)
+	for sx in [-1, 1]:   # the corners bend back to the sides
+		mb.box(Vector3(sx * 1.3, (fl + cl) / 2, zf - 0.07), Vector3(0.1, cl - fl, 0.22), gy, 0.7)
+		mb.box(Vector3(sx * 0.4, (fl + cl) / 2, zf - 0.05), Vector3(0.05, cl - fl, 0.08), sst, 0.35, 0, 0, 0.6)
+	mb.box(Vector3(0, fl + 0.55, zf - 0.045), Vector3(0.7, 1.05, 0.03), 0x6b7075, 0.5, 0, 0, 0.3)
+	mb.box(Vector3(0.26, fl + 1.0, zf - 0.08), Vector3(0.12, 0.03, 0.04), STEEL, 0.3, 0, 0, 0.8)
+	_wiper(Vector3(-0.88, 3.02, zf + 0.04), Vector3(1, 0, 0), Vector3(0, -1, 0), 0.8, -0.45, 0.45)
+	_pane(Vector3(-0.875, 2.5, zf + 0.03), 0.75, 1.09)
+	# the roller blind over the top of the glass, the round fan in its grille beside it
+	mb.box(Vector3(-0.78, 2.98, zf - 0.07), Vector3(0.62, 0.26, 0.03), 0x111214, 0.95)
+	mb.cyl(Vector3(-1.1, 2.86, zf - 0.07), Vector3(-0.46, 2.86, zf - 0.07), 0.012, 0x3a3c3e, 0.4, 0.5, 8)
+	var fan := Vector3(-1.13, 3.12, zf - 0.17)
+	var fd := (e - fan).normalized()
+	mb.cyl(fan, fan + fd * 0.07, 0.115, 0xa9adb0, 0.4, 0.3, 24)
+	mb.cyl(fan + fd * 0.07, fan + fd * 0.074, 0.088, 0x0c0d0e, 0.6, 0.0, 24)
+	mb.cyl(fan + fd * 0.07, fan + fd * 0.085, 0.03, 0x2c2e30, 0.5, 0.0, 14)
+	for k in 3:
+		mb.cyl(fan + fd * 0.076, fan + fd * 0.076 + Vector3(cos(k * 2.09), sin(k * 2.09), 0) * 0.085, 0.004, 0x5a5d60, 0.4, 0.4, 5)
+	# the sides: the big window in its thick black rubber, a grab handle, ribbed steel below, the ledge
+	for sx in [-1, 1]:
+		wall(mb, "x", sx * W, zb, zf, fl, cl, [[zf - 1.36, zf - 0.36, 2.0, 3.04]], gy, 0.75, 0, 0.05, bk)
+		for q in [[Vector3(0, 3.06, -0.86), Vector3(0.05, 0.07, 1.1)], [Vector3(0, 1.98, -0.86), Vector3(0.05, 0.07, 1.1)], [Vector3(0, 2.52, -0.34), Vector3(0.05, 1.1, 0.07)], [Vector3(0, 2.52, -1.38), Vector3(0.05, 1.1, 0.07)]]:
+			mb.box(Vector3(sx * (W - 0.04), q[0].y, zf + q[0].z), q[1], bk, 0.6)
+		mb.box(Vector3(sx * (W - 0.05), 2.52, zf - 0.82), Vector3(0.03, 1.02, 0.025), 0x24272a, 0.5)
+		mb.box(Vector3(sx * (W - 0.02), fl + 0.42, zf - 0.95), Vector3(0.02, 0.8, 1.8), 0x3c4045, 0.55, 6, 0, 0.3)
+		for k in 20:
+			mb.box(Vector3(sx * (W - 0.034), fl + 0.06 + k * 0.04, zf - 0.95), Vector3(0.006, 0.012, 1.8), 0x6a6f75, 0.4, 0, 0, 0.5)
+		mb.box(Vector3(sx * (W - 0.05), fl + 0.86, zf - 0.95), Vector3(0.08, 0.035, 1.8), 0x8a8f93, 0.35, 0, 0, 0.6)
+	mb.cyl(Vector3(-W + 0.09, 2.3, zf - 0.38), Vector3(-W + 0.09, 2.62, zf - 0.38), 0.016, bk, 0.5, 0.0, 8)
+	# behind: the bulkhead with the cab door, brushed steel
+	wall(mb, "z", zb, -W, W, fl, cl, [[0.05, 0.75, fl + 1.0, fl + 1.95]], 0x5a6067, 0.7)
+	mb.box(Vector3(-0.8, fl + 1.0, zb + 0.04), Vector3(0.72, 2.0, 0.03), sst, 0.4, 6, 0, 0.5)
+	# the partition at the driver's left: steel posts, a low panel (the upper half open to the other window)
+	mb.box(Vector3(-0.38, fl + 0.45, zf - 0.75), Vector3(0.05, 0.9, 1.1), sst, 0.4, 6, 0, 0.5)
+	mb.box(Vector3(-0.38, (fl + cl) / 2, zf - 0.16), Vector3(0.07, cl - fl, 0.12), sst, 0.35, 6, 0, 0.6)
+	mb.box(Vector3(-0.38, (fl + cl) / 2, zf - 1.32), Vector3(0.05, cl - fl, 0.05), sst, 0.35, 0, 0, 0.6)
+	# the red cord in its channel and the ball on its end; the handset's coiled lead
+	mb.cyl(Vector3(-0.45, 3.25, zf - 0.09), Vector3(-0.455, 1.86, zf - 0.13), 0.006, 0xc81a14, 0.5, 0.0, 6)
+	mb.ball(Vector3(-0.456, 1.83, zf - 0.13), 0.032, 0xd01c14, 0.3)
+	var pv := Vector3(-0.47, 2.0, zf - 0.15)
+	for k in 90:
+		var u := (k + 1) / 90.0
+		var q := Vector3(-0.49 - 0.05 * sin(u * PI), 2.0 - 0.62 * sin(u * PI), zf - 0.15 - 0.16 * u) + Vector3(cos(k * 1.3), 0, sin(k * 1.3)) * 0.012
+		mb.cyl(pv, q, 0.004, 0x0e0f10, 0.6, 0.0, 4)
+		pv = q
+	mb.box(Vector3(-0.45, 2.06, zf - 0.33), Vector3(0.05, 0.2, 0.06), bk, 0.4)
+	# the console across the corner: a slate moulding, the black plate sloping toward him
+	var c0 := Vector3(-0.88, 1.84, zf - 0.36)
+	mb.box(Vector3(-0.88, 1.42, zf - 0.27), Vector3(0.9, 0.78, 0.44), bl, 0.7)
+	mb.box(Vector3(-0.9, 1.84, zf - 0.16), Vector3(0.86, 0.05, 0.28), bl, 0.65)
+	mb.box(Vector3(-1.22, 1.66, zf - 0.55), Vector3(0.2, 0.36, 0.34), bl, 0.7)
+	for k in 14:   # the defroster's slots under the glass
+		mb.box(Vector3(-0.6 - k * 0.035, 1.868, zf - 0.075), Vector3(0.018, 0.004, 0.05), 0x15171a, 0.8)
+	var B := Basis(Vector3.RIGHT, 0.8)      # the plate: local -z is its face
+	var pc := c0 + Vector3(0.05, -0.03, -0.1)
+	mb.box(pc, Vector3(0.62, 0.36, 0.05), 0x1b1d20, 0.45, 0, 0, 0.1, B)
+	var n := B * Vector3(0, 0, -1)
+	var on := func(x: float, y: float) -> Vector3: return pc + n * 0.028 + B * Vector3(-x, y, 0)   # x to his right, y up the plate
+	mb.quad(on.call(0.09, 0.02), B * Vector3(-0.11, 0, 0), B * Vector3(0, 0.1, 0), A_CT_CTL, 0.3)
+	mb.quad(on.call(-0.16, 0.06), B * Vector3(-0.11, 0, 0), B * Vector3(0, 0.045, 0), A_CT_LBL, 0.3)
+	mb.cyl(on.call(-0.15, -0.03), on.call(-0.15, -0.03) + n * 0.022, 0.03, 0xb4b8bb, 0.25, 0.7, 18)
+	mb.box(on.call(-0.15, -0.03) + n * 0.03, Vector3(0.012, 0.045, 0.02), 0x8d9194, 0.3, 0, 0, 0.6, B)
+	mb.cyl(on.call(-0.17, 0.11), on.call(-0.17, 0.11) + n * 0.02, 0.011, 0x0c0d0e, 0.5, 0.0, 10)
+	for p in [Vector2(-0.29, 0.16), Vector2(0.29, 0.16), Vector2(-0.29, -0.16), Vector2(0.29, -0.16)]:
+		mb.cyl(on.call(p.x, p.y), on.call(p.x, p.y) + n * 0.004, 0.007, 0x9a9da0, 0.3, 0.7, 8)
+	# the controller: a curved boss with its lever leaning toward him, the long black grip along it
+	var k0: Vector3 = on.call(0.21, 0.03)
+	mb.cyl(k0 - Vector3(0.05, 0, 0), k0 + Vector3(0.05, 0, 0), 0.055, 0x101113, 0.4, 0.1, 18)
+	var k1 := k0 + n * 0.1 + Vector3(0, 0.02, -0.02)
+	mb.cyl(k0, k1, 0.012, 0xb8bcc0, 0.25, 0.8, 8)
+	mb.cyl(k1 + Vector3(0.05, 0.0, 0), k1 + Vector3(-0.11, 0.0, -0.01), 0.021, 0x0e0f10, 0.45, 0.0, 14)
+	mb.ball(k1 + Vector3(0.05, 0, 0), 0.021, 0x0e0f10, 0.45)
+	# the yellow buttons: the alerter on the console's corner, one on the front of the ledge
+	var al := Vector3(-1.2, 1.86, zf - 0.5)
+	mb.box(al, Vector3(0.12, 0.02, 0.12), 0x141517, 0.5)
+	mb.cyl(al, al + Vector3(0, 0.025, 0), 0.03, 0xb8bcc0, 0.3, 0.6, 18)
+	mb.cyl(al + Vector3(0, 0.02, 0), al + Vector3(0, 0.032, 0), 0.022, 0xe0a81c, 0.4, 0.0, 18, 0.25)
+	mb.quad(al + Vector3(0, 0.012, -0.045), Vector3(-0.045, 0, 0), Vector3(0, 0.0, 0.011), A_CT_ALT, 0.3)
+	_btn(mb, Vector3(-0.56, 1.87, zf - 0.24), Vector3(0, 1, -0.4).normalized(), 0.02, 0xe0a81c, 0.25)
+	# the screen on its stand in the corner, turned to him
+	var sc := Vector3(-1.08, 2.09, zf - 0.22)
+	var zz := (e - Vector3(0, 0.3, 0) - sc).normalized()
+	var xx := Vector3.UP.cross(zz).normalized()
+	var SB := Basis(xx, zz.cross(xx), zz)
+	mb.box(sc - zz * 0.05, Vector3(0.36, 0.3, 0.1), 0x15171a, 0.4, 0, 0, 0.1, SB)
+	mb.box(sc - zz * 0.05 + SB * Vector3(0, 0.155, 0), Vector3(0.36, 0.02, 0.13), 0x24272a, 0.35, 0, 0, 0.2, SB)
+	mb.quad(sc + zz * 0.004, xx * 0.15, SB.y * 0.118, A_CT_SCR, 0.55)
+	mb.box(sc - Vector3(0, 0.2, 0.0), Vector3(0.2, 0.16, 0.16), bl, 0.7)
+	# the seat: tan vinyl on a steel arm, a foot rest under the desk
+	var sp := Vector3(e.x, fl, e.z - 0.12)
+	mb.cyl(sp + Vector3(0, 0, 0), sp + Vector3(0, 0.44, 0), 0.05, 0x3a3d40, 0.4, 0.6, 12)
+	mb.box(sp + Vector3(0, 0.5, 0.02), Vector3(0.46, 0.09, 0.44), 0xa8704a, 0.55)
+	mb.box(sp + Vector3(0, 0.88, -0.24), Vector3(0.44, 0.5, 0.08), 0xa8704a, 0.55, 0, 0, 0, Basis(Vector3.RIGHT, -0.14))
+	mb.box(Vector3(e.x, fl + 0.12, zf - 0.6), Vector3(0.6, 0.03, 0.3), 0x16181a, 0.8, 0, 0, 0.2, Basis(Vector3.RIGHT, -0.35))

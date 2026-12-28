@@ -40,6 +40,7 @@ var in_tun := false
 var free_cam = null    # [eye, target]: the photo stops (sights.gd) and tests
 const Sights := preload("res://scripts/sights.gd")
 var sights: Node = null
+var gates: Gates = null   # level crossings (gates.gd)
 var ly := 0.0          # pan / tilt added to the trackside and tunnel views
 var lp := 0.0
 var touches := {}      # finger index -> position, for fingers that started on the 3D view
@@ -68,6 +69,11 @@ func start(job: Dictionary) -> void:
 		var tf := Traffic.new()
 		add_child(tf)
 		tf.setup(world.sites.traffic)
+	gates = null
+	if world.sites.has("gates"):
+		gates = Gates.new()
+		add_child(gates)
+		gates.setup(world.sites.gates)
 	train = Train.new()
 	add_child(train)
 	train.build(job)
@@ -197,7 +203,7 @@ func physics(dt: float) -> void:
 			s = fposmod(s + cf, tr.L)
 			if absf(v) > 1.5:
 				LR.sfx.bump(absf(v))
-				LR.hud.toast("Bump! Stop on the turntable")
+				LR.hud.toast("Bump! That's the end of the line" if LR.jobs.turns[0].get("ends", false) else "Bump! Stop on the turntable")
 			v = 0
 	else:
 		var lo := tr.s_min(train.route) + 0.3   # the buffer stop: the line's end, or the end of the siding the train is in
@@ -532,6 +538,8 @@ func sim_step(dt: float) -> void:
 	if LR.derail:
 		LR.derail.tick(dt)
 	smoke_update(dt)
+	if gates:
+		gates.tick(dt)
 	if LR.traffic:
 		LR.traffic.tick(dt)
 	world.tick(dt, cam.global_position if cam else Vector3.ZERO, time)

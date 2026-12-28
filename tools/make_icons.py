@@ -428,7 +428,25 @@ line(d,[(24,62),(36,76),(48,62),(60,76),(72,62)],1.8)
 rr(d,(29,78,34,92),1); rr(d,(62,78,67,92),1)
 save(im,'overland')
 
-o=Image.new('RGBA',(106*41+10,110),(13,17,22,255))
-for i,n in enumerate(['logging','mining','scotsman','mountain','sydney','steam','diesel','electric','shinkansen','bigboy','hst','dda40x','ea','qj','zero','hudson','coal','re460','wclass','zclass','gclass','melbourne','highlands','sanfrancisco','cablecar','gp9','f7','tgv','rathole','london','tgvalpes','indianpacific','class710','nrclass','black5','gp40','limiteds','superchief','gotthard','fortescue','overland']):
+# chicago: a train on the steel elevated, towers behind it
+im,d=new()
+for x,y,w in ((8,30,14),(26,10,15),(45,20,13),(62,4,12),(78,26,12)): d.rectangle([x*S,y*S,(x+w)*S,58*S],fill=A)
+d.rectangle([31*S,2*S,33*S,10*S],fill=A)
+rr(d,(2,34,94,58),4)
+for x in (8,24,40,56,72): rr(d,(x,39,x+11,48),1.5,col=T)
+d.rectangle([2*S,62*S,94*S,68*S],fill=C)
+for x in (16,48,80): d.rectangle([(x-3)*S,68*S,(x+3)*S,93*S],fill=C); line(d,[(x-11,69),(x,80)],2.6); line(d,[(x+11,69),(x,80)],2.6)
+save(im,'chicago')
+
+# cta7000: the L car's end: two tall panels, the chained door between them, an oval lamp cluster below each
+im,d=new(); rails(d)
+rr(d,(16,12,80,78),14)
+for x in (22,56): rr(d,(x,20,x+18,54),5,col=T); rr(d,(x,58,x+18,68),5,col=T); circ(d,x+(5 if x>40 else 13),63,3.2,col=A)
+rr(d,(42.5,14,53.5,18),1,col=A); rr(d,(44,24,52,44),3,col=T); line(d,[(43,50),(48,56),(53,50)],1.8,col=T)
+rr(d,(34,78,62,83),1.5)
+save(im,'cta7000')
+
+o=Image.new('RGBA',(106*43+10,110),(13,17,22,255))
+for i,n in enumerate(['logging','mining','scotsman','mountain','sydney','steam','diesel','electric','shinkansen','bigboy','hst','dda40x','ea','qj','zero','hudson','coal','re460','wclass','zclass','gclass','melbourne','highlands','sanfrancisco','cablecar','gp9','f7','tgv','rathole','london','tgvalpes','indianpacific','class710','nrclass','black5','gp40','limiteds','superchief','gotthard','fortescue','overland','chicago','cta7000']):
     o.alpha_composite(Image.open(f'/home/claude/littlerailway/godot/data/ui/icon_{n}.pngd'),(i*106,7))
 o.resize((o.width*2,o.height*2)).save('/tmp/icons.png')

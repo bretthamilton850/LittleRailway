@@ -91,12 +91,14 @@ window.__EXP=function(kind,arg){
     vs['gp40']=V(buildGP40());for(const i of[0,1])vs['coach|gp40|'+i]=V(buildCar('coach','gp40',i));
     vs['fortescue']=V(buildFortescue());
     OVC=null;for(const k of[0,1])vs['box|'+k]=V(buildCar('box','',k));vs['hop']=V(buildCar('hop'));for(const k of[0,1])vs['stock|'+k]=V(buildCar('stock','',k));vs['mixed']=vs['flat|0'];   // the Overland Route's mixed freight ('mixed': the longest of them, for check_platforms.py)
+    vs['cta7000']=V(ctaCar());vs['rearcab_cta7000']=V(flipV(ctaCar()));for(const i of[0,1])vs['coach|cta7000|'+i]=V(buildCar('coach','cta7000',i));   // every other car turned round: they run in pairs, back to back
     out={vehicles:vs,engines:ENGINES,jobs:JOBS};
   }
   out.meshes=meshes;out.textures=texs;
   const blob=new Uint8Array(off);let o=0;for(const p of parts){blob.set(p,o);o+=p.byteLength}
-  let s='';const CH=0x8000;for(let i=0;i<blob.length;i+=CH)s+=String.fromCharCode.apply(null,blob.subarray(i,i+CH));
-  return{json:JSON.stringify(out),bin:btoa(s)}};
+/* handed over in pieces (__PART): one string of a big route's whole blob takes minutes to pass out of the browser */
+  window.__blob=blob;return{json:JSON.stringify(out),size:blob.length}};
+window.__PART=async function(o,n){const u=await new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(new Blob([window.__blob.subarray(o,o+n)]))});return u.slice(u.indexOf(',')+1)};
 })();
 """
 
@@ -245,7 +247,7 @@ def finish(name, js, bin_, world):
 async def main():
     os.makedirs(OUT, exist_ok=True)
     only = sys.argv[1:]
-    jobs = ['vehicles', 'logging', 'scotsman', 'mining', 'mountain', 'sydney', 'shinkansen', 'coal', 'melbourne', 'highlands', 'sanfrancisco', 'rathole', 'london', 'tgvalpes', 'indianpacific', 'capitol', 'century', 'superchief', 'gotthard', 'overland']
+    jobs = ['vehicles', 'logging', 'scotsman', 'mining', 'mountain', 'sydney', 'shinkansen', 'coal', 'melbourne', 'highlands', 'sanfrancisco', 'rathole', 'london', 'chicago', 'tgvalpes', 'indianpacific', 'capitol', 'century', 'superchief', 'gotthard', 'overland']
     bad = [j for j in only if j not in jobs]
     if bad: sys.exit(f'unknown part {bad}; choose from {jobs}')
     async with async_playwright() as p:
@@ -259,7 +261,10 @@ async def main():
         for j in jobs:
             if only and j not in only: continue
             r = await pg.evaluate(f"__EXP('{'veh' if j=='vehicles' else 'world'}','{j}')")
-            finish(j, json.loads(r['json']), base64.b64decode(r['bin']), j != 'vehicles')
+            PART = 12 << 20
+            blob = b''.join([base64.b64decode(await pg.evaluate('([o,n])=>__PART(o,n)', [o, PART])) for o in range(0, r['size'], PART)])
+            await pg.evaluate('window.__blob=null')
+            finish(j, json.loads(r['json']), blob, j != 'vehicles')
         if errs: print('ERRORS', errs)
         await b.close()
 
