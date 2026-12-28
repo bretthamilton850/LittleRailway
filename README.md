@@ -21,11 +21,12 @@ Pick passenger, freight or tram, flick through the engines, and drive one: load 
 | | TGV Sud-Est | Paris to the Alps, or Lyon |
 | **Freight** | GP9 (SRY 128) | Vancouver Island Log Run |
 | | EMD FT103 (Southern 6100) | The Rathole (Cincinnati to Chattanooga) |
-| | Big Boy, DDA40X "Centennial", Datong QJ, and the two above | either of: Pilbara iron ore, Hunter Valley coal |
+| | Datong QJ | Jingpeng Pass (Daban to Jingpeng, Inner Mongolia) |
+| | Big Boy, DDA40X "Centennial" (and the FT103 and GP9) | Pilbara iron ore |
 | **Tram** | W8, Z3, G class | Melbourne City Circle |
 | | Cable car | San Francisco, Powell-Hyde |
 
-Freight engines load at one end and unload at the other (logs onto a barge, ore into a ship, coal at the colliery), then turn on the turntable and run round their wagons. Passenger trains stop at every station to let people off and on. The trams stop at the tram stops and give way at the traffic lights.
+Freight engines load at one end and unload at the other (logs onto a barge, ore into a ship, coal at the mine), then turn on the turntable and run round their wagons. Passenger trains stop at every station to let people off and on. The trams stop at the tram stops and give way at the traffic lights.
 
 ## Get it on your phone
 

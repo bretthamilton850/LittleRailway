@@ -29,8 +29,8 @@ const CLIMATE := {
 	"scotsman": {"w": {"fine": 0.52, "rain": 0.28, "fog": 0.1, "thick": 0.02, "snow": 0.04, "storm": 0.04}, "dur": [130, 300]},
 	# the Pilbara: dry and clear for long spells, now and then a summer thunderstorm
 	"mining": {"w": {"fine": 0.86, "storm": 0.08, "rain": 0.04, "fog": 0.02}, "dur": [300, 700]},
-	# the Hunter: hot, afternoon storms, fog lying in the valley
-	"coal": {"w": {"fine": 0.55, "rain": 0.12, "storm": 0.14, "fog": 0.12, "thick": 0.07}, "dur": [180, 420]},
+	# Inner Mongolia, late in the year: cold, dry and bright, snow over the pass
+	"coal": {"w": {"fine": 0.66, "snow": 0.2, "rain": 0.04, "fog": 0.07, "storm": 0.0, "thick": 0.03}, "dur": [180, 420]},
 	# the West Highlands: wet, mist down on the hills, thick fog, a little snow; mist more likely by night and at dawn
 	"highlands": {"w": {"fine": 0.25, "rain": 0.36, "fog": 0.16, "thick": 0.1, "snow": 0.07, "storm": 0.04}, "dur": [160, 380], "night_fog": 1.8},
 	# Chicago to Los Angeles: storms on the plains, snow on Raton and round Flagstaff, dry in the deserts, haze in California
@@ -61,6 +61,7 @@ const CLIMATE := {
 }
 # along some lines the climate changes: [from, to] as a share of the way along, and what to multiply the odds by
 const ZONES := {
+	"coal": [[0.0, 0.2, {"snow": 0.5}], [0.25, 0.7, {"snow": 1.8, "rain": 0.3}]],
 	"mountain": [[0.0, 0.22, {"snow": 0.0, "rain": 2.0, "fog": 1.6}], [0.22, 0.5, {"snow": 0.0, "rain": 0.35, "fog": 0.2, "thick": 0.0, "fine": 1.4}], [0.5, 1.0, {"snow": 1.6, "rain": 0.5}]],
 	"superchief": [[0.0, 0.42, {"snow": 0.0, "storm": 1.5}], [0.42, 0.54, {"snow": 2.0}], [0.54, 0.74, {"rain": 0.2, "fog": 0.0, "thick": 0.0, "snow": 0.0}], [0.74, 0.8, {"snow": 2.0}], [0.8, 0.9, {"rain": 0.1, "fog": 0.0, "thick": 0.0, "snow": 0.0, "storm": 0.3}], [0.9, 1.0, {"snow": 0.0, "storm": 0.2}]],
 	"limiteds": [[0.0, 0.4, {"storm": 1.8, "fog": 0.6}], [0.55, 0.85, {"fog": 1.8, "storm": 0.5}]],

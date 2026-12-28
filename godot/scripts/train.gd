@@ -198,6 +198,7 @@ func build(job: Dictionary) -> void:
 		hl.setup(e, e.lamps)
 		if id == "electric" or id in PUSH_PULL:
 			var hr := Headlights.new()
+			hl.end_dir = 1
 			hr.end_dir = -1
 			var rv: Veh = vehs[vehs.size() - 1]
 			hr.setup(rv, e.lamps)

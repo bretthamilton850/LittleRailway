@@ -29,7 +29,7 @@ vec3 beam(vec3 P, vec3 N, vec3 alb){
   float core = smoothstep(.92, .995, c) * smoothstep(4., 26., z) / (1. + L*.011);
   float face = (.4 + .6*max(dot(N, -r/L), 0.)) * (.22 + .78*smoothstep(3., 26., L));   // light bounces about: nothing in the beam goes quite black
   float lum = dot(alb, vec3(.3,.5,.2));
-  return mix(alb, vec3(lum), .35)/(.16 + 1.75*lum) * vec3(1., .9, .72) * head_p.w * (spill*1.5 + core*1.05) * face * edge;
+  return mix(alb, vec3(lum), .35)/(.16 + 2.3*lum) * vec3(1., .9, .72) * head_p.w * (spill*1.5 + core*.8) * face * edge;
 }
 """
 
@@ -278,7 +278,8 @@ void vertex(){
 void fragment(){
   vec3 P=wpos; float m1=vn(P.xz*.011),m2=vn(P.xz*.045+3.),f1=vn(P.xz*1.9);
   vec3 gc=mix(grassA,grassB,smoothstep(.2,.8,m2)); gc=mix(gc,dry,smoothstep(.55,.85,m1)*.55); gc*=(.78+.42*f1)*vc;
-  ALBEDO=gc*(.32+.6*vt); EMISSION=beam(P,vec3(0.,1.,0.),ALBEDO)*1.1; ROUGHNESS=.8; AO=.55+.45*vt; AO_LIGHT_AFFECT=.3;
+  ALBEDO=gc*(.62+.5*vt); SPECULAR=.15; EMISSION=beam(P,vec3(0.,1.,0.),ALBEDO)*.75; ROUGHNESS=.8; AO=.7+.3*vt; AO_LIGHT_AFFECT=.3;
+  NORMAL=normalize((VIEW_MATRIX*vec4(0.,1.,0.,0.)).xyz);   // lit like the ground it grows from, whichever side of a blade is seen
 }
 """
 

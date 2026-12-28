@@ -13,8 +13,8 @@ const TXT := {
 		"slow_home": "Slow down! The yard and its points are coming up.", "loaded": "All loaded! Take the logs to the dock.", "done": "Logs delivered to the barge!"},
 	"ore": {"load": "Load the ore", "unload": "Unload the ore", "home": "the mine", "away": "the port", "slow": "Slow down! The port is coming up.",
 		"slow_home": "Slow down for the mine turntable!", "loaded": "Hoppers full! Take the ore to the port.", "done": "Ore is on its way to the ship!"},
-	"coal": {"load": "Load the coal", "unload": "Unload the coal", "home": "the Newcastle yard", "away": "the colliery", "slow": "Slow down! The colliery is coming up.",
-		"slow_home": "Slow down! The yard and its points are coming up.", "loaded": "Hoppers full of coal!", "done": "Coal tipped into the yard hopper!"},
+	"coal": {"load": "Load the coal", "unload": "Unload the coal", "home": "Daban yard", "away": "the mine", "slow": "Slow down! The mine is coming up.",
+		"slow_home": "Slow down! Daban yard and its points are coming up.", "loaded": "Wagons full of coal!", "done": "All the coal is on its way to the power station!"},
 	"goods": {"load": "Load the freight", "unload": "Unload onto the barge", "home": "Ludlow yard", "away": "Chattanooga", "slow": "Slow down! The freight house is coming up.",
 		"slow_home": "Slow down! Ludlow yard and its points are coming up.", "loaded": "All the freight is on!", "done": "All the freight is on the barge!",
 		"slow_port": "Slow down! Chattanooga is coming up."}}
@@ -814,7 +814,7 @@ func _couple() -> void:
 	if job.kind == "terminus":
 		_next_leg(w.stations[arr_i])
 		return
-	if job.get("shed", false):
+	if job.get("shed", false) and not (t.end > 0 and job.get("loadFar", false)):
 		if t.end > 0:
 			phase = "toTT"
 			set_obj("Head home to %s. Set the points for the main line on the way in, then uncouple by the turntable" % txt.home, 0.5, txt.slow_home)
@@ -824,7 +824,8 @@ func _couple() -> void:
 		return
 	if t.end > 0 and job.get("loadFar", false):
 		phase = "toUnload"
-		set_obj("Take the coal down to the yard. Set the points for the hopper road on the way in", zone_front(w.sites.unload), txt.slow_home)
+		DayCycle.ret = true   # over the pass again with the coal
+		set_obj("Take the coal back over the pass to %s. Set the points for the main line on the way in" % txt.home, zone_front(w.sites.unload), txt.slow_home)
 	elif t.end > 0:
 		phase = "toTT"
 		set_obj("Head back to %s, uncouple and drive onto the turntable" % txt.home, 0.5, txt.slow_home)
@@ -973,7 +974,7 @@ func points_urge() -> bool:
 	if _loop_pts_active():
 		return (ra.stage == "loop" and int(ra.lp.pts) != 1) or (ra.stage == "main" and int(ra.lp.pts) != 0)
 	if job.get("shed", false):
-		return phase in ["yardSwitch", "yardSwitchB", "yardSet", "yardSet2"] or (phase in ["toTT", "readyTT"] and DayCycle.ret and tr.route != 0 and g.s > float(tr.yard.sp))
+		return phase in ["yardSwitch", "yardSwitchB", "yardSet", "yardSet2"] or ((phase in ["toTT", "readyTT"] or (phase == "toUnload" and job.get("loadFar", false))) and DayCycle.ret and tr.route != 0 and g.s > float(tr.yard.sp))
 	return phase == "yardSwitch" or (phase == "toUnload" and tr.route != 0)
 
 ## a little track plan for the points button, for drivers who don't read: each road a line (x 0..1 toward the
@@ -1340,14 +1341,17 @@ func _recouple() -> void:
 	elif phase in ["yardBack", "yardBackB"] and job.get("shed", false) and not w.sites.has("loads"):
 		yard_all = []
 		phase = "toLoad"
-		set_obj("Drive out of the yard and up to the logging camp", zone_front(w.sites.load), txt.slow_load)
+		if job.cargo == "coal":
+			set_obj("Take the empty wagons over the pass to the mine", zone_front(w.sites.load), txt.slow)
+		else:
+			set_obj("Drive out of the yard and up to the logging camp", zone_front(w.sites.load), txt.slow_load)
 	elif job.get("yard", false) and phase == "yardBack" and job.get("shed", false):   # the empty flatcars are on
 		phase = "toLoad"
 		stop_i = 0
 		set_obj("Drive out of the yard and down to %s" % load_site().name, zone_front(load_site()), txt.slow)
 	elif job.get("yard", false) and phase == "yardBack":   # the empties are on: off up to the colliery
 		phase = "toLoad"
-		set_obj("Drive forward out of the siding and up the valley to the colliery", zone_front(w.sites.load), txt.slow)
+		set_obj("Drive forward out of the siding to %s" % txt.away, zone_front(w.sites.load), txt.slow)
 	ws.sort_custom(func(a, b): return absf(a.sc - e_mid) < absf(b.sc - e_mid))
 	var ahead: bool = (ws[0].sc - g.s) * g.dir > 0   # the wagons are at the engine's front: it pushes them
 	T.vehs = T.vehs.slice(0, C.ng) + ws
@@ -1795,6 +1799,16 @@ func _unload_goods() -> void:
 func _shed_step(stopped: bool, sp: float, lo: float) -> bool:
 	var tl := float(tr.yard.tl)
 	match phase:
+		"toUnload" when job.get("loadFar", false):   # coming home loaded: the unloading place is on the main line, in the yard
+			if g.dir < 0 and tr.route != 0 and lo > sp and lo - sp < 500 and yard_told <= 0:
+				LR.hud.toast("Set the points for the main line!")
+				LR.hud.show_mission(4)
+				LR.sfx.play("bell")
+				yard_told = 8.0
+			if g.train.route != 0 and g.s < sp - 10 and stopped and yard_told <= 0:
+				LR.hud.toast("Wrong road! Back out past the points, then set them for the main line")
+				yard_told = 6.0
+			return true
 		"toLoad", "readyLoad", "toUnload", "readyUnload", "loading", "unloading", "turning":
 			return true
 		"toTT", "readyTT":
@@ -1873,7 +1887,7 @@ func _shed_step(stopped: bool, sp: float, lo: float) -> bool:
 	return false
 
 func _wag() -> String:
-	return "log cars" if job.cargo == "logs" else "flatcars"
+	return {"logs": "log cars", "coal": "wagons"}.get(job.cargo, "flatcars")
 
 func _home() -> void:
 	phase = "home"

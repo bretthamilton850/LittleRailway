@@ -6,7 +6,7 @@ extends Node3D
 ## is stronger the darker it is: at night, in a tunnel, under storm clouds.
 
 static var on := false
-var end_dir := 1   # which way the train must be going for these to be the front lights
+var end_dir := 0   # a train with a cab at each end: 1 the leading cab's lights, -1 the rear cab's, lit while it is driven in reverse (0: always lit, an engine that is turned round)
 var halos: Array = []
 var pool: MeshInstance3D
 static var beam_of: Headlights = null   # whose beam the materials are showing (a train with a cab at each end has two sets)
@@ -92,7 +92,7 @@ static func darkness() -> float:
 	return clampf(maxf(maxf(night, tun), storm), 0.0, 1.0)
 
 func _process(dt: float) -> void:
-	var lit := on and (LR.game == null or LR.game.dir == end_dir)
+	var lit := on and (LR.game == null or end_dir == 0 or LR.game.gear == end_dir)
 	level = move_toward(level, 1.0 if lit else 0.0, dt * 6.0)   # lamps warm up and fade, not snap
 	_apply(darkness())
 
@@ -108,6 +108,10 @@ func _apply(dark: float) -> void:
 
 const BEAM_K := 2.6       # how bright (a tram's lamps are weaker: its streets are lit)
 const BEAM_LEN := 320.0   # how far it reaches, m
+## which way along the line these lights face
+func _way() -> int:
+	return LR.game.dir * (-1 if end_dir < 0 else 1)
+
 ## hand the beam to the materials. It points the way the vehicle does, turned a little toward the line some way ahead so
 ## that it leads into the curves.
 func _beam(k: float) -> void:
@@ -119,11 +123,11 @@ func _beam(k: float) -> void:
 	if v == null or not v.is_inside_tree():
 		return
 	beam_of = self
-	var X := v.global_transform
+	var X := global_transform   # (the far end's set is turned round)
 	var p := X * lamp_at
 	var d := X.basis.z.normalized()
 	if LR.track and LR.game and LR.game.train:
-		var a := LR.track.fr_r(v.sc + LR.game.dir * (v.len * 0.5 + 70.0), LR.game.train.route, 1.0).origin - p
+		var a := LR.track.fr_r(v.sc + _way() * (v.len * 0.5 + 70.0), LR.game.train.route, 1.0).origin - p
 		if a.length() > 20.0 and a.normalized().dot(d) > 0.5:
 			d = d.lerp(a.normalized(), 0.6).normalized()
 	RenderingServer.global_shader_parameter_set("head_p", Vector4(p.x, p.y, p.z, k * BEAM_K * (0.55 if LR.eng.get("cat", "") == "tram" else 1.0)))
@@ -145,7 +149,7 @@ func _lay_pool() -> void:
 	var tr: Track = LR.track
 	if v == null or tr == null or LR.game == null:
 		return
-	var dir: float = LR.game.dir
+	var dir: float = _way()
 	var s0: float = v.sc + dir * v.len * 0.5
 	var im := pool.mesh as ImmediateMesh
 	im.clear_surfaces()
