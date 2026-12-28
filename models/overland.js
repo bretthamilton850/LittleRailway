@@ -59,7 +59,7 @@ function sceneOverland(){const stop=s=>(SITES.loads||[]).some(w=>Math.abs(s-w.c)
   sandF(x,z,h,nz){const k=ovInt(2580,3090,x)*(z>ovZ(clamp(x,-4200,4680))-20?.95:.2),u=ovInt(230,1440,x)*.75;return clamp(Math.max(k*(1-sstep(0,1,nz-.9)*.4),u*(.5+.6*nz),ovInt(-240,240,x)*.3)*(h>200?.3:1),0,.95)},
   grassK(x,z){return 1-.75*Math.max(ovInt(200,1440,x),ovInt(2600,3060,x)*(z>0?1:.2))},
   paveF(x,z){if(!TR)return 0;if(ovInt(280,1420,x)>.3&&nearestTrack(x,z)[0]>70)return .34*ovInt(280,1420,x);const[d,k]=nearestTrack(x,z);if(k<0)return 0;const s=k*TR.ds;if(s<486&&s>1)return .8*(1-sstep(46,60,d));if(stop(s))return .75*(1-sstep(38,56,d));if(s>TR.L-420)return .8*(1-sstep(44,60,d));return 0},
-  flags(){ttFlags();const L=TR.L;SITES.loads=OV_STOPS.map(w=>({c:Math.round(ovS(w.x)),half:30,name:w.name}));SITES.load=SITES.loads[0];SITES.unload={c:Math.round(L-172),half:30};SITES.yard=OV_YARD;SITES.shed=OV_SHED;
+  flags(){ttFlags();const L=TR.L;SITES.loads=OV_STOPS.map(w=>({c:Math.round(ovS(w.x)),half:30,name:w.name}));SITES.load=SITES.loads[0];SITES.unload={c:Math.round(L-196),half:30};SITES.yard=OV_YARD;SITES.shed=OV_SHED;
     SITES.tun=OV_TUN.map(([a,b])=>{const r=[ovS(a),ovS(b)];flagRange(r[0],r[1],F_TUN);return r});
     const gap=(x0,x1,th)=>{let a=-1,b=-1;for(let s=ovS(x0),e=ovS(x1);s<e;s++){const p=trackAt(s);if(ovGround(p[0],p[2])<p[1]-th){if(a<0)a=s;b=s}}if(a>=0)flagRange(a-4,b+4,F_BRIDGE|F_NOBRIDGE);return[a-4,b+4]};
     SITES.brs=[gap(-1060,-900,3.4),gap(860,1120,4.2),gap(3310,3422,3.2),gap(3710,3830,3.2)];
