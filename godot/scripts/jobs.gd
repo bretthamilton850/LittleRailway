@@ -36,9 +36,9 @@ var pax := 0          # passengers aboard now
 var served := 0       # everyone who has boarded this run
 var cap := 0          # what the train holds (seated, plus standing on commuter trains and trams)
 ## passengers per coach and for the engine's own cars (multiple units, driving trailers), from the real stock
-const PAX_CAR := {"steam": 56, "hst": 76, "ea": 56, "f7": 44, "nrclass": 24, "black5": 60, "gp40": 56, "tgv": 46, "hudson": 36, "electric": 180, "re460": 72, "class710": 175, "shinkansen": 85, "zero": 100,
+const PAX_CAR := {"steam": 56, "hst": 76, "ea": 56, "f7": 44, "nrclass": 24, "black5": 60, "gp40": 56, "tgv": 46, "hudson": 36, "electric": 180, "re460": 72, "class710": 175, "cta7000": 90, "shinkansen": 85, "zero": 100,
 	"wclass": 0, "zclass": 0, "gclass": 0}
-const PAX_OWN := {"electric": 300, "re460": 60, "class710": 330, "shinkansen": 53, "zero": 75, "wclass": 90, "zclass": 136, "gclass": 210}
+const PAX_OWN := {"electric": 300, "re460": 60, "class710": 330, "cta7000": 180, "shinkansen": 53, "zero": 75, "wclass": 90, "zclass": 136, "gclass": 210}
 var hint := 0.0
 var act = null        # {label, fn}
 var turn = null       # {tt, t, n, gap, fading}
@@ -1619,7 +1619,7 @@ func _setup_turns() -> void:
 				bd = d
 				best = i
 		if best >= 0 and bd < 250:
-			turns.append({"name": String(t.name), "c": c, "end": best})
+			turns.append({"name": String(t.name), "c": c, "end": best, "ends": bool(t.get("ends", false))})
 
 func _turn_of(i: int):
 	for t in turns:
@@ -1629,6 +1629,11 @@ func _turn_of(i: int):
 
 func _to_turn(st: Dictionary) -> void:
 	var t = _turn_of(_st_i(st))
+	if t.get("ends", false):   # the L at Kimball: the line folds back at the buffers, and the driver changes ends
+		phase = "switch"
+		set_obj("End of the line at %s." % t.name, null)
+		show_action("Change ends", _do_turn.bind(t))
+		return
 	phase = "toTurn"
 	set_obj("Everyone off! Run on to the %s turntable" % t.name, float(t.c) - 1.0, "Slow down for the turntable!")
 
@@ -1650,7 +1655,8 @@ func _turn_phase() -> void:
 func _do_turn(t) -> void:
 	phase = "turning"
 	hide_action()
-	LR.hud.fade("The crew push the car round on the turntable…", func():
+	var ends: bool = t.get("ends", false)
+	LR.hud.fade("Walking to the cab at the other end…" if ends else "The crew push the car round on the turntable…", func():
 		var c := float(t.c)
 		g.s = fposmod(2.0 * c - g.s + g.train.length, tr.L)   # the same spot, facing back down the other track
 		g.v = 0
@@ -1659,7 +1665,7 @@ func _do_turn(t) -> void:
 		phase = "run"
 		hide_action()
 		next = (int(t.end) + 1) % w.stations.size()
-		LR.hud.toast("Turned! Ding ding: next stop %s" % w.stations[next].name)
+		LR.hud.toast("Ready for the next run to the Loop" if ends else "Turned! Ding ding: next stop %s" % w.stations[next].name)
 		next_obj())
 
 ## the car may not straddle a turntable's edge: it stops there (game.gd physics)

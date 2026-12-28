@@ -59,7 +59,7 @@ func setup(d: Dictionary) -> void:
 		if l.loop:
 			L += Vector2(p[0].x - p[p.size() - 1].x, p[0].z - p[p.size() - 1].z).length()
 		lanes.append({"p": p, "cum": cum, "L": L, "loop": bool(l.loop), "xs": l.xs, "join": l.join, "cars": [], "spawn_t": randf() * 6.0,
-			"tram": bool(l.get("tram", false)), "stops": l.get("stops", []), "next": l.get("next", null)})
+			"tram": bool(l.get("tram", false)), "train": bool(l.get("train", false)), "gap": float(l.get("gap", 0.0)), "stops": l.get("stops", []), "next": l.get("next", null)})
 	_car_meshes()
 	_lamps()
 	ground = StaticBody3D.new()
@@ -202,7 +202,7 @@ func populate() -> void:
 				_spawn_tram(L, 60.0 + randf() * (L.L - 300.0))
 			L.spawn_t = 20.0 + randf() * 40.0
 			continue
-		var step := 55.0 if L.loop else 34.0
+		var step: float = L.gap if L.gap > 0.0 else (55.0 if L.loop else 34.0)
 		var d := randf() * step
 		while d < L.L - 8.0:
 			if not L.loop and randf() < 0.4:
@@ -237,7 +237,7 @@ const TRAM_GAP := 0.35
 func _spawn_tram(L: Dictionary, d: float) -> Dictionary:
 	var pk := LR.veh_pack
 	var V: Dictionary = pk.meta.vehicles
-	var keys: Array = TRAM_KEYS[randi() % 2]
+	var keys: Array = T.train_keys if L.train else TRAM_KEYS[randi() % 2]   # (Chicago: trains on the Loop's inner track and the Red Line)
 	var n := Node3D.new()
 	n.top_level = true
 	var secs: Array = []
@@ -254,7 +254,7 @@ func _spawn_tram(L: Dictionary, d: float) -> Dictionary:
 	add_child(n)
 	var g: bool = keys[0] == "gclass"
 	var c := {"lane": L, "d": d + tot, "v": 0.0, "len": tot, "node": n, "secs": secs, "tram": true,
-		"vmax": (12.5 if g else 11.5) * (0.9 + randf() * 0.15), "wait": 0.0, "honk": 0.0, "pos": Vector3.ZERO, "fw": Vector3.FORWARD,
+		"vmax": (15.0 if L.train else (12.5 if g else 11.5)) * (0.9 + randf() * 0.15), "wait": 0.0, "honk": 0.0, "pos": Vector3.ZERO, "fw": Vector3.FORWARD,
 		"dwell": 0.0, "served": -1e9, "rev": false, "term": 0.0}
 	L.cars.append(c)
 	cars.append(c)
@@ -473,7 +473,7 @@ func tick(dt: float) -> void:
 			# new cars (and trams) come in at the far end of the cross streets, out of sight
 			L.spawn_t -= dt
 			if L.spawn_t <= 0.0:
-				L.spawn_t = (45.0 + randf() * 50.0) if L.tram else (4.0 + randf() * 6.0)
+				L.spawn_t = (45.0 + randf() * 50.0) if L.tram else (4.0 + randf() * 6.0) * (maxf(L.gap, 34.0) / 34.0)
 				var p0: Vector3 = L.p[0]
 				var free := true
 				for c in L.cars:
@@ -532,6 +532,8 @@ func _red_lights() -> void:
 
 ## the tram's sections and the cars as rectangles on the ground: any overlap is a crash
 func _tram_vs_cars(_dt: float) -> void:
+	if T.get("ell", false):
+		return   # Chicago: the traffic runs in the streets under the L
 	var tv: Array = LR.game.train.vehs
 	var tf: Vector3 = tv[0].global_position
 	for c in cars:

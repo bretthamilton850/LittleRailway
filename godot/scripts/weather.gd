@@ -49,6 +49,8 @@ const CLIMATE := {
 	# Los Angeles to Long Beach: dry and sunny, the marine layer rolling in off the harbour at night and in the morning
 	# (mist and fog, thicker by the port), now and then winter rain, hardly ever a storm, never snow
 	# London: changeable, showers and drizzle more often than not, mist in the river valley at night, a little snow in winter
+	# Chicago: all four seasons' weather, snow off the lake, summer storms
+	"chicago": {"w": {"fine": 0.52, "rain": 0.18, "snow": 0.14, "storm": 0.08, "fog": 0.06, "thick": 0.02}, "dur": [170, 400]},
 	"london": {"w": {"fine": 0.42, "rain": 0.32, "fog": 0.12, "thick": 0.04, "storm": 0.05, "snow": 0.05}, "dur": [170, 400], "night_fog": 1.6},
 	# Paris to the Alps: changeable over the farmland, snow in the mountains, valley mist in the mornings and at night
 	# Zurich to Lugano: grey and wet north of the Alps, snow round the summit, sunny in Ticino

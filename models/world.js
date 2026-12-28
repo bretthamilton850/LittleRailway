@@ -14,7 +14,7 @@ const fitOf=x=>x.fit||x.cat;   // commuter and high-speed trains are passenger t
    passenger: InterCity 125, 2 power cars + 10 Mk3 coaches = 264 m;  commuter (six cars at most): Re 460 + 6 EW IV coaches + Bt = 207 m;
    bullet: Shinkansen, 2 end cars + 10 = 306 m.  tools/check_platforms.py checks these against the exported trains. */
 const PLATFORM={passenger:272,commuter:212,highspeed:314,tram:72};   // a tram stop: twice the G class (about 25 m) and more, so there's room to stop without backing up
-function platLen(jobId){return PLATFORM[fitOf(JOBS.find(j=>j.id===jobId))]}
+function platLen(jobId){const j=JOBS.find(j=>j.id===jobId);return j.plat||PLATFORM[fitOf(j)]}   // plat: a line with short platforms of its own
 const ENGINES=[
  {id:'steam',cat:'passenger',wagons:4,name:'LNER A3 – "Flying Scotsman"',type:'Steam engine',blurb:'LNER A3 Flying Scotsman as BR No. 60103: Brunswick green, smoke deflectors and a double chimney. Top speed 145 km/h.',vmax:40.28,acc:.5,brk:1.1,dial:160,sp:48,pw:70},
  {id:'diesel',cat:'freight',wagons:8,name:'EMD FT103',type:'Diesel engine',blurb:'The 1939 demonstrator that sold the diesel to America\'s freight railroads, in its second life as Southern Railway 6100: green, white and gold, hauling freight between Cincinnati and Chattanooga until 1960. Top speed 105 km/h.',vmax:29.17,acc:.75,brk:1.3,dial:120,sp:35,pw:95},
@@ -33,6 +33,7 @@ const ENGINES=[
  {id:'gp9',cat:'freight',wagons:5,name:'EMD GP9 – "Geep"',type:'Diesel engine',blurb:'EMD\'s 1,750 hp general-purpose road switcher, 1954: a long hood, a cab and a short hood on one frame, the engine that replaced steam on branch lines everywhere. SRY Rail Link 128, blue with white stripes on its low nose, at work on Vancouver Island. Top speed 105 km/h.',vmax:29.17,acc:.8,brk:1.3,dial:120,sp:35,pw:90},
  {id:'zero',cat:'passenger',fit:'highspeed',wagons:5,name:'Hitachi/Kawasaki et al. 0 Series – "Dango-bana"',type:'Bullet train',blurb:'The first bullet train, 1964: ivory and blue, a round "dumpling" nose with a glowing cap, every axle motored. Top speed 220 km/h.',vmax:61.11,acc:.8,brk:1.4,dial:240,sp:73,pw:95},
  {id:'class710',cat:'passenger',fit:'commuter',wagons:2,name:'Bombardier Class 710 "Aventra"',type:'Electric train',blurb:'London Overground\'s four-car electric, built in Derby and at work out of Liverpool Street since 2020: walk-through cars, orange doors and a big raked windscreen. Top speed 120 km/h.',vmax:33.33,acc:1.7,brk:1.5,dial:140,sp:40,pw:85},
+ {id:'cta7000',cat:'passenger',fit:'commuter',wagons:4,name:'CRRC 7000-series – Chicago "L"',type:'Electric train',blurb:'The newest cars on Chicago\'s elevated railway, built in the city since 2019: ribbed stainless steel with a bright blue face. Six short cars that slip round the tight corners of the Loop. Top speed 90 km/h.',vmax:25,acc:1.25,brk:1.5,dial:100,sp:30,pw:85},
  {id:'re460',cat:'passenger',fit:'commuter',wagons:6,name:'SBB/SLM/ABB Re 460',type:'Electric locomotive',blurb:'Swiss Federal Railways\' Lok 2000, 1991: a 6,100 kW Bo\'Bo\' styled by Pininfarina, in SBB red, hauling EW IV InterCity coaches with a driving trailer at the far end. Top speed 200 km/h.',vmax:55.56,acc:.85,brk:1.3,dial:240,sp:67,pw:90},
  {id:'wclass',cat:'tram',wagons:0,name:'MMTB W class (W8)',type:'Tram',blurb:'Melbourne\'s icon, 1923-56: a drop-centre bogie tram in green and gold with cream, its varnished saloons and sliding doors. Restored as W8s for the City Circle. Top speed 40 km/h on the City Circle.',vmax:11.11,acc:.9,brk:1.4,dial:60,sp:14,pw:35},
  {id:'zclass',cat:'tram',wagons:0,name:'Comeng Z class (Z3)',type:'Tram',blurb:'Comeng\'s 1979 Z3 from Dandenong: a 16.6 m single-unit bogie tram with AEG chopper control, three doors a side, in Yarra Trams white and green. Top speed 70 km/h.',vmax:19.44,acc:1.4,brk:1.6,dial:80,sp:24,pw:55},
@@ -70,6 +71,8 @@ const JOBS=[
   blurb:'Over the Alps from Zürich to Lugano by the old mountain line: along Lake Lucerne, round the loops at Wassen, where the same white church goes by three times, through the summit tunnel at Göschenen, and down past castles to palm trees by the lake.'},
  {id:'london',cat:'passenger',fit:'commuter',eng:'class710',engs:['class710'],name:'Liverpool Street to Chingford',kind:'metro',car:'coach',
   blurb:'A London commuter line: out of Liverpool Street\'s great glass train shed, over the brick arches through Bethnal Green and Hackney, across the Lea marshes and through the terraced suburbs of Walthamstow to Chingford by Epping Forest. Trains run at any hour, by day or by night.'},
+ {id:'chicago',cat:'passenger',fit:'commuter',eng:'cta7000',engs:['cta7000'],plat:128,pull:1.35,name:'Chicago L – Brown Line',kind:'loop',car:'coach',
+  blurb:'Chicago\'s elevated railway, from Kimball over the rooftops and back porches of the North Side, across the river and right round the Loop between the skyscrapers, then home again.'},
  {id:'tgvalpes',cat:'passenger',fit:'highspeed',eng:'tgv',engs:['tgv'],name:'TGV Paris to the Alps',kind:'metro',car:'coach',
   blurb:'From Paris Gare de Lyon across the farmland of Burgundy and over the Saône viaduct to the junction. Set the points: straight on climbs into the snowy Alps to Bourg-Saint-Maurice, the other way runs down to Lyon Part-Dieu.'},
  {id:'melbourne',cat:'tram',eng:'wclass',engs:['wclass','zclass','gclass'],name:'Melbourne City Circle',kind:'loop',car:'coach',first:'Flinders Street Station',
@@ -236,6 +239,7 @@ function buildWires(){const g=new GB();const step=25;let prev=null;const last=TR
 function buildStation(st){const n=Math.round(st.len/TR.ds),i0=sI(st.s-st.len/2),ic=sI(st.s);const g=new GB(),sg=new GB();const sty=st.style;
   if(sty==='tram'){st.i0=i0;st.n=n;st.ps=i0*TR.ds;st.PL=n*TR.ds;st.ic=ic;buildTramStop(st,i0,n);STN.push(st);return}
   if(sty==='cable'){st.i0=i0;st.n=n;st.ps=i0*TR.ds;st.PL=n*TR.ds;st.ic=ic;buildCableStop(st,i0,n);STN.push(st);return}
+  if(sty==='ell'){buildEll(st,i0,n);STN.push(st);return}
   if(sty==='country'){ // old brick platform wall, sandstone coping, gravel-and-tar top, a white safety line
     ribSharp(g,[[1.72,-.7],[1.72,.82]],i0,n+1,{c:0x9a5a40,r:.88,mode:4});ribSharp(g,[[1.66,.82],[1.66,1.02],[2.3,1.02]],i0,n+1,{c:0xcfc4aa,r:.8,mode:7});
     ribSharp(g,[[2.3,1.0],[5.8,1.0],[5.8,-.9]],i0,n+1,{c:0x8a847a,r:.9,mode:1});ribSharp(g,[[2.32,1.026],[2.5,1.026]],i0,n+1,{c:0xeeeae0,r:.6})}
@@ -551,7 +555,7 @@ function buildWorld(job){freeRL(RL);RL={b:[],v:[],t:[]};STATIC.length=0;TREES=[]
   if(SC.water>-50){const g=new GB();const cx=GX0+GNX*TST/2,cz=GZ0+GNZ*TST/2;const WE=Math.max(9000,GNX*TST/2+2000,GNZ*TST/2+2000);g.add({p:[-1,0,-1,1,0,-1,1,0,1,-1,0,1].map((v,i)=>i%3===1?0:v*WE),n:[0,1,0,0,1,0,0,1,0,0,1,0],i:[0,2,1,0,3,2]},{at:[cx,SC.water,cz]});WATER=g.mesh({water:true,cast:false,col:lin(SC.water3||0x14404a),sh:lin(SC.wshallow||0x4a8a7a)})}
   for(const st of SC.stations||[])buildStation(st)
   if(SC.decorate)SC.decorate(R);
-  buildTrackBed();buildBridges();buildTunnels();WIRES=job.eng==='electric'||job.eng==='class710'||job.eng==='shinkansen'||job.eng==='tgv'||job.eng==='re460';if(WIRES)buildWires();
+  if(SC.bed)SC.bed();else buildTrackBed();buildBridges();buildTunnels();WIRES=job.eng==='electric'||job.eng==='class710'||job.eng==='shinkansen'||job.eng==='tgv'||job.eng==='re460';if(WIRES)buildWires();
   if(SC.rocks)buildRocks(SC.rocks,R);buildTrees(SC.trees,R);for(const o of occupied)clearGrassDisc(o[0],o[1],o[2]*.7);
   buildPeople(R);
   const W=GNX+1,hd=new Float32Array(W*(GNZ+1)*4);for(let k=0;k<W*(GNZ+1);k++){hd[k*4]=HF[k];hd[k*4+1]=GRASSW[k];hd[k*4+2]=DTF[k];hd[k*4+3]=0}

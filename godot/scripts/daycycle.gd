@@ -22,12 +22,12 @@ const TRIP := ["rathole", "coal", "overland"]
 const LAMPS := ["limiteds"]
 ## lines on a running clock (the cable car goes round and round, no legs): a run starts at a random hour (morning,
 ## midday, afternoon, golden hour, dusk or night) and the clock runs on at CLOCK_RATE times real time
-const CLOCK := ["sanfrancisco", "london", "gotthard"]
+const CLOCK := ["sanfrancisco", "london", "gotthard", "chicago"]
 const CLOCK_RATE := 12.0
 const CLOCK_STARTS := [[7.4, 1.0], [10.0, 1.2], [13.0, 1.2], [15.5, 1.2], [17.9, 1.0], [19.4, 0.8], [21.5, 0.8]]
 ## a line's own timetable of start hours (hour, weight): the London commuter line runs from the first train before dawn
 ## through the rush hours to the last train after midnight
-const CLOCK_STARTS_BY := {"gotthard": [[7.2, 1.0], [9.2, 1.1], [11.2, 1.1], [13.2, 1.1], [15.2, 1.1], [17.2, 1.0], [18.4, 0.7], [20.6, 0.4]], "london": [[5.6, 0.7], [7.8, 1.2], [10.5, 0.9], [13.5, 0.9], [16.0, 0.9], [17.8, 1.2], [19.6, 1.0], [21.4, 1.0], [23.2, 0.8], [0.4, 0.5]]}
+const CLOCK_STARTS_BY := {"chicago": [[6.8, 0.8], [8.6, 1.1], [11.0, 1.1], [14.0, 1.1], [16.6, 1.1], [18.3, 1.2], [20.0, 1.0], [22.3, 0.9], [0.3, 0.4]], "gotthard": [[7.2, 1.0], [9.2, 1.1], [11.2, 1.1], [13.2, 1.1], [15.2, 1.1], [17.2, 1.0], [18.4, 0.7], [20.6, 0.4]], "london": [[5.6, 0.7], [7.8, 1.2], [10.5, 0.9], [13.5, 0.9], [16.0, 0.9], [17.8, 1.2], [19.6, 1.0], [21.4, 1.0], [23.2, 0.8], [0.4, 0.5]]}
 const Weather := preload("res://scripts/weather.gd")
 # progress along the leg (0 at the first station, 1 at the last) -> hour of day (past 24 = next morning)
 const KEYS := {
@@ -95,7 +95,7 @@ static var stns: Array = []       # a timetable line's stations as [middle, how 
 static var stops: Array = []      # where the train's front stops at each, on this leg
 static var table: Array = []      # the leg's timetable as [progress 0..1, hour]
 ## lines whose nights are lifted (0..1): brighter ambient, moon and fill, a lighter night sky
-const NIGHT_LIFT := {"london": 1.0, "rathole": 1.7, "overland": 1.6, "coal": 1.4, "sanfrancisco": 0.3, "indianpacific": 1.0, "mountain": 1.0, "highlands": 2.0, "limiteds": 1.4, "superchief": 1.4, "gotthard": 1.4}
+const NIGHT_LIFT := {"chicago": 0.9, "london": 1.0, "rathole": 1.7, "overland": 1.6, "coal": 1.4, "sanfrancisco": 0.3, "indianpacific": 1.0, "mountain": 1.0, "highlands": 2.0, "limiteds": 1.4, "superchief": 1.4, "gotthard": 1.4}
 const RISE := 6.0
 const SET := 19.0
 const SET_BY := {"superchief": 20.3}   # high summer: the evening train sets out in golden light
@@ -304,7 +304,7 @@ func apply(world: Node, s: float) -> void:
 	var gold := (clampf(1.0 - absf(e) / 0.28, 0.0, 1.0) if e > -0.05 else 0.0) * (1.0 - 0.85 * dull)
 	var dusk := clampf(1.0 - absf(e + 0.06) / 0.14, 0.0, 1.0) * (1.0 - 0.5 * dull)
 	var night := clampf((-e - 0.04) / 0.16, 0.0, 1.0)
-	var city := route_id == "london"   # London's night sky glows orange with the streetlights below it
+	var city := route_id == "london" or route_id == "chicago"   # London's night sky glows orange with the streetlights below it
 	var lift: float = NIGHT_LIFT.get(route_id, 0.0)   # how much a line's night is lifted so the scenery stays readable
 	var top: Color = base.top.lerp(Color(0.18, 0.26, 0.48), gold * 0.6).lerp(Color(0.1, 0.12, 0.3), dusk).lerp(Color(0.09, 0.085, 0.12) if city else Color(0.012, 0.018, 0.045).lerp(Color(0.05, 0.07, 0.13), lift), night)
 	var hor: Color = base.hor.lerp(Color(1.0, 0.55, 0.28), gold * 0.85).lerp(Color(0.55, 0.32, 0.4), dusk).lerp(Color(0.34, 0.22, 0.15) if city else Color(0.03, 0.045, 0.09).lerp(Color(0.1, 0.12, 0.18), lift), night)
