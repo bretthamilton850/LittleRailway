@@ -511,6 +511,20 @@ clips['horn_gp40'] = save('horn_gp40', horn([311.1, 370.0, 415.3, 493.9, 622.3],
 clips['horn_fortescue'] = save('horn_fortescue', horn([277.2, 329.6, 440.0], 4.0, 0.06, 0.07, [1, 0.88, 0.72, 0.56, 0.44, 0.32, 0.22, 0.15, 0.1, 0.07],
                                        0.04, [(820, 1.6, 7), (1700, 2, 5), (2900, 2.5, 3)], vib=(3.0, 0.0012), rough=0.12), rms=0.3)
 
+# the guard's pea whistle, for the steam trains' notices (they have no electronic tones): one long blast, or two short pips
+def pea_whistle(blasts, dur, seed):
+    r = np.random.default_rng(seed); n = int(dur * SR); y = np.zeros(n)
+    for a, b in blasts:
+        m = int((b - a) * SR); t = np.arange(m) / SR; env = np.clip(t / .018, 0, 1) * np.clip((b - a - t) / .05, 0, 1)
+        trill = .5 + .5 * np.sin(2 * np.pi * (31 * t + 5 * t * t) + .6 * np.sin(2 * np.pi * 3.1 * t))   # the pea going round
+        ph = 2 * np.pi * np.cumsum(2560 + 130 * trill + 60 * np.clip(t / .05, 0, 1)) / SR
+        tone = np.sin(ph) + .22 * np.sin(2 * ph) + .8 * np.sin(ph * 1.092 + 1)   # two chambers a shade apart
+        air = bp(r.standard_normal(m), 1900, 5200)
+        i = int(a * SR); y[i:i + m] += env * ((.45 + .55 * trill) * tone + .5 * air)
+    return y
+clips['guard'] = save('guard', pea_whistle([(0, .62)], .7, 1830), 0.55, rms=0.2)
+clips['guard2'] = save('guard2', pea_whistle([(0, .13), (.21, .36)], .42, 1831), 0.55, rms=0.2)
+
 meta_p = os.path.join(OUT, 'sounds.json')
 meta = json.load(open(meta_p))
 for k in clips:

@@ -896,3 +896,19 @@ func traffic_overlaps() -> Array:
 					n += 1
 					worst = minf(worst, gap)
 	return [LR.traffic.cars.size(), n, mv, worst]
+
+func LR_vmax() -> float:
+	return LR.eng.vmax
+
+## the uncouple button as the driver sees it: [shown, its words, greyed, can be used]
+func uc() -> Array:
+	LR.hud.update_hud(true)
+	var b: Button = LR.hud.uc_b
+	return [b.visible, b.text, b.modulate.a < 0.9, not b.disabled, LR.jobs.phase, LR.jobs.cut != null]
+
+func uc_press() -> void:
+	LR.hud.uc_b.pressed.emit()
+
+## the sounds played so far, by name
+func plays() -> Dictionary:
+	return LR.sfx.plays

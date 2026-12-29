@@ -3,7 +3,7 @@
 ## Where things live
 - `godot/`: the game (Godot 4.3). `godot/data/` holds everything baked for it.
 - `models/`: the JavaScript that builds every engine, wagon, route, prop and texture in code. It is not a game of its own: `tools/export_godot.py` loads it (`models/export.html`) in headless Chromium and bakes it into `godot/data/` (`.json`, `.bin`, `.pngd`). Change a model or route here, then re-export.
-- The HUD art in `godot/data/ui/` (gauges, lever, brake, pull cord, camera buttons, `layout.json`) and the clips in `godot/data/snd/` that `tools/make_sounds.py` doesn't make were recorded once from the old web version, which has been removed. They are fixed assets now: edit them as images or sounds, or draw new ones in the Godot HUD.
+- The HUD's buttons in `godot/data/ui/` (camera, direction, pause, mission) with `layout.json` (where everything stands) and the clips in `godot/data/snd/` that `tools/make_sounds.py` doesn't make were recorded once from the old web version, which has been removed. They are fixed assets now: edit them as images or sounds. The gauges, levers, brakes and pulls are built by `tools/hud/` (below).
 - Run the exporter with an installed Chrome by setting `CHROME=/path/to/chrome` when Playwright's own Chromium isn't there.
 
 ## Categories
@@ -225,7 +225,7 @@ Route names live in `JOBS` (world.js) and the menu's `SHORT`/`WHERE` (menu.gd); 
 ## Names and top speeds
 Use the full name in `name` and the real top speed in `vmax` (m/s), with a speedometer `dial` a little above it:
 EMD FT103 105 km/h, EMD GP9 105 km/h, Class 43 HST 200 km/h, A3 145 km/h, Big Boy 110 km/h, 500 Series 300 km/h, Waratah 115 km/h, Class 710 120 km/h, Chicago L 7000-series 90 km/h, DDA40X 110 km/h, EMC EA 145 km/h, EMD F7 145 km/h, NR class 115 km/h, Black Five 145 km/h, GP40-3 105 km/h, QJ 80 km/h, Fortescue 601 80 km/h, 0 Series 220 km/h, TGV Sud-Est 270 km/h, J-3a Hudson 150 km/h, Re 460 200 km/h, W8 40 km/h (the City Circle limit), Z3 70 km/h, G class 80 km/h, cable car 15 km/h (the cable's speed). The trams use the electric (digital) HUD; the cable car has its own (below).
-The Godot HUD shows a numbered dial face `gauge_<look>_<dial>` (`godot/data/ui/`) where there is one for the dial range, else the plain `gauge_<look>` face (hud.gd). The steam faces carry no railway's name, since every steam engine shares them. Faces exist for steam 100, 120, 160 and diesel 120, 160, 240; a new range needs a new face drawn to match.
+The dial's range is `dial` here and `max` in the engine's instruments (tools/hud): keep them the same.
 
 ## Wagons
 - An engine's `wagons` is how many coaches or wagons it hauls. Power cars, tenders, boosters and rear driving cars aren't counted.
@@ -294,6 +294,7 @@ The Godot HUD shows a numbered dial face `gauge_<look>_<dial>` (`godot/data/ui/`
 
 ## Sounds
 - Engine and horn clips are synthesised by `tools/make_sounds.py`; add new clips at the end of the script so the existing ones stay the same. Map the engine in `godot/scripts/sfx.gd` (horn `hid`, engine mix, brake kind).
+- A steam train has no electronic tones: sfx.gd `STEAM_FOR` plays the guard's pea whistle (`guard`, `guard2`) wherever another train sounds `bell`, `ding` or `chime`.
 - While a steam whistle blows, the chuffs, working steam and hiss duck to .45 (sfx.gd `duck`) so the whistle carries; the QJ and J-3a whistles also play louder (`horn_on`).
 - Trams ring a bell (`horn_wclass` foot gong, `horn_zclass` electric gong, `horn_gclass` electronic gong; the HUD relabels the pull BELL). Running sounds: `w_motor`, `w_comp` (W), `z_chop`, `z_motor` (Z3), `g_inv`, `g_motor`, `g_hvac` (G), `tram_squeal` on the corners; `crash`, `car_horn`.
 - Collisions: `crash` (a tram into a car, a buffer stop, a vehicle landing after a fall) is a heavy thump, buckling and ringing steel, crumpling, a little glass and bits clattering down; `derail` (derail.gd, when a train comes off) is a heavy hit, then steel grinding over the sleepers, the wheels screaming, couplings banging and stones flying, and a last lurch. Both are kept mostly between 150 Hz and 3 kHz (a phone speaker loses the rest), each from its own random stream, and play at full level (not `RUN_K`).
@@ -364,6 +365,10 @@ The Godot HUD shows a numbered dial face `gauge_<look>_<dial>` (`godot/data/ui/`
 - Cars: about 300 at a time (lanes round the route every ~55 m, cross streets every ~34 m, new ones every 4-10 s, at most 330).
 
 ## HUD
+- Every engine has its own speedometer, power lever, brake and whistle or horn pull, all in the same places on the screen: `godot/data/hud/<engine>_<part>.pngd`, modelled and rendered with Blender by `tools/hud/` (`pip install bpy pillow`): `kit.py` the studio, materials and parts (bezels, plates, turned handles, ropes, chains, raised lettering, painted dial faces), `art.py` the steam engines and the main program, `art_diesel.py`, `art_electric.py` (with the bullet trains and trams). Run `python3 tools/hud/art.py [engine ...] [part ...]`; `DRAFT=1` for a quick rough look. Each engine is one class: `gauge`, `needle`, `lever`, `handle`, `brake(on)`, `horn`; the cable car has `grip_base` and `grip`, the battery locomotive `bat`.
+  - `@engine(id, ...)` lists what moves on the gauge, in HUD pixels from the gauge's top left; it goes into `hud.json` and hud.gd draws it: `a0`/`a1` the hand's angles, `piv` its centre, `words` (`dir`, `pw`, `br`), `digits` (`seg` seven-segment, `mono`, `sans`), `bars`, `arcs`, `lamps`, `hands` (small gauges), `strip` (the 0 Series' straight scale). Changing only these numbers needs just a rerun of any one part.
+  - A new engine needs a class here: match its cab and era, and make it unlike the others. Keep BRAKE and WHISTLE/HORN/BELL readable, and only plain lettering, no railway's badge. A face must lie above its backing plate (`z`), or it is hidden. Power runs in 20 steps on steam, 8 on diesels, 4 on electrics (`notches()`), so the lever's scale must have as many.
+- Uncouple: freight trains whenever they may (`can_uncouple`), and steam passenger trains (`_coach_steam`), grey until everyone is off at the end of the line.
 - Passengers: `Jobs.cap` is what the train holds, from `PAX_CAR` (per coach) and `PAX_OWN` (the engine's own cars: multiple units, driving trailers, trams; seated plus standing for commuter trains and trams). At each stop `pax_swap` lets 20-50% off (everyone at a metro terminus) and the platform's crowd on as far as there is room. The figures on the platform still come from `swap_passengers`.
 - The pause menu: Keep driving, Start again, then the settings two by two (Sound, Graphics, Frame rate, Derailing), then Choose another train.
 - The mission panel (top centre, 300 wide) and the toasts (just under it, small) stay out of the view ahead.

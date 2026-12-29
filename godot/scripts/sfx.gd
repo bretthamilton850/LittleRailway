@@ -73,11 +73,16 @@ func clip(name: String, loop := false) -> AudioStreamWAV:
 const HORN_K := 1.35
 const RUN_K := 0.6
 func vol(name: String, k: float) -> float:
-	var b := HORN_K if name.begins_with("horn_") else (1.0 if name in ["ding", "chime", "bell", "sad", "click", "notch", "thunder0", "thunder1", "crash", "derail"] else RUN_K)
+	var b := HORN_K if name.begins_with("horn_") else (1.0 if name in ["ding", "chime", "bell", "guard", "guard2", "sad", "click", "notch", "thunder0", "thunder1", "crash", "derail"] else RUN_K)
 	return linear_to_db(maxf(k * b * gains.get(name, 1.0) * MASTER, 0.00001))
+
+## a steam train has no electronic warning tone or station chime: the guard blows his whistle instead
+const STEAM_FOR := {"bell": "guard2", "ding": "guard", "chime": "guard"}
 
 var plays := {}
 func play(name: String, k := 1.0, pitch := 1.0, late := -1.0) -> void:
+	if LR.is_steam():
+		name = STEAM_FOR.get(name, name)
 	plays[name] = plays.get(name, 0) + 1
 	if not on:
 		return
