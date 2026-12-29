@@ -366,9 +366,9 @@ The dial's range is `dial` here and `max` in the engine's instruments (tools/hud
 - Sounds: `re460_hum` (16.7 Hz transformer), `re460_conv` (GTO converters, stepped), `re460_motor`, `re460_fan`, `horn_re460`.
 
 ## Menu
-- Two screens (menu.gd). First, three tiles: passenger, freight, tram (`CAT_ORDER`, `CAT_ICON`, `CAT_PIC` the picture behind); a tap opens the second. Second, the category's engines one at a time (`engines_in`, in the order of their lines, `ORDER`), each one's hero picture filling the screen: arrows, a swipe (`_gui_input`) or the arrow keys turn to the next (`cycle`), dots along the top. An engine with several lines (the freight engines, `jobs_of`) has them as little icons over Start; the others show where their line goes (`WHERE`, `WHERE_ENG`).
+- Two screens (menu.gd). First, six tiles: steam, long distance, high speed, commuter, freight, trams (`CAT_ORDER`, `CAT_ICON`, `CAT_PIC` the picture behind); a tap opens the second. These groups are the menu's own: freight and trams go by `cat`, passenger engines by `group_of`: their `fit`, else steam (`LR.is_steam(id)`) or long distance, unless `GROUP` names another (the Re 460). A new engine finds its group by itself; keep each to about six. Second, the group's engines one at a time (`engines_in`, in the order of their lines, `ORDER`), each one's hero picture filling the screen: arrows, a swipe (`_gui_input`) or the arrow keys turn to the next (`cycle`), dots along the top. An engine with several lines (the freight engines, `jobs_of`) has them as little icons over Start; the others show where their line goes (`WHERE`, `WHERE_ENG`).
 - The menu fits itself to the screen (`_fit`): margins clear of the phone's safe area (rounded corners, cut-out, gesture bar), and the whole layout scales down if the screen is too short. The blurb shows at most 3 lines.
-- A new category needs `CATS`, `CAT_ORDER`, `CAT_ICON` and `CAT_PIC` entries.
+- A new group needs `CATS`, `CAT_ORDER`, `CAT_ICON` and `CAT_PIC` entries.
 
 ## Station ground
 - Station flats (`flat:[[lat,r],...]`) are laid .75 m under the lowest rail within ±16 m, so the ground never clips the track and the platform never reads as a bridge (`check_platforms.py`).

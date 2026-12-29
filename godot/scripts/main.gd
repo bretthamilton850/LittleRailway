@@ -200,7 +200,7 @@ func to_menu() -> void:
 	hud.hide_action()
 	menu.visible = true
 	menu.step = 0
-	menu.cat_id = menu._job(menu.job_id).cat
+	menu.cat_id = menu.group_of(menu.eng_id)
 	menu.render()
 
 func _notification(what: int) -> void:

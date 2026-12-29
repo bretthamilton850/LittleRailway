@@ -1,6 +1,6 @@
 class_name Menu
 extends Control
-## Two screens: the kind of line (passenger, freight, tram), then its engines, one full-screen picture at a time. An
+## Two screens: the kind of train (steam, long distance, high speed, commuter, freight, trams), then its engines, one full-screen picture at a time. An
 ## engine with more than one line (the freight engines) has them as little pictures over the Start button.
 
 signal start_job(id: String, eng: String)
@@ -11,11 +11,13 @@ const MUT := Color("#9aa5b4")
 const ACC := Color("#f0b429")
 const LINE := Color(1, 1, 1, 0.09)
 
-const CATS := {"passenger": "Passenger", "freight": "Freight", "tram": "Tram"}
-## the first screen: the kinds of line in this order, each with an icon and the picture behind it
-const CAT_ORDER := ["passenger", "freight", "tram"]
-const CAT_ICON := {"passenger": "steam", "freight": "logging", "tram": "wclass"}
-const CAT_PIC := {"passenger": "steam", "freight": "bigboy", "tram": "wclass"}
+## the first screen: the menu's groups in this order, each with an icon and the picture behind it. Freight and trams are
+## categories of their own (`cat`); the passenger trains are divided further (group_of)
+const CATS := {"steam": "Steam", "long": "Long distance", "highspeed": "High speed", "commuter": "Commuter", "freight": "Freight", "tram": "Trams"}
+const CAT_ORDER := ["steam", "long", "highspeed", "commuter", "freight", "tram"]
+const CAT_ICON := {"steam": "steam", "long": "gp40", "highspeed": "shinkansen", "commuter": "electric", "freight": "logging", "tram": "wclass"}
+const CAT_PIC := {"steam": "steam", "long": "gp40", "highspeed": "shinkansen", "commuter": "electric", "freight": "bigboy", "tram": "wclass"}
+const GROUP := {"re460": "long"}   # an engine that belongs elsewhere than its `fit` says (it only shares the commuter lines' platforms)
 ## the order the lines are listed in (any not named here goes on the end); the engines come in the order of their lines
 const ORDER := ["logging", "mining", "coal", "rathole", "overland", "scotsman", "mountain", "highlands", "limiteds", "superchief", "pacific", "indianpacific", "sydney", "london", "chicago", "gotthard", "shinkansen", "tgvalpes", "cologne", "melbourne", "sanfrancisco", "lisboa"]
 const SHORT := {"cologne": "ICE Cologne to Frankfurt", "chicago": "Chicago L", "gotthard": "The Gotthard Line", "logging": "Vancouver Island Log Run", "mining": "Pilbara Iron Ore", "coal": "Jingpeng Pass", "rathole": "The Rathole", "overland": "The Overland Route", "scotsman": "The Flying Scotsman", "mountain": "Rocky Mountaineer", "highlands": "The Jacobite", "limiteds": "The Chicago Limiteds", "superchief": "Super Chief", "pacific": "The Pacific Railroad", "indianpacific": "Indian Pacific", "sydney": "T1 North Shore Line", "london": "London Commuter Line", "shinkansen": "Tōkaidō Shinkansen", "tgvalpes": "TGV Paris to the Alps", "melbourne": "Melbourne City Circle", "sanfrancisco": "Powell-Hyde Cable Car", "lisboa": "Lisbon Tram 28"}
@@ -26,7 +28,7 @@ const WHERE := {"cologne": "Köln → the Rhine → Frankfurt", "chicago": "Kimb
 const WHERE_ENG := {"ea": "Chicago → Pittsburgh → Washington · 1938", "hudson": "Chicago → Albany → New York · 1938"}
 
 var step := 0              # 0: the kind of line, 1: the engines
-var cat_id := "passenger"
+var cat_id := "steam"
 var job_id := "scotsman"
 var eng_id := "steam"
 var seen := {}             # the engine last looked at in each category
@@ -39,7 +41,7 @@ var shade1: Control
 var root: MarginContainer
 var page0: VBoxContainer
 var page1: VBoxContainer
-var list: HBoxContainer    # the category tiles
+var list: GridContainer    # the category tiles
 var count: Label
 var dots: HBoxContainer
 var d_name: Label
@@ -129,7 +131,7 @@ func _spring() -> Control:
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return c
 
-## the first screen: three big tiles
+## the first screen: a tile for each group, three to a row
 func _build_page0() -> void:
 	page0 = VBoxContainer.new()
 	page0.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -149,10 +151,12 @@ func _build_page0() -> void:
 	var t := _label("What would you like to drive?", f_bold, 28, TXT)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	page0.add_child(t)
-	page0.add_child(_gap(22))
-	list = HBoxContainer.new()
-	list.alignment = BoxContainer.ALIGNMENT_CENTER
-	list.add_theme_constant_override("separation", 18)
+	page0.add_child(_gap(20))
+	list = GridContainer.new()
+	list.columns = 3
+	list.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	list.add_theme_constant_override("h_separation", 14)
+	list.add_theme_constant_override("v_separation", 14)
 	page0.add_child(list)
 
 ## the second screen: the engine's picture fills it, an arrow at each side, what it is and Start along the bottom
@@ -372,16 +376,24 @@ func jobs_of(eng: String) -> Array:
 			break
 	return js
 
-## the engines of a category that have a line to run on, in the order of their lines
-func engines_in(cat: String) -> Array:
+## the menu's group an engine is in: freight and trams by category; passenger ones by their `fit`, then steam or not
+func group_of(eng: String) -> String:
+	var E := _eng(eng)
+	if E.cat != "passenger":
+		return E.cat
+	return GROUP.get(eng, E.get("fit", "steam" if LR.is_steam(eng) else "long"))
+
+## the engines of a group that have a line to run on, in the order of their lines
+func engines_in(group: String) -> Array:
 	var o: Array = []
-	for j in jobs_in(cat):
+	for j in _order():
 		var es := engines_for(j)
 		var first: String = _job(j).eng   # the line's own engine first
-		if es.has(first) and not o.has(first):
-			o.append(first)
+		if es.has(first):
+			es.erase(first)
+			es.push_front(first)
 		for e in es:
-			if not o.has(e):
+			if not o.has(e) and group_of(e) == group:
 				o.append(e)
 	return o
 
@@ -408,26 +420,26 @@ func _tile_style(b: Button, sel: bool, r := 18) -> void:
 			sb.set_border_width_all(2)
 		b.add_theme_stylebox_override(st, sb)
 
-## a kind of line: its icon and name; a tap opens its engines
+## a group: its icon and name; a tap opens its engines
 func _cat_tile(id: String) -> Button:
 	var b := Button.new()
-	b.custom_minimum_size = Vector2(204, 200)
+	b.custom_minimum_size = Vector2(238, 106)
 	b.focus_mode = Control.FOCUS_NONE
 	b.set_meta("id", id)
 	_tile_style(b, false)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 10)
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 12)
+	b.add_child(h)
+	h.add_child(_icon(CAT_ICON[id], 74))
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 2)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	b.add_child(v)
-	var ic := _icon(CAT_ICON[id], 104)
-	ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	v.add_child(ic)
-	var n: int = engines_in(id).size()
-	for l in [_label(CATS[id], f_bold, 21, TXT), _label("%d %s" % [n, "trams" if id == "tram" else "engines"], f_reg, 13, MUT)]:
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		v.add_child(l)
+	h.add_child(v)
+	v.add_child(_label(CATS[id], f_bold, 18, TXT))
+	v.add_child(_label("%d %s" % [engines_in(id).size(), "trams" if id == "tram" else "trains"], f_reg, 13, MUT))
 	b.pressed.connect(_select_cat.bind(id), CONNECT_DEFERRED)   # (deferred: the tiles are laid out afresh)
 	return b
 
@@ -499,7 +511,7 @@ func render() -> void:
 			list.remove_child(c)
 			c.queue_free()
 		for id in CAT_ORDER:
-			if jobs_in(id).size() > 0:
+			if not engines_in(id).is_empty():
 				list.add_child(_cat_tile(id))
 		_set_hero(tex[CAT_PIC[cat_id]])
 		call_deferred("_fit")
