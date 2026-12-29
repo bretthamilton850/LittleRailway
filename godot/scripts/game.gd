@@ -255,7 +255,7 @@ func spawn_p(p: Vector3, vel: Vector3, o := {}) -> void:
 ## sets off, running together into a plume at speed. It leaves the chimney fast, slows, swells, drifts off on the wind and
 ## thins away; it hangs longer in the cold, the wet and the dark, and turns grey when the fire is worked hard. Also the
 ## cylinder cocks blowing as she starts, the safety valves lifting when she stands a while, and the whistle's jet.
-const BEATS := {"bigboy": [5.03, 8.0], "qj": [4.71, 4.0], "hudson": [6.31, 4.0], "black5": [5.74, 4.0]}   # the driving wheels' way round, beats to a turn (as sfx.gd)
+const BEATS := {"bigboy": [5.03, 8.0], "qj": [4.71, 4.0], "hudson": [6.31, 4.0], "black5": [5.74, 4.0], "jupiter": [4.79, 4.0]}   # the driving wheels' way round, beats to a turn (as sfx.gd)
 const STEAM_K := {"bigboy": 1.45, "qj": 1.2, "hudson": 1.1}   # how big the engine's clouds are
 var beat_t := 0.0
 var cocks := 0.0      # seconds the cylinder cocks have left to blow
@@ -317,7 +317,7 @@ func _steam(e: Train.Veh, dt: float) -> void:
 			for sx in [-1.0, 1.0]:
 				var p: Vector3 = X * Vector3(sx * 1.35, 0.62, e.smoke.z - 0.2)
 				spawn_p(p, side * sx * (4.2 + randf() * 2.2) + fw * (randf() - 0.2) * 2.4 + Vector3(0, 0.4 + randf() * 0.5, 0) + run, {"life": 1.0 + randf() * 0.7, "s0": 0.2, "s1": (2.0 + randf()) * k, "sh": 1.0, "a": 0.5 * minf(1.0, cocks), "g": 0.0, "tint": 0.0, "gas": true})
-		var dome: Vector3 = X * Vector3(0, e.smoke.y - 0.25, lerpf(e.smoke.z, e.cab.z if e.cab != null else 0.0, 0.66))
+		var dome: Vector3 = X * Vector3(0, e.smoke.y - (0.62 if LR.eng.id == "jupiter" else 0.25), lerpf(e.smoke.z, e.cab.z if e.cab != null else 0.0, 0.66))
 		if valve > 0.0 or (LR.sfx and LR.sfx.horn_held):
 			var h: bool = LR.sfx.horn_held if LR.sfx else false
 			spawn_p(dome + side * (0.35 if h else 0.0), Vector3((randf() - 0.5) * 0.7, 7.0 + randf() * 3.0, (randf() - 0.5) * 0.7) + run * 0.6, {"life": 1.5 + randf() * 0.6, "s0": 0.16, "s1": 2.1 * k, "sh": 1.0, "a": 0.6, "g": 0.0, "tint": 0.0, "gas": true})

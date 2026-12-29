@@ -13,6 +13,7 @@ Pick passenger, freight or tram, flick through the engines, and drive one: load 
 | | LMS "Black Five" | The Jacobite (Fort William to Mallaig) |
 | | B&O 51 / J-3a Hudson | The Chicago Limiteds (to Washington / to New York) |
 | | F7 "Warbonnet" | Super Chief (Chicago to Los Angeles) |
+| | Central Pacific 60 "Jupiter" | The Pacific Railroad (Sacramento to Promontory) |
 | | NR27 | Indian Pacific (Perth to Sydney) |
 | | Waratah A set | Sydney T1 North Shore Line |
 | | Class 710 | London, Liverpool Street to Chingford |

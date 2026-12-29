@@ -146,6 +146,48 @@ class Black5:
         tube([(0, PY + 18, 8), (-15, PY + 13, 9), (-23, PY - 3, 9), (-22, PY - 13, 9)], 3.1, m); tube([(0, PY + 18, 8), (15, PY + 13, 9), (23, PY - 3, 9), (22, PY - 13, 9)], 3.1, m); turned(bakelite(0x201612), 52, 7.6, (0, PY - 13, 9), 'plain'); [cyl(8.4, 3, (s * 26 - 1.5, PY - 13, 9), BRASS(.18), (1, 0, 0)) for s in (-1, 1)]
         text('WHISTLE', 6, 0, PY - 13, 16.2, paint(0xe8dcb8, .4, .2), 'Gelasio:bold', .8)
 
+@engine('jupiter', max=100, a0=-130, a1=130, words=[dict(k='dir', x=70, y=100.6, s=6.2, c='#f6dfa0', t=['FORWARD', 'BACKWARD'])])
+class Jupiter:
+    """The Jupiter, 1868: blue and vermilion lined in gold, turned brass, an enamel clock face with a scrolled hand"""
+    BL, RD, GD, F = 0x2f55b8, 0xb8322a, 0xe0b850, 'Gelasio:bold'
+    def curl(x, y, s, m, z, flip=1, turn=0, r=1.1):
+        P = []
+        for k in range(17):
+            t = k / 16; a = math.radians(-60 + 400 * t); q = s * (1 - .78 * t); P.append((q * math.cos(a) * flip, q * math.sin(a)))
+        c, d = math.cos(turn), math.sin(turn); tube([(x + a * c - b * d, y + a * d + b * c, z) for a, b in P], r, m, [1 - .45 * k / 16 for k in range(17)])
+    def gauge():
+        J = Jupiter; p = Paper(110, 110, '#fbf7ea'); F = J.F; scale(p, 55, 55, 49.5, 100, -130, 130, 10, 5, '#1c1a18', 8.4, F, (7, 1.7), (4, .7), 7.6, rim=.9); p.disc(55, 55, 26, None, '#b8322a', .7); p.disc(55, 55, 24.6, None, '#c79a3a', .5)
+        p.text('KILOMETRES', 55, 41, 3.8, '#2f55b8', F, track=.35); p.text('PER HOUR', 55, 46, 3.2, '#2f55b8', F, track=.3); p.text('No. 60', 55, 68.5, 6, '#b8322a', F, track=.3); p.box(35, 79.5, 40, 12.4, '#1c2a5a', 2, '#c79a3a', .9)
+        plate(ring(67, wob=2.4, lobes=8, n=192), 4, -2, paint(J.BL, .22, .9), 1.6); plate(ring(65.2, wob=2.2, lobes=8, n=192), .5, 1.9, paint(J.GD, .3, .4), .1, [ring(64.2, wob=2.2, lobes=8, n=192)[::-1]])
+        B = BRASS(.12, .25); lathe([(54, 2), (54, 8), (55, 9), (56, 7.6), (57, 9.6), *arc(57, 9.6, 61.5, 5, 1.6), (61.5, 2)], B, n=128)
+        for k in range(8): a = math.radians(22.5 + 45 * k); screw(65.4 * math.sin(a), 65.4 * math.cos(a), 2, 2, BRASS(.2, .3))
+        face(p.save(), 110, 110, 2.2, dict(rough=.16, coat=.9), True)
+    def needle():
+        m = paint(0x14161a, .25, .6); plate([(-1, -4), (1, -4), (.8, 26), (-.8, 26)], 1.2, 4, m, .3); plate(ring(4.2, 0, 27, 40), 1.2, 4, m, .3, [ring(2.3, 0, 27, 30)[::-1]]); plate([(-1.8, 31), (1.8, 31), (3.4, 35), (0, 48), (-3.4, 35)], 1.2, 4, m, .35); plate(ring(3.4, 0, -11), 1.2, 4, m, .35); plate(rect(2, 10, .4, 0, -6), 1.2, 4, m, .3); lathe([(5.4, 4), (5.4, 6.4), *arc(5.4, 6.4, 0, 8.6, -1.4)], BRASS(.1))
+    def lever():
+        J = Jupiter; slotted(rect(80, 187, 12), 5, paint(J.BL, .22, .9), 12, 2); g = paint(J.GD, .3, .4)
+        for q, w in ((3.6, 1.7), (6.6, .7)): plate(rect(80 - 2 * q, 187 - 2 * q, 12 - q * .8), .35, 4.8, g, .1, [rect(80 - 2 * q - 2 * w, 187 - 2 * q - 2 * w, 11 - q * .8)[::-1]])
+        plate(rect(30, 170, 14), .8, 4.9, paint(J.RD, .24, .8), .3, [rect(12, LH - 34, 6)[::-1]]); plate(rect(31.6, 171.6, 14.8), .5, 4.8, g, .1, [rect(29.6, 169.6, 14)[::-1]])
+        B = BRASS(.14, .3)
+        for s in (-1, 1):
+            tube([(s * 9.4, LY(0) - 6, 6.6), (s * 9.4, LY(1) + 6, 6.6)], 1.5, B, smooth=False)
+            for k in range(21): y = LY(k / 20); L = 3.6 if k % 5 == 0 else 1.8; plate(rect(L, .9, .1, s * (14.4 - L / 2), y), .3, 5.8, g, .05)
+            for y in (54, -54): J.curl(s * 26, y, 5.4, g, 5.4, s, 0); J.curl(s * 26, y - 11, 4.2, g, 5.4, -s, math.pi)
+            J.curl(s * 26, 0, 5, g, 5.4, s, 0, 1)
+        for t, y in (('OPEN', 1), ('SHUT', 0)): text(t, 5.2, 0, LY(y) + (13.2 if y else -13.2), 5.7, paint(0xf8e6b0, .35, .4), J.F, .5)
+        fixed(B, (-33, 33), (-86.5, 86.5), 5, 2.4)
+    def handle():
+        st = STEEL(.12, .25); B = BRASS(.12, .25); W = paint(0xa8281e, .16, .95); tube([(-20, 0, 14), (20, 0, 14)], 4.2, st, smooth=False); [turned(W, 31, 7.4, (s * 31, 0, 14), 'pear', (s, 0, 0)) for s in (-1, 1)]; [lathe([(0, 0), (6.2, 0), (6.8, 1.6), (6.2, 3.2), (0, 3.2)], B, (s * 13, 0, 14), (s, 0, 0)) for s in (-1, 1)]
+        lathe([(0, 6), (12, 6), (12, 8), (10, 9), (10, 13), (8, 14), (8, 16), *arc(8, 16, 0, 21, -2)], B); plate([(4.4 * (1 if k % 2 == 0 else .42) * math.sin(k * math.pi / 5), 4.4 * (1 if k % 2 == 0 else .42) * math.cos(k * math.pi / 5)) for k in range(10)][::-1], 1.6, 19.6, paint(0xa8281e, .2, .8), .3)
+    def brake(on):
+        J = Jupiter; lathe([(0, 0), (47, 0), (47, 3), (45, 5), (0, 5)], paint(J.BL, .22, .9)); torus(45.6, 1.5, (0, 0, 4.4), BRASS(.13)); torus(29.6, .8, (0, 0, 5), BRASS(.13)); bent_text('BRAKE', 8, 37.2, 180, 4.8, paint(0xf8e6b0, .35, .4), J.F, 1.14, True, .8); g = paint(J.GD, .3, .4)
+        J.curl(-9, 37.5, 4.8, g, 5.4, -1); J.curl(9, 37.5, 4.8, g, 5.4, 1); B = BRASS(.13, .3); a = math.radians(-55 if not on else 40); d = Vector((math.sin(a), math.cos(a))); lathe([(0, 5), (24, 5), (24, 7), (21, 9), (21, 13), (18, 15), (0, 15)], B)
+        for k in range(6): q = math.radians(60 * k + 30); screw(22 * math.sin(q), 22 * math.cos(q), 7, 1.8, BRASS(.22))
+        tube([(*(d * -11), 18), (*(d * 10), 20), (*(d * 24), 20)], 4, IRON(.3, .4), [1.4, 1.2, .9]); turned(bakelite(0x141210), 24, 6.4, (*(d * 33), 20), 'grip', (*d, 0)); lathe([(0, 15), (10, 15), (10, 20), *arc(10, 20, 0, 26, -2.4)], B)
+    def horn():
+        hp = [paint(0xb8925c, .85, 0, .3), paint(0xa67e4a, .85, 0, .3), paint(0xc6a470, .85, 0, .3)]; rope([(0, 80, 8), (0, PY + 15, 8)], 3.4, hp, .22); B = BRASS(.12, .25); lathe([(0, 0), (5, 0), (6.4, 3), (5, 6), (7, 9), (0, 10)], B, (0, PY + 21, 8), (0, -1, 0))
+        turned(paint(0xa8281e, .16, .95), 74, 11.4, (0, PY, 10), 'barrel'); [torus(9.8, 1.7, (s * 27, PY, 10), B, (1, 0, 0)) for s in (-1, 1)]; [ball(4.4, (s * 38.5, PY, 10), B) for s in (-1, 1)]; text('WHISTLE', 7, 0, PY, 21, paint(0xf8e6b0, .3, .5), Jupiter.F, .8)
+
 @engine('hudson', max=160, a0=-120, a1=120, words=[dict(k='dir', x=70, y=100, s=7.5, c='#e8edf0', t=['AHEAD', 'BACK'])])
 class Hudson:
     """The 20th Century's Hudson: 1938 streamlining: grey enamel, stepped chrome, deco numerals"""

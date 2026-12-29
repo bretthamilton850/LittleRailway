@@ -30,11 +30,13 @@ def train_len(V, eng, car, n):
         keys.append('tender_hudson')
     elif eng == 'black5':
         keys.append('tender_black5')
+    elif eng == 'jupiter':
+        keys.append('tender_jupiter')
     elif eng == 'ea':
         keys.append('booster_ea')
     elif eng == 'gclass':
         keys.append('gmid_gclass')
-    keys += [('coach|%s|%d' % (eng, k % 2)) if car == 'coach' else car for k in range(n)]
+    keys += [('coach|%s|%d' % (eng, min(k, 1) if eng == 'jupiter' else k % 2)) if car == 'coach' else car for k in range(n)]
     if eng == 'electric':
         keys.append('rearcab')
     elif ('rearcab_' + eng) in V:
