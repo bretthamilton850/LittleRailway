@@ -94,6 +94,7 @@ window.__EXP=function(kind,arg){
     vs['cta7000']=V(ctaCar());vs['rearcab_cta7000']=V(flipV(ctaCar()));for(const i of[0,1])vs['coach|cta7000|'+i]=V(buildCar('coach','cta7000',i));   // every other car turned round: they run in pairs, back to back
     vs['remodelado']=V(buildRemodelado());
     vs['jupiter']=V(buildJupiter());vs['tender_jupiter']=V(buildJupiterTender());for(const i of[0,1])vs['coach|jupiter|'+i]=V(buildCar('coach','jupiter',i));   // 0 the baggage and mail car, 1 the day coaches
+    ICE_A=null;vs['ice3']=V(ice3Car(true));vs['rearcab_ice3']=V(flipV(ice3Car(true)));for(const i of[0,1])vs['coach|ice3|'+i]=V(buildCar('coach','ice3',i));   // 1 with a pantograph
     out={vehicles:vs,engines:ENGINES,jobs:JOBS};
   }
   out.meshes=meshes;out.textures=texs;

@@ -36,9 +36,9 @@ var pax := 0          # passengers aboard now
 var served := 0       # everyone who has boarded this run
 var cap := 0          # what the train holds (seated, plus standing on commuter trains and trams)
 ## passengers per coach and for the engine's own cars (multiple units, driving trailers), from the real stock
-const PAX_CAR := {"steam": 56, "hst": 76, "ea": 56, "f7": 44, "nrclass": 24, "black5": 60, "jupiter": 32, "gp40": 56, "tgv": 46, "hudson": 36, "electric": 180, "re460": 72, "class710": 175, "cta7000": 90, "shinkansen": 85, "zero": 100,
+const PAX_CAR := {"steam": 56, "hst": 76, "ea": 56, "f7": 44, "nrclass": 24, "black5": 60, "jupiter": 32, "gp40": 56, "tgv": 46, "ice3": 58, "hudson": 36, "electric": 180, "re460": 72, "class710": 175, "cta7000": 90, "shinkansen": 85, "zero": 100,
 	"wclass": 0, "zclass": 0, "gclass": 0, "remodelado": 0}
-const PAX_OWN := {"electric": 300, "re460": 60, "class710": 330, "cta7000": 180, "shinkansen": 53, "zero": 75, "wclass": 90, "zclass": 136, "gclass": 210, "remodelado": 58}
+const PAX_OWN := {"electric": 300, "re460": 60, "ice3": 92, "class710": 330, "cta7000": 180, "shinkansen": 53, "zero": 75, "wclass": 90, "zclass": 136, "gclass": 210, "remodelado": 58}
 var hint := 0.0
 var act = null        # {label, fn}
 var turn = null       # {tt, t, n, gap, fading}
