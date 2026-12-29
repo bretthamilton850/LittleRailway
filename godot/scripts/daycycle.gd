@@ -68,6 +68,12 @@ const TIMETABLE := {
 		"day": [[0.0, 19.0], [0.3, 21.5], [1.0, 26.1], [1.14, 29.6], [1.3, 31.5], [1.58, 36.2], [2.0, 41.0], [2.2, 42.7], [2.36, 43.4], [2.46, 45.5], [2.58, 53.0], [2.75, 54.8], [3.0, 56.5]],
 		"night": [[0.0, 19.0], [0.12, 21.0], [0.36, 28.0], [0.46, 30.4], [0.7, 33.0], [1.0, 36.0], [1.42, 41.0], [1.7, 43.2], [2.0, 51.0], [2.3, 54.0], [2.5, 55.5], [3.0, 61.5]],
 	},
+	# the Central Pacific in the 1870s: over the Sierra by daylight, the desert by night, along the Great Salt Lake in the
+	# afternoon; and back the same way about, two days either way
+	"pacific": {
+		"day": [[0.0, 7.0], [1.0, 10.5], [1.55, 14.0], [2.0, 16.25], [3.0, 18.5], [3.12, 20.2], [3.5, 29.2], [4.0, 33.0], [4.6, 38.5], [5.0, 41.6]],
+		"night": [[0.0, 7.25], [0.4, 10.0], [1.0, 14.5], [1.5, 18.2], [1.62, 20.2], [1.88, 29.0], [2.0, 30.5], [3.0, 33.0], [3.5, 36.0], [4.0, 38.75], [5.0, 42.0]],
+	},
 	# the ten o'clock from King's Cross, and from Edinburgh the other way
 	"scotsman": {
 		"day": [[0.0, 10.0], [1.0, 12.75], [2.0, 14.5], [3.0, 17.0]],
@@ -95,7 +101,7 @@ static var stns: Array = []       # a timetable line's stations as [middle, how 
 static var stops: Array = []      # where the train's front stops at each, on this leg
 static var table: Array = []      # the leg's timetable as [progress 0..1, hour]
 ## lines whose nights are lifted (0..1): brighter ambient, moon and fill, a lighter night sky
-const NIGHT_LIFT := {"lisboa": 0.8, "chicago": 0.9, "london": 1.0, "rathole": 1.7, "overland": 1.6, "coal": 1.4, "sanfrancisco": 0.3, "indianpacific": 1.0, "mountain": 1.0, "highlands": 2.0, "limiteds": 1.4, "superchief": 1.4, "gotthard": 1.4}
+const NIGHT_LIFT := {"lisboa": 0.8, "chicago": 0.9, "london": 1.0, "rathole": 1.7, "overland": 1.6, "coal": 1.4, "sanfrancisco": 0.3, "indianpacific": 1.0, "mountain": 1.0, "highlands": 2.0, "limiteds": 1.4, "superchief": 1.4, "pacific": 1.5, "gotthard": 1.4}
 const RISE := 6.0
 const SET := 19.0
 const SET_BY := {"superchief": 20.3}   # high summer: the evening train sets out in golden light
@@ -191,7 +197,7 @@ static func clock_text(h: float) -> String:
 	var m := int(round(h * 12.0)) * 5   # to the nearest five minutes
 	var hh := (m / 60) % 24
 	var t := "%d:%02d %s" % [12 if hh % 12 == 0 else hh % 12, m % 60, "am" if hh < 12 else "pm"]
-	return "Day %d, %s" % [m / 1440 + 1, t] if route_id in ["indianpacific", "mountain", "superchief"] else t
+	return "Day %d, %s" % [m / 1440 + 1, t] if route_id in ["indianpacific", "mountain", "superchief", "pacific"] else t
 
 static func trip() -> bool:
 	return route_id in TRIP and mode != ""

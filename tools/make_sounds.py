@@ -525,6 +525,9 @@ def pea_whistle(blasts, dur, seed):
 clips['guard'] = save('guard', pea_whistle([(0, .62)], .7, 1830), 0.55, rms=0.2)
 clips['guard2'] = save('guard2', pea_whistle([(0, .13), (.21, .36)], .42, 1831), 0.55, rms=0.2)
 
+# the Jupiter: the plain bell whistle of the 1860s, one high clear note with plenty of steam in it
+clips['horn_jupiter'] = save('horn_jupiter', steam_whistle([587.3, 591.0], harm=(1, 0.5, 0.26, 0.12, 0.06), breath_k=1.25), rms=0.3)
+
 meta_p = os.path.join(OUT, 'sounds.json')
 meta = json.load(open(meta_p))
 for k in clips:

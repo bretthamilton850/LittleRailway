@@ -22,7 +22,7 @@ static var ui_font_base: Font   # Inter (variable), for the menu and in-game tex
 
 ## the Big Boy is driven, turned, fired and heard like the Scotsman
 static func is_steam() -> bool:
-	return eng.get("id", "") in ["steam", "bigboy", "qj", "hudson", "black5"]
+	return eng.get("id", "") in ["steam", "bigboy", "qj", "hudson", "black5", "jupiter"]
 
 ## the cable car: no motor, the grip lever clamps it onto the cable; driven from its open front section
 static func is_cable() -> bool:

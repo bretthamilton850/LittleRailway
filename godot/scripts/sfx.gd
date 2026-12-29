@@ -150,7 +150,7 @@ func grip(on: bool) -> void:
 
 ## the brake valve sounds come in three kinds: steam, diesel and electric
 func _brake_kind() -> String:
-	return {"bigboy": "steam", "qj": "steam", "hudson": "steam", "black5": "steam", "hst": "diesel", "gp9": "diesel", "f7": "diesel", "nrclass": "diesel", "gp40": "diesel", "fortescue": "diesel", "dda40x": "diesel", "ea": "diesel", "shinkansen": "electric", "zero": "electric", "tgv": "electric", "re460": "electric", "class710": "electric", "cta7000": "electric", "wclass": "electric", "zclass": "electric", "gclass": "electric", "remodelado": "electric"}.get(LR.eng.id, LR.eng.id)
+	return {"bigboy": "steam", "qj": "steam", "hudson": "steam", "black5": "steam", "jupiter": "steam", "hst": "diesel", "gp9": "diesel", "f7": "diesel", "nrclass": "diesel", "gp40": "diesel", "fortescue": "diesel", "dda40x": "diesel", "ea": "diesel", "shinkansen": "electric", "zero": "electric", "tgv": "electric", "re460": "electric", "class710": "electric", "cta7000": "electric", "wclass": "electric", "zclass": "electric", "gclass": "electric", "remodelado": "electric"}.get(LR.eng.id, LR.eng.id)
 
 func brake_apply() -> void:
 	play("brake_on_" + _brake_kind())
@@ -207,7 +207,8 @@ func update(dt: float) -> void:
 	var qj := e == "qj"   # the QJ: two big cylinders, 1.5 m drivers, a deep hard bark
 	var hd := e == "hudson"   # the J-3a: two cylinders, 79-inch drivers, a crisp quick bark at speed
 	var b5 := e == "black5"   # the Black Five: two cylinders, 6 ft drivers, a sharp dry bark
-	if bb or qj or hd or b5:
+	var ju := e == "jupiter"   # the Jupiter: 5 ft drivers, two small cylinders, a light quick bark up the balloon stack
+	if bb or qj or hd or b5 or ju:
 		e = "steam"
 	if e == "gp9" or e == "f7":   # the GP9 (a 16-567C) and the F7 (a 16-567B): the FT's engine family
 		e = "diesel"
@@ -242,13 +243,13 @@ func update(dt: float) -> void:
 	if e == "steam":
 		if thr > 0 or av > 0.4:
 			# beats per second: four per turn of the driving wheels (the Big Boy: two engines, smaller wheels, eight a turn)
-			var rate := maxf(av, thr * 1.2) / (5.03 if bb else (4.71 if qj else (6.31 if hd else (5.74 if b5 else 6.38)))) * (8.0 if bb else 4.0)
+			var rate := maxf(av, thr * 1.2) / (5.03 if bb else (4.71 if qj else (6.31 if hd else (5.74 if b5 else (4.79 if ju else 6.38))))) * (8.0 if bb else 4.0)
 			g.chuff += dt * rate
 			if g.chuff >= 1:
 				g.chuff = fmod(g.chuff, 1.0)
 				chuff_k = (chuff_k + 1) % 4
 				var vol_c: float = (0.3 + 0.7 * thr) * (1.0 - 0.45 * ss.call(14.0, 30.0, av)) * 1.3 * CHUFF_ACCENT[chuff_k] * duck
-				play("chuff%d" % chuff_k, vol_c * (1.15 if bb else (1.25 if qj else (0.82 if hd else (1.08 if b5 else 1.0)))), (0.8 if bb else (0.84 if qj else (1.06 if hd else (1.02 if b5 else 0.98)))) + randf() * 0.04, g.chuff / maxf(rate, 0.01))
+				play("chuff%d" % chuff_k, vol_c * (1.15 if bb else (1.25 if qj else (0.82 if hd else (1.08 if b5 else (0.72 if ju else 1.0))))), (0.8 if bb else (0.84 if qj else (1.06 if hd else (1.02 if b5 else (1.16 if ju else 0.98))))) + randf() * 0.04, g.chuff / maxf(rate, 0.01))
 		_mix("steam_work", thr * ss.call(9.0, 24.0, av) * 0.35 * duck, 0.9 + av / 80.0)
 		_mix("steam_hiss", ((0.25 if thr > 0 and av < 3 else 0.0) + 0.03) * duck)
 		_mix("airpump_hudson", (0.3 if av < 2.0 else 0.08 * (1.0 - ss.call(2.0, 12.0, av))) if hd else 0.0)

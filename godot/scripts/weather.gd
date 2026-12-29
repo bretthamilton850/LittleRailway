@@ -35,6 +35,8 @@ const CLIMATE := {
 	"highlands": {"w": {"fine": 0.25, "rain": 0.36, "fog": 0.16, "thick": 0.1, "snow": 0.07, "storm": 0.04}, "dur": [160, 380], "night_fog": 1.8},
 	# Chicago to Los Angeles: storms on the plains, snow on Raton and round Flagstaff, dry in the deserts, haze in California
 	"superchief": {"w": {"fine": 0.7, "rain": 0.11, "storm": 0.08, "fog": 0.06, "thick": 0.01, "snow": 0.04}, "dur": [120, 280], "night_fog": 1.2},
+	# Sacramento to Promontory: dry summers, snow on the Sierra, hardly a cloud over the Nevada desert, now and then thunder
+	"pacific": {"w": {"fine": 0.72, "rain": 0.09, "storm": 0.05, "fog": 0.05, "thick": 0.01, "snow": 0.08}, "dur": [120, 280], "night_fog": 1.0},
 	# Chicago to Washington or New York: changeable, summer storms on the plains, mist in the river valleys and the hills
 	"limiteds": {"w": {"fine": 0.56, "rain": 0.2, "storm": 0.08, "fog": 0.09, "thick": 0.02, "snow": 0.05}, "dur": [140, 320], "night_fog": 1.4},
 	# Sydney: mostly fine, summer storms, harbour fog some mornings
@@ -70,6 +72,7 @@ const ZONES := {
 	"coal": [[0.0, 0.2, {"snow": 0.5}], [0.25, 0.7, {"snow": 1.8, "rain": 0.3}]],
 	"mountain": [[0.0, 0.22, {"snow": 0.0, "rain": 2.0, "fog": 1.6}], [0.22, 0.5, {"snow": 0.0, "rain": 0.35, "fog": 0.2, "thick": 0.0, "fine": 1.4}], [0.5, 1.0, {"snow": 1.6, "rain": 0.5}]],
 	"superchief": [[0.0, 0.42, {"snow": 0.0, "storm": 1.5}], [0.42, 0.54, {"snow": 2.0}], [0.54, 0.74, {"rain": 0.2, "fog": 0.0, "thick": 0.0, "snow": 0.0}], [0.74, 0.8, {"snow": 2.0}], [0.8, 0.9, {"rain": 0.1, "fog": 0.0, "thick": 0.0, "snow": 0.0, "storm": 0.3}], [0.9, 1.0, {"snow": 0.0, "storm": 0.2}]],
+	"pacific": [[0.0, 0.28, {"snow": 0.0, "fog": 1.4}], [0.28, 0.5, {"snow": 3.0, "rain": 0.6}], [0.55, 0.86, {"rain": 0.3, "fog": 0.0, "thick": 0.0, "snow": 0.2}], [0.86, 1.0, {"fog": 0.6, "snow": 0.4}]],
 	"limiteds": [[0.0, 0.4, {"storm": 1.8, "fog": 0.6}], [0.55, 0.85, {"fog": 1.8, "storm": 0.5}]],
 	"scotsman": [[0.62, 0.9, {"fog": 2.0}], [0.0, 0.5, {"snow": 0.4}]],
 	"shinkansen": [[0.0, 0.62, {"snow": 0.0}], [0.62, 0.82, {"snow": 5.0, "fog": 1.5}], [0.82, 1.0, {"snow": 0.0}]],
