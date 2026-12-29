@@ -79,7 +79,7 @@ const JOBS=[
   blurb:'Chicago\'s elevated railway, from Kimball over the rooftops and back porches of the North Side, across the river and right round the Loop between the skyscrapers, then home again.'},
  {id:'tgvalpes',cat:'passenger',fit:'highspeed',eng:'tgv',engs:['tgv'],name:'TGV Paris to the Alps',kind:'metro',car:'coach',
   blurb:'From Paris Gare de Lyon across the farmland of Burgundy and over the Saône viaduct to the junction. Set the points: straight on climbs into the snowy Alps to Bourg-Saint-Maurice, the other way runs down to Lyon Part-Dieu.'},
- {id:'cologne',cat:'passenger',fit:'highspeed',eng:'ice3',engs:['ice3'],pull:1.35,name:'ICE Cologne to Frankfurt',kind:'metro',car:'coach',
+ {id:'cologne',cat:'passenger',fit:'highspeed',eng:'ice3',engs:['ice3'],pull:1.7,name:'ICE Cologne to Frankfurt',kind:'metro',car:'coach',
   blurb:'Germany\'s fastest line. Out of Cologne under the cathedral and over the Rhine on the Hohenzollern Bridge, then up and down over the Westerwald and the Taunus beside the motorway, tunnel after tunnel at 300 km/h, past the airport and into Frankfurt under the bank towers.'},
  {id:'melbourne',cat:'tram',eng:'wclass',engs:['wclass','zclass','gclass'],name:'Melbourne City Circle',kind:'loop',car:'coach',first:'Flinders Street Station',
   blurb:'Round Melbourne\'s CBD on the free City Circle: Flinders Street Station, Docklands, Melbourne Central, the State Library and Parliament House. Stop at the red lights, and watch for the traffic crossing your path.'},

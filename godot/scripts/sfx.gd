@@ -116,10 +116,10 @@ func horn_on() -> void:
 		return
 	horn_held = true
 	# the bullet train's horn is the others' sound, pitched; the Big Boy has its own deep chime
-	var hid: String = {"bigboy": "bigboy", "shinkansen": "electric", "hst": "diesel", "gp9": "diesel", "f7": "diesel", "nrclass": "nrclass", "gp40": "gp40", "dda40x": "dda", "ea": "ea", "qj": "qj", "zero": "zero", "hudson": "hudson", "black5": "black5", "re460": "re460", "tgv": "re460", "class710": "re460", "cta7000": "re460", "wclass": "wclass", "zclass": "zclass", "gclass": "gclass", "remodelado": "wclass"}.get(LR.eng.id, LR.eng.id)
+	var hid: String = {"bigboy": "bigboy", "shinkansen": "electric", "hst": "diesel", "gp9": "diesel", "f7": "diesel", "nrclass": "nrclass", "gp40": "gp40", "dda40x": "dda", "ea": "ea", "qj": "qj", "zero": "zero", "hudson": "hudson", "black5": "black5", "re460": "re460", "tgv": "re460", "ice3": "re460", "class710": "re460", "cta7000": "re460", "wclass": "wclass", "zclass": "zclass", "gclass": "gclass", "remodelado": "wclass"}.get(LR.eng.id, LR.eng.id)
 	horn_p.stream = clip("horn_" + hid)
 	horn_p.volume_db = vol("horn_" + hid, {"hudson": 1.6, "black5": 1.5, "qj": 1.6, "bigboy": 1.8}.get(hid, 0.85))
-	horn_p.pitch_scale = {"shinkansen": 1.18, "hst": 1.12, "class710": 1.1, "cta7000": 0.86}.get(LR.eng.id, 1.0)
+	horn_p.pitch_scale = {"shinkansen": 1.18, "hst": 1.12, "class710": 1.1, "cta7000": 0.86, "ice3": 0.94}.get(LR.eng.id, 1.0)
 	horn_fade = 0.0
 	horn_p.play()
 

@@ -5,7 +5,7 @@ This script loads them (models/export.html) in headless Chromium, captures the g
 and writes godot/data/*.json + *.bin (+ textures as PNG), which the Godot game loads at runtime.
 
 Usage:  python3 tools/export_godot.py [vehicles] [route ...]   (no names: everything)
-        needs pip install playwright numpy scipy pillow; playwright install chromium
+        needs pip install playwright numpy scipy pillow zstandard; playwright install chromium
         (or set CHROME to an installed Chrome or Chromium)
 """
 import asyncio, base64, json, os, sys, struct
@@ -254,7 +254,7 @@ def finish(name, js, bin_, world):
 async def main():
     os.makedirs(OUT, exist_ok=True)
     only = sys.argv[1:]
-    jobs = ['vehicles', 'logging', 'scotsman', 'mining', 'mountain', 'sydney', 'shinkansen', 'coal', 'melbourne', 'highlands', 'sanfrancisco', 'rathole', 'london', 'chicago', 'tgvalpes', 'indianpacific', 'capitol', 'century', 'superchief', 'gotthard', 'overland', 'lisboa', 'pacific']
+    jobs = ['vehicles', 'logging', 'scotsman', 'mining', 'mountain', 'sydney', 'shinkansen', 'coal', 'melbourne', 'highlands', 'sanfrancisco', 'rathole', 'london', 'chicago', 'tgvalpes', 'indianpacific', 'capitol', 'century', 'superchief', 'gotthard', 'overland', 'lisboa', 'pacific', 'cologne']
     bad = [j for j in only if j not in jobs]
     if bad: sys.exit(f'unknown part {bad}; choose from {jobs}')
     async with async_playwright() as p:
