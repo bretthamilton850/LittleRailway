@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
-"""Pack the game's data (godot/data) tighter without changing any of it: the pictures (.pngd, PNGs) stay the same to the
-pixel and in the same colour format, the meshes (.bin, zlib arrays listed in the .json beside them) the same to the byte.
+"""Pack the game's data (godot/data) tighter without changing how any of it looks: the pictures (.pngd, PNGs) stay the
+same to the pixel and in the same colour format; the meshes (.bin, packed arrays listed in the .json beside them) lose
+only digits far too small to see (`meshes`).
 The APK has to stay under 400 MB to be sent through the chat: run this before a release.
-  pip install pyoxipng;  python3 tools/shrink_data.py [route ...]"""
-import glob, io, json, os, sys, zlib
+  pip install pyoxipng zstandard;  python3 tools/shrink_data.py [route ...]"""
+import glob, io, json, os, sys
 from concurrent.futures import ProcessPoolExecutor
+import numpy as np
+from packing import pack, unpack
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'godot', 'data'))
 
@@ -21,29 +24,34 @@ def picture(f):
     open(f, 'wb').write(b)
     return len(a), len(b)
 
-def records(o, out):
-    """every [offset, packed size, raw size, count, kind] in the .json"""
+def records(o, out, key=''):
+    """every [offset, packed size, raw size, count, kind] in the .json, with the name it goes by"""
     if isinstance(o, dict):
-        for x in o.values(): records(x, out)
+        for k, x in o.items(): records(x, out, k)
     elif isinstance(o, list):
-        if len(o) == 5 and isinstance(o[4], str) and all(isinstance(x, int) for x in o[:4]): out.append(o)
+        if len(o) == 5 and isinstance(o[4], str) and all(isinstance(x, int) for x in o[:4]): out.append((key, o))
         else:
             for x in o:
-                if isinstance(x, (list, dict)): records(x, out)
+                if isinstance(x, (list, dict)): records(x, out, key)
     return out
 
 def meshes(f):
+    """normals to 1/512 (a tenth of a degree), places to half a millimetre (an eighth of one on the vehicles): far finer than can
+    be seen, and the numbers' last, random digits are what packs worst. Everything else keeps every byte."""
     a = open(f, 'rb').read(); js = f[:-4] + '.json'; d = json.load(open(js)); R = records(d, [])
+    step = {'n': 512, 'p': 8192 if os.path.basename(f) == 'vehicles.bin' else 2048}
+    names = {}
+    for k, r in R: names.setdefault(r[0], set()).add(k if r[4] == 'v3' else '')
     at = {}; new = bytearray(); end = 0
-    for o, z in sorted({(r[0], r[1]) for r in R}):
+    for o, z in sorted({(r[0], r[1]) for _, r in R}):
         assert o == end, f'{f}: bytes at {end} that no record owns'   # so nothing can be missed
-        end = o + z; raw = zlib.decompress(a[o:end]); p = zlib.compress(raw, 9)
-        if len(p) >= z: p = a[o:end]
-        assert zlib.decompress(p) == raw
-        at[o] = (len(new), len(p)); new += p
+        end = o + z; raw = unpack(a[o:end])
+        if len(names[o]) == 1 and (k := next(iter(names[o]))) in step:
+            v = np.frombuffer(raw, np.float32).astype(np.float64); w = (np.round(v * step[k]) / step[k] + 0.0).astype(np.float32)
+            assert np.abs(v - w).max(initial=0) <= .51 / step[k] + 1e-3 * (k == 'p'); raw = w.tobytes()
+        p = pack(raw, 20); at[o] = (len(new), len(p)); new += p
     assert end == len(a), f'{f}: {len(a) - end} bytes at the end that no record owns'
-    if len(new) >= len(a): return len(a), len(a)
-    for r in R: r[0], r[1] = at[r[0]]
+    for _, r in R: r[0], r[1] = at[r[0]]
     open(f, 'wb').write(new); json.dump(d, open(js, 'w'), separators=(',', ':'))
     return len(a), len(new)
 

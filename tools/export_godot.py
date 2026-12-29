@@ -8,8 +8,9 @@ Usage:  python3 tools/export_godot.py [vehicles] [route ...]   (no names: everyt
         needs pip install playwright numpy scipy pillow; playwright install chromium
         (or set CHROME to an installed Chrome or Chromium)
 """
-import asyncio, base64, json, os, sys, struct, zlib
+import asyncio, base64, json, os, sys, struct
 import numpy as np
+from packing import pack
 from playwright.async_api import async_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -110,14 +111,14 @@ def arr(bin_, rec, dt):
     return np.frombuffer(bin_, dtype=dt, count=n, offset=o)
 
 class Writer:
-    """Collects zlib-compressed arrays into one .bin; records are [offset, compressed size, raw size, count, kind].
+    """Collects packed arrays (packing.py) into one .bin; records are [offset, compressed size, raw size, count, kind].
     kinds: v3 / v2 / f32 / i32 (raw little-endian), c8 (RGBA8, turned into Colors by Godot's Image conversion)."""
     def __init__(self): self.parts = []; self.off = 0; self.cache = {}
     def put(self, a, kind):
         a = np.ascontiguousarray(a); raw = a.tobytes()
         key = (kind, hash(raw), len(raw))
         if key in self.cache: return self.cache[key]
-        z = zlib.compress(raw, 6); o = self.off
+        z = pack(raw); o = self.off
         self.parts.append(z); self.off += len(z)
         cnt = {'v3': len(raw) // 12, 'v2': len(raw) // 8, 'f32': len(raw) // 4, 'i32': len(raw) // 4, 'c8': len(raw) // 4}[kind]
         rec = [o, len(z), len(raw), cnt, kind]; self.cache[key] = rec
