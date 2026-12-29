@@ -62,6 +62,7 @@ The game starts on **Low**. Medium and High are in the pause menu.
 | `tools/export_godot.py` | Loads `models/export.html` in headless Chromium and bakes the vehicles and routes |
 | `tools/check_platforms.py` | Checks that every platform and yard fits the longest train. Run it after changing a train or route |
 | `tools/make_sounds.py` | Synthesises the engine, horn and rail sounds |
+| `tools/hud/` | Every engine's speedometer, lever, brake and whistle or horn pull, modelled in Blender |
 | `tools/make_icons.py`, `patch_jobs.py`, `bake_sf_dem.py`, `optimise_pack.py`, `shrink_data.py` | Menu icons, a jobs-only update, San Francisco's ground, pack merging, lossless packing before a release |
 | `.github/workflows/android-godot.yml` | Builds and signs the APK on GitHub |
 

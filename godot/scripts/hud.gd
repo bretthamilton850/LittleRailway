@@ -1,12 +1,16 @@
 class_name Hud
 extends Control
-## Driving HUD. The gauges, lever, brake and pull-cord artwork were captured from the web version
-## (data/ui/*.pngd) and are placed using the same layout (data/ui/layout.json, measured on a 915x412 screen).
+## Driving HUD, placed by data/ui/layout.json (measured on a 915x412 screen). Every engine has instruments of its own:
+## speedometer, power lever, brake and whistle or horn pull (data/hud/, built by tools/hud/art.py); hud.json there says
+## where each one's needle, digits, lamps and words go.
 
 const REF := Vector2(915, 412)
 var lay: Dictionary
 var theme_id := "steam"
 var tex := {}
+var kit := {}         # hud.json: every engine's instruments
+var spec := {}        # this engine's
+var art := {}         # and its pictures
 
 var gauge: Control
 var lever: Control
@@ -69,9 +73,7 @@ func _ready() -> void:
 	lay = JSON.parse_string(FileAccess.get_file_as_string("res://data/ui/layout.json"))
 	for k in ["cam0_on", "cam0_off", "cam1_on", "cam1_off", "cam2_on", "cam2_off", "cam3_on", "cam3_off", "dir_fwd", "dir_rev", "pause", "mission"]:
 		tex[k] = LRData.ui_texture(k)
-	for e in ["steam", "diesel", "electric"]:
-		for k in ["gauge", "needle", "lever", "handle", "brake", "brake_on", "cord", "hornh"]:
-			tex[k + "_" + e] = LRData.ui_texture(k + "_" + e)
+	kit = JSON.parse_string(FileAccess.get_file_as_string("res://data/hud/hud.json"))
 	_build()
 
 # ---------- layout helpers: anchor to the nearest screen edge, like the CSS did ----------
@@ -216,7 +218,7 @@ func _build() -> void:
 	add_child(grip_c)
 	brake_c = Control.new()
 	brake_c.mouse_filter = Control.MOUSE_FILTER_STOP
-	brake_c.draw.connect(func(): brake_c.draw_texture_rect(tex[("brake_on_" if brake_on else "brake_") + theme_id], Rect2(Vector2(0, 3 if brake_on else 0), brake_c.size), false))
+	brake_c.draw.connect(func(): _pic(brake_c, "brake_on" if brake_on else "brake", Rect2(Vector2.ZERO, brake_c.size)))
 	brake_c.gui_input.connect(func(e):
 		e = _touch_as_mouse(e)
 		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
@@ -335,11 +337,11 @@ func _build() -> void:
 	uc_b.add_theme_color_override("font_disabled_color", Color(1, 1, 1, 0.8))
 	uc_b.focus_mode = Control.FOCUS_NONE
 	uc_b.text = "Uncouple"
-	uc_b.pressed.connect(func(): LR.jobs.uncouple())
+	uc_b.pressed.connect(_uncouple)
 	uc_b.visible = false
 	_place(uc_b, [190, 354, 112, 50], "L", "B")
 	add_child(uc_b)
-	# the points (the coal yard): blue, beside the uncouple button
+	# the points (the yards): blue, over the uncouple button
 	pts_b = Button.new()
 	pts_b.add_theme_font_override("font", LR.font)
 	pts_b.add_theme_font_size_override("font_size", 15)
@@ -356,7 +358,7 @@ func _build() -> void:
 	pts_b.pressed.connect(func(): LR.jobs.switch_points())
 	pts_b.visible = false
 	pts_b.alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_place(pts_b, [308, 354, 210, 50], "L", "B")
+	_place(pts_b, [190, 296, 188, 50], "L", "B")   # over the uncouple button, clear of the speedometer
 	add_child(pts_b)
 	# a little track plan on the button: the road the points are set for drawn bright green
 	pts_icon = Control.new()
@@ -484,14 +486,19 @@ func close_pause() -> void:
 func apply_theme(id: String) -> void:
 	theme_id = id
 	var L: Dictionary = lay[id]
-	_place(gauge, L.gauge, "C", "B")
+	_load_art(LR.eng.id)
+	var gr: Array = spec.get("rect", [140, 140])
+	_place(gauge, [REF.x / 2 - gr[0] / 2.0, 404.0 - gr[1], gr[0], gr[1]], "C", "B")
+	var wide: bool = gr[0] > 150   # a wide panel leaves the points button less room; where wagons are uncoupled it stands over that button
+	_place(pts_b, [190, 296 if LR.job.get("kind", "") == "freight" else 354, 156 if wide else 188, 50], "L", "B")
+	for c in [gauge, lever, brake_c, horn, grip_c, bat_c]:
+		c.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_place(bat_c, [572, 318, 128, 84], "C", "B")
 	bat_c.visible = Battery.fitted()
 	_place(lever, L.lever, "R", "B")
 	_place(brake_c, L.brake, "R", "B")
 	_place(horn, [L.hornW[0] - 10, 0, L.hornW[2] + 20, L.hornW[3] + 30], "R", "T")
-	var g: Array = L.gauge
-	_place(act_b, [REF.x / 2 - 150, g[1] - 70, 300, 56], "C", "B")
+	_place(act_b, [REF.x / 2 - 150, L.gauge[1] - 70, 300, 56], "C", "B")
 	act_b.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	cams[3].visible = id == "steam"
 	# the cable car has no power lever, brake or reverser: only the grip lever, its own little speedometer and the bell
@@ -505,63 +512,182 @@ func apply_theme(id: String) -> void:
 	set_cam(0)
 	queue_redraw_all()
 
+## a steam passenger train keeps its coaches until everyone is off at the end of the line: then the engine goes to the
+## turntable without them. The button is there all the way, grey until then.
+func _coach_steam() -> bool:
+	return LR.is_steam() and LR.job.get("kind", "") == "terminus"
+
+func _uncouple() -> void:
+	if LR.jobs.cut == null and not LR.jobs.can_uncouple() and _coach_steam():
+		toast("Keep the coaches on until everyone is off at the end of the line")
+		return
+	LR.jobs.uncouple()
+
 func queue_redraw_all() -> void:
 	for c in [gauge, lever, brake_c, horn, mini, grip_c]:
 		c.queue_redraw()
 
-# ---------- gauge ----------
+# ---------- the engine's own instruments ----------
+func _load_art(id: String) -> void:
+	spec = kit.get(id, {})
+	art = {}
+	for k in ["gauge", "needle", "lever", "handle", "brake", "brake_on", "horn", "grip", "grip_base", "bat", "w0", "w1"]:
+		var b := FileAccess.get_file_as_bytes("res://data/hud/%s_%s.pngd" % [id, k])
+		if b.is_empty():
+			continue
+		var im := Image.new()
+		im.load_png_from_buffer(b)
+		im.generate_mipmaps()   # they are drawn large, for sharp screens: smaller ones need the steps between
+		art[k] = ImageTexture.create_from_image(im)
+
+func _pic(c: Control, k: String, r: Rect2, tint := Color.WHITE) -> void:
+	if art.has(k):
+		c.draw_texture_rect(art[k], r, false, tint)
+
+## a hand's angle in degrees clockwise from straight up
 func _ga(v: float, mx: float) -> float:
-	return -135.0 + 270.0 * clampf(v / mx, 0, 1.03)
+	return lerpf(spec.get("a0", -135.0), spec.get("a1", 135.0), clampf(v / mx, 0, 1.02))
+
+## what a moving part shows, 0 to 1
+func _level(k: String) -> float:
+	var g := LR.game
+	match k:
+		"spd": return clampf(absf(g.v) * 3.6 / float(spec.max), 0, 1)
+		"thr": return clampf(g.thr, 0, 1)
+		"brk": return clampf(g.brk, 0, 1)
+	return 0.0
 
 func _draw_gauge() -> void:
-	if LR.game == null:
-		return
-	if LR.is_cable():
-		_draw_cable_gauge()
+	if LR.game == null or spec.is_empty():
 		return
 	var g := LR.game
-	var kmh := absf(g.v) * 3.6
-	var mx: float = LR.eng.dial
-	var L: Dictionary = lay[theme_id]
-	var base: Array = L.gauge
 	var sz := gauge.size
-	var face := "gauge_%s_%d" % [theme_id, int(mx)]   # the face numbered for this engine's dial, if there is one
-	if not tex.has(face):
-		tex[face] = LRData.ui_texture(face)
-	gauge.draw_texture_rect(tex[face] if tex[face] != null else tex["gauge_" + theme_id], Rect2(Vector2.ZERO, sz), false)
-	if theme_id == "electric":
-		var f := LR.mono
-		var nr := _rect(L.num, base)
-		var num := str(int(round(kmh)))
-		var fs := 49
-		var w := f.get_string_size(num, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		gauge.draw_string(f, Vector2(nr.position.x + nr.size.x - w, nr.position.y + nr.size.y * 0.5 + fs * 0.36), num, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("#7dffb0"))
-		if L.has("lim"):   # this engine's own top speed
-			var lr := _rect(L.lim, base)
-			gauge.draw_string(f, Vector2(lr.position.x, lr.position.y + lr.size.y * 0.82), "LIMIT %d" % int(round(LR.eng.vmax * 3.6)), HORIZONTAL_ALIGNMENT_RIGHT, lr.size.x, int(lr.size.y * 0.78), Color("#8fa0ad"))
-		var on := int(round(clampf(kmh / mx, 0, 1) * 32))
-		var lim: float = LR.eng.vmax * 3.6 / mx * 32
-		var bars: Array = L.bars
-		for k in bars.size():
-			var r := _rect(bars[k], base)
-			gauge.draw_rect(r, (Color("#ffc93c") if k >= lim else Color("#3dff8a")) if k < on else Color("#1f2a24"))
-		var foot := [[L.dir, "F" if g.gear > 0 else "R", Color("#7dffb0")], [L.pw, ("P%d" % int(round(g.thr * 4))) if g.thr > 0 else "0", Color("#7dffb0")],
-			[L.br, ("B%d" % maxi(1, int(round(g.brk * 7)))) if g.brk > 0.05 else "0", Color("#ff6a5c")]]
-		for e in foot:
-			var r := _rect(e[0], base)
-			gauge.draw_string(f, Vector2(r.position.x, r.position.y + r.size.y * 0.8), e[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, e[2])
+	var kmh := absf(g.v) * 3.6
+	var mx: float = spec.max
+	var top: float = minf(LR.eng.vmax * 3.6 / mx, 1.0)
+	_pic(gauge, "gauge", Rect2(Vector2.ZERO, sz))
+	for a in spec.get("arcs", []):
+		var c := Vector2(a.x, a.y)
+		var a0: float = a.get("a0", spec.get("a0", -135.0))
+		var a1: float = a.get("a1", spec.get("a1", 135.0))
+		var t := _level(a.k)
+		if t > 0.004:
+			var at := func(q: float) -> float: return deg_to_rad(lerpf(a0, a1, q) - 90.0)
+			gauge.draw_arc(c, a.r, at.call(0.0), at.call(minf(t, top)), 48, Color(a.c), a.w, true)
+			if t > top + 0.004:
+				gauge.draw_arc(c, a.r, at.call(top), at.call(t), 12, Color(a.over), a.w, true)
+	for b in spec.get("bars", []):
+		var n := int(b.n)
+		var on := int(round(_level(b.k) * n))
+		var up: bool = b.get("vert", 0) == 1
+		for i in n:
+			var q := i / float(n)
+			var r := Rect2(b.x, b.y + b.h * (1.0 - (i + 1.0) / n) + 0.5, b.w, b.h / n - 1.0) if up else Rect2(b.x + b.w * q + 0.5, b.y, b.w / n - 1.0, b.h)
+			gauge.draw_rect(r, (Color(b.get("over", b.c)) if b.k == "spd" and q >= top else Color(b.c)) if i < on else Color(b.off))
+	for l in spec.get("lamps", []):
+		var lit: bool = {"F": g.gear > 0, "R": g.gear < 0, "thr": g.thr > 0, "brk": g.brk > 0.05}[l.k]
+		_jewel(Vector2(l.x, l.y), l.r, Color(l.c), lit)
+	for d in spec.get("digits", []):
+		if not d.has("top"):
+			_digits(int(round(kmh)), d)
+	for w in spec.get("words", []):
+		_word(w)
+	for h in spec.get("hands", []):
+		var a := deg_to_rad(lerpf(h.a0, h.a1, _level(h.k)))
+		var c := Vector2(h.x, h.y)
+		var d := Vector2(sin(a), -cos(a))
+		gauge.draw_line(c - d * h.L * 0.25 + Vector2(0.6, 1.2), c + d * h.L + Vector2(0.6, 1.2), Color(0, 0, 0, 0.3), h.w, true)
+		gauge.draw_line(c - d * h.L * 0.25, c + d * h.L, Color(h.c), h.w, true)
+		gauge.draw_circle(c, h.w * 1.7, Color(h.c).darkened(0.3), true, -1.0, true)
+	if spec.has("strip"):   # a pointer sliding along a straight scale
+		var q: Dictionary = spec.strip
+		var x: float = lerpf(q.x0, q.x1, _level("spd"))
+		var y0: float = q.y - q.h / 2.0
+		gauge.draw_rect(Rect2(x - 0.2, y0 + 1, 2.4, q.h - 2), Color(0, 0, 0, 0.22))
+		gauge.draw_rect(Rect2(x - 1.0, y0, 2.0, q.h), Color(q.c))
+		gauge.draw_colored_polygon(PackedVector2Array([Vector2(x - 5, y0 - 2), Vector2(x + 5, y0 - 2), Vector2(x, y0 + 7)]), Color(q.c))
+	if art.has("needle"):
+		var nr: Array = spec.get("nrect", [sz.x, sz.y])
+		var n := Vector2(nr[0], nr[1])
+		var pv: Array = spec.get("piv", [sz.x / 2, sz.y / 2])
+		var p := Vector2(pv[0], pv[1])
+		var a := deg_to_rad(_ga(kmh, mx))
+		gauge.draw_set_transform(p + Vector2(1.2, 2.4), a, Vector2.ONE)   # its shadow on the dial
+		_pic(gauge, "needle", Rect2(-n / 2, n), Color(0, 0, 0, 0.3))
+		gauge.draw_set_transform(p, a, Vector2.ONE)
+		_pic(gauge, "needle", Rect2(-n / 2, n))
+		gauge.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+	for d in spec.get("digits", []):   # figures on the needle's hub
+		if d.has("top"):
+			_digits(int(round(kmh)), d)
+
+## a coloured glass lamp, lit or dark
+func _jewel(c: Vector2, r: float, col: Color, lit: bool) -> void:
+	if lit:
+		gauge.draw_circle(c, r * 2.0, Color(col, 0.13), true, -1.0, true)
+		gauge.draw_circle(c, r * 1.5, Color(col, 0.2), true, -1.0, true)
+	gauge.draw_circle(c, r, col if lit else col.darkened(0.78), true, -1.0, true)
+	gauge.draw_circle(c + Vector2(0, r * 0.25), r * 0.6, col.lightened(0.45) if lit else col.darkened(0.62), true, -1.0, true)
+	gauge.draw_circle(c - Vector2(r * 0.3, r * 0.4), r * 0.24, Color(1, 1, 1, 0.8 if lit else 0.35), true, -1.0, true)
+
+## the speed in figures: seven-segment lamps, or lettering
+func _digits(n: int, d: Dictionary) -> void:
+	var t := str(n)
+	var h: float = d.s
+	if d.f == "seg":
+		var w := h * 0.54
+		var step := w + h * 0.2
+		var k: int = int(d.get("ghost", 3))
+		var x: float = d.x - (k * step - h * 0.2) / 2.0
+		for i in k:
+			var j := i - (k - t.length())
+			_seg(Vector2(x + i * step, d.y - h / 2.0), w, h, int(t[j]) if j >= 0 and j < t.length() else -1, Color(d.c))
 		return
-	if theme_id == "steam" and L.dirtext != null:
-		var r := _rect(L.dirtext, base)
-		gauge.draw_string(LR.font, Vector2(r.position.x + r.size.x / 2 - 9, r.position.y + r.size.y), "FWD" if g.gear > 0 else "REV", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#f1d48a"))
-	if theme_id == "diesel":
-		var rf := _rect(L.lampF, base)
-		var rr := _rect(L.lampR, base)
-		gauge.draw_circle(rf.get_center(), rf.size.x / 2, Color("#7dff6a") if g.gear > 0 else Color("#2a3a20"))
-		gauge.draw_circle(rr.get_center(), rr.size.x / 2, Color("#ff5a3c") if g.gear < 0 else Color("#3a2020"))
-	gauge.draw_set_transform(sz / 2, deg_to_rad(_ga(kmh, mx)), Vector2.ONE)
-	gauge.draw_texture_rect(tex["needle_" + theme_id], Rect2(-sz / 2, sz), false)
-	gauge.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+	var f: Font = LR.mono if d.f == "mono" else LR.font
+	var fs := int(round(h / 0.72))
+	var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	gauge.draw_string(f, Vector2(d.x - w / 2.0, d.y + h / 2.0), t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(d.c))
+
+const SEG := ["abcdef", "bc", "abged", "abgcd", "fgbc", "afgcd", "afgedc", "abc", "abcdefg", "abcdfg"]
+func _seg(o: Vector2, w: float, h: float, n: int, col: Color) -> void:
+	var b := h * 0.12
+	var m := h / 2.0
+	var bars := {"a": [Vector2(0, 0), Vector2(w, 0)], "g": [Vector2(0, m), Vector2(w, m)], "d": [Vector2(0, h), Vector2(w, h)],
+		"f": [Vector2(0, 0), Vector2(0, m)], "b": [Vector2(w, 0), Vector2(w, m)], "e": [Vector2(0, m), Vector2(0, h)], "c": [Vector2(w, m), Vector2(w, h)]}
+	for k in bars:
+		var lit: bool = n >= 0 and SEG[n].contains(k)
+		var p: Vector2 = bars[k][0]
+		var q: Vector2 = bars[k][1]
+		var u := (q - p).normalized()
+		var v := u.orthogonal() * b / 2.0
+		p += u * b * 0.62
+		q -= u * b * 0.62
+		var pts := PackedVector2Array()
+		for z in [p - u * b * 0.5, p + v, q + v, q + u * b * 0.5, q - v, p - v]:
+			pts.append(o + z + Vector2((m - z.y) * 0.1, 0))   # leaning a little
+		if lit:
+			gauge.draw_line(pts[0], pts[3], Color(col, 0.16), b * 2.4)
+		gauge.draw_colored_polygon(pts, col if lit else Color(col, 0.08))
+
+## a word in its window: which way the train is set to go, the notch of power, the brake
+func _word(w: Dictionary) -> void:
+	var g := LR.game
+	var c := Vector2(w.x, w.y)
+	if w.k == "dir" and w.get("f", "") == "cjk":
+		var k := "w0" if g.gear > 0 else "w1"
+		if art.has(k):
+			var ts: Vector2 = art[k].get_size()
+			var s := Vector2(w.s * 1.3 * ts.x / ts.y, w.s * 1.3)
+			_pic(gauge, k, Rect2(c - s / 2, s), Color(w.c))
+		return
+	var t := ""
+	match w.k:
+		"dir": t = w.t[0 if g.gear > 0 else 1]
+		"pw": t = ("%d" % int(round(g.thr * notches()))) if g.thr > 0 else "0"
+		"br": t = ("%d" % maxi(1, int(round(g.brk * 7)))) if g.brk > 0.05 else "0"
+	var fs := int(round(w.s * 1.25))
+	var tw := LR.font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	gauge.draw_string(LR.font, Vector2(c.x - tw / 2.0, c.y + fs * 0.36), t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(w.c))
 
 # ---------- the battery locomotive's charge ----------
 ## a battery drawn plainly for drivers who don't read: ten cells, green, then amber, then red as they run down; a bolt on
@@ -572,12 +698,8 @@ func _draw_battery() -> void:
 	var w := c.size.x
 	var h := c.size.y
 	var k := h / 84.0
-	var panel := StyleBoxFlat.new()
-	panel.bg_color = Color("#14181c")
-	panel.set_corner_radius_all(int(9 * k))
-	panel.border_color = Color("#5a636b")
-	panel.set_border_width_all(maxi(1, int(2 * k)))
-	c.draw_style_box(panel, Rect2(0, 0, w, h))
+	_pic(c, "bat", Rect2(0, 0, w, h))
+	c.draw_set_transform(Vector2(w, h) * 0.075, 0, Vector2.ONE * 0.85)   # inside its frame
 	var q := Battery.q
 	var fl := Battery.flow
 	var chg := fl > 0.04
@@ -630,14 +752,10 @@ func _lever_y(t: float) -> float:
 	return H - (pad + t * (H - 2 * pad))
 
 func _draw_lever() -> void:
-	lever.draw_texture_rect(tex["lever_" + theme_id], Rect2(Vector2.ZERO, lever.size), false)
-	if LR.game == null:
-		return
-	var L: Dictionary = lay[theme_id]
-	var hw: float = L.handle[2]
-	var hh: float = L.handle[3]
-	var y := _lever_y(LR.game.thr)
-	lever.draw_texture_rect(tex["handle_" + theme_id], Rect2((lever.size.x - hw) / 2, y - hh / 2, hw, hh), false)
+	_pic(lever, "lever", Rect2(Vector2.ZERO, lever.size))
+	if LR.game and art.has("handle"):
+		var s := Vector2(104, 60)   # wider than the plate: a handle stands out over its edges
+		_pic(lever, "handle", Rect2(Vector2(lever.size.x / 2, _lever_y(LR.game.thr)) - s / 2, s))
 
 ## extra fingers (index > 0) arrive as touch events; the first finger arrives as emulated mouse events
 func _touch_as_mouse(e: InputEvent) -> InputEvent:
@@ -711,73 +829,16 @@ func set_grip(on: bool) -> void:
 ## the gripman, its pawl in the toothed quadrant
 func _draw_grip() -> void:
 	var S := grip_c.size
-	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color(0.09, 0.1, 0.12, 0.78)
-	bg.set_corner_radius_all(18)
-	grip_c.draw_style_box(bg, Rect2(Vector2.ZERO, S))
+	_pic(grip_c, "grip_base", Rect2(Vector2.ZERO, S))
 	var on: bool = LR.game != null and LR.game.thr > 0
-	var piv := Vector2(S.x * 0.5, S.y * 0.86)
-	var L := S.y * 0.66
-	# the quadrant: a toothed arc on its plate, the slot in the floor
-	grip_c.draw_rect(Rect2(S.x * 0.12, S.y * 0.86, S.x * 0.76, 8), Color("#4a3a2a"))
-	grip_c.draw_rect(Rect2(S.x * 0.47, S.y * 0.86, S.x * 0.06, 8), Color("#0c0c0c"))
-	var a0 := -PI / 2 - 0.55
-	var a1 := -PI / 2 + 0.45
-	grip_c.draw_arc(piv, L * 0.5, a0, a1, 24, Color("#2a2c2e"), 16)
-	for k in 13:
-		var a := lerpf(a0, a1, k / 12.0)
-		var d := Vector2(cos(a), sin(a))
-		grip_c.draw_line(piv + d * L * 0.43, piv + d * L * 0.5, Color("#8a8e90"), 2)
-	# the lever: steel shaft, the latch rod beside it, a wooden handle
-	var ang := lerpf(0.4, -0.5, grip_a)   # forward (right) when let go, back (left) when gripping
-	var dir := Vector2(sin(ang), -cos(ang))
-	var top := piv + dir * L
-	grip_c.draw_line(piv, top, Color("#b9bec2"), 9)
-	grip_c.draw_line(piv + dir * L * 0.1 + dir.orthogonal() * 7, top - dir * 20 + dir.orthogonal() * 7, Color("#6e7275"), 3)
-	grip_c.draw_line(top - dir * 22, top + dir * 10, Color("#8a5a2c"), 16)
-	grip_c.draw_circle(top + dir * 10, 8, Color("#8a5a2c"))
-	grip_c.draw_circle(piv, 11, Color("#3a3c3e"))
-	grip_c.draw_circle(piv, 5, Color("#8a8e90"))
-	# the word for what it is doing
-	var txt := "GRIP" if on else "RELEASED"
-	var col := Color("#6dff9a") if on else Color("#ffd27a")
-	var fs := 19
-	var tw := LR.font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	grip_c.draw_string(LR.font, Vector2((S.x - tw) / 2, 26), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
-	var hint := "tap to let go" if on else "tap to grip"
-	var hs := 12
-	var hw := LR.font.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, hs).x
-	grip_c.draw_string(LR.font, Vector2((S.x - hw) / 2, 44), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, hs, Color(1, 1, 1, 0.6))
-
-## a plain round speedometer for the cable car: brass rim, cream face, 0-20 km/h, the cable's speed marked in red
-func _draw_cable_gauge() -> void:
-	var S := gauge.size
-	var c := S / 2
-	var R := minf(S.x, S.y) / 2 - 2
-	gauge.draw_circle(c, R, Color("#8a6a2a"))
-	gauge.draw_circle(c, R - 5, Color("#c9a24a"))
-	gauge.draw_circle(c, R - 9, Color("#f2ead2"))
-	var mx := 20.0
-	var at := func(v: float) -> float: return deg_to_rad(_ga(v, mx) - 90.0)
-	gauge.draw_arc(c, R - 16, at.call(15.0), at.call(20.0), 12, Color("#c0392b"), 5)
-	for k in 21:
-		var a: float = at.call(float(k))
-		var d := Vector2(cos(a), sin(a))
-		var big := k % 5 == 0
-		gauge.draw_line(c + d * (R - 12), c + d * (R - (24 if big else 18)), Color("#1c1c1c"), 2.5 if big else 1.5)
-		if big:
-			var s := str(k)
-			var fs := 14
-			var w := LR.font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-			gauge.draw_string(LR.font, c + d * (R - 36) + Vector2(-w / 2, fs * 0.36), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("#1c1c1c"))
-	var u := "km/h"
-	var uw := LR.font.get_string_size(u, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
-	gauge.draw_string(LR.font, c + Vector2(-uw / 2, R * 0.45), u, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("#5a4a2a"))
-	var kmh := absf(LR.game.v) * 3.6
-	var na: float = at.call(minf(kmh, 20.6))
-	var nd := Vector2(cos(na), sin(na))
-	gauge.draw_line(c - nd * 10, c + nd * (R - 20), Color("#8a1a12"), 3.5)
-	gauge.draw_circle(c, 7, Color("#2a2a2a"))
+	grip_c.draw_set_transform(Vector2(S.x / 2, S.y / 2 + 75.6), lerpf(0.4, -0.5, grip_a), Vector2.ONE)
+	_pic(grip_c, "grip", Rect2(-30, -148, 60, 164))   # it turns about its pivot, 66 below its middle
+	grip_c.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+	for l in [["GRIP" if on else "RELEASED", 19, 27, Color("#8dffb0") if on else Color("#ffd98a")], ["tap to let go" if on else "tap to grip", 12, 43, Color(1, 0.95, 0.85, 0.85)]]:
+		var w := LR.font.get_string_size(l[0], HORIZONTAL_ALIGNMENT_LEFT, -1, l[1]).x
+		var x := (S.x - w) * (0.86 if on else 0.14)   # on the side the lever isn't leaning to
+		grip_c.draw_string(LR.font, Vector2(x + 1, l[2] + 1), l[0], HORIZONTAL_ALIGNMENT_LEFT, -1, l[1], Color(0, 0, 0, 0.5))
+		grip_c.draw_string(LR.font, Vector2(x, l[2]), l[0], HORIZONTAL_ALIGNMENT_LEFT, -1, l[1], l[3])
 
 # ---------- brake ----------
 func brake(on: bool) -> void:
@@ -799,24 +860,8 @@ var horn_y0 := 0.0
 var horn_held := false
 var horn_finger := -1
 
-func _draw_horn() -> void:
-	var L: Dictionary = lay[theme_id]
-	var W: Array = L.hornW
-	var Hh: Array = L.hornH
-	var ox := 10.0
-	var hy: float = Hh[1] + horn_pull
-	var cord: Texture2D = tex["cord_" + theme_id]
-	horn.draw_texture_rect(cord, Rect2(ox, 0, W[2], hy + 4), false)
-	horn.draw_texture_rect(tex["hornh_" + theme_id], Rect2(ox + Hh[0] - W[0], hy, Hh[2], Hh[3]), false)
-	if LR.eng.get("cat", "") == "tram":   # a tram has a bell, not a horn: the same pull, relabelled
-		var r := Rect2(ox + Hh[0] - W[0] + 3, hy + 3, Hh[2] - 6, Hh[3] - 6)
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color("#f0b429")
-		sb.set_corner_radius_all(8)
-		horn.draw_style_box(sb, r)
-		var fs := 15
-		var tw := LR.font.get_string_size("BELL", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		horn.draw_string(LR.font, Vector2(r.position.x + (r.size.x - tw) / 2, r.position.y + r.size.y / 2 + fs * 0.36), "BELL", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("#2a1e05"))
+func _draw_horn() -> void:   # the cord runs up off the top of the screen, so it only has to slide down
+	_pic(horn, "horn", Rect2(horn.size.x / 2 - 46, horn_pull - 46, 92, 134))
 
 func _horn_input(e: InputEvent) -> void:
 	var idx := 0
@@ -979,8 +1024,18 @@ func update_hud(force := false) -> void:
 			pts_b.pivot_offset = pts_b.size / 2
 		uc_b.disabled = free
 		uc_b.text = "Uncoupled" if free else "Uncouple"
+		uc_b.modulate = Color.WHITE
+		uc_b.scale = Vector2.ONE
 	else:
-		uc_b.visible = false
+		uc_b.visible = LR.jobs != null and _coach_steam()
+		if uc_b.visible:
+			var off: bool = LR.jobs.cut != null
+			var may: bool = LR.jobs.can_uncouple()
+			uc_b.disabled = off
+			uc_b.text = "Uncoupled" if off else "Uncouple"
+			uc_b.modulate = Color(1, 1, 1, 1) if may or off else Color(0.72, 0.74, 0.78, 0.6)
+			uc_b.pivot_offset = uc_b.size / 2
+			uc_b.scale = Vector2.ONE * ((1.0 + 0.05 * sin(Time.get_ticks_msec() / 200.0)) if may else 1.0)
 		# the Melbourne trams' points for the Nicholson St branch
 		pts_b.visible = LR.branch != null and LR.jobs != null and LR.jobs.points_near()
 		if pts_b.visible:
