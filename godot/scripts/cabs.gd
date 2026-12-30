@@ -166,7 +166,7 @@ class MB:
 			if cheap:
 				tm.set_shader_parameter("flat_lit", 1.0)
 				tm.set_shader_parameter("proc_far", 0.0)
-			tm.set_shader_parameter("tex", Cabs._gp40_atlas() if Cabs.own_atlas == "gp40" else (Cabs._fb_atlas() if Cabs.own_atlas == "fortescue" else (Cabs._ct7_atlas() if Cabs.own_atlas == "cta7000" else Cabs.atlas())))
+			tm.set_shader_parameter("tex", Cabs._gp40_atlas() if Cabs.own_atlas == "gp40" else (Cabs._fb_atlas() if Cabs.own_atlas == "fortescue" else (Cabs._ct7_atlas() if Cabs.own_atlas == "cta7000" else (Cabs._ice_atlas() if Cabs.own_atlas == "ice3" else Cabs.atlas()))))
 			tm.set_shader_parameter("use_tex", true)
 			tm.set_shader_parameter("indoor", 1.0)
 			m.surface_set_material(1, tm)
@@ -685,6 +685,7 @@ static func build(id: String, eye: Vector3) -> MeshInstance3D:
 		"f7": _f7(mb, eye)
 		"tgv": _tgv(mb, eye)
 		"class710": _class710(mb, eye)
+		"ice3": _ice3(mb, eye)
 		"cta7000": _cta7000(mb, eye)
 		"nrclass": _nrclass(mb, eye)
 		"ea": _ea(mb, eye)
@@ -724,6 +725,14 @@ static func build(id: String, eye: Vector3) -> MeshInstance3D:
 		(tm.mesh.surface_get_material(0) as ShaderMaterial).set_shader_parameter("indoor", 1.0)
 		tm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.add_child(tm)
+	if id == "ice3":   # the bonnet seen over the dash
+		var nb := MB.new()
+		_ice3_nose(nb)
+		var nm := MeshInstance3D.new()
+		nm.mesh = nb.mesh_outdoor()
+		(nm.mesh.surface_get_material(0) as ShaderMaterial).set_shader_parameter("indoor", 1.0)
+		nm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.add_child(nm)
 	if id == "f7":   # the nose seen through the windshield
 		var fb := MB.new()
 		_f7_nose(fb)
@@ -6029,3 +6038,540 @@ static func _cta7000(mb: MB, e: Vector3) -> void:
 	mb.box(sp + Vector3(0, 0.5, 0.02), Vector3(0.46, 0.09, 0.44), 0xa8704a, 0.55)
 	mb.box(sp + Vector3(0, 0.88, -0.24), Vector3(0.44, 0.5, 0.08), 0xa8704a, 0.55, 0, 0, 0, Basis(Vector3.RIGHT, -0.14))
 	mb.box(Vector3(e.x, fl + 0.12, zf - 0.6), Vector3(0.6, 0.03, 0.3), 0x16181a, 0.8, 0, 0, 0.2, Basis(Vector3.RIGHT, -0.35))
+
+# ---------- the ICE 3 ----------
+static var _ice_tex: ImageTexture
+const A_IRAD := Rect2(0, 0, 0.4, 0.3)        # the radio: a blue display in a ring of round keys
+const A_IPLAN := Rect2(0.4, 0, 0.3, 0.3)     # the electronic timetable
+const A_IDIAG := Rect2(0.7, 0, 0.3, 0.3)     # the train's own screen: eight cars, their motors and brakes
+const A_ISPEED := Rect2(0, 0.3, 0.3, 0.3)    # the speedometer, 0 to 330
+const A_IBAR := Rect2(0.3, 0.3, 0.15, 0.3)   # line volts and pull, two bars
+const A_ISMALL := Rect2(0.45, 0.3, 0.15, 0.15)   # a small round gauge (brake pipe)
+const A_ILAMP := Rect2(0.6, 0.3, 0.4, 0.1)   # rows of coloured lamps
+const A_ISIDE := Rect2(0.6, 0.4, 0.4, 0.2)   # the side console's buttons
+const A_IPAPER := Rect2(0.45, 0.45, 0.15, 0.15)  # the working timetable on its sheet
+const ICE_P := [[0.0, 1.2], [0.05, 1.42], [0.18, 1.62], [0.45, 1.83], [0.85, 2.01], [1.25, 2.17], [1.6, 2.37], [2.2, 2.77], [3.0, 3.22], [3.8, 3.54], [4.8, 3.78], [5.8, 3.87], [6.6, 3.89]]   # ice3.js ICE.P: the roof line by distance back from the tip
+const ICE_WP := [[0.0, 0.7], [0.05, 1.05], [0.18, 1.45], [0.45, 1.86], [0.9, 2.24], [1.6, 2.58], [2.6, 2.83], [3.8, 2.93], [5.0, 2.95]]
+const ICE_ZT := 12.88   # the tip of the nose
+
+static func _ice_atlas() -> ImageTexture:
+	if _ice_tex != null:
+		return _ice_tex
+	var S := 640
+	var im := Image.create(S, S, false, Image.FORMAT_RGBA8)
+	im.fill(Color(0.2, 0.215, 0.24))
+	var R := func(a: Rect2) -> Rect2i: return Rect2i(Vector2i(a.position * S), Vector2i(a.size * S))
+	var ink := Color(0.86, 0.88, 0.9)
+	# round keys: a pale ring with its number
+	var key := func(x: int, y: int, r: int) -> void:
+		_dot(im, Vector2i(x, y), r, Color(0.62, 0.65, 0.69))
+		_dot(im, Vector2i(x, y), r - 2, Color(0.07, 0.08, 0.1))
+	var r: Rect2i = R.call(A_IRAD)
+	im.fill_rect(Rect2i(r.position + Vector2i(60, 40), Vector2i(150, 76)), Color(0.08, 0.13, 0.34))
+	_gp_text(im, r.position + Vector2i(66, 46), "GSM-R", 1, Color(0.75, 0.82, 1.0))
+	_gp_text(im, r.position + Vector2i(66, 66), "ICE 71", 2, Color(0.85, 0.9, 1.0))
+	_gp_text(im, r.position + Vector2i(66, 92), "KOELN HBF", 1, Color(0.7, 0.78, 1.0))
+	for k in 11:
+		key.call(r.position.x + 24 + k * 19, r.position.y + 140, 8)
+	for k in 4:
+		key.call(r.position.x + 18, r.position.y + 48 + k * 20, 8)
+		key.call(r.position.x + 40, r.position.y + 48 + k * 20, 8)
+		key.call(r.position.x + 226, r.position.y + 48 + k * 20, 8)
+	_dot(im, r.position + Vector2i(22, 18), 8, Color(0.8, 0.12, 0.1))
+	# the two screens, each in its ring of soft keys
+	for a in [A_IPLAN, A_IDIAG]:
+		r = R.call(a)
+		im.fill_rect(Rect2i(r.position + Vector2i(24, 24), r.size - Vector2i(48, 48)), Color(0.02, 0.03, 0.03))
+		for k in 9:
+			key.call(r.position.x + 28 + k * 17, r.position.y + 12, 6)
+			key.call(r.position.x + 28 + k * 17, r.position.y + r.size.y - 12, 6)
+		for k in 7:
+			key.call(r.position.x + r.size.x - 11, r.position.y + 40 + k * 18, 6)
+	r = R.call(A_IPLAN)
+	im.fill_rect(Rect2i(r.position + Vector2i(28, 28), Vector2i(136, 136)), Color(0.66, 0.74, 0.62))
+	var dk := Color(0.06, 0.1, 0.08)
+	im.fill_rect(Rect2i(r.position + Vector2i(28, 28), Vector2i(136, 16)), Color(0.2, 0.32, 0.28))
+	_gp_text(im, r.position + Vector2i(32, 29), "71  300 KM/H", 1, Color(0.9, 0.95, 0.9))
+	var rows := [["0.0", "KOELN HBF"], ["24", "SIEGBURG"], ["88", "MONTABAUR"], ["110", "LIMBURG"], ["169", "FLUGHAFEN"], ["180", "FRANKFURT"]]
+	for k in rows.size():
+		_gp_text(im, r.position + Vector2i(31, 49 + k * 19), rows[k][0], 1, dk)
+		_gp_text(im, r.position + Vector2i(62, 49 + k * 19), rows[k][1], 1, dk)
+		im.fill_rect(Rect2i(r.position + Vector2i(28, 64 + k * 19), Vector2i(136, 1)), Color(0.4, 0.5, 0.42))
+	im.fill_rect(Rect2i(r.position + Vector2i(57, 44), Vector2i(1, 120)), Color(0.4, 0.5, 0.42))
+	r = R.call(A_IDIAG)
+	im.fill_rect(Rect2i(r.position + Vector2i(28, 28), Vector2i(136, 136)), Color(0.05, 0.12, 0.2))
+	_gp_text(im, r.position + Vector2i(32, 30), "BR 403", 2, Color(0.85, 0.92, 1.0))
+	for k in 8:
+		im.fill_rect(Rect2i(r.position + Vector2i(31 + k * 16, 54), Vector2i(14, 12)), Color(0.72, 0.77, 0.82))
+		im.fill_rect(Rect2i(r.position + Vector2i(31 + k * 16, 72), Vector2i(14, 6)), Color(0.15, 0.75, 0.3))
+		if k % 2 == 0:
+			im.fill_rect(Rect2i(r.position + Vector2i(34 + k * 16, 122 - 26), Vector2i(8, 26)), Color(0.9, 0.72, 0.15))
+		im.fill_rect(Rect2i(r.position + Vector2i(31 + k * 16, 124), Vector2i(14, 2)), Color(0.5, 0.58, 0.66))
+	for k in 3:
+		im.fill_rect(Rect2i(r.position + Vector2i(32, 134 + k * 9), Vector2i(110 - k * 24, 4)), Color(0.45, 0.6, 0.75))
+	# the speedometer, a small gauge, the bars, the lamps
+	_dial(im, R.call(A_ISPEED), Color(0.05, 0.055, 0.06), ink, Color(0.9, 0.2, 0.12), 0.92)
+	r = R.call(A_ISPEED)
+	for k in 7:
+		var a := PI + TAU * (0.125 + 0.75 * (k * 50.0) / 330.0)
+		var c := r.position + r.size / 2 + Vector2i(int(sin(a) * 50), int(-cos(a) * 50))
+		_gp_text(im, c - Vector2i(6 if k > 1 else 3, 4), str(k * 50), 1, ink)
+	_gp_text(im, r.position + r.size / 2 + Vector2i(-11, 44), "KM/H", 1, ink)
+	_dial(im, R.call(A_ISMALL), Color(0.05, 0.055, 0.06), ink, Color(0.9, 0.2, 0.12), 0.5)
+	r = R.call(A_IBAR)
+	for k in 2:
+		var x := r.position.x + 14 + k * 42
+		im.fill_rect(Rect2i(x, r.position.y + 14, 22, 160), Color(0.03, 0.035, 0.04))
+		var hh: int = [118, 74][k]
+		im.fill_rect(Rect2i(x + 5, r.position.y + 172 - hh, 12, hh), [Color(0.95, 0.75, 0.15), Color(0.3, 0.75, 0.95)][k])
+		for j in 9:
+			im.fill_rect(Rect2i(x + 24, r.position.y + 16 + j * 19, 8 if j % 2 == 0 else 5, 1), ink)
+	r = R.call(A_ILAMP)
+	var lc := [Color(0.85, 0.15, 0.1), Color(0.95, 0.8, 0.15), Color(0.25, 0.45, 0.9), Color(0.9, 0.9, 0.9), Color(0.15, 0.7, 0.3), Color(0.32, 0.35, 0.4)]
+	for j in 2:
+		for k in 13:
+			var c := r.position + Vector2i(13 + k * 19, 18 + j * 26)
+			_dot(im, c, 7, Color(0.05, 0.05, 0.06))
+			_dot(im, c, 5, lc[(k * 5 + j * 3) % 6] * (1.0 if (k + j) % 3 == 0 else 0.5))
+	r = R.call(A_ISIDE)
+	im.fill_rect(r, Color(0.21, 0.23, 0.25))
+	for j in 4:
+		for k in 7:
+			if (j * 7 + k) % 5 == 3:
+				continue
+			var c := r.position + Vector2i(24 + k * 34, 18 + j * 30)
+			_dot(im, c, 9, Color(0.04, 0.045, 0.05))
+			_dot(im, c, 7, [Color(0.86, 0.88, 0.88), Color(0.86, 0.88, 0.88), Color(0.8, 0.15, 0.1), Color(0.35, 0.4, 0.45)][(j + k * 3) % 4])
+			im.fill_rect(Rect2i(c + Vector2i(-9, 12), Vector2i(18, 3)), Color(0.55, 0.6, 0.65))
+	r = R.call(A_IPAPER)
+	im.fill_rect(r, Color(0.84, 0.84, 0.8))
+	for k in 11:
+		im.fill_rect(Rect2i(r.position + Vector2i(8, 10 + k * 7), Vector2i(34 + (k * 17) % 40, 2)), Color(0.35, 0.36, 0.38))
+	im.generate_mipmaps()
+	_ice_tex = ImageTexture.create_from_image(im)
+	return _ice_tex
+
+## a triangle turned to face along its normal (the shader lights a face by the side it shows)
+static func _ice_tri(mb: MB, a: Vector3, b: Vector3, c: Vector3, n: Vector3, vc: Color, uv: Vector2) -> void:
+	if (b - a).cross(c - a).dot(n) > 0.0:
+		mb.tri(a, c, b, n, vc, uv)
+	else:
+		mb.tri(a, b, c, n, vc, uv)
+
+static func _ice_cw(d: float) -> float:   # the windscreen's half width (ice3.js ICE.cw)
+	var u := (d - 1.15) / 3.35
+	return 0.0 if u <= 0.0 or u >= 1.0 else 1.27 * pow(1.0 - pow(absf(2.0 * pow(u, 0.8) - 1.0), 2.35), 0.52)
+
+static func _ice_sail(y: float) -> float:   # the side window's front edge
+	return 3.0 + 2.3 * pow(maxf(0.0, (y - 2.0) / 0.9), 1.75)
+
+## how far out the body's cross-section reaches along the angle th from its middle: the flat-sided coach shape and the
+## round one (engines.js SHAPES.coach, SHAPES.round), mixed ring by ring
+static var _ice_ray: Array = []
+const ICE_N := 72
+static func _ice_rays() -> void:
+	if not _ice_ray.is_empty():
+		return
+	for k in ICE_N + 1:
+		var th := -PI / 2 + PI * k / ICE_N
+		var out := []
+		for kind in 2:
+			var a := 0.0
+			var b := 2.0
+			for q in 22:
+				var m := (a + b) / 2
+				var x := absf(cos(th) * m)
+				var y := 0.45 + sin(th) * m
+				var inside := false
+				if kind == 0:
+					if y >= 0.0 and y <= 1.0:
+						inside = x <= (1.0 - 0.04 * maxf(0.0, y - 0.45) if y < 0.8 else 0.986 * sqrt(maxf(0.0, 1.0 - pow((y - 0.8) / 0.2, 2))))
+				else:
+					inside = pow(x, 2.6) + pow(absf((y - 0.5) / 0.5), 2.6) <= 1.0
+				if inside:
+					a = m
+				else:
+					b = m
+			out.append(a)
+		_ice_ray.append(out)
+
+## a point on the body at d back from the tip: k from 0 (the bottom) to ICE_N (the top), `inset` inside the skin
+static func _ice_pt(d: float, k: float, inset := 0.05) -> Vector3:
+	k = clampf(k, 0.0, ICE_N)
+	var i := mini(int(k), ICE_N - 1)
+	var f := k - i
+	var rd := 0.22 + 0.5 * pow(maxf(0.0, 1.0 - d / 6.6), 1.5)
+	var r0: float = lerpf(_ice_ray[i][0], _ice_ray[i][1], rd)
+	var r1: float = lerpf(_ice_ray[i + 1][0], _ice_ray[i + 1][1], rd)
+	var a0 := -PI / 2 + PI * i / ICE_N
+	var a1 := -PI / 2 + PI * (i + 1) / ICE_N
+	var p := Vector2(cos(a0), sin(a0)) * r0
+	p = p.lerp(Vector2(cos(a1), sin(a1)) * r1, f)
+	var w := _pchip(ICE_WP, minf(d, 5.0)) / 2 - inset
+	var top := _pchip(ICE_P, minf(d, 6.6)) - inset
+	var bot := 0.36 if d < 2.5 else (0.36 + 0.31 * (1.0 - cos(PI * (d - 2.5) / 0.55)) if d < 3.05 else 0.98)
+	return Vector3(p.x * w, bot + (0.45 + p.y) * (top - bot), ICE_ZT - d)
+
+static func _ice_ky(d: float, y: float) -> float:   # the k where the side is y high
+	var a := 0.0
+	var b := float(ICE_N)
+	for q in 18:
+		var m := (a + b) / 2
+		if _ice_pt(d, m).y < y:
+			a = m
+		else:
+			b = m
+	return a
+
+static func _ice_kx(d: float, x: float) -> float:   # the k where the upper side is x out
+	var a := ICE_N * 0.45
+	var b := float(ICE_N)
+	if x <= 0.001:
+		return b
+	for q in 18:
+		var m := (a + b) / 2
+		if _ice_pt(d, m).x > x:
+			a = m
+		else:
+			b = m
+	return a
+
+## a skin through a grid of points (rows of equal length), on both sides of the cab, lit on its inside
+static func _ice_skin(mb: MB, rows: Array, col: int, rough := 0.7, both := true) -> void:
+	var vc := mb._vc(col, 0.0)
+	var uv := Vector2(rough, 0)
+	for sx in ([1, -1] if both else [1]):
+		for i in rows.size() - 1:
+			for j in rows[i].size() - 1:
+				var q := []
+				for p in [rows[i][j], rows[i + 1][j], rows[i + 1][j + 1], rows[i][j + 1]]:
+					q.append(Vector3(p.x * sx, p.y, p.z))
+				var n: Vector3 = (q[2] - q[0]).cross(q[3] - q[1])
+				if n.length() < 1e-7:
+					continue
+				n = n.normalized()
+				if n.dot(Vector3(0, 2.5, q[0].z) - q[0]) < 0:
+					n = -n
+				_ice_tri(mb, q[0], q[1], q[2], n, vc, uv)
+				_ice_tri(mb, q[0], q[2], q[3], n, vc, uv)
+
+## the bonnet ahead of the glass, seen over the dash
+static func _ice3_nose(mb: MB) -> void:
+	_ice_rays()
+	var rows := []
+	for i in 15:
+		var d := 0.004 + 1.5 * pow(i / 14.0, 1.5)
+		var row := []
+		for j in 17:
+			row.append(_ice_pt(d, ICE_N * (0.45 + 0.55 * j / 16.0), 0.004))
+		rows.append(row)
+	var vc := mb._vc(0xb9bcbf, 0.1)
+	for sx in [1, -1]:
+		for i in rows.size() - 1:
+			for j in 16:
+				var q := []
+				for p in [rows[i][j], rows[i + 1][j], rows[i + 1][j + 1], rows[i][j + 1]]:
+					q.append(Vector3(p.x * sx, p.y, p.z))
+				var n: Vector3 = (q[2] - q[0]).cross(q[3] - q[1]).normalized()
+				if n.y < 0:
+					n = -n
+				_ice_tri(mb, q[0], q[1], q[2], n, vc, Vector2(0.3, 0))
+				_ice_tri(mb, q[0], q[2], q[3], n, vc, Vector2(0.3, 0))
+
+## The cab, from two photos of its family's (411 073 and a class 605): moulded pale grey panels all round, the great
+## egg of the windscreen with an arch across it and the roof glass behind the arch, two side windows either side of a
+## pillar; the driver in the middle inside a curved pale desk, five dark panels leaning back round it (radio and handset,
+## timetable screen, speedometer and lamps, the train's screen, a plain one), ball-topped levers, a wedge-handled one.
+static func _ice3(mb: MB, e: Vector3) -> void:
+	_ice_rays()
+	var ZT := ICE_ZT
+	var fl := e.y - 1.3
+	var pale := 0x8f9298
+	var pale2 := 0x868a91
+	var dark := 0x626974
+	var lock := 0x4d5257
+	var rub := 0x0e0f11
+	var dB := 6.0
+	var W0 := 2.0
+	var W1 := 2.9
+	mb.box(Vector3(0, fl - 0.04, ZT - 3.9), Vector3(2.8, 0.08, 4.4), 0x33363b, 0.95)
+	# the lower walls
+	var rows := []
+	for i in 25:
+		var d := 1.2 + (dB - 1.2) * i / 24.0
+		var ka := _ice_ky(d, fl)
+		var kb := _ice_ky(d, W0)
+		var row := []
+		for j in 5:
+			row.append(_ice_pt(d, lerpf(ka, kb, j / 4.0)))
+		rows.append(row)
+	_ice_skin(mb, rows, pale2)
+	# between the windscreen and the side window
+	var edge_d := func(y: float) -> float:   # how far back the windscreen's edge has climbed to y
+		var a := 1.16
+		var b := 4.3
+		for q in 18:
+			var m := (a + b) / 2
+			if _ice_pt(m, _ice_kx(m, _ice_cw(m))).y < y:
+				a = m
+			else:
+				b = m
+		return a
+	rows = []
+	for j in 15:
+		var y := lerpf(W0, W1, j / 14.0)
+		var d0: float = edge_d.call(y)
+		var row := []
+		for i in 15:
+			var d := lerpf(d0, _ice_sail(y), i / 14.0)
+			row.append(_ice_pt(d, _ice_ky(d, y)))
+		rows.append(row)
+	_ice_skin(mb, rows, pale)
+	# over the side window, round the back of the windscreen and across the roof behind it
+	var d2: float = edge_d.call(W1)
+	rows = []
+	for i in 31:
+		var d := lerpf(d2, dB, i / 30.0)
+		var ka := _ice_ky(d, W1)
+		var kb := _ice_kx(d, _ice_cw(d))
+		var row := []
+		for j in 11:
+			row.append(_ice_pt(d, lerpf(ka, kb, j / 10.0)))
+		rows.append(row)
+	_ice_skin(mb, rows, pale)
+	# the pillar between the side windows, the sills, black rubber round the glass
+	var strip := func(a: Vector3, b: Vector3, r: float, col: int) -> void:
+		for sx in [1, -1]:
+			mb.cyl(Vector3(a.x * sx, a.y, a.z), Vector3(b.x * sx, b.y, b.z), r, col, 0.6, 0.0, 6)
+	for dp in [4.62]:
+		rows = []
+		for i in 2:
+			var row := []
+			for j in 7:
+				var y := lerpf(W0 - 0.02, 2.88, j / 6.0)
+				var d: float = dp + (0.17 if i == 1 else 0.0) + 0.12 * (y - W0)
+				row.append(_ice_pt(d, _ice_ky(d, y), 0.055))
+			rows.append(row)
+		_ice_skin(mb, rows, pale)
+	var prev := Vector3.ZERO
+	for j in 19:
+		var y := lerpf(W0, W1, j / 18.0)
+		var d := _ice_sail(y)
+		var p := _ice_pt(d, _ice_ky(d, y))
+		if j > 0:
+			strip.call(prev, p, 0.022, rub)
+		prev = p
+	for yy in [W0, W1]:
+		for i in 10:
+			var da := lerpf(_ice_sail(yy), dB, i / 10.0)
+			var db := lerpf(_ice_sail(yy), dB, (i + 1) / 10.0)
+			strip.call(_ice_pt(da, _ice_ky(da, yy)), _ice_pt(db, _ice_ky(db, yy)), 0.022, rub)
+	# the windscreen's edge: the pale reveal rolled in round it, the rubber
+	var ep := func(q: float) -> Vector3:
+		var u := (1.0 - cos(q * PI)) / 2.0
+		var d := 1.152 + 3.345 * u
+		return _ice_pt(d, _ice_kx(d, _ice_cw(d)), 0.03)
+	for k in 48:
+		var a: Vector3 = ep.call(k / 48.0)
+		var b: Vector3 = ep.call((k + 1) / 48.0)
+		strip.call(a, b, 0.024, rub)
+	rows = []
+	for k in 49:
+		var a: Vector3 = ep.call(k / 48.0)
+		var inw := (Vector3(0, 2.5, ZT - 3.2) - a).normalized()
+		rows.append([a + inw * 0.01, a + inw * 0.06 + Vector3(0, -0.012, 0), a + inw * 0.075 + Vector3(0, -0.05, -0.01)])
+	_ice_skin(mb, rows, pale)
+	# the arch across the glass, with the rolled-up blind under it; the light in its middle
+	rows = []
+	for i in 3:
+		var d: float = 2.95 + i * 0.13
+		var kc := _ice_kx(d, _ice_cw(d) + 0.03)
+		var row := []
+		for j in 13:
+			row.append(_ice_pt(d, lerpf(kc, ICE_N, j / 12.0), 0.1 if i == 1 else 0.05))
+		rows.append(row)
+	_ice_skin(mb, rows, pale)
+	for j in 12:
+		var kc := _ice_kx(2.95, _ice_cw(2.95))
+		strip.call(_ice_pt(2.93, lerpf(kc, ICE_N, j / 12.0), 0.07), _ice_pt(2.93, lerpf(kc, ICE_N, (j + 1) / 12.0), 0.07), 0.028, 0x3a3d43)
+	mb.box(_ice_pt(3.08, ICE_N, 0.13), Vector3(0.14, 0.02, 0.05), 0xc8cac8, 0.4)
+	# seams between the mouldings, the round air vents and the small lamps in them
+	for dd in [3.45, 4.35]:
+		var ka := _ice_ky(dd, maxf(W0, minf(W1, 2.0 + 0.9 * pow(maxf(0.0, (dd - 3.0) / 2.3), 0.571))) + 0.03)
+		var kb := _ice_kx(dd, _ice_cw(dd) + 0.05)
+		for j in 8:
+			strip.call(_ice_pt(dd, lerpf(ka, kb, j / 8.0), 0.056), _ice_pt(dd, lerpf(ka, kb, (j + 1) / 8.0), 0.056), 0.004, 0x3c3e42)
+	for v in [[2.75, 2.42, 0.055, 0x33363b], [2.3, 2.27, 0.03, 0x6a6e74], [5.0, 3.2, 0.055, 0x33363b]]:
+		var p := _ice_pt(v[0], _ice_ky(v[0], v[1]), 0.05)
+		var n := (Vector3(0, p.y - 0.3, p.z - 0.2) - p).normalized()
+		for sx in [1, -1]:
+			var ps := Vector3(p.x * sx, p.y, p.z)
+			var ns := Vector3(n.x * sx, n.y, n.z)
+			mb.cyl(ps - ns * 0.02, ps + ns * 0.012, v[2] * 1.2, 0x74777d, 0.6, 0.0, 16)
+			mb.cyl(ps, ps + ns * 0.016, v[2], v[3], 0.6, 0.1, 16)
+	# the back wall: a glazed door into the train between grey lockers
+	wall(mb, "z", ZT - dB, -1.42, 1.42, fl, 3.8, [[-0.36, 0.36, fl + 0.9, fl + 1.95]], pale2, 0.75, 0, 0.05, 0x3a3d42)
+	mb.box(Vector3(0, fl + 1.0, ZT - dB + 0.03), Vector3(0.02, 2.0, 0.01), 0x4a4d52, 0.7)
+	for sx in [-1, 1]:
+		mb.box(Vector3(sx * 0.98, fl + 0.9, ZT - dB + 0.2), Vector3(0.78, 1.8, 0.36), lock, 0.7)
+		mb.box(Vector3(sx * 0.98, fl + 0.9, ZT - dB + 0.385), Vector3(0.7, 1.7, 0.01), 0x565b61, 0.65)
+	# two wipers from the foot of the glass, the panes the rain lands on
+	var g0 := _ice_pt(1.22, ICE_N, 0.0)
+	var g1 := _ice_pt(2.95, ICE_N, 0.0)
+	var gv := (g1 - g0).normalized()
+	var gn := Vector3(1, 0, 0).cross(gv).normalized()
+	if gn.y < 0:
+		gn = -gn
+	for sx in [-1, 1]:
+		_wiper(g0 + Vector3(sx * 0.42, -0.02, 0) + gv * 0.08 + gn * 0.07, Vector3(1, 0, 0), gv, 1.35, sx * 0.3, -sx * 0.75)
+		_pane((g0 + g1) / 2 + Vector3(sx * 0.52, -0.07, 0) + gn * 0.02, 1.0, 1.7)
+	# ---------- the desk, curved round him ----------
+	var dy := fl + 0.74
+	var cz := e.z - 0.28
+	var at := func(ph: float, r: float, y: float) -> Vector3: return Vector3(sin(ph) * r, y, cz + cos(ph) * r)
+	var PM := 1.16   # how far round it reaches, either side
+	var r0 := 0.72
+	var r1 := 1.1
+	var fr := 0.17    # the panels lean back this far
+	var fh := 0.29    # and stand this high
+	var desk := 0x787e89
+	var ns := 26
+	var top_rows := []
+	var edge_rows := []
+	var apron := []
+	var cap_rows := []
+	var ledge := []
+	var back_rows := []
+	for k in ns + 1:
+		var ph := -PM + 2.0 * PM * k / ns
+		top_rows.append([at.call(ph, r0, dy), at.call(ph, r1 + 0.02, dy)])
+		edge_rows.append([at.call(ph, r0 + 0.02, dy - 0.05), at.call(ph, r0 - 0.012, dy - 0.03), at.call(ph, r0 - 0.012, dy - 0.012), at.call(ph, r0, dy)])
+		apron.append([at.call(ph, r0 + 0.16, fl), at.call(ph, r0 + 0.12, dy - 0.05), at.call(ph, r0 + 0.02, dy - 0.05)])
+		cap_rows.append([at.call(ph, r1 + fr - 0.05, dy + fh - 0.005), at.call(ph, r1 + fr - 0.045, dy + fh + 0.03), at.call(ph, r1 + fr + 0.05, dy + fh + 0.035)])
+		# from the cap across to the foot of the windscreen and the side walls
+		var q: Vector3 = at.call(ph, r1 + fr + 0.05, dy + fh + 0.035)
+		var dd := clampf(ZT - (q.z + cos(ph) * 0.9), 1.24, 4.0)
+		var lx := clampf(sin(ph) * 2.4, -_ice_pt(dd, _ice_ky(dd, 2.05)).x, _ice_pt(dd, _ice_ky(dd, 2.05)).x)
+		var ly := 2.11 if absf(ph) < 0.8 else lerpf(2.11, 1.98, (absf(ph) - 0.8) / 0.4)
+		ledge.append([q, Vector3(lerpf(q.x, lx, 0.5), lerpf(q.y, ly, 0.5) + 0.02, lerpf(q.z, ZT - dd, 0.5)), Vector3(lx, ly, ZT - dd)])
+		back_rows.append([at.call(ph, r1, dy), at.call(ph, r1 + fr - 0.045, dy + fh)])
+	var up := func(rs: Array, col: int, rough: float, ref: Vector3) -> void:
+		var vc := mb._vc(col, 0.0)
+		for i in rs.size() - 1:
+			for j in rs[i].size() - 1:
+				var a: Vector3 = rs[i][j]
+				var b: Vector3 = rs[i + 1][j]
+				var c: Vector3 = rs[i + 1][j + 1]
+				var d: Vector3 = rs[i][j + 1]
+				var n := (c - a).cross(d - b)
+				if n.length() < 1e-7:
+					continue
+				n = n.normalized()
+				if n.dot(ref - a) < 0:
+					n = -n
+				_ice_tri(mb, a, b, c, n, vc, Vector2(rough, 0))
+				_ice_tri(mb, a, c, d, n, vc, Vector2(rough, 0))
+	var eye := Vector3(0, e.y, e.z)
+	up.call(top_rows, desk, 0.45, eye)
+	up.call(edge_rows, 0x858b96, 0.45, eye)
+	up.call(apron, 0x1f2227, 0.9, eye)
+	up.call(back_rows, dark, 0.6, eye)
+	up.call(cap_rows, 0x4c525b, 0.75, eye)
+	up.call(ledge, pale2, 0.7, eye)
+	for sx in [-1, 1]:   # the ends of the panels
+		var ph: float = sx * PM
+		var vc := mb._vc(dark, 0.0)
+		var n := Vector3(sx * cos(ph), 0, -sin(ph) * sx)
+		_ice_tri(mb, at.call(ph, r1, dy), at.call(ph, r1 + fr + 0.05, dy), at.call(ph, r1 + fr + 0.05, dy + fh + 0.035), n, vc, Vector2(0.6, 0))
+		_ice_tri(mb, at.call(ph, r1, dy), at.call(ph, r1 + fr + 0.05, dy + fh + 0.035), at.call(ph, r1 + fr - 0.045, dy + fh), n, vc, Vector2(0.6, 0))
+	# the panels: P(i) the middle of one, U to his right, V up it, N out of it toward him
+	var step := 2.0 * PM / 5.0
+	var L := Vector2(fr - 0.045, fh).length()
+	var pan := func(i: int) -> Array:
+		var ph := PM - step * (i + 0.5)
+		var c: Vector3 = (at.call(ph, r1, dy) + at.call(ph, r1 + fr - 0.045, dy + fh)) / 2
+		var u := Vector3(-cos(ph), 0, sin(ph))
+		var v := Vector3(sin(ph) * (fr - 0.045), fh, cos(ph) * (fr - 0.045)).normalized()
+		return [c + u.cross(v) * 0.012, u, v, u.cross(v)]
+	for i in 5:
+		var p: Array = pan.call(i)
+		mb.box(p[0] - p[3] * 0.012, Vector3(0.5, L - 0.02, 0.012), 0x6a717c, 0.5, 0, 0, 0, Basis(p[1], p[2], p[3]))
+		for s in [-1, 1]:
+			mb.box(p[0] + p[1] * s * 0.255 - p[3] * 0.004, Vector3(0.006, L, 0.012), 0x15171a, 0.6, 0, 0, 0, Basis(p[1], p[2], p[3]))
+	var H := L / 2 - 0.02
+	var a: Array = pan.call(0)
+	mb.quad(a[0] + a[2] * 0.045 + a[3] * 0.002, a[1] * 0.2, a[2] * 0.1, A_IRAD, 0.35, 0.4)
+	# the handset in its cradle under the radio, and its curly lead
+	var hs: Vector3 = a[0] - a[2] * 0.1 + a[3] * 0.03
+	mb.cyl(hs - a[1] * 0.12, hs + a[1] * 0.12, 0.018, 0x101113, 0.5, 0.0, 10)
+	for s in [-1, 1]:
+		mb.cyl(hs + a[1] * 0.11 * s - a[3] * 0.02, hs + a[1] * 0.11 * s + a[3] * 0.02, 0.032, 0x101113, 0.5, 0.0, 12)
+	var cp: Vector3 = hs - a[1] * 0.12
+	for k in 40:
+		var t := k / 40.0
+		var t2 := (k + 1) / 40.0
+		var f := func(q: float) -> Vector3:
+			return cp + Vector3(0.02 * q, -0.34 * sin(q * PI * 0.62), -0.16 * q) + Vector3(cos(q * 95.0), sin(q * 95.0) * 0.5, sin(q * 95.0)) * 0.012
+		mb.cyl(f.call(t), f.call(t2), 0.004, 0x101113, 0.6, 0.0, 5)
+	a = pan.call(1)
+	mb.quad(a[0] + a[3] * 0.002, a[1] * 0.17, a[2] * H, A_IPLAN, 0.55, 0.3)
+	a = pan.call(2)
+	mb.gauge(a[0] - a[1] * 0.12 + a[2] * 0.03 + a[3] * 0.006, a[3], 0.095, A_ISPEED, -1.2, 0x15171a)
+	mb.quad(a[0] + a[1] * 0.045 + a[2] * 0.03 + a[3] * 0.003, a[1] * 0.045, a[2] * 0.09, A_IBAR, 0.5, 0.4)
+	mb.gauge(a[0] + a[1] * 0.165 + a[2] * 0.045 + a[3] * 0.006, a[3], 0.06, A_ISMALL, 0.5, 0x15171a)
+	mb.quad(a[0] - a[2] * 0.108 + a[3] * 0.004, a[1] * 0.22, a[2] * 0.035, A_ILAMP, 0.7, 0.4)
+	a = pan.call(3)
+	mb.quad(a[0] + a[3] * 0.002, a[1] * 0.17, a[2] * H, A_IDIAG, 0.6, 0.3)
+	a = pan.call(4)
+	mb.gauge(a[0] - a[1] * 0.1 + a[3] * 0.006, a[3], 0.055, A_ISMALL, -0.4, 0x15171a)
+	mb.cyl(a[0] + a[1] * 0.12 + a[3] * 0.0, a[0] + a[1] * 0.12 + a[3] * 0.02, 0.03, 0x0c0d0e, 0.6, 0.0, 14)
+	mb.cyl(a[0] + a[1] * 0.12 + a[3] * 0.02, a[0] + a[1] * 0.12 + a[3] * 0.035, 0.026, 0xc8201a, 0.4, 0.0, 14)
+	# ---------- on the desk ----------
+	var slot := func(ph: float, r: float, ln: float, col: int) -> void:   # a lever's slot, running toward him
+		mb.box(at.call(ph, r, dy + 0.004), Vector3(0.055, 0.008, ln), col, 0.5, 0, 0, 0, Basis(Vector3.UP, ph))
+		mb.box(at.call(ph, r, dy + 0.009), Vector3(0.014, 0.004, ln - 0.03), 0x15171a, 0.7, 0, 0, 0, Basis(Vector3.UP, ph))
+	for lv in [[0.5, 0.93], [0.24, 0.93]]:   # the two ball-topped levers
+		slot.call(lv[0], lv[1], 0.17, 0xa9aeb6)
+		var b: Vector3 = at.call(lv[0], lv[1] + 0.02, dy)
+		var t: Vector3 = at.call(lv[0], lv[1] - 0.03, dy + 0.095)
+		mb.cyl(b, t, 0.012, 0x8d9299, 0.35, 0.6, 8)
+		mb.ball(t, 0.032, 0x5c6168, 0.4)
+	# the wedge-handled lever at his right hand on its notched quarter circle
+	slot.call(-0.42, 0.93, 0.2, 0xb8bcc2)
+	for k in 9:
+		mb.box(at.call(-0.42 - 0.018, 0.85 + k * 0.02, dy + 0.012), Vector3(0.016, 0.006, 0.004), 0x3a3d42, 0.6, 0, 0, 0, Basis(Vector3.UP, -0.42))
+	var tb: Vector3 = at.call(-0.42, 0.97, dy)
+	var tt2: Vector3 = at.call(-0.42, 1.0, dy + 0.13)
+	mb.cyl(tb, tt2, 0.011, 0x8d9299, 0.35, 0.6, 8)
+	mb.box(tt2, Vector3(0.04, 0.085, 0.03), 0x6a6f77, 0.45, 0, 0, 0, Basis(Vector3.UP, -0.42) * Basis(Vector3(1, 0, 0), 0.25))
+	for tg in [0.95, 0.88, 0.7, 0.36, 0.06, 0.0, -0.06, -0.2, -0.27, -0.62, -0.72, -0.92]:   # small grey switches along the back of the desk
+		var p: Vector3 = at.call(tg, 1.045, dy)
+		mb.cyl(p, p + Vector3(0, 0.012, 0), 0.016, 0xa4a9b1, 0.4, 0.2, 10)
+		mb.box(p + Vector3(0, 0.026, 0), Vector3(0.012, 0.034, 0.018), 0x70757d, 0.4, 0, 0, 0, Basis(Vector3.UP, tg))
+	var kn: Vector3 = at.call(0.98, 0.84, dy)
+	mb.cyl(kn, kn + Vector3(0, 0.02, 0), 0.03, 0x0f1012, 0.5, 0.0, 16)
+	var pp: Vector3 = at.call(-0.12, 0.88, dy + 0.004)
+	mb.quad(pp, Vector3(-0.1, 0, -0.012), Vector3(-0.009, 0, 0.075), A_IPAPER, 0.0, 0.9)
+	# ---------- beside him: dark lockers under the windows, buttons on the right one, a red book on the left ----------
+	for sx in [-1, 1]:
+		var lx: float = sx * 1.14
+		mb.box(Vector3(lx, fl + 0.3, e.z - 0.55), Vector3(0.42, 0.6, 1.5), lock, 0.6)
+		mb.box(Vector3(lx, fl + 0.61, e.z - 0.55), Vector3(0.44, 0.03, 1.52), 0x53585e, 0.5)
+		for k in 3:
+			mb.box(Vector3(sx * 0.927, fl + 0.3, e.z - 1.05 + k * 0.5), Vector3(0.006, 0.52, 0.46), 0x565b61, 0.6)
+			mb.box(Vector3(sx * 0.922, fl + 0.48, e.z - 1.05 + k * 0.5), Vector3(0.008, 0.035, 0.09), 0x14171a, 0.6)
+	mb.quad(Vector3(-1.13, fl + 0.628, e.z - 0.3), Vector3(0, 0, -0.26), Vector3(-0.15, 0, 0), A_ISIDE, 0.3, 0.5)
+	mb.cyl(Vector3(-1.1, fl + 0.62, e.z - 0.75), Vector3(-1.0, fl + 0.82, e.z - 0.72), 0.014, 0x111214, 0.5, 0.2, 8)
+	mb.cyl(Vector3(-1.0, fl + 0.82, e.z - 0.72), Vector3(-0.98, fl + 0.84, e.z - 0.55), 0.016, 0x111214, 0.5, 0.2, 8)
+	mb.box(Vector3(1.12, fl + 0.7, e.z + 0.02), Vector3(0.26, 0.16, 0.34), 0x8a8d92, 0.6)
+	mb.box(Vector3(1.1, fl + 0.79, e.z + 0.02), Vector3(0.2, 0.03, 0.27), 0x6e3a36, 0.7, 0, 0, 0, Basis(Vector3.UP, 0.15))
+	var mug := Vector3(-1.12, fl + 0.625, e.z + 0.1)
+	mb.cyl(mug, mug + Vector3(0, 0.1, 0), 0.034, 0xb8b4ac, 0.5, 0.0, 14, 0.0, 0.042)
+	mb.cyl(mug + Vector3(0, 0.094, 0), mug + Vector3(0, 0.101, 0), 0.037, 0x2a1810, 0.4, 0.0, 14)
+	# the seat: dark grey cloth, a tall back, one arm rest
+	var sp := Vector3(0, fl, e.z - 0.2)
+	mb.cyl(sp, sp + Vector3(0, 0.4, 0), 0.07, 0x1c1d1f, 0.5, 0.4, 12)
+	mb.box(sp + Vector3(0, 0.47, 0), Vector3(0.52, 0.13, 0.5), 0x6c6e72, 0.95)
+	mb.box(sp + Vector3(0, 0.95, -0.29), Vector3(0.5, 0.86, 0.13), 0x6c6e72, 0.95, 0, 0, 0.0, Basis(Vector3(1, 0, 0), 0.1))
+	for sx in [-1, 1]:
+		mb.box(sp + Vector3(sx * 0.31, 0.7, -0.05), Vector3(0.07, 0.06, 0.4), 0x44474b, 0.8)

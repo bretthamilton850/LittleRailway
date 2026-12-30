@@ -476,6 +476,28 @@ for x in (9,87):
     for k in range(3): d.polygon([(x*S,(56+k*8)*S),((x-3-k*1.6)*S,(68+k*9)*S),((x+3+k*1.6)*S,(68+k*9)*S)],fill=C)
 save(im,'pacific')
 
+# ice3: the smooth rounded nose, the big curved windscreen, the sail of the side window, the stripe running to the front
+im,d=new(); rails(d)
+d.pieslice(P(4,30,76,106),180,270,fill=C); d.rectangle([40*S,30*S,92*S,68*S],fill=C); d.rectangle([4*S,68*S,92*S,120*S],fill=T); d.rounded_rectangle(P(4,58,60,71),6*S,fill=C); d.rectangle([40*S,60*S,92*S,71*S],fill=C)
+d.polygon([tuple(P(x,y)) for x,y in [(12,51),(18,43),(26,37),(35,34),(33,41),(24,47)]],fill=T)
+d.polygon([tuple(P(x,y)) for x,y in [(32,52),(40,43),(52,38),(62,38),(62,52)]],fill=T); rr(d,(74,38,92,48),1.5,col=T)
+line(d,[(14,60),(92,57)],2.4,col=A)
+rails(d); wheels(d,[24,36],77,4.2); wheels(d,[72,84],77,4.2)
+save(im,'ice3')
+
+# cologne: the cathedral's twin spires over the arches of the bridge
+im,d=new()
+for x in (34,58):
+    d.polygon([(x*S,4*S),((x-7)*S,38*S),((x+7)*S,38*S)],fill=A); d.rectangle([(x-8)*S,38*S,(x+8)*S,62*S],fill=A)
+    for q in (-3.6,3.6): d.rectangle([(x+q-1.2)*S,43*S,(x+q+1.2)*S,58*S],fill=T)
+d.polygon([(42*S,50*S),(46*S,44*S),(50*S,50*S)],fill=A); d.rectangle([42*S,50*S,50*S,62*S],fill=A)
+for x0,x1 in ((2,32),(32,64),(64,94)):
+    pts=[(x0+(x1-x0)*k/20,78-15*math.sin(math.pi*k/20)) for k in range(21)]; line(d,pts,3.2)
+    for k in (5,8,12,15): line(d,[pts[k],(pts[k][0],78)],1.5)
+d.rectangle([0,77*S,96*S,81*S],fill=C)
+for x in (2,32,64,94): d.rectangle([(x-2.6)*S,81*S,(x+2.6)*S,94*S],fill=C)
+save(im,'cologne')
+
 # lisboa: a steep street with the tram climbing it between tall houses, the river below
 im,d=new()
 for x0,x1,y in ((4,20,20),(21,33,30),(63,75,30),(76,92,20)):
@@ -487,7 +509,7 @@ line(d,[(42,76),(34,94)],2.4,col=A); line(d,[(54,76),(62,94)],2.4,col=A)
 line(d,[(48,34),(48,20)],1.6); line(d,[(41,20),(55,20)],2.0)
 save(im,'lisboa')
 
-o=Image.new('RGBA',(106*45+10,110),(13,17,22,255))
-for i,n in enumerate(['logging','mining','scotsman','mountain','sydney','steam','diesel','electric','shinkansen','bigboy','hst','dda40x','ea','qj','zero','hudson','coal','re460','wclass','zclass','gclass','melbourne','highlands','sanfrancisco','cablecar','gp9','f7','tgv','rathole','london','tgvalpes','indianpacific','class710','nrclass','black5','gp40','limiteds','superchief','gotthard','fortescue','overland','chicago','cta7000','remodelado','lisboa','jupiter','pacific']):
+o=Image.new('RGBA',(106*49+10,110),(13,17,22,255))
+for i,n in enumerate(['logging','mining','scotsman','mountain','sydney','steam','diesel','electric','shinkansen','bigboy','hst','dda40x','ea','qj','zero','hudson','coal','re460','wclass','zclass','gclass','melbourne','highlands','sanfrancisco','cablecar','gp9','f7','tgv','rathole','london','tgvalpes','indianpacific','class710','nrclass','black5','gp40','limiteds','superchief','gotthard','fortescue','overland','chicago','cta7000','remodelado','lisboa','jupiter','pacific','ice3','cologne']):
     o.alpha_composite(Image.open(f'/home/claude/littlerailway/godot/data/ui/icon_{n}.pngd'),(i*106,7))
 o.resize((o.width*2,o.height*2)).save('/tmp/icons.png')

@@ -1,6 +1,6 @@
 class_name LRData
 ## Loads the data baked from models/ by tools/export_godot.py.
-## Each file pair is name.json (layout) + name.bin (zlib-compressed arrays).
+## Each file pair is name.json (layout) + name.bin (packed arrays: tools/packing.py).
 ## Array records are [offset, compressed size, raw size, count, kind].
 
 static func load_pack(name: String) -> Dictionary:
@@ -18,7 +18,8 @@ static func _wrap(t: int, count: int, raw: PackedByteArray):
 static func arr(pack: Dictionary, rec: Array):
 	var bin: PackedByteArray = pack.bin
 	var o := int(rec[0])
-	var raw := bin.slice(o, o + int(rec[1])).decompress(int(rec[2]), FileAccess.COMPRESSION_DEFLATE)
+	var zst := bin.decode_u32(o) == 0xFD2FB528   # zstandard; anything else is zlib
+	var raw := bin.slice(o, o + int(rec[1])).decompress(int(rec[2]), FileAccess.COMPRESSION_ZSTD if zst else FileAccess.COMPRESSION_DEFLATE)
 	var n := int(rec[3])
 	match rec[4]:
 		"v3": return _wrap(TYPE_PACKED_VECTOR3_ARRAY, n, raw)

@@ -116,10 +116,10 @@ func horn_on() -> void:
 		return
 	horn_held = true
 	# the bullet train's horn is the others' sound, pitched; the Big Boy has its own deep chime
-	var hid: String = {"bigboy": "bigboy", "shinkansen": "electric", "hst": "diesel", "gp9": "diesel", "f7": "diesel", "nrclass": "nrclass", "gp40": "gp40", "dda40x": "dda", "ea": "ea", "qj": "qj", "zero": "zero", "hudson": "hudson", "black5": "black5", "re460": "re460", "tgv": "re460", "class710": "re460", "cta7000": "re460", "wclass": "wclass", "zclass": "zclass", "gclass": "gclass", "remodelado": "wclass"}.get(LR.eng.id, LR.eng.id)
+	var hid: String = {"bigboy": "bigboy", "shinkansen": "electric", "hst": "diesel", "gp9": "diesel", "f7": "diesel", "nrclass": "nrclass", "gp40": "gp40", "dda40x": "dda", "ea": "ea", "qj": "qj", "zero": "zero", "hudson": "hudson", "black5": "black5", "re460": "re460", "tgv": "re460", "ice3": "re460", "class710": "re460", "cta7000": "re460", "wclass": "wclass", "zclass": "zclass", "gclass": "gclass", "remodelado": "wclass"}.get(LR.eng.id, LR.eng.id)
 	horn_p.stream = clip("horn_" + hid)
 	horn_p.volume_db = vol("horn_" + hid, {"hudson": 1.6, "black5": 1.5, "qj": 1.6, "bigboy": 1.8}.get(hid, 0.85))
-	horn_p.pitch_scale = {"shinkansen": 1.18, "hst": 1.12, "class710": 1.1, "cta7000": 0.86}.get(LR.eng.id, 1.0)
+	horn_p.pitch_scale = {"shinkansen": 1.18, "hst": 1.12, "class710": 1.1, "cta7000": 0.86, "ice3": 0.94}.get(LR.eng.id, 1.0)
 	horn_fade = 0.0
 	horn_p.play()
 
@@ -150,7 +150,7 @@ func grip(on: bool) -> void:
 
 ## the brake valve sounds come in three kinds: steam, diesel and electric
 func _brake_kind() -> String:
-	return {"bigboy": "steam", "qj": "steam", "hudson": "steam", "black5": "steam", "jupiter": "steam", "hst": "diesel", "gp9": "diesel", "f7": "diesel", "nrclass": "diesel", "gp40": "diesel", "fortescue": "diesel", "dda40x": "diesel", "ea": "diesel", "shinkansen": "electric", "zero": "electric", "tgv": "electric", "re460": "electric", "class710": "electric", "cta7000": "electric", "wclass": "electric", "zclass": "electric", "gclass": "electric", "remodelado": "electric"}.get(LR.eng.id, LR.eng.id)
+	return {"bigboy": "steam", "qj": "steam", "hudson": "steam", "black5": "steam", "jupiter": "steam", "hst": "diesel", "gp9": "diesel", "f7": "diesel", "nrclass": "diesel", "gp40": "diesel", "fortescue": "diesel", "dda40x": "diesel", "ea": "diesel", "shinkansen": "electric", "zero": "electric", "tgv": "electric", "ice3": "electric", "re460": "electric", "class710": "electric", "cta7000": "electric", "wclass": "electric", "zclass": "electric", "gclass": "electric", "remodelado": "electric"}.get(LR.eng.id, LR.eng.id)
 
 func brake_apply() -> void:
 	play("brake_on_" + _brake_kind())
@@ -229,7 +229,7 @@ func update(dt: float) -> void:
 	var nr := e == "nrclass"   # the NR: a V16 GE 7FDL, a slow loping chug, 450-1050 rpm
 	if dd or wn or nr:
 		e = "diesel"
-	var hs := e == "shinkansen" or e == "zero" or e == "tgv"   # a bullet train: electric motors pitched for its top speed, a roar of wind, welded rail
+	var hs := e == "shinkansen" or e == "zero" or e == "tgv" or e == "ice3"   # a bullet train: electric motors pitched for its top speed, a roar of wind, welded rail
 	var zr := e == "zero"   # the 0 series: DC motors on resistance control, the notching relays clicking through
 	if hs:
 		e = "electric"
@@ -237,7 +237,7 @@ func update(dt: float) -> void:
 	var thr: float = 0.0 if g.lock else g.thr
 	var ss := func(a: float, b: float, x: float) -> float: return smoothstep(a, b, x)
 	# air and wheels
-	_mix("wind", minf(0.45, pow(av / (62.0 if LR.eng.id == "zero" else 80.0), 2) * 0.45) if LR.eng.id in ["shinkansen", "zero", "tgv"] else minf(0.22, pow(av / 45, 2) * 0.22))
+	_mix("wind", minf(0.45, pow(av / (62.0 if LR.eng.id == "zero" else 80.0), 2) * 0.45) if LR.eng.id in ["shinkansen", "zero", "tgv", "ice3"] else minf(0.22, pow(av / 45, 2) * 0.22))
 	_mix("rumble", ss.call(0.5, 25.0, av) * 0.5, 0.7 + av / 50.0)
 	# steam: an exhaust beat four times per turn of the 2 m driving wheels
 	if e == "steam":

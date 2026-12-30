@@ -41,6 +41,7 @@ const ENGINES=[
  {id:'cablecar',cat:'tram',wagons:0,name:'San Francisco cable car (Powell-Hyde)',type:'Cable car',blurb:'Hallidie\'s idea of 1873, still climbing Nob Hill: no motor at all. The gripman pulls the grip lever to clamp the car onto the steel cable running under the street at 15 km/h, and lets go to stop. Top speed 15 km/h, the speed of the cable.',vmax:4.17,acc:1.0,brk:1.6,dial:20,sp:5,pw:20},
  {id:'remodelado',cat:'tram',wagons:0,name:'Carris Remodelado 543 (Lisbon)',type:'Tram',blurb:'Lisbon\'s little yellow tram: a four-wheeled car of the 1930s on 900 mm gauge, rebuilt in the 1990s with new motors and brakes, short enough for Alfama\'s corners and strong enough for its hills. Top speed 50 km/h.',vmax:13.89,acc:1.25,brk:1.7,dial:60,sp:18,pw:45},
  {id:'tgv',cat:'passenger',fit:'highspeed',wagons:6,name:'Alsthom TGV Sud-Est',type:'High-speed train',blurb:'France\'s first TGV, 1981: a power car at each end and articulated trailers between them, in the orange of the Paris-Lyon line. It set a world record of 380 km/h. Top speed 270 km/h.',vmax:75.0,acc:.9,brk:1.5,dial:300,sp:90,pw:100},
+ {id:'ice3',cat:'passenger',fit:'highspeed',wagons:6,name:'Siemens/Bombardier Class 403 "ICE 3"',type:'High-speed train',blurb:'Germany\'s ICE 3, 2000: eight cars with the motors spread under every other one, strong enough for the 4% hills between Cologne and Frankfurt. The driver sits under a great egg of glass. Top speed 300 km/h.',vmax:83.33,acc:1.0,brk:1.6,dial:330,sp:100,pw:100},
  {id:'shinkansen',cat:'passenger',fit:'highspeed',wagons:6,name:'Hitachi/Kawasaki Shinkansen 500 Series',type:'Bullet train',blurb:'JR West\'s 500 series: a 15 m kingfisher-beak nose, a round body and a fighter-jet cockpit. Top speed 300 km/h.',vmax:83.33,acc:1.0,brk:1.6,dial:320,sp:100,pw:100}];
 const JOBS=[
  {id:'logging',cat:'freight',eng:'gp9',engs:['gp9'],name:'Vancouver Island Log Run',kind:'freight',car:'logcar',cargo:'logs',yard:true,shed:true,
@@ -78,6 +79,8 @@ const JOBS=[
   blurb:'Chicago\'s elevated railway, from Kimball over the rooftops and back porches of the North Side, across the river and right round the Loop between the skyscrapers, then home again.'},
  {id:'tgvalpes',cat:'passenger',fit:'highspeed',eng:'tgv',engs:['tgv'],name:'TGV Paris to the Alps',kind:'metro',car:'coach',
   blurb:'From Paris Gare de Lyon across the farmland of Burgundy and over the Saône viaduct to the junction. Set the points: straight on climbs into the snowy Alps to Bourg-Saint-Maurice, the other way runs down to Lyon Part-Dieu.'},
+ {id:'cologne',cat:'passenger',fit:'highspeed',eng:'ice3',engs:['ice3'],pull:1.7,name:'ICE Cologne to Frankfurt',kind:'metro',car:'coach',
+  blurb:'Germany\'s fastest line. Out of Cologne under the cathedral and over the Rhine on the Hohenzollern Bridge, then up and down over the Westerwald and the Taunus beside the motorway, tunnel after tunnel at 300 km/h, past the airport and into Frankfurt under the bank towers.'},
  {id:'melbourne',cat:'tram',eng:'wclass',engs:['wclass','zclass','gclass'],name:'Melbourne City Circle',kind:'loop',car:'coach',first:'Flinders Street Station',
   blurb:'Round Melbourne\'s CBD on the free City Circle: Flinders Street Station, Docklands, Melbourne Central, the State Library and Parliament House. Stop at the red lights, and watch for the traffic crossing your path.'},
  {id:'sanfrancisco',cat:'tram',eng:'cablecar',engs:['cablecar'],name:'Powell-Hyde Cable Car',kind:'loop',car:'coach',first:'Powell & Market',
@@ -543,7 +546,7 @@ function buildWorld(job){freeRL(RL);RL={b:[],v:[],t:[]};STATIC.length=0;TREES=[]
   if(SC.water>-50){const g=new GB();const cx=GX0+GNX*TST/2,cz=GZ0+GNZ*TST/2;const WE=Math.max(9000,GNX*TST/2+2000,GNZ*TST/2+2000);g.add({p:[-1,0,-1,1,0,-1,1,0,1,-1,0,1].map((v,i)=>i%3===1?0:v*WE),n:[0,1,0,0,1,0,0,1,0,0,1,0],i:[0,2,1,0,3,2]},{at:[cx,SC.water,cz]});WATER=g.mesh({water:true,cast:false,col:lin(SC.water3||0x14404a),sh:lin(SC.wshallow||0x4a8a7a)})}
   for(const st of SC.stations||[])buildStation(st)
   if(SC.decorate)SC.decorate(R);
-  if(SC.bed)SC.bed();else buildTrackBed();buildBridges();buildTunnels();WIRES=job.eng==='electric'||job.eng==='class710'||job.eng==='shinkansen'||job.eng==='tgv'||job.eng==='re460';if(WIRES)buildWires();
+  if(SC.bed)SC.bed();else buildTrackBed();buildBridges();buildTunnels();WIRES=job.eng==='electric'||job.eng==='class710'||job.eng==='shinkansen'||job.eng==='tgv'||job.eng==='ice3'||job.eng==='re460';if(WIRES)buildWires();
   if(SC.rocks)buildRocks(SC.rocks,R);buildTrees(SC.trees,R);for(const o of occupied)clearGrassDisc(o[0],o[1],o[2]*.7);
   buildPeople(R);
   const W=GNX+1,hd=new Float32Array(W*(GNZ+1)*4);for(let k=0;k<W*(GNZ+1);k++){hd[k*4]=HF[k];hd[k*4+1]=GRASSW[k];hd[k*4+2]=DTF[k];hd[k*4+3]=0}

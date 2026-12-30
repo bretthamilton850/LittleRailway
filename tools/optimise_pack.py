@@ -6,8 +6,9 @@
 
 usage: optimise_pack.py godot/data/<name>   (rewrites <name>.json and <name>.bin)
 """
-import json, sys, zlib
+import json, sys
 import numpy as np
+from packing import pack, unpack
 
 KINDS = {'v3': (np.float32, 3), 'v2': (np.float32, 2), 'f32': (np.float32, 1), 'i32': (np.int32, 1), 'c8': (np.uint8, 4)}
 GEO = ('p', 'n', 'c', 'm', 'u', 'i')
@@ -32,13 +33,13 @@ class Pack:
     def get(self, rec):
         o, z, raw, cnt, kind = rec
         dt, w = KINDS[kind]
-        a = np.frombuffer(zlib.decompress(self.bin[int(o):int(o) + int(z)]), dtype=dt)
+        a = np.frombuffer(unpack(self.bin[int(o):int(o) + int(z)]), dtype=dt)
         return a.reshape(-1, w) if w > 1 else a
 
     def put(self, a, kind):
         """new data goes on the end of the old bin; the final remap copies whatever is still used into a fresh one"""
         raw = np.ascontiguousarray(a).tobytes()
-        z = zlib.compress(raw, 6)
+        z = pack(raw)
         rec = [len(self.bin), len(z), len(raw), len(raw) // {'v3': 12, 'v2': 8, 'f32': 4, 'i32': 4, 'c8': 4}[kind], kind]
         self.bin += z
         return rec

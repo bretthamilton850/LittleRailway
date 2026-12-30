@@ -136,7 +136,7 @@ func set_propel(on: bool) -> void:
 			ahead += v.len + 0.5
 
 ## trains with a driving cab at the far end too: a power car, a second end car or the Re 460's Bt driving trailer
-const PUSH_PULL := ["shinkansen", "hst", "zero", "re460", "tgv", "class710", "cta7000"]
+const PUSH_PULL := ["shinkansen", "hst", "zero", "re460", "tgv", "class710", "cta7000", "ice3"]
 
 var grip: Node3D = null   # the cable car's grip lever (Cabs.cc_grip)
 
@@ -165,7 +165,7 @@ func build(job: Dictionary) -> void:
 	var ci := 0
 	for c in job.cars:
 		if c == "coach":
-			keys.append("coach|%s|%d" % [id, mini(ci, 1) if id == "jupiter" else ci % 2])   # the Jupiter: a baggage car, then coaches
+			keys.append("coach|%s|%d" % [id, mini(ci, 1) if id == "jupiter" else (int(ci == 0 or ci == job.cars.size() - 1) if id == "ice3" else ci % 2)])   # the Jupiter: a baggage car, then coaches; the ICE 3: a pantograph on the second car from each end
 			ci += 1
 		else:
 			keys.append(c)

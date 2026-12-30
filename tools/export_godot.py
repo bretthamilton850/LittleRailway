@@ -5,11 +5,12 @@ This script loads them (models/export.html) in headless Chromium, captures the g
 and writes godot/data/*.json + *.bin (+ textures as PNG), which the Godot game loads at runtime.
 
 Usage:  python3 tools/export_godot.py [vehicles] [route ...]   (no names: everything)
-        needs pip install playwright numpy scipy pillow; playwright install chromium
+        needs pip install playwright numpy scipy pillow zstandard; playwright install chromium
         (or set CHROME to an installed Chrome or Chromium)
 """
-import asyncio, base64, json, os, sys, struct, zlib
+import asyncio, base64, json, os, sys, struct
 import numpy as np
+from packing import pack
 from playwright.async_api import async_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -94,6 +95,7 @@ window.__EXP=function(kind,arg){
     vs['cta7000']=V(ctaCar());vs['rearcab_cta7000']=V(flipV(ctaCar()));for(const i of[0,1])vs['coach|cta7000|'+i]=V(buildCar('coach','cta7000',i));   // every other car turned round: they run in pairs, back to back
     vs['remodelado']=V(buildRemodelado());
     vs['jupiter']=V(buildJupiter());vs['tender_jupiter']=V(buildJupiterTender());for(const i of[0,1])vs['coach|jupiter|'+i]=V(buildCar('coach','jupiter',i));   // 0 the baggage and mail car, 1 the day coaches
+    ICE_A=null;vs['ice3']=V(ice3Car(true));vs['rearcab_ice3']=V(flipV(ice3Car(true)));for(const i of[0,1])vs['coach|ice3|'+i]=V(buildCar('coach','ice3',i));   // 1 with a pantograph
     out={vehicles:vs,engines:ENGINES,jobs:JOBS};
   }
   out.meshes=meshes;out.textures=texs;
@@ -109,14 +111,14 @@ def arr(bin_, rec, dt):
     return np.frombuffer(bin_, dtype=dt, count=n, offset=o)
 
 class Writer:
-    """Collects zlib-compressed arrays into one .bin; records are [offset, compressed size, raw size, count, kind].
+    """Collects packed arrays (packing.py) into one .bin; records are [offset, compressed size, raw size, count, kind].
     kinds: v3 / v2 / f32 / i32 (raw little-endian), c8 (RGBA8, turned into Colors by Godot's Image conversion)."""
     def __init__(self): self.parts = []; self.off = 0; self.cache = {}
     def put(self, a, kind):
         a = np.ascontiguousarray(a); raw = a.tobytes()
         key = (kind, hash(raw), len(raw))
         if key in self.cache: return self.cache[key]
-        z = zlib.compress(raw, 6); o = self.off
+        z = pack(raw); o = self.off
         self.parts.append(z); self.off += len(z)
         cnt = {'v3': len(raw) // 12, 'v2': len(raw) // 8, 'f32': len(raw) // 4, 'i32': len(raw) // 4, 'c8': len(raw) // 4}[kind]
         rec = [o, len(z), len(raw), cnt, kind]; self.cache[key] = rec
@@ -252,7 +254,7 @@ def finish(name, js, bin_, world):
 async def main():
     os.makedirs(OUT, exist_ok=True)
     only = sys.argv[1:]
-    jobs = ['vehicles', 'logging', 'scotsman', 'mining', 'mountain', 'sydney', 'shinkansen', 'coal', 'melbourne', 'highlands', 'sanfrancisco', 'rathole', 'london', 'chicago', 'tgvalpes', 'indianpacific', 'capitol', 'century', 'superchief', 'gotthard', 'overland', 'lisboa', 'pacific']
+    jobs = ['vehicles', 'logging', 'scotsman', 'mining', 'mountain', 'sydney', 'shinkansen', 'coal', 'melbourne', 'highlands', 'sanfrancisco', 'rathole', 'london', 'chicago', 'tgvalpes', 'indianpacific', 'capitol', 'century', 'superchief', 'gotthard', 'overland', 'lisboa', 'pacific', 'cologne']
     bad = [j for j in only if j not in jobs]
     if bad: sys.exit(f'unknown part {bad}; choose from {jobs}')
     async with async_playwright() as p:

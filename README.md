@@ -14,6 +14,7 @@ Pick passenger, freight or tram, flick through the engines, and drive one: load 
 | | B&O 51 / J-3a Hudson | The Chicago Limiteds (to Washington / to New York) |
 | | F7 "Warbonnet" | Super Chief (Chicago to Los Angeles) |
 | | Central Pacific 60 "Jupiter" | The Pacific Railroad (Sacramento to Promontory) |
+| | Siemens/Bombardier "ICE 3" | ICE Cologne to Frankfurt |
 | | NR27 | Indian Pacific (Perth to Sydney) |
 | | Waratah A set | Sydney T1 North Shore Line |
 | | Class 710 | London, Liverpool Street to Chingford |
@@ -74,7 +75,7 @@ The game starts on **Low**. Medium and High are in the pause menu.
 Edit the model or route in `models/`, then bake it and check the platforms:
 
 ```bash
-pip install playwright numpy scipy pillow
+pip install playwright numpy scipy pillow zstandard
 playwright install chromium        # or set CHROME=/path/to/chrome to use an installed Chrome
 python3 tools/export_godot.py vehicles <route>
 python3 tools/check_platforms.py

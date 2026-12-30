@@ -10,8 +10,9 @@ the baked .bin, so any route can be done without exporting it again; export_godo
 <route>_glow.json: {"n": how many, "d": [x, y, z, red, green, blue, size, light, ...]}, x y z and size in tenths of a metre,
 colours 0-255, light e x 10. Lamps closer together than a metre and a half count as one.
 """
-import glob, json, os, sys, zlib
+import glob, json, os, sys
 import numpy as np
+from packing import unpack
 
 DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'godot', 'data')
 E_MIN, SIZE_MAX, NEAR = 0.28, 2.6, 1.5
@@ -20,7 +21,7 @@ KT = {'v3': (np.float32, 3), 'v2': (np.float32, 2), 'f32': (np.float32, 1), 'i32
 
 def arr(b, rec):
     dt, k = KT[rec[4]]
-    a = np.frombuffer(zlib.decompress(b[rec[0]:rec[0] + rec[1]]), dt)
+    a = np.frombuffer(unpack(b[rec[0]:rec[0] + rec[1]]), dt)
     return a.reshape(-1, k) if k > 1 else a
 
 

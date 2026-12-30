@@ -101,7 +101,7 @@ func start(job_id: String, eng_id := "") -> void:
 	LR.jobs = jobs
 	add_child(jobs)
 	game.start(job)
-	hud.apply_theme({"shinkansen": "electric", "tgv": "electric", "bigboy": "steam", "hst": "diesel", "dda40x": "diesel", "gp9": "diesel", "f7": "diesel", "nrclass": "diesel", "gp40": "diesel", "ea": "diesel", "qj": "steam", "hudson": "steam", "black5": "steam", "jupiter": "steam", "zero": "electric", "re460": "electric", "fortescue": "electric", "class710": "electric", "cta7000": "electric", "wclass": "electric", "zclass": "electric", "gclass": "electric", "cablecar": "diesel", "remodelado": "electric"}.get(LR.eng.id, LR.eng.id))
+	hud.apply_theme({"shinkansen": "electric", "tgv": "electric", "ice3": "electric", "bigboy": "steam", "hst": "diesel", "dda40x": "diesel", "gp9": "diesel", "f7": "diesel", "nrclass": "diesel", "gp40": "diesel", "ea": "diesel", "qj": "steam", "hudson": "steam", "black5": "steam", "jupiter": "steam", "zero": "electric", "re460": "electric", "fortescue": "electric", "class710": "electric", "cta7000": "electric", "wclass": "electric", "zclass": "electric", "gclass": "electric", "cablecar": "diesel", "remodelado": "electric"}.get(LR.eng.id, LR.eng.id))
 	hud.build_mini()
 	jobs.start(job)
 	hud.set_lever(0)
@@ -200,7 +200,7 @@ func to_menu() -> void:
 	hud.hide_action()
 	menu.visible = true
 	menu.step = 0
-	menu.cat_id = menu._job(menu.job_id).cat
+	menu.cat_id = menu.group_of(menu.eng_id)
 	menu.render()
 
 func _notification(what: int) -> void:

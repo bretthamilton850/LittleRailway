@@ -67,7 +67,7 @@ func setup(d: Dictionary) -> void:
 		if l.loop:
 			L += Vector2(p[0].x - p[p.size() - 1].x, p[0].z - p[p.size() - 1].z).length()
 		lanes.append({"p": p, "cum": cum, "L": L, "loop": bool(l.loop), "xs": l.xs, "join": l.join, "cars": [], "spawn_t": randf() * 6.0,
-			"tram": bool(l.get("tram", false)), "train": bool(l.get("train", false)), "gap": float(l.get("gap", 0.0)), "stops": l.get("stops", []), "next": l.get("next", null), "mix": bool(l.get("mix", false))})
+			"tram": bool(l.get("tram", false)), "train": bool(l.get("train", false)), "gap": float(l.get("gap", 0.0)), "v": float(l.get("v", 0.0)), "stops": l.get("stops", []), "next": l.get("next", null), "mix": bool(l.get("mix", false))})
 	_car_meshes()
 	_lamps()
 	ground = StaticBody3D.new()
@@ -221,6 +221,11 @@ func populate() -> void:
 					d0 += 500.0 + randf() * 200.0
 			elif L.mix:   # the other track: more 28s, and the cars that share it
 				_fill_mix(L)
+			elif L.v > 0.0:   # a main line's other track: a train every few kilometres, at speed
+				var dt := 1500.0 + randf() * 2500.0
+				while dt < L.L - 1500.0:
+					_spawn_tram(L, dt).v = L.v * 0.9
+					dt += 6500.0 + randf() * 2000.0
 			else:
 				_spawn_tram(L, 60.0 + randf() * (L.L - 300.0))
 			L.spawn_t = 20.0 + randf() * 40.0
@@ -231,7 +236,7 @@ func populate() -> void:
 			if not L.loop and randf() < 0.4:
 				d += step
 				continue
-			_spawn(L, d, VMAX * 0.6)
+			_spawn(L, d, (L.v if L.v > 0.0 else VMAX) * 0.6)
 			d += step * (0.7 + randf() * 0.7)
 
 ## a track shared by trams and cars: a tram every 300 m or so, three or four cars between
@@ -260,7 +265,7 @@ func _spawn(L: Dictionary, d: float, v: float) -> Dictionary:
 		gl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		n.add_child(gl)
 	add_child(n)
-	var c := {"lane": L, "d": d, "v": v, "len": m[2], "node": n, "vmax": VMAX * (0.85 + randf() * 0.25), "wait": 0.0, "honk": 0.0, "pos": Vector3.ZERO, "fw": Vector3.FORWARD, "acc": 0.0, "far": false, "id": made}
+	var c := {"lane": L, "d": d, "v": v, "len": m[2], "node": n, "vmax": (L.v if L.v > 0.0 else VMAX) * (0.85 + randf() * 0.25), "wait": 0.0, "honk": 0.0, "pos": Vector3.ZERO, "fw": Vector3.FORWARD, "acc": 0.0, "far": false, "id": made}
 	made += 1
 	L.cars.append(c)
 	cars.append(c)
@@ -290,7 +295,7 @@ func _spawn_tram(L: Dictionary, d: float) -> Dictionary:
 	add_child(n)
 	var g: bool = keys[0] == "gclass"
 	var c := {"lane": L, "d": d + tot, "v": 0.0, "len": tot, "node": n, "secs": secs, "tram": true,
-		"vmax": (15.0 if L.train else (12.5 if g else (9.0 if pitch else 11.5))) * (0.9 + randf() * 0.15), "wait": 0.0, "honk": 0.0, "pos": Vector3.ZERO, "fw": Vector3.FORWARD,
+		"vmax": L.v if L.v > 0.0 else (15.0 if L.train else (12.5 if g else (9.0 if pitch else 11.5))) * (0.9 + randf() * 0.15), "wait": 0.0, "honk": 0.0, "pos": Vector3.ZERO, "fw": Vector3.FORWARD,
 		"dwell": 0.0, "served": -1e9, "rev": false, "term": 0.0, "acc": 0.0, "far": false, "id": made}
 	made += 1
 	L.cars.append(c)
@@ -327,7 +332,7 @@ func _terminus(c: Dictionary, L: Dictionary, cam: Vector3, dt: float) -> void:
 	for o in N.cars:
 		if o.d - o.len < c.len + 6.0:
 			return
-	if c.pos.distance_to(cam) < 70.0 and c.term < 120.0:
+	if c.pos.distance_to(cam) < (700.0 if L.v > 50.0 else 70.0) and c.term < 120.0:
 		return
 	_drop(L.cars, c)
 	c.lane = N
@@ -554,7 +559,7 @@ func tick(dt: float) -> void:
 		if c.acc > 0.0:
 			continue   # not its turn: it hasn't moved
 		var d2: float = c.pos.distance_squared_to(cam)
-		c.far = d2 > FAR * FAR and c.pos.distance_squared_to(tram) > FAR * FAR
+		c.far = d2 > FAR * FAR and not (c.lane.v > 50.0 and d2 < 1200.0 * 1200.0) and c.pos.distance_squared_to(tram) > FAR * FAR
 		if c.node.visible != (d2 < 600.0 * 600.0):
 			c.node.visible = not c.node.visible
 		if c.node.visible:

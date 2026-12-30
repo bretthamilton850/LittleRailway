@@ -912,3 +912,17 @@ func uc_press() -> void:
 ## the sounds played so far, by name
 func plays() -> Dictionary:
 	return LR.sfx.plays
+
+## where the line is tightest: the speeds (km/h) that would throw a train off, the lowest in every `step` metres
+func limits(step: float) -> Array:
+	var out := []
+	var s := 0.0
+	while s < tr.L:
+		var lo := 9999.0
+		var d := 0.0
+		while d < step:
+			lo = minf(lo, LR.derail.off_v(minf(s + d, tr.L)) * 3.6)
+			d += 5.0
+		out.append(int(lo))
+		s += step
+	return out

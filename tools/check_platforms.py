@@ -7,8 +7,9 @@ in godot/data, so run tools/export_godot.py first.
 
     python3 tools/check_platforms.py
 """
-import json, os, sys, zlib
+import json, os, sys
 import numpy as np
+from packing import unpack
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, 'godot', 'data')
@@ -36,7 +37,7 @@ def train_len(V, eng, car, n):
         keys.append('booster_ea')
     elif eng == 'gclass':
         keys.append('gmid_gclass')
-    keys += [('coach|%s|%d' % (eng, min(k, 1) if eng == 'jupiter' else k % 2)) if car == 'coach' else car for k in range(n)]
+    keys += [('coach|%s|%d' % (eng, min(k, 1) if eng == 'jupiter' else int(k in (0, n - 1)) if eng == 'ice3' else k % 2)) if car == 'coach' else car for k in range(n)]
     if eng == 'electric':
         keys.append('rearcab')
     elif ('rearcab_' + eng) in V:
@@ -47,7 +48,7 @@ def train_len(V, eng, car, n):
 def load_arr(name, rec, cols=1):
     o, nz, nraw, cnt, kind = rec
     with open(os.path.join(DATA, name + '.bin'), 'rb') as f:
-        f.seek(o); raw = zlib.decompress(f.read(nz))
+        f.seek(o); raw = unpack(f.read(nz))
     a = np.frombuffer(raw, dtype=np.float32)
     return a.reshape(-1, cols) if cols > 1 else a
 

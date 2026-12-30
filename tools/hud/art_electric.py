@@ -133,6 +133,34 @@ class TGV:
     def horn():
         plate(rect(9, 112, 2, 0, PY + 70), 2.4, 4, leather(0x7a4a2c), .8); [plate(rect(.7, 112, .3, x, PY + 70), .4, 6.2, paint(0xd8b088, .6), .1) for x in (-3.2, 3.2)]; A = metal(0xd4d8db, .16, .1); torus(8, 2, (0, PY + 13, 7), A, s=(1.1, .9, 1)); plate(rect(76, 24, 11, 0, PY - 5), 13, 3, leather(0x3a241a), 5.4); plate(rect(58, 13, 4, 0, PY - 5), 1.6, 15.6, paint(0xd8641e, .22, .8), .6); text('HORN', 7.6, 0, PY - 5, 17.2, paint(0xfff2dc, .4, .2), 'Inter:bold', .5, w=1.1)
 
+@engine('ice3', max=330, rect=[214, 122], piv=[66, 61], nrect=[110, 110], a0=-135, a1=135, digits=[dict(x=66, y=88, s=11, c='#12301e', a='c', f='sans', top=1)], lamps=[dict(k='thr', x=138, y=101, r=3.6, c='#7dff8a'), dict(k='brk', x=151, y=101, r=3.6, c='#ff5038')],
+        words=[dict(k='dir', x=170, y=30, s=8, c='#cfe6ff', t=['VORWÄRTS', 'RÜCKWÄRTS']), dict(k='pw', x=149, y=66, s=11, c='#9affb0'), dict(k='br', x=190, y=66, s=11, c='#ffa080')])
+class ICE3:
+    """The ICE 3, 2000: a dark panel leaning out of a pale curved desk, a black dial, rows of coloured lamps, one red stripe"""
+    def gauge():
+        D = plastic(0xaab0bc, .4); K = plastic(0x343a42, .5); g = 'Inter:medium'; plate([(-106, -54), (-100, -59), (0, -61), (100, -59), (106, -54), (106, 44), (96, 56), (0, 61), (-96, 56), (-106, 44)], 8, -3, D, 3.4)
+        plate([(-99, -47), (0, -51), (99, -47), (99, 42), (91, 50), (0, 54), (-91, 50), (-99, 42)], 2.4, 4.4, K, 1); p = Paper(98, 98, '#0b0c0e'); scale(p, 49, 49, 45.6, 330, -135, 135, 30, 3, '#ffffff', 6.2, g, (6.4, 1.4), (3.4, .7), 6.8); p.arc(49, 49, 47.4, 2, 110.5, 135, '#e0382c'); p.text('km/h', 49, 63, 4.2, '#aeb6c0', g); p.box(33, 69, 32, 13, '#a9c9a4', 1.6, '#5c6470', .8)
+        face(p.save(), 98, 98, 7, dict(rough=.12, coat=.4, emit=.25), True, x=-41, y=0); lathe([(48.6, 6), (48.6, 10), *arc(48.6, 10, 53, 6.6, -1.4), (53, 6)], plastic(0x15171a, .3), (-41, 0, 0), n=128)
+        q = Paper(82, 24, '#0a1c34'); q.text('RICHTUNG', 41, 5.4, 3, '#7f9cc4', g); face(q.save(), 82, 24, 7.6, dict(rough=.1, coat=.3, emit=.5), x=63, y=32, r=2)
+        for x, t in ((42, 'ZUGKRAFT'), (84, 'BREMSE')): q = Paper(39, 26, '#0a1c34'); q.text(t, 19.5, 5.2, 3, '#7f9cc4', g); face(q.save(), 39, 26, 7.6, dict(rough=.1, coat=.3, emit=.5), x=x, y=-2, r=2)
+        C = (0xd8281e, 0xf0c428, 0x3a6ad8, 0xe8ecee, 0x2ea85a, 0x5c6470)
+        for j in range(2): [cyl(2.7, 1.8, (27 + 8 * k, -23 - 8 * j, 6.8), lens(C[(k * 5 + j * 3) % 6], .8 if (k + j) % 3 == 0 else .1)) for k in range(10)]
+        [lamp_seat(x, -40, 6.8, plastic(0x15171a), 4.4) for x in (31, 44)]; plate(rect(44, 3, 1, 76, -40), 1, 6.8, paint(0xe0322a, .2, .8), .3)
+    def needle(): hand(paint(0xf4f6f8, .3, .4), 39, 2.8, 11, 'taper', plastic(0x202226), 7)
+    def lever():
+        slotted(rect(80, 187, 20), 7, plastic(0xaab0bc, .4), 12, 4); K = plastic(0x343a42, .5); plate(rect(23, 172, 5, 26, 0), 1.6, 7, K, .6); w = paint(0xf0f2f4, .4, .2)
+        for k, t in enumerate(N4): text(str(k * 25), 7.2, 27, LY(t), 8.6, w, 'Inter:bold', .4); plate(rect(6, 1.4, .4, 12, LY(t)), .6, 7, K, .1)
+        [text(c, 5.6, -26, 40 - 11 * i, 7, K, 'Inter:bold', .4) for i, c in enumerate('ZUGKRAFT')]; plate(rect(3, 168, 1, -35, 0), .8, 7, paint(0xe0322a, .2, .8), .2)
+    def handle():   # the grey ball on its stem
+        plate(rect(26, 34, 5), 5, 5, plastic(0xc4c9d0, .35), 1.8); lathe([(0, 9), (7, 9), (5, 14), (4.6, 20), (0, 20)], metal(0xc8ccd0, .2, .1)); ball(17.5, (0, 0, 27), plastic(0x7c838e, .28)); torus(9, .7, (0, 0, 41.8), plastic(0x5c636e))
+    def brake(on):   # the wedge-handled lever on its notched quarter circle
+        plate(rect(94, 94, 22), 7, 0, plastic(0xaab0bc, .4), 3.4); K = plastic(0x343a42, .5); lathe([(0, 6.6), (39, 6.6), (39, 8), (0, 8)], K); w = paint(0xf0f2f4, .4, .2); text('BRAKE', 7.8, 0, -25, 8, w, 'Inter:bold', .4, w=1.1)
+        for k in range(11): b = math.radians(-65 + 13 * k); cyl(1.1, 1, (34 * math.sin(b), 34 * math.cos(b), 8), glow(0xff5038, .8) if on and k > 6 else w)
+        a = math.radians(-55 if not on else 55); d = Vector((math.sin(a), math.cos(a))); n = Vector((d.y, -d.x)); tube([(0, 0, 12), (*(d * 12), 17), (*(d * 20), 18)], 4, metal(0xc8ccd0, .2, .1)); lathe([(0, 8), (12, 8), (11, 14), (0, 15)], plastic(0x15171a))
+        P = [d * 14 + n * 6, d * 34 + n * 10, d * 38 + n * 7, d * 38 - n * 7, d * 34 - n * 10, d * 14 - n * 6]; plate([(q.x, q.y) for q in P[::-1]], 11, 13, glow(0xf03426, .6) if on else plastic(0x7c838e, .3), 3.6); P = [d * 26 + n * 6, d * 31 + n * 7.4, d * 31 - n * 7.4, d * 26 - n * 6]; plate([(q.x, q.y) for q in P[::-1]], .8, 23.8, paint(0xe0322a, .2, .8), .2)
+    def horn():
+        tube([(0, 80, 6), (0, PY + 16, 6)], 2.4, plastic(0x343a42), smooth=False); plate([(-39, PY + 4), (-34, PY + 10), (0, PY + 13), (34, PY + 10), (39, PY + 4), (37, PY - 12), (30, PY - 17), (-30, PY - 17), (-37, PY - 12)], 13, 3, plastic(0xd2d6dc, .3), 5); plate(rect(62, 3.4, 1, 0, PY + 5), 1, 15.6, paint(0xe0322a, .2, .8), .2); text('HORN', 9, 0, PY - 5.6, 15.8, plastic(0x343a42), 'Inter:bold', .5, w=1.2)
+
 @engine('re460', max=240, rect=[214, 122], piv=[84, 61], nrect=[108, 108], a0=-144, a1=144, digits=[dict(x=84, y=61, s=9.5, c='#101418', a='c', f='sans', top=1)], arcs=[dict(k='spd', x=84, y=61, r=51.6, w=4.4, c='#c8ccd2', over='#ff3a2e')], bars=[dict(k='thr', x=14, y=20, w=8, h=82, n=16, c='#5fa8ff', off='#1a2634', vert=1)],
         words=[dict(k='dir', x=176, y=34, s=7, c='#ffffff', t=['VORWÄRTS', 'RÜCKWÄRTS']), dict(k='pw', x=176, y=61, s=11, c='#5fa8ff'), dict(k='br', x=176, y=88, s=11, c='#ff8a78')])
 class Re460:
