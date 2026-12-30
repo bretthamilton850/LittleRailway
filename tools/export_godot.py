@@ -96,6 +96,8 @@ window.__EXP=function(kind,arg){
     vs['remodelado']=V(buildRemodelado());
     vs['jupiter']=V(buildJupiter());vs['tender_jupiter']=V(buildJupiterTender());for(const i of[0,1])vs['coach|jupiter|'+i]=V(buildCar('coach','jupiter',i));   // 0 the baggage and mail car, 1 the day coaches
     ICE_A=null;vs['ice3']=V(ice3Car(true));vs['rearcab_ice3']=V(flipV(ice3Car(true)));for(const i of[0,1])vs['coach|ice3|'+i]=V(buildCar('coach','ice3',i));   // 1 with a pantograph
+    delete E5_A.e5;vs['e5']=V(e5Car(E5S,true));vs['rearcab_e5']=V(flipV(e5Car(E5S,true)));for(const i of[0,1])vs['coach|e5|'+i]=V(buildCar('coach','e5',i));   // 1 with a pantograph
+    delete E5_A.e6;vs['e6']=V(e5Car(E6S,true));vs['rearcab_e6']=V(flipV(e5Car(E6S,true)));for(const i of[0,1])vs['coach|e6|'+i]=V(buildCar('coach','e6',i));   // the E6 coupled behind it
     out={vehicles:vs,engines:ENGINES,jobs:JOBS};
   }
   out.meshes=meshes;out.textures=texs;
@@ -254,7 +256,7 @@ def finish(name, js, bin_, world):
 async def main():
     os.makedirs(OUT, exist_ok=True)
     only = sys.argv[1:]
-    jobs = ['vehicles', 'logging', 'scotsman', 'mining', 'mountain', 'sydney', 'shinkansen', 'coal', 'melbourne', 'highlands', 'sanfrancisco', 'rathole', 'london', 'chicago', 'tgvalpes', 'indianpacific', 'capitol', 'century', 'superchief', 'gotthard', 'overland', 'lisboa', 'pacific', 'cologne']
+    jobs = ['vehicles', 'logging', 'scotsman', 'mining', 'mountain', 'sydney', 'shinkansen', 'coal', 'melbourne', 'highlands', 'sanfrancisco', 'rathole', 'london', 'chicago', 'tgvalpes', 'indianpacific', 'capitol', 'century', 'superchief', 'gotthard', 'overland', 'lisboa', 'pacific', 'cologne', 'tohoku']
     bad = [j for j in only if j not in jobs]
     if bad: sys.exit(f'unknown part {bad}; choose from {jobs}')
     async with async_playwright() as p:

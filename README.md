@@ -14,6 +14,7 @@ Pick passenger, freight or tram, flick through the engines, and drive one: load 
 | | B&O 51 / J-3a Hudson | The Chicago Limiteds (to Washington / to New York) |
 | | F7 "Warbonnet" | Super Chief (Chicago to Los Angeles) |
 | | Central Pacific 60 "Jupiter" | The Pacific Railroad (Sacramento to Promontory) |
+| | Hitachi/Kawasaki E5 Series "Hayabusa", with an E6 | The Hayabusa: Tokyo to Hokkaido |
 | | Siemens/Bombardier "ICE 3" | ICE Cologne to Frankfurt |
 | | NR27 | Indian Pacific (Perth to Sydney) |
 | | Waratah A set | Sydney T1 North Shore Line |

@@ -166,7 +166,7 @@ class MB:
 			if cheap:
 				tm.set_shader_parameter("flat_lit", 1.0)
 				tm.set_shader_parameter("proc_far", 0.0)
-			tm.set_shader_parameter("tex", Cabs._gp40_atlas() if Cabs.own_atlas == "gp40" else (Cabs._fb_atlas() if Cabs.own_atlas == "fortescue" else (Cabs._ct7_atlas() if Cabs.own_atlas == "cta7000" else (Cabs._ice_atlas() if Cabs.own_atlas == "ice3" else Cabs.atlas()))))
+			tm.set_shader_parameter("tex", Cabs._gp40_atlas() if Cabs.own_atlas == "gp40" else (Cabs._fb_atlas() if Cabs.own_atlas == "fortescue" else (Cabs._ct7_atlas() if Cabs.own_atlas == "cta7000" else (Cabs._ice_atlas() if Cabs.own_atlas == "ice3" else (Cabs._e5_atlas() if Cabs.own_atlas in ["e5", "e6"] else Cabs.atlas())))))
 			tm.set_shader_parameter("use_tex", true)
 			tm.set_shader_parameter("indoor", 1.0)
 			m.surface_set_material(1, tm)
@@ -686,6 +686,9 @@ static func build(id: String, eye: Vector3) -> MeshInstance3D:
 		"tgv": _tgv(mb, eye)
 		"class710": _class710(mb, eye)
 		"ice3": _ice3(mb, eye)
+		"e5", "e6":
+			_e5s = E5_SET[id]
+			_e5(mb, eye)
 		"cta7000": _cta7000(mb, eye)
 		"nrclass": _nrclass(mb, eye)
 		"ea": _ea(mb, eye)
@@ -728,6 +731,14 @@ static func build(id: String, eye: Vector3) -> MeshInstance3D:
 	if id == "ice3":   # the bonnet seen over the dash
 		var nb := MB.new()
 		_ice3_nose(nb)
+		var nm := MeshInstance3D.new()
+		nm.mesh = nb.mesh_outdoor()
+		(nm.mesh.surface_get_material(0) as ShaderMaterial).set_shader_parameter("indoor", 1.0)
+		nm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.add_child(nm)
+	if id == "e5" or id == "e6":   # the long nose ahead of the glass
+		var nb := MB.new()
+		_e5_nose(nb)
 		var nm := MeshInstance3D.new()
 		nm.mesh = nb.mesh_outdoor()
 		(nm.mesh.surface_get_material(0) as ShaderMaterial).set_shader_parameter("indoor", 1.0)
@@ -6038,6 +6049,398 @@ static func _cta7000(mb: MB, e: Vector3) -> void:
 	mb.box(sp + Vector3(0, 0.5, 0.02), Vector3(0.46, 0.09, 0.44), 0xa8704a, 0.55)
 	mb.box(sp + Vector3(0, 0.88, -0.24), Vector3(0.44, 0.5, 0.08), 0xa8704a, 0.55, 0, 0, 0, Basis(Vector3.RIGHT, -0.14))
 	mb.box(Vector3(e.x, fl + 0.12, zf - 0.6), Vector3(0.6, 0.03, 0.3), 0x16181a, 0.8, 0, 0, 0.2, Basis(Vector3.RIGHT, -0.35))
+
+# ---------- the E5 "Hayabusa" (and the E6 coupled to it) ----------
+static var _e5_tex: ImageTexture
+const A_5ATC := Rect2(0, 0, 0.5, 0.375)         # the driving screen: speed on its arc, the ATC's limit, power and brake
+const A_5TIMS := Rect2(0.5, 0, 0.5, 0.375)      # the train's own screen: its cars, their doors and motors
+const A_5TIME := Rect2(0, 0.375, 0.32, 0.25)    # the timetable screen
+const A_5KEYS := Rect2(0.32, 0.375, 0.36, 0.25) # the keypad panel on the side console
+const A_5AIR := Rect2(0.68, 0.375, 0.16, 0.16)  # the brake pipe's gauge
+const A_5SW := Rect2(0.68, 0.545, 0.32, 0.08)   # a row of push buttons
+const A_5CLOTH := Rect2(0, 0.64, 0.36, 0.36)    # the seat's grey corduroy
+const A_5U2 := Rect2(0.4, 0.66, 0.2, 0.1)       # the set's number on the panel over the glass
+const A_5FLOOR := Rect2(0.64, 0.64, 0.36, 0.36) # the speckled floor
+const A_5PLATE := Rect2(0.4, 0.8, 0.2, 0.08)    # small printed plates
+## e5.js E5S and E6S: P the roof line, WP the plan, Q how much of the arrow-line section, C0 C1 C2 the canopy, T the tip, W the width
+const E5_SET := {
+	"e5": {"P": [[0.0, 1.15], [0.04, 1.42], [0.15, 1.66], [0.4, 1.88], [0.9, 2.06], [1.8, 2.22], [3.0, 2.36], [4.5, 2.5], [5.8, 2.63], [6.5, 2.74], [7.4, 3.02], [8.4, 3.32], [9.4, 3.5], [11.0, 3.6], [13.0, 3.65], [15.0, 3.65]],
+		"WP": [[0.0, 0.9], [0.04, 1.45], [0.15, 2.0], [0.4, 2.48], [0.9, 2.84], [1.8, 3.1], [3.2, 3.27], [5.0, 3.34], [7.0, 3.35], [15.0, 3.35]],
+		"Q": [[0.0, 0.15], [0.5, 0.5], [1.5, 0.95], [2.6, 1.0], [5.4, 1.0], [8.6, 0.62], [13.0, 0.0], [15.0, 0.0]], "C0": 6.45, "C1": 8.75, "C2": 10.5, "T": 13.23, "W": 3.35, "UP": 0x239e8a},
+	"e6": {"P": [[0.0, 1.12], [0.04, 1.38], [0.15, 1.6], [0.4, 1.8], [0.9, 1.98], [1.8, 2.15], [3.0, 2.32], [4.2, 2.5], [5.1, 2.65], [5.7, 2.78], [6.6, 3.08], [7.5, 3.36], [8.5, 3.53], [10.0, 3.62], [11.5, 3.65], [13.0, 3.65]],
+		"WP": [[0.0, 0.85], [0.04, 1.35], [0.15, 1.8], [0.4, 2.2], [0.9, 2.5], [1.8, 2.73], [3.2, 2.87], [5.0, 2.94], [7.0, 2.945], [13.0, 2.945]],
+		"Q": [[0.0, 0.15], [0.5, 0.45], [1.5, 0.85], [2.6, 0.95], [5.0, 0.9], [7.6, 0.45], [11.0, 0.0], [13.0, 0.0]], "C0": 5.65, "C1": 7.85, "C2": 9.3, "T": 11.5175, "W": 2.945, "UP": 0xb0243a}}
+static var _e5s: Dictionary = E5_SET.e5
+
+static func _e5_atlas() -> ImageTexture:
+	if _e5_tex != null:
+		return _e5_tex
+	var S := 640
+	var im := Image.create(S, S, false, Image.FORMAT_RGBA8)
+	im.fill(Color(0.2, 0.22, 0.23))
+	var R := func(a: Rect2) -> Rect2i: return Rect2i(Vector2i(a.position * S), Vector2i(a.size * S))
+	var ink := Color(0.88, 0.93, 0.92)
+	var teal := Color(0.2, 0.75, 0.66)
+	var r: Rect2i = R.call(A_5ATC)
+	im.fill_rect(r, Color(0.012, 0.03, 0.035))
+	var c0 := r.position + Vector2i(108, 124)
+	for k in 71:
+		var a := deg_to_rad(-126.0 + 252.0 * k / 70.0)
+		var big := k % 10 == 0
+		for q in (14 if big else 7):
+			im.fill_rect(Rect2i(c0 + Vector2i(int(sin(a) * (90 - q)), int(-cos(a) * (90 - q))), Vector2i(2, 2)), ink if k <= 64 else Color(0.95, 0.25, 0.3))
+		if big:
+			var t := str(k * 5)
+			_gp_text(im, c0 + Vector2i(int(sin(a) * 66) - t.length() * 3, int(-cos(a) * 66) - 4), t, 1, ink)
+		if k < 64:
+			im.fill_rect(Rect2i(c0 + Vector2i(int(sin(a) * 98), int(-cos(a) * 98)), Vector2i(5, 5)), teal)
+	_gp_text(im, c0 + Vector2i(-30, -10), "ATC", 2, teal)
+	_gp_text(im, c0 + Vector2i(-24, 12), "KM/H", 1, ink)
+	_gp_text(im, r.position + Vector2i(222, 14), "320", 3, teal)
+	for j in 2:
+		im.fill_rect(Rect2i(r.position + Vector2i(222, 62 + j * 44), Vector2i(84, 26)), Color(0.03, 0.09, 0.09))
+		for k in 10:
+			im.fill_rect(Rect2i(r.position + Vector2i(225 + k * 8, 66 + j * 44), Vector2i(6, 18)), ([teal, Color(0.95, 0.35, 0.55)][j]) * (1.0 if k < 6 - j * 5 else 0.22))
+	_gp_text(im, r.position + Vector2i(222, 156), "SENDAI", 1, ink)
+	_gp_text(im, r.position + Vector2i(222, 172), "MORIOKA", 1, ink)
+	_gp_text(im, r.position + Vector2i(222, 200), "08:18", 2, Color(1.0, 0.82, 0.35))
+	r = R.call(A_5TIMS)
+	im.fill_rect(r, Color(0.02, 0.045, 0.075))
+	im.fill_rect(Rect2i(r.position, Vector2i(r.size.x, 24)), Color(0.06, 0.24, 0.24))
+	_gp_text(im, r.position + Vector2i(8, 7), "HAYABUSA 5   TRAIN STATE", 1, ink)
+	for k in 10:
+		var x := 10 + k * 30
+		var col := Color(0.18, 0.66, 0.56) if k < 6 else Color(0.82, 0.2, 0.26)
+		im.fill_rect(Rect2i(r.position + Vector2i(x, 44), Vector2i(27, 20)), col)
+		_gp_text(im, r.position + Vector2i(x + 9, 50), str((k + 1) % 10), 1, Color.WHITE)
+		for j in 4:
+			im.fill_rect(Rect2i(r.position + Vector2i(x, 78 + j * 22), Vector2i(27, 15)), [Color(0.12, 0.5, 0.3), Color(0.12, 0.3, 0.55), Color(0.5, 0.42, 0.12), Color(0.18, 0.24, 0.3)][(j + (k / 3 if j == 2 else 0)) % 4])
+	for k in 6:
+		im.fill_rect(Rect2i(r.position + Vector2i(10 + k * 51, 182), Vector2i(45, 24)), Color(0.24, 0.3, 0.34))
+		im.fill_rect(Rect2i(r.position + Vector2i(18 + k * 51, 192), Vector2i(29, 3)), Color(0.7, 0.76, 0.78))
+	r = R.call(A_5TIME)
+	im.fill_rect(r, Color(0.05, 0.1, 0.1))
+	var rows := [["08:18", "TOKYO"], ["09:48", "SENDAI"], ["10:28", "MORIOKA"], ["11:16", "SHIN-AOMORI"], ["12:15", "HAKODATE"]]
+	for k in rows.size():
+		im.fill_rect(Rect2i(r.position + Vector2i(6, 12 + k * 28), Vector2i(192, 23)), Color(0.1, 0.24, 0.22) if k != 1 else Color(0.1, 0.5, 0.42))
+		_gp_text(im, r.position + Vector2i(12, 19 + k * 28), rows[k][0], 1, Color(1.0, 0.86, 0.45))
+		_gp_text(im, r.position + Vector2i(66, 16 + k * 28), rows[k][1], 2 if String(rows[k][1]).length() < 9 else 1, ink)
+	r = R.call(A_5KEYS)
+	im.fill_rect(r, Color(0.33, 0.37, 0.37))
+	for j in 5:
+		for k in 8:
+			var p := r.position + Vector2i(12 + k * 27, 12 + j * 29)
+			im.fill_rect(Rect2i(p, Vector2i(21, 20)), Color(0.1, 0.12, 0.12))
+			im.fill_rect(Rect2i(p + Vector2i(2, 2), Vector2i(17, 16)), [Color(0.3, 0.62, 0.42), Color(0.62, 0.68, 0.66), Color(0.62, 0.68, 0.66), Color(0.68, 0.56, 0.24), Color(0.62, 0.68, 0.66), Color(0.62, 0.22, 0.2)][(k * 3 + j * 5) % 6])
+	_dial(im, R.call(A_5AIR), Color(0.82, 0.84, 0.83), Color(0.1, 0.12, 0.12), Color(0.8, 0.15, 0.1), 0.8)
+	r = R.call(A_5SW)
+	im.fill_rect(r, Color(0.13, 0.15, 0.155))
+	for k in 7:
+		im.fill_rect(Rect2i(r.position + Vector2i(8 + k * 28, 10), Vector2i(21, 28)), Color(0.05, 0.055, 0.06))
+		im.fill_rect(Rect2i(r.position + Vector2i(11 + k * 28, 13), Vector2i(15, 14)), [Color(0.2, 0.6, 0.35), Color(0.66, 0.7, 0.7), Color(0.72, 0.58, 0.2), Color(0.66, 0.7, 0.7)][k % 4])
+	r = R.call(A_5CLOTH)
+	for x in r.size.x:
+		var st: float = 0.5 + 0.5 * sin(x * TAU / 11.5)
+		var cl := Color(0.13, 0.13, 0.133).lerp(Color(0.235, 0.23, 0.228), st)
+		for y in r.size.y:
+			var nn := 0.94 + 0.1 * fmod(absf(sin(x * 12.9 + y * 78.2) * 43758.5), 1.0)
+			im.set_pixel(r.position.x + x, r.position.y + y, Color(cl.r * nn, cl.g * nn, cl.b * nn))
+	r = R.call(A_5FLOOR)
+	for x in r.size.x:
+		for y in r.size.y:
+			var q := fmod(absf(sin(x * 91.7 + y * 37.3) * 24634.6), 1.0)
+			im.set_pixel(r.position.x + x, r.position.y + y, Color(0.09, 0.095, 0.1) if q < 0.86 else (Color(0.17, 0.18, 0.185) if q < 0.97 else Color(0.28, 0.29, 0.29)))
+	r = R.call(A_5U2)
+	im.fill_rect(r, Color(0.2, 0.225, 0.23))
+	_gp_text(im, r.position + Vector2i(22, 14), "U 2", 5, Color(0.8, 0.82, 0.82))
+	r = R.call(A_5PLATE)
+	im.fill_rect(r, Color(0.5, 0.51, 0.5))
+	for k in 4:
+		im.fill_rect(Rect2i(r.position + Vector2i(8, 8 + k * 9), Vector2i(60 + (k * 37) % 44, 3)), Color(0.3, 0.32, 0.34))
+	im.generate_mipmaps()
+	_e5_tex = ImageTexture.create_from_image(im)
+	return _e5_tex
+
+## how far out the body's side is at d back from the tip and y up (e5.js: the coach section drawn into the arrow line's)
+static func _e5_x(d: float, y: float, inset := 0.05) -> float:
+	var top := _pchip(_e5s.P, d) - inset
+	var u := clampf((y - 0.42) / (top - 0.42), 0.0, 1.0)
+	var cw: float = 1.0 - 0.04 * maxf(0.0, u - 0.45) if u < 0.8 else 0.986 * sqrt(maxf(0.0, 1.0 - pow((u - 0.8) / 0.2, 2)))
+	var nw := lerpf(1.0, 0.72, smoothstep(0.36, 0.66, u)) * (pow(maxf(0.0, 1.0 - pow((u - 0.6) / 0.4, 2.5)), 1.0 / 2.2) if u > 0.6 else 1.0)
+	return maxf(0.0, (_pchip(_e5s.WP, d) / 2.0 - inset) * lerpf(cw, nw, _pchip(_e5s.Q, d)))
+
+static func _e5_pt(d: float, y: float, inset := 0.05) -> Vector3:   # on the side, y up
+	return Vector3(_e5_x(d, y, inset), y, float(_e5s.T) - d)
+
+static func _e5_up(d: float, x: float, inset := 0.05) -> Vector3:   # on the roof, x out from the middle
+	var a := 1.6
+	var b: float = _pchip(_e5s.P, d) - inset
+	for q in 16:
+		var m := (a + b) / 2
+		if _e5_x(d, m, inset) > x:
+			a = m
+		else:
+			b = m
+	return Vector3(x, a, float(_e5s.T) - d)
+
+static func _e5_ce(d: float) -> float:   # the glass's lower edge
+	var t := clampf((d - _e5s.C0) / (_e5s.C2 - _e5s.C0), 0.0, 1.0)
+	return lerpf(_pchip(_e5s.P, _e5s.C0) - 0.14, _pchip(_e5s.P, _e5s.C2) - 0.62, pow(t, 0.8))
+
+static func _e5_yu(d: float) -> float:   # the side window's upper edge
+	return maxf(_e5_ce(d) + 0.005, lerpf(_pchip(_e5s.P, _e5s.C1) - 0.1, _e5_ce(_e5s.C2) + 0.01, pow(clampf((d - _e5s.C1) / (_e5s.C2 - _e5s.C1), 0.0, 1.0), 1.5)))
+
+## the long nose falling away ahead of the glass
+static func _e5_nose(mb: MB) -> void:
+	var vc := mb._vc(_e5s.UP, 0.15)
+	var C0: float = _e5s.C0
+	for sx in [1, -1]:
+		var rows := []
+		for i in 25:
+			var d := lerpf(0.5, C0 + 0.12, i / 24.0)
+			var w := _e5_x(d, _pchip(_e5s.P, d) - 0.5, 0.0)
+			var row := []
+			for j in 11:
+				var p := _e5_up(d, w * j / 10.0, -0.006)
+				row.append(Vector3(p.x * sx, p.y, p.z))
+			rows.append(row)
+		for i in 24:
+			for j in 10:
+				var q := [rows[i][j], rows[i + 1][j], rows[i + 1][j + 1], rows[i][j + 1]]
+				var n: Vector3 = (q[2] - q[0]).cross(q[3] - q[1]).normalized()
+				if n.y < 0:
+					n = -n
+				_ice_tri(mb, q[0], q[1], q[2], n, vc, Vector2(0.22, 0))
+				_ice_tri(mb, q[0], q[2], q[3], n, vc, Vector2(0.22, 0))
+
+## The cab, from a photo of set U2's: moulded grey all round under the canopy, the panel with the set's number over the glass,
+## long windows running back to a point either side; the driver left of the middle inside a wide pale desk that sweeps round
+## him: a white gauge and switches at his left, the two T-handled levers in front, one small screen ahead and two big ones in
+## deep hoods turned in at his right, the shelf with the telephone beyond them; the keypad on the side console, a striped seat.
+static func _e5(mb: MB, e: Vector3) -> void:
+	var T: float = _e5s.T
+	var C0: float = _e5s.C0
+	var C1: float = _e5s.C1
+	var C2: float = _e5s.C2
+	var fl := e.y - 1.27
+	var pale := 0x7f8789
+	var pale2 := 0x757d80
+	var desk := 0x5c6365
+	var hood := 0x4c5759
+	var rub := 0x0e1011
+	var dB := C2 + 0.95
+	var W: float = _e5s.W
+	mb.quad(Vector3(0, fl, T - (C0 + dB) / 2), Vector3(W / 2 - 0.08, 0, 0), Vector3(0, 0, (dB - C0) / 2), A_5FLOOR, 0.0, 0.9)
+	# the walls up to the glass, and behind it the roof
+	var rows := []
+	for i in 41:
+		var d := lerpf(C0 - 0.05, dB, i / 40.0)
+		var row := []
+		for j in 7:
+			row.append(_e5_pt(d, lerpf(fl, _e5_ce(d), j / 6.0)))
+		rows.append(row)
+	_ice_skin(mb, rows, pale2)
+	rows = []
+	for i in 31:
+		var d := lerpf(C1, dB, i / 30.0)
+		var y0 := _e5_yu(d) if d < C2 else _e5_ce(d)
+		var ym: float = maxf(y0, _pchip(_e5s.P, d) - 0.42)
+		var row := []
+		for j in 4:
+			row.append(_e5_pt(d, lerpf(y0, ym, j / 3.0)))
+		var xm := _e5_x(d, ym)
+		for j in 9:
+			row.append(_e5_up(d, xm * cos((j + 1) / 9.0 * PI / 2.0)))
+		rows.append(row)
+	_ice_skin(mb, rows, pale)
+	# the pillar between the windscreen and the side window, black rubber round the glass
+	var strip := func(a: Vector3, b: Vector3, rr: float, col: int) -> void:
+		for sx in [1, -1]:
+			mb.cyl(Vector3(a.x * sx, a.y, a.z), Vector3(b.x * sx, b.y, b.z), rr, col, 0.6, 0.0, 6)
+	rows = []
+	for i in 3:
+		var row := []
+		for j in 11:
+			var u := j / 10.0
+			var d := C1 - 0.42 + i * 0.13 + 0.3 * u
+			row.append(_e5_pt(d, lerpf(_e5_ce(d) - 0.02, minf(_pchip(_e5s.P, d) - 0.14, _e5_yu(maxf(d, C1)) + 0.05), u), 0.085 if i == 1 else 0.055))
+		rows.append(row)
+	_ice_skin(mb, rows, pale)
+	for i in 30:
+		var a := lerpf(C0 + 0.3, C2, i / 30.0)
+		var b := lerpf(C0 + 0.3, C2, (i + 1) / 30.0)
+		strip.call(_e5_pt(a, _e5_ce(a)), _e5_pt(b, _e5_ce(b)), 0.022, rub)
+		if i < 24:
+			a = lerpf(C1 + 0.02, C2, i / 24.0)
+			b = lerpf(C1 + 0.02, C2, (i + 1) / 24.0)
+			strip.call(_e5_pt(a, _e5_yu(a)), _e5_pt(b, _e5_yu(b)), 0.02, rub)
+	var xa := _e5_x(C1, _pchip(_e5s.P, C1) - 0.16)
+	for j in 10:   # the arch over the top of the windscreen, a rolled reveal under it
+		strip.call(_e5_up(C1, xa * j / 10.0), _e5_up(C1, xa * (j + 1) / 10.0), 0.03, rub)
+	rows = []
+	for q in [[0.0, 0.05], [0.02, 0.13], [0.16, 0.17], [0.3, 0.05]]:
+		var row := []
+		for j in 11:
+			row.append(_e5_up(C1 + q[0], xa * j / 10.0, q[1]))
+		rows.append(row)
+	_ice_skin(mb, rows, pale)
+	# the panel over the glass with the set's number, its catch, the rolled blind under its edge
+	var py: float = _pchip(_e5s.P, C1) - 0.13
+	var pb := Basis(Vector3.RIGHT, 0.26)
+	mb.box(Vector3(0, py, T - C1 - 0.12), Vector3(1.24, 0.07, 0.72), 0x787f81, 0.55, 0, 0, 0, pb)
+	mb.box(Vector3(0, py - 0.043, T - C1 - 0.12), Vector3(1.16, 0.02, 0.64), 0x7e8587, 0.55, 0, 0, 0, pb)
+	mb.quad(Vector3(-0.3, py - 0.056, T - C1 - 0.12), Vector3(-0.12, 0, 0), pb * Vector3(0, 0, -0.06), A_5U2, 0.1, 0.6)
+	mb.box(Vector3(0.22, py - 0.056, T - C1 - 0.1), Vector3(0.12, 0.006, 0.05), 0xa09a80, 0.4, 0, 0, 0, pb)
+	for k in 2:
+		mb.cyl(Vector3(0.2 + k * 0.04, py - 0.055, T - C1 - 0.1), Vector3(0.2 + k * 0.04, py - 0.075, T - C1 - 0.1), 0.008, 0x1a1c1d, 0.4, 0.2, 8)
+	mb.cyl(Vector3(-0.66, py - 0.1, T - C1 + 0.25), Vector3(0.66, py - 0.1, T - C1 + 0.25), 0.026, 0x4a5254, 0.8, 0.0, 10)
+	# long tubes of light along the walls over the side windows' back ends, grab handles
+	for sx in [-1, 1]:
+		var a := _e5_pt(C2 - 0.35, _e5_ce(C2 - 0.35) - 0.09, 0.09)
+		var b := _e5_pt(C2 - 1.15, _e5_ce(C2 - 1.15) - 0.09, 0.09)
+		mb.cyl(Vector3(a.x * sx, a.y, a.z), Vector3(b.x * sx, b.y, b.z), 0.018, 0xb4babb, 0.4, 0.0, 8, 0.2)
+	# the back wall and its door
+	wall(mb, "z", T - dB, -W / 2 + 0.05, W / 2 - 0.05, fl, 3.62, [[-0.3, 0.3, fl + 0.95, fl + 1.75]], pale2, 0.75, 0, 0.05, 0x3a4042)
+	for sx in [-1, 1]:
+		mb.box(Vector3(sx * (W / 2 - 0.52), fl + 0.85, T - dB + 0.22), Vector3(0.7, 1.7, 0.4), 0x666e71, 0.7)
+		mb.box(Vector3(sx * (W / 2 - 0.52), fl + 0.85, T - dB + 0.425), Vector3(0.62, 1.6, 0.01), 0x6f777a, 0.65)
+	# two wipers from the foot of the glass, the panes the rain lands on
+	var g0 := _e5_up(C0 + 0.12, 0.0, 0.0)
+	var g1 := _e5_up(C1, 0.0, 0.0)
+	var gv := (g1 - g0).normalized()
+	var gn := Vector3(1, 0, 0).cross(gv).normalized()
+	if gn.y < 0:
+		gn = -gn
+	for sx in [-1, 1]:
+		_wiper(g0 + Vector3(sx * 0.5, -0.06, 0) + gv * 0.1 + gn * 0.07, Vector3(1, 0, 0), gv, 1.4, sx * 0.12, -sx * 0.8)
+		_pane((g0 + g1) / 2 + Vector3(sx * 0.44, -0.08, 0) + gn * 0.02, 0.85, 2.0)
+	# ---------- the desk ----------
+	var x0 := e.x
+	var dy := fl + 0.72
+	var cz := e.z - 0.3
+	var at := func(ph: float, r: float, y: float) -> Vector3: return Vector3(x0 + sin(ph) * r, y, cz + cos(ph) * r)
+	var PA := 1.3    # round to his left
+	var PB := -1.25  # and to his right
+	var r0 := 0.66
+	var r1 := 1.08
+	var up := func(rs: Array, col: int, rough: float, ref: Vector3) -> void:
+		var vc := mb._vc(col, 0.0)
+		for i in rs.size() - 1:
+			for j in rs[i].size() - 1:
+				var a: Vector3 = rs[i][j]
+				var b: Vector3 = rs[i + 1][j]
+				var c: Vector3 = rs[i + 1][j + 1]
+				var d: Vector3 = rs[i][j + 1]
+				var n := (c - a).cross(d - b)
+				if n.length() < 1e-7:
+					continue
+				n = n.normalized()
+				if n.dot(ref - a) < 0:
+					n = -n
+				_ice_tri(mb, a, b, c, n, vc, Vector2(rough, 0))
+				_ice_tri(mb, a, c, d, n, vc, Vector2(rough, 0))
+	var eye := Vector3(x0, e.y, e.z)
+	var top_rows := []
+	var edge := []
+	var apron := []
+	var shelf := []
+	for k in 31:
+		var ph := lerpf(PB, PA, k / 30.0)
+		var rr := r0 - 0.09 * pow(maxf(0.0, sin(ph * 1.2)), 2.0)   # (it reaches further round at his left)
+		top_rows.append([at.call(ph, rr, dy), at.call(ph, r1 + 0.04, dy)])
+		edge.append([at.call(ph, rr + 0.05, dy - 0.07), at.call(ph, rr - 0.01, dy - 0.045), at.call(ph, rr - 0.012, dy - 0.012), at.call(ph, rr, dy)])
+		apron.append([at.call(ph, rr + 0.3, fl), at.call(ph, rr + 0.24, dy - 0.07), at.call(ph, rr + 0.05, dy - 0.07)])
+		# out to the walls and the foot of the glass
+		var o: Vector3 = at.call(ph, r1 + 0.03, dy)
+		var dz := clampf(T - (o.z + cos(ph) * 1.4), C0 + 0.12, C2)
+		var far := _e5_pt(dz, minf(dy, _e5_ce(dz)), 0.03)
+		var lx := clampf(x0 + sin(ph) * 3.2, -far.x, far.x)
+		var fy := minf(dy, _e5_ce(dz) - 0.02)
+		if dz < C0 + 1.0:   # the cowl rising to the foot of the glass
+			fy = maxf(fy, _e5_up(dz, minf(absf(lx), far.x - 0.02)).y - 0.02)
+		shelf.append([o, Vector3(lerpf(o.x, lx, 0.72), dy + 0.015, lerpf(o.z, T - dz, 0.72)), Vector3(lx, fy, T - dz)])
+	up.call(top_rows, desk, 0.4, eye)
+	up.call(edge, 0x666e70, 0.4, eye)
+	up.call(apron, 0x24282a, 0.9, eye)
+	up.call(shelf, desk, 0.45, eye)
+	# a facing panel leaning back at angle ph: its middle, U to his right, V up it, N toward him
+	var pan := func(ph: float, r: float, y: float, lean: float) -> Array:
+		var u := Vector3(-cos(ph), 0, sin(ph))
+		var v := Vector3(sin(ph) * sin(lean), cos(lean), cos(ph) * sin(lean)).normalized()
+		return [at.call(ph, r, y), u, v, u.cross(v)]
+	# the hoods with the screens in them: [angle, radius, half width, half height, face]
+	for q in [[0.16, 1.17, 0.15, 0.1, A_5TIME], [-0.36, 1.18, 0.21, 0.155, A_5ATC], [-0.84, 1.16, 0.21, 0.155, A_5TIMS]]:
+		var hw: float = q[2]
+		var hh: float = q[3]
+		var p: Array = pan.call(q[0], q[1], dy + hh + 0.085, 0.36)
+		var B := Basis(p[1], p[2], p[3])
+		mb.box(p[0] - p[3] * 0.075, Vector3(hw * 2 + 0.13, hh * 2 + 0.13, 0.13), hood, 0.6, 0, 0, 0, B)
+		mb.box(p[0] - p[3] * 0.002, Vector3(hw * 2 + 0.05, hh * 2 + 0.05, 0.012), 0x1b2021, 0.5, 0, 0, 0, B)
+		mb.box(p[0] + p[2] * (hh + 0.052) + p[3] * 0.035, Vector3(hw * 2 + 0.15, 0.028, 0.11), 0x657173, 0.6, 0, 0, 0, B)   # the lip over it
+		mb.quad(p[0] + p[3] * 0.007, p[1] * hw, p[2] * hh, q[4], 0.62, 0.25)
+		mb.box(p[0] - p[2] * (hh + 0.1) - p[3] * 0.06, Vector3(hw * 2 + 0.13, 0.12, 0.1), 0x515b5d, 0.65, 0, 0, 0, B)
+		for s in 4:   # the small keys down its side
+			mb.box(p[0] - p[1] * (hw + 0.045) + p[2] * (0.09 - s * 0.045) + p[3] * 0.0, Vector3(0.022, 0.028, 0.02), 0x1b2021 if s else 0xb0262a, 0.5, 0, 0, 0, B)
+	# at his left: the white gauge standing on the desk, a low bank of switches, printed plates
+	var ga: Array = pan.call(0.78, 1.1, dy + 0.1, 0.4)
+	mb.cyl(ga[0] - ga[3] * 0.05, ga[0] - ga[3] * 0.004, 0.082, 0x3c4547, 0.5, 0.0, 24)
+	mb.gauge(ga[0], ga[3], 0.074, A_5AIR, -0.5, 0xaab0b1)
+	mb.box(at.call(0.78, 1.14, dy + 0.03), Vector3(0.1, 0.09, 0.1), 0x4a5456, 0.6, 0, 0, 0, Basis(Vector3.UP, 0.78))
+	for q in [[0.5, 0.12], [1.06, 0.13]]:
+		var p: Array = pan.call(q[0], 1.13, dy + 0.055, 0.5)
+		mb.box(p[0] - p[3] * 0.035, Vector3(q[1] * 2 + 0.04, 0.12, 0.07), hood, 0.6, 0, 0, 0, Basis(p[1], p[2], p[3]))
+		mb.quad(p[0] + p[3] * 0.003, p[1] * q[1], p[2] * 0.036, A_5SW, 0.35, 0.4)
+	# the levers: the T-handled master controller and brake in their slots on the desk, the reverser's key between them
+	for q in [[0.2, 0xa8adae, 0.0], [-0.2, 0xa8adae, 0.05]]:
+		var p: Vector3 = at.call(q[0], 0.86, dy + 0.004)
+		var b := Basis(Vector3.UP, q[0])
+		mb.box(p, Vector3(0.09, 0.01, 0.24), 0x3a4244, 0.5, 0, 0, 0, b)
+		mb.box(p + Vector3(0, 0.006, 0), Vector3(0.02, 0.006, 0.2), 0x0d0f10, 0.7, 0, 0, 0, b)
+		var f: Vector3 = at.call(q[0], 0.86 + q[2], dy)
+		mb.cyl(f, f + Vector3(0, 0.1, 0), 0.013, q[1], 0.3, 0.7, 10)
+		mb.cyl(f + Vector3(0, 0.108, 0) - b.x * 0.055, f + Vector3(0, 0.108, 0) + b.x * 0.055, 0.02, 0x17191b, 0.45, 0.0, 12)
+		for s in [-1, 1]:
+			mb.ball(f + Vector3(0, 0.108, 0) + b.x * 0.055 * s, 0.02, 0x17191b, 0.45)
+	var kp: Vector3 = at.call(0.0, 0.94, dy)
+	mb.cyl(kp, kp + Vector3(0, 0.02, 0), 0.03, 0x3a4244, 0.4, 0.3, 16)
+	mb.box(kp + Vector3(0, 0.032, 0), Vector3(0.012, 0.03, 0.05), 0xb0b6b7, 0.3, 0, 0, 0.6)
+	mb.quad(at.call(-0.62, 0.86, dy + 0.004), Vector3(-0.1, 0, -0.06), Vector3(-0.03, 0, 0.05), A_5PLATE, 0.0, 0.8)
+	for k in 5:
+		var p: Vector3 = at.call(-0.46 - k * 0.07, 1.0, dy)
+		mb.cyl(p, p + Vector3(0, 0.012, 0), 0.015, [0xb8a040, 0x9aa0a1, 0x3a7a58, 0x9aa0a1, 0xa03a34][k], 0.4, 0.0, 12)
+	# the telephone on the shelf at the right, its dark cradle and coiled lead; the second man's switch plate
+	var tx := -(W / 2 - 0.36)
+	var tp := Vector3(tx, dy + 0.02, e.z + 0.42)
+	mb.box(tp, Vector3(0.22, 0.04, 0.26), 0x2a3032, 0.6)
+	mb.cyl(tp + Vector3(-0.02, 0.05, -0.1), tp + Vector3(-0.02, 0.05, 0.1), 0.02, 0x131516, 0.5, 0.0, 10)
+	for s in [-1, 1]:
+		mb.cyl(tp + Vector3(-0.02, 0.022, 0.1 * s), tp + Vector3(-0.02, 0.06, 0.1 * s), 0.033, 0x131516, 0.5, 0.0, 14)
+	for k in 34:
+		var f := func(t: float) -> Vector3: return tp + Vector3(0.1 + 0.1 * sin(t * PI), 0.01 + 0.02 * sin(t * 3.0), 0.1 - 0.3 * t) + Vector3(cos(t * 88.0), sin(t * 88.0), 0) * 0.011
+		mb.cyl(f.call(k / 34.0), f.call((k + 1) / 34.0), 0.004, 0x131516, 0.6, 0.0, 5)
+	mb.quad(tp + Vector3(0.0, 0.0, -0.32) + Vector3(0, -0.012, 0), Vector3(-0.09, 0, 0), Vector3(0, 0, 0.055), A_5SW, 0.2, 0.5)
+	# the side console at his left with its keypad, the lockers under the windows
+	var kx := W / 2 - 0.27
+	mb.box(Vector3(kx, fl + 0.36, e.z - 0.55), Vector3(0.36, 0.72, 0.9), 0x6a7275, 0.6)
+	mb.box(Vector3(kx - 0.02, fl + 0.735, e.z - 0.55), Vector3(0.42, 0.03, 0.92), desk, 0.45)
+	mb.quad(Vector3(kx - 0.03, fl + 0.753, e.z - 0.52), Vector3(0, 0, -0.24), Vector3(0.14, 0, 0), A_5KEYS, 0.3, 0.45)
+	mb.box(Vector3(-kx, fl + 0.36, e.z - 0.5), Vector3(0.36, 0.72, 1.3), 0x6a7275, 0.6)
+	mb.box(Vector3(-kx + 0.02, fl + 0.735, e.z - 0.5), Vector3(0.42, 0.03, 1.32), desk, 0.45)
+	for sx in [-1, 1]:
+		for k in 2:
+			mb.box(Vector3(sx * (kx - 0.183), fl + 0.36, e.z - 0.78 + k * 0.44), Vector3(0.006, 0.6, 0.4), 0x737b7e, 0.6)
+			mb.box(Vector3(sx * (kx - 0.188), fl + 0.58, e.z - 0.78 + k * 0.44), Vector3(0.008, 0.03, 0.08), 0x1b2021, 0.6)
+	# the seat, in striped grey corduroy, one arm rest up
+	var sp := Vector3(x0, fl, e.z - 0.24)
+	mb.cyl(sp, sp + Vector3(0, 0.38, 0), 0.08, 0x1c1f20, 0.5, 0.4, 14)
+	mb.box(sp + Vector3(0, 0.44, 0.02), Vector3(0.54, 0.13, 0.54), 0x4e4e50, 0.95)
+	mb.quad(sp + Vector3(0, 0.508, 0.02), Vector3(-0.26, 0, 0), Vector3(0, 0, 0.26), A_5CLOTH, 0.0, 0.95)
+	var bb := Basis(Vector3.RIGHT, 0.12)
+	mb.box(sp + Vector3(0, 0.86, -0.3), Vector3(0.52, 0.66, 0.13), 0x4e4e50, 0.95, 0, 0, 0.0, bb)
+	mb.quad(sp + Vector3(0, 0.86, -0.3) + bb * Vector3(0, 0, 0.068), Vector3(-0.25, 0, 0), bb * Vector3(0, 0.32, 0), A_5CLOTH, 0.0, 0.95)
+	mb.box(sp + Vector3(0, 1.28, -0.35), Vector3(0.34, 0.2, 0.12), 0x525254, 0.95, 0, 0, 0.0, bb)
+	for sx in [-1, 1]:
+		mb.box(sp + Vector3(sx * 0.32, 0.68, -0.06), Vector3(0.08, 0.07, 0.4), 0x525254, 0.9)
 
 # ---------- the ICE 3 ----------
 static var _ice_tex: ImageTexture

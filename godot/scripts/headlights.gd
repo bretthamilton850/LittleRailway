@@ -124,6 +124,9 @@ static func darkness() -> float:
 
 func _process(dt: float) -> void:
 	var lit := on and (LR.game == null or end_dir == 0 or LR.game.gear == end_dir)
+	if lit and end_dir != 0 and LR.game != null and LR.game.train != null and not LR.game.train.tail.is_empty():   # two trains coupled: only the lamps at the ends of the whole
+		var vs: Array = LR.game.train.vehs
+		lit = get_parent() == (vs[0] if end_dir > 0 else vs[vs.size() - 1])
 	level = move_toward(level, 1.0 if lit else 0.0, dt * 6.0)   # lamps warm up and fade, not snap
 	_apply(darkness())
 

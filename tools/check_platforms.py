@@ -37,7 +37,7 @@ def train_len(V, eng, car, n):
         keys.append('booster_ea')
     elif eng == 'gclass':
         keys.append('gmid_gclass')
-    keys += [('coach|%s|%d' % (eng, min(k, 1) if eng == 'jupiter' else int(k in (0, n - 1)) if eng == 'ice3' else k % 2)) if car == 'coach' else car for k in range(n)]
+    keys += [('coach|%s|%d' % (eng, min(k, 1) if eng == 'jupiter' else int(k in (0, n - 1)) if eng == 'ice3' else int(k == 1) if eng == 'e5' else k % 2)) if car == 'coach' else car for k in range(n)]
     if eng == 'electric':
         keys.append('rearcab')
     elif ('rearcab_' + eng) in V:
@@ -102,6 +102,7 @@ def main():
     bad = 0
     print('%-11s %-11s %-12s %8s %9s' % ('route', 'category', 'engine', 'usual', 'most cars'))
     for j in J:
+        tail = (2 * V[j['tail']]['len'] + 2 * V['coach|%s|0' % j['tail']]['len'] + 4 * GAP) if 'tail' in j else 0   # a second train coupled on behind (train.gd)
         engs = [e for e in E if e['cat'] == j['cat'] and ('engs' not in j or e['id'] in j['engs'])]
         if not engs and 'engs' in j:   # its own engines aren't built yet (the cable car): check the ground only
             print('%-11s %-11s (its own engine is not built yet)' % (j['id'], j['cat']))
@@ -109,8 +110,8 @@ def main():
             print('!! %s (%s) has no engines' % (j['id'], j['cat'])); bad += 1; continue
         need = 0
         for e in engs:
-            usual = train_len(V, e['id'], j['car'], e['wagons'])
-            full = train_len(V, e['id'], j['car'], MAX_BY_FIT.get(j.get('fit', j['cat']), MAX_WAGONS))
+            usual = train_len(V, e['id'], j['car'], e['wagons']) + tail
+            full = usual if tail else train_len(V, e['id'], j['car'], MAX_BY_FIT.get(j.get('fit', j['cat']), MAX_WAGONS))
             need = max(need, full)
             print('%-11s %-11s %-12s %7.0fm %8.0fm' % (j['id'], j['cat'], e['id'], usual, full))
         for rid in j.get('scenes', {'': j['id']}).values():   # one scene, or one for each engine (the Chicago limiteds)
