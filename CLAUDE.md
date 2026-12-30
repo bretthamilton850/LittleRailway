@@ -23,6 +23,7 @@ Commuter and high-speed trains and lines are passenger ones with a `fit` (`commu
 |           | chicago (commuter) | CRRC 7000-series Chicago "L" (cta7000) |
 |           | shinkansen (highspeed) | Hitachi/Kawasaki Shinkansen 500 Series (shinkansen), Hitachi/Kawasaki et al. 0 Series "Dango-bana" (zero) |
 |           | tgvalpes (highspeed) | Alsthom TGV Sud-Est (tgv) |
+|           | tohoku (highspeed) | Hitachi/Kawasaki E5 Series "Hayabusa" (e5), the E6 coupled behind it as far as Morioka (`tail`) |
 |           | cologne (highspeed) | Siemens/Bombardier Class 403 "ICE 3" (ice3) |
 |           | superchief         | EMD F7 "Warbonnet" (f7) |
 |           | pacific            | Central Pacific 60 "Jupiter" (jupiter) |
@@ -137,6 +138,12 @@ Route names live in `JOBS` (world.js) and the menu's `SHORT`/`WHERE` (menu.gd); 
   - Cologne (`coCologne`: the shed, `coDom` the cathedral, floodlit by a high `e` on its stone, the old town, `coBridge` the Hohenzollern Bridge with its padlocks), `coDeutz`, `coSiegburg` (the abbey, the Seven Hills), `coMontabaur`, `coLimburg` (the cathedral over the Lahn), `coIdstein`, `coAirport` (the building on legs over the platforms, `coJet`), `coFrankfurt` (the bank towers at about two thirds of their height). Woods `coForest`, houses `coHouse`, standing trains `coTrain`, country stations `coGlassRoof`.
   - The A3 (`coMotorway`, at `CO_RD` 78 m to the right, `coRoadY`; `post` cuts the ground for it, and it bridges the valleys) has traffic, and ICEs come the other way (`coTraffic`: `SITES.traffic` lanes with `v`, their speed in m/s, and `train`; traffic.gd keeps the fast ones moving every frame within 1.2 km).
   - No railway's badge anywhere, only plain "ICE". Sights must read right in both directions.
+- tohoku: The Hayabusa, Tokyo → Sendai → Morioka → Shin-Aomori → the Seikan Tunnel → Shin-Hakodate-Hokuto (`models/tohoku.js`, `sceneTohoku`), job kind `terminus`, `pull` 1.7, 26.4 km, about 13 minutes' driving each way. **It runs north along +x, so here x is north and z east** (daycycle.gd `NORTHWARD`; hud.gd `mini_s` -1).
+  - Two trains in one: the job's `tail` (`e6`) is coupled on behind the engine's own (train.gd `main`, `tail`, `arrange(with_tail, tail_first)`; the E6 has its own cab and lamps). At Morioka (jobs.gd `SPLIT_AT`) the phase `split` holds the train until the E6 is uncoupled (`_split`), and it stands where it was left. Coming back, `_tail_step` holds the train to a speed it can stop from (the ATC), couples up on contact (`join`), and the E6 leads to Tokyo (`tail_leads`). At Tokyo the E5's end leads again. `Jobs.cut` isn't used for this. The real Hayabusa has the E6 at the north end; the user asked for it behind.
+  - `HK_Y`, `HK_Z` the line, `hkGround` the ground, `hkV` how high the viaduct stands over the plain, `HK_TUN` the tunnels, `hkSea` the sea, `HK_VOL` the volcanoes. The other road, its wires and the portals are cologne.js's (`coTracks`, `coPortals`, `SITES.co`).
+  - The Seikan Tunnel goes 31 m under the sea: `SC.waterHoles` cuts the sheet of water where the tunnel passes through its level. Blue lamps mark the deepest part, green ones the very bottom (`hkSeikan`).
+  - Tokyo (`hkTokyo`: the brick front, the towers, the Skytree), paddies (`hkPaddies`), Sendai (`hkSendai`), Matsushima (`hkMatsushima`), Morioka (`hkMorioka`), the mountains (`hkMountains`), Aomori (`hkAomori`), Hokkaido (`hkHokkaido`: the star fort, cows, Mount Hakodate). It is spring: `hkCherry`. Platform canopies are clear glass, so the train shows from above.
+  - Timetable (daycycle.gd): Hayabusa 5, Tokyo 8:18 am to 12:15 pm; back from 5:25 pm, in at Tokyo 9:25 pm. Snow in the mountains (`ZONES`).
 - shinkansen: Tōkaidō Shinkansen, `sceneTokaido`: Tokyo, Kyoto (the one stop halfway, `TK_KYOTO`), Shin-Osaka, by day, with Fuji (`TK_FUJI`, a `far` mesh that is never range-culled; `buildVolcano`, shared with the logging line, has gullies and a ragged snowline).
 
 ## The FT103
@@ -191,6 +198,12 @@ Route names live in `JOBS` (world.js) and the menu's `SHORT`/`WHERE` (menu.gd); 
 - `models/ice3.js` (`ice3Car(cab, panto)`, `ICE`, `ICE_ATLAS`, from a photo of its family at a works): the original Class 403. The nose by distance d back from the tip (`ICE.P` the roof line, `WP` the plan, `bot` the chin and skirt), the egg-shaped windscreen as `topSkin`s cut to `ICE.cw(d)`, the side window's front edge `ICE.sail(y)`, the stripe narrowing toward the lamps. One atlas for all its cars (`ICE_A`). The white is set well below white (`WH`), or it burns out. Pantographs on the second car from each end (train.gd, check_platforms.py). The railway's red badge is a trade mark: left off.
 - Cab (cabs.gd `_ice3`, `_ice3_nose`, its faces on `_ice_atlas`, `A_I*`, from photos of 411 073's and a class 605's): the shell is a skin on the outside's own cross-sections (`_ice_pt(d, k)`, `ICE_P`, `ICE_WP`: keep them the same as ice3.js), cut round the windscreen (`_ice_cw`) and the side windows (`_ice_sail`); `_ice_tri` turns every triangle to face along its normal, since the shader lights a face by the side it shows. The curved pale desk (`at(angle, radius, y)` round the driver), five dark panels (`pan(i)`), two ball-topped levers, the wedge-handled one.
 - Sounds: the bullet trains', and the Re 460's two-tone horn pitched down a little. 442 seats (`PAX_CAR`, `PAX_OWN`).
+
+## The E5 and E6 Shinkansen
+- `models/e5.js` (`e5Car(S, cab, panto)`, `E5S` and `E6S` the numbers of each, from photos of U2, U28 and a coupled pair). The nose by distance d back from the tip: `P` the roof line, `WP` the plan, `Q` how much of the "arrow line" section (`SHAPES.e5_0`..`e5_48`: wide fenders low down, a narrower hood between), `SP` where the upper colour ends; the canopy from `C0` to its arch at `C1`, the side windows back to `C2`. The trains' badges are trade marks: left off.
+- The green and red are set deeper than they look (`UP`): the game's light brightens both.
+- Cab (cabs.gd `_e5`, `_e5_nose`, its faces on `_e5_atlas`, `A_5*`; `E5_SET` copies both noses, so the E6 has the same cab in its own shell): from a photo of U2's. The desk is set far darker than it looks. The eye must stay above the nose's foot (3.0 m).
+- Sounds: the 500 Series', its horn pitched up a little. 92 seats a car (`PAX_CAR`), the E6 165 in all (`TAIL_CAP`).
 
 ## The Flying Scotsman (A3)
 - Drawn as preserved, BR No. 60103 (engines.js `buildSteam`, `buildTender`): Brunswick green (`AG` 0x2f5e38) with orange-and-black lining, German-style smoke deflectors, double chimney, the crest on the tender (`brCrest`: our own drawing of a lion striding over a wheel, shared with the Black Five; its background is `linCss` of the paint or it shows as a paler square; `BR_LINE`), the 34A shed plate, "A3" on the buffer beam. Fine detail in `a3Fine`/`a3TenderFine`.
@@ -248,7 +261,7 @@ Route names live in `JOBS` (world.js) and the menu's `SHORT`/`WHERE` (menu.gd); 
 
 ## Names and top speeds
 Use the full name in `name` and the real top speed in `vmax` (m/s), with a speedometer `dial` a little above it:
-EMD FT103 105 km/h, EMD GP9 105 km/h, Class 43 HST 200 km/h, A3 145 km/h, Big Boy 110 km/h, 500 Series 300 km/h, ICE 3 300 km/h, Waratah 115 km/h, Class 710 120 km/h, Chicago L 7000-series 90 km/h, DDA40X 110 km/h, EMC EA 145 km/h, EMD F7 145 km/h, NR class 115 km/h, Black Five 145 km/h, GP40-3 105 km/h, QJ 80 km/h, Fortescue 601 80 km/h, 0 Series 220 km/h, TGV Sud-Est 270 km/h, J-3a Hudson 150 km/h, Re 460 200 km/h, Jupiter 95 km/h, W8 40 km/h (the City Circle limit), Z3 70 km/h, G class 80 km/h, cable car 15 km/h (the cable's speed). The trams use the electric (digital) HUD; the cable car has its own (below).
+EMD FT103 105 km/h, EMD GP9 105 km/h, Class 43 HST 200 km/h, A3 145 km/h, Big Boy 110 km/h, 500 Series 300 km/h, ICE 3 300 km/h, E5 320 km/h, Waratah 115 km/h, Class 710 120 km/h, Chicago L 7000-series 90 km/h, DDA40X 110 km/h, EMC EA 145 km/h, EMD F7 145 km/h, NR class 115 km/h, Black Five 145 km/h, GP40-3 105 km/h, QJ 80 km/h, Fortescue 601 80 km/h, 0 Series 220 km/h, TGV Sud-Est 270 km/h, J-3a Hudson 150 km/h, Re 460 200 km/h, Jupiter 95 km/h, W8 40 km/h (the City Circle limit), Z3 70 km/h, G class 80 km/h, cable car 15 km/h (the cable's speed). The trams use the electric (digital) HUD; the cable car has its own (below).
 The dial's range is `dial` here and `max` in the engine's instruments (tools/hud): keep them the same.
 
 ## Wagons
@@ -270,6 +283,7 @@ The dial's range is `dial` here and `max` in the engine's instruments (tools/hud
   | EMD GP9 "Geep" | 5 | 1,750 hp road switcher, branch-line freight |
   | Shinkansen 500 Series | 6 | high-capacity bullet train |
   | SBB Re 460 | 6 | 6,100 kW InterCity locomotive, EW IV coaches |
+  | E5 Series "Hayabusa" | 4 | a six-car train, with a four-car E6 behind it (`tail`): ten cars |
   | ICE 3 (Class 403) | 6 | an eight-car train: six cars between two driving cars (`rearcab_ice3`) |
   | Shinkansen 0 Series | 5 | the first, older bullet train |
   | Alsthom TGV Sud-Est | 6 | articulated trailers between two power cars (`rearcab_tgv`) |

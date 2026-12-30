@@ -58,7 +58,7 @@ var mis_timer: SceneTreeTimer
 var toast_tw: Tween
 var mini_pts := PackedVector2Array()
 var mini_map := {}
-var mini_s := false  # a line laid out running south: turned a quarter, so north is up
+var mini_s := 0       # a line laid out running south (1) or north (-1): turned a quarter, so north is up
 var mini_k := 1.0   # -1 turns the map round for a line laid out running west
 var mini_br := PackedVector2Array()   # a branch line on the map
 var hud_t := 0
@@ -1027,7 +1027,7 @@ func update_hud(force := false) -> void:
 		uc_b.modulate = Color.WHITE
 		uc_b.scale = Vector2.ONE
 	else:
-		uc_b.visible = LR.jobs != null and _coach_steam()
+		uc_b.visible = LR.jobs != null and (_coach_steam() or LR.jobs.can_uncouple())
 		if uc_b.visible:
 			var off: bool = LR.jobs.cut != null
 			var may: bool = LR.jobs.can_uncouple()
@@ -1080,10 +1080,11 @@ func build_mini() -> void:
 	var all := tr.P.duplicate()
 	if not tr.br.is_empty():
 		all.append_array(tr.br.P)
-	mini_s = preload("res://scripts/daycycle.gd").route_id in preload("res://scripts/daycycle.gd").SOUTHWARD
-	mini_k = -1.0 if preload("res://scripts/daycycle.gd").route_id in preload("res://scripts/daycycle.gd").WEST else 1.0
+	var DC := preload("res://scripts/daycycle.gd")
+	mini_s = 1 if DC.route_id in DC.SOUTHWARD else (-1 if DC.route_id in DC.NORTHWARD else 0)
+	mini_k = -1.0 if DC.route_id in DC.WEST else 1.0
 	for q in all:
-		var p: Vector3 = q * mini_k if not mini_s else Vector3(-q.z, q.y, q.x)
+		var p: Vector3 = q * mini_k if mini_s == 0 else Vector3(-q.z, q.y, q.x) * mini_s
 		mn = Vector2(minf(mn.x, p.x), minf(mn.y, p.z))
 		mx = Vector2(maxf(mx.x, p.x), maxf(mx.y, p.z))
 	mini_map = {"mn": mn, "sc": 196.0 / maxf(mx.x - mn.x, mx.y - mn.y), "off": Vector2((236 - (mx.x - mn.x) * 196.0 / maxf(mx.x - mn.x, mx.y - mn.y)) / 2, (236 - (mx.y - mn.y) * 196.0 / maxf(mx.x - mn.x, mx.y - mn.y)) / 2)}
@@ -1104,7 +1105,7 @@ func build_mini() -> void:
 
 func _mm(p: Vector3) -> Vector2:
 	var k: float = mini.size.x / 236.0
-	return (mini_map.off + ((Vector2(-p.z, p.x) if mini_s else Vector2(p.x, p.z) * mini_k) - mini_map.mn) * mini_map.sc) * k
+	return (mini_map.off + ((Vector2(-p.z, p.x) * mini_s if mini_s != 0 else Vector2(p.x, p.z) * mini_k) - mini_map.mn) * mini_map.sc) * k
 
 func _draw_mini() -> void:
 	mini.draw_style_box(_panel(Color(1, 1, 1, 0.88), 16), Rect2(Vector2.ZERO, mini.size))

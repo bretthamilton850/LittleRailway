@@ -36,9 +36,10 @@ var pax := 0          # passengers aboard now
 var served := 0       # everyone who has boarded this run
 var cap := 0          # what the train holds (seated, plus standing on commuter trains and trams)
 ## passengers per coach and for the engine's own cars (multiple units, driving trailers), from the real stock
-const PAX_CAR := {"steam": 56, "hst": 76, "ea": 56, "f7": 44, "nrclass": 24, "black5": 60, "jupiter": 32, "gp40": 56, "tgv": 46, "ice3": 58, "hudson": 36, "electric": 180, "re460": 72, "class710": 175, "cta7000": 90, "shinkansen": 85, "zero": 100,
+const PAX_CAR := {"steam": 56, "hst": 76, "ea": 56, "f7": 44, "nrclass": 24, "black5": 60, "jupiter": 32, "gp40": 56, "tgv": 46, "ice3": 58, "e5": 92, "hudson": 36, "electric": 180, "re460": 72, "class710": 175, "cta7000": 90, "shinkansen": 85, "zero": 100,
 	"wclass": 0, "zclass": 0, "gclass": 0, "remodelado": 0}
-const PAX_OWN := {"electric": 300, "re460": 60, "ice3": 92, "class710": 330, "cta7000": 180, "shinkansen": 53, "zero": 75, "wclass": 90, "zclass": 136, "gclass": 210, "remodelado": 58}
+const PAX_OWN := {"electric": 300, "re460": 60, "ice3": 92, "e5": 58, "class710": 330, "cta7000": 180, "shinkansen": 53, "zero": 75, "wclass": 90, "zclass": 136, "gclass": 210, "remodelado": 58}
+const TAIL_CAP := 165   # what the train coupled behind holds (the E6's four cars)
 var hint := 0.0
 var act = null        # {label, fn}
 var turn = null       # {tt, t, n, gap, fading}
@@ -258,6 +259,9 @@ func start(j: Dictionary) -> void:
 	yard_all = []
 	cut2 = {}
 	DayCycle.ret = false
+	g.train.arrange(true)
+	if not g.train.tail.is_empty():
+		cap += TAIL_CAP
 	hide_action()
 	g.reset_state()
 	if job.kind == "freight":
@@ -1081,6 +1085,8 @@ func points_near() -> bool:
 
 ## once the whole train is out on the main line it follows the points again; prompts on the way
 func yard_step(dt: float) -> void:
+	if not g.train.tail.is_empty() and not g.train.tail_on:
+		_tail_step(dt)
 	if tr.yard.is_empty():
 		return
 	var sp: float = tr.yard.sp
@@ -1283,12 +1289,18 @@ func _lamp_board(F: Transform3D, lats: Array, face: int) -> Array:
 
 # ---------- uncoupling: the driver can leave the wagons anywhere, even on the move ----------
 func can_uncouple() -> bool:
+	if phase == "split":
+		return true
 	var k: String = job.get("kind", "")
 	return (k == "freight" or (k == "terminus" and phase in ["toTT", "readyTT"])) and cut == null and ra == null and turn == null and g.auto == null \
 		and not phase in ["loading", "unloading", "turning"]
 
 func uncouple() -> void:
 	if not can_uncouple():
+		return
+	if phase == "split":
+		hide_action()
+		_split()
 		return
 	var T: Train = g.train
 	var ws := wagons()
@@ -1485,7 +1497,7 @@ func passenger_update(dt: float) -> void:
 			g.lock = false
 			after_stop(st)
 		return
-	if phase == "switch" or phase == "turning":
+	if phase in ["switch", "turning", "split", "join"] or _tail_ahead():
 		return
 	if next < 0 or next >= w.stations.size():
 		return
@@ -1538,12 +1550,21 @@ func next_obj() -> void:
 			var to: String = w.stations[b].name if (g.train.route == Track.BR or next == b) else (w.stations[b - 1].name if next > _junction_i() else "%s or %s" % [w.stations[b - 1].name, w.stations[b].name])
 			t = "Next stop: %s  ·  to %s" % [st.name, to]
 	elif job.kind == "terminus":
-		t = "Next stop: %s  ·  %s" % [st.name, _leg_name() if DayCycle.due(next) == "" or (job.id in ["highlands", "limiteds"] and next == (0 if g.dir > 0 else w.stations.size() - 1)) else DayCycle.due(next)]
+		t = ("Next stop: %s  ·  %s" if st.name.length() < 16 else "Next: %s  ·  %s") % [st.name, _leg_name() if DayCycle.due(next) == "" or (job.id in ["highlands", "limiteds"] and next == (0 if g.dir > 0 else w.stations.size() - 1)) else DayCycle.due(next)]
+	if _tail_ahead():
+		set_obj("%s: ease up to the waiting E6 to couple on" % st.name, _tail_span().y + 0.5, "Slow down for %s! The E6 is standing in the platform" % st.name)
+		return
 	set_obj(t, st_front(st), "Slow down for %s!" % st.name)
 
 func after_stop(st: Dictionary) -> void:
 	if LR.traffic != null:
 		LR.traffic.last = _st_i(st)
+	if _splits_at(_st_i(st)) and g.train.tail_on and g.dir > 0:   # Morioka: the train behind stays here
+		phase = "split"
+		g.lock = true
+		set_obj("Uncouple the red E6: it stays at %s, and you go on north" % st.name, null)
+		show_action("Uncouple the E6", _split)
+		return
 	if job.kind == "terminus":
 		if leg_start:   # everyone is aboard: away down the line
 			leg_start = false
@@ -1616,9 +1637,90 @@ func _terminus_arrive(st: Dictionary) -> void:
 			g.dir = -g.dir
 			g.s = st_front(st)
 			g.v = 0
+			if not g.train.tail.is_empty():   # the cab at this end leads now: the E5's or, with the E6 on, the other train's
+				_lead(g.train.tail_on, g.dir < 0)
 			g.place()
 			g.snap = true
 			_next_leg(st)))
+
+# ---------- two trains in one (job.tail: the E5 with the E6 behind it as far as Morioka) ----------
+const SPLIT_AT := {"tohoku": 2}   # the station where they part, and meet again on the way back
+
+func _splits_at(i: int) -> bool:
+	return SPLIT_AT.get(job.id, -1) == i and not g.train.tail.is_empty()
+
+## put the train together: with or without the other one, and which of them leads
+func _lead(with_tail: bool, tail_first: bool) -> void:
+	g.train.arrange(with_tail, tail_first)
+	g.set_cam(g.cam_mode)   # (the cab view: into the cab that leads now)
+
+func _split() -> void:
+	var T: Train = g.train
+	T.arrange(false)
+	var off := int(round(pax * float(TAIL_CAP) / cap))
+	pax -= off
+	cap -= TAIL_CAP
+	g.lock = false
+	phase = "run"
+	LR.sfx.play("notch")
+	LR.sfx.play("bump", 0.4)
+	LR.hud.toast("Uncoupled! %d are going on to Akita" % off)
+	LR.sfx.horn_soon()
+	advance()
+
+## where the train left behind stands: its two ends along the line
+func _tail_span() -> Vector2:
+	var t: Array = g.train.tail
+	var a: Train.Veh = t[0]
+	var b: Train.Veh = t[t.size() - 1]
+	return Vector2(minf(a.sc - a.len / 2, b.sc - b.len / 2), maxf(a.sc + a.len / 2, b.sc + b.len / 2))
+
+## on the way back, it stands in the platform the train is coming to
+func _tail_ahead() -> bool:
+	return g.dir < 0 and not g.train.tail.is_empty() and not g.train.tail_on and _splits_at(next)
+
+## coming up to it: the signalling (ATC) holds the train to a speed it can stop from, down to a walking pace for the last few
+## metres, and it couples up as they touch. Going north, it can't be backed into.
+func _tail_step(dt: float) -> void:
+	var sp := _tail_span()
+	if g.dir > 0:
+		var back := g.s - g.train.length
+		if back < sp.y + 0.5:
+			g.s += sp.y + 0.5 - back
+			g.v = maxf(g.v, 0.0)
+		return
+	var gap: float = g.s - sp.y - 0.5
+	if gap < -20.0:   # (already past it: it was left standing far back up the line)
+		return
+	var most := sqrt(2.0 * 1.2 * maxf(gap, 0.0)) + 1.2
+	if g.v > most:
+		if g.v > most + 0.3 and hint <= 0:
+			LR.hud.toast("The ATC is braking for the train ahead")
+			hint = 9
+		g.v = maxf(most, g.v - 4.0 * dt)
+	if gap <= 0.0 and phase != "join":
+		g.s = sp.y + 0.5
+		g.v = 0.0
+		phase = "join"
+		g.lock = true
+		LR.hud.set_lever(0)
+		LR.sfx.play("stop_thud")
+		LR.sfx.play("chime")
+		LR.hud.toast("Coupled up!")
+		set_obj("Coupled up! The E6 leads from here", null)
+		LR.hud.fade("Walking through to the cab of the E6…", func():
+			if phase != "join":   # (the run was started again meanwhile)
+				return
+			_lead(true, true)
+			g.s = sp.x
+			cap += TAIL_CAP
+			pax += int(round(TAIL_CAP * randf_range(0.4, 0.8)))
+			g.place()
+			g.snap = true
+			g.lock = false
+			phase = "run"
+			var st: Dictionary = w.stations[next]
+			set_obj("Pull into the platform at %s" % st.name, st_front(st), null))
 
 ## the next leg: the other kind of run (day or sleeper) back the other way, boarding first at this station
 func _next_leg(st: Dictionary) -> void:

@@ -133,6 +133,33 @@ class TGV:
     def horn():
         plate(rect(9, 112, 2, 0, PY + 70), 2.4, 4, leather(0x7a4a2c), .8); [plate(rect(.7, 112, .3, x, PY + 70), .4, 6.2, paint(0xd8b088, .6), .1) for x in (-3.2, 3.2)]; A = metal(0xd4d8db, .16, .1); torus(8, 2, (0, PY + 13, 7), A, s=(1.1, .9, 1)); plate(rect(76, 24, 11, 0, PY - 5), 13, 3, leather(0x3a241a), 5.4); plate(rect(58, 13, 4, 0, PY - 5), 1.6, 15.6, paint(0xd8641e, .22, .8), .6); text('HORN', 7.6, 0, PY - 5, 17.2, paint(0xfff2dc, .4, .2), 'Inter:bold', .5, w=1.1)
 
+@engine('e5', max=350, rect=[214, 122], piv=[62, 62], nrect=[104, 104], a0=-126, a1=126, digits=[dict(x=62, y=64, s=17, c='#ffffff', a='c', f='sans', top=1)], arcs=[dict(k='spd', x=62, y=62, r=49, w=5, c='#38d0b0', over='#ff3a50')], bars=[dict(k='thr', x=131, y=43, w=64, h=8, n=16, c='#38d0b0', off='#16302e'), dict(k='brk', x=131, y=66, w=64, h=8, n=16, c='#ff5a8c', off='#331a26')],
+        words=[dict(k='dir', x=163, y=88, s=9, c='#dff6f0', t=['前進', '後進'], f='cjk')])
+class E5:
+    """The E5 "Hayabusa", 2011: one glass screen in a pale grey cowl, evergreen and white with the pink line between"""
+    def gauge():
+        W = plastic(0xd2d8da, .3); K = plastic(0x4a5a5c, .5); G = paint(0x1f9a84, .16, 1); P_ = paint(0xe8508c, .2, .9); g = 'Inter:medium'
+        plate([(-104, -50), (-98, -58), (-20, -61), (80, -57), (106, -40), (106, 38), (92, 54), (20, 60), (-84, 58), (-102, 46)], 8, -3, W, 4); plate([(-98, -44), (-92, -51), (-20, -54), (77, -50), (99, -36), (99, 35), (88, 47), (20, 53), (-81, 51), (-96, 41)], 2.4, 4.6, K, 1)
+        p = Paper(184, 92, '#07100f'); scale(p, 43, 46, 41, 350, -126, 126, 50, 5, '#e8f4f0', 6.2, g, (5.4, 1.2), (2.8, .6), 7.4); p.text('km/h', 43, 60, 4.6, '#7fb8aa', g); p.box(92, 10, 82, 13, '#10211f', 2, '#1f4a42', .6)
+        q = lambda t, y: p.text(t, 102 if len(t) < 3 else 107, y, 5, '#8fd8c8', 'IPAGothic'); q('力行', 18); q('ブレーキ', 41); p.text('ATC 320', 160, 84, 5, '#38d0b0', g); p.box(92, 69, 82, 1, '#1f4a42', .2)
+        face(p.save(), 184, 92, 7.4, dict(rough=.08, coat=.5, emit=.55), x=0, y=0, r=6)
+        plate([(-90, -46.6), (-20, -49.6), (60, -47.4), (60, -49.6), (-20, -52), (-90, -48.8)][::-1], .8, 7.2, P_, .2); plate([(20, 55.4), (88, 49.6), (90, 51.4), (20, 57.6), (-60, 57), (-60, 54.8)], .8, 5.4, G, .2)
+    def needle(): hand(paint(0xff5a96, .3, .5), 38, 2.6, 8, 'taper', plastic(0x0a1412), 3)
+    def lever():
+        slotted(rect(80, 187, 26), 7, plastic(0xd2d8da, .3), 13, 4); G = paint(0x1f9a84, .16, 1); plate(rect(24, 170, 8, 26, 0), 1.6, 7, G, .6); w = paint(0xffffff, .4, .2)
+        for k, t in enumerate(N4): text('P%d' % (k * 3) if k else '切', 8, 26, LY(t) * .95, 8.6, w, 'Inter:bold' if k else 'IPAGothic', .4)
+        plate(rect(3, 166, 1, 11.4, 0), .8, 7, paint(0xe8508c, .2, .9), .2); k0 = plastic(0x4a5a5c, .5); text('力', 10, -27, 12, 7, k0, 'IPAGothic', .4); text('行', 10, -27, -6, 7, k0, 'IPAGothic', .4)
+    def handle():   # the T grip of the master controller
+        tube([(0, 0, 8), (0, 0, 20)], 6, metal(0xc8ccd0, .2, .1)); P = [(-40, -7), (-30, -10), (30, -10), (40, -7), (43, 0), (40, 7), (30, 10), (-30, 10), (-40, 7), (-43, 0)]; plate(P, 14, 14, plastic(0x23292b, .34), 6); plate(rect(46, 3, 1.4, 0, 0), .8, 28, paint(0x38b8a0, .2, .9), .2)
+    def brake(on):
+        plate(rect(94, 94, 30), 7, 0, plastic(0xd2d8da, .3), 3.4); lathe([(0, 6.6), (39, 6.6), (39, 8), (0, 8)], plastic(0x4a5a5c, .5)); text('BRAKE', 7.8, 0, -26, 8, paint(0xffffff, .4, .2), 'Inter:bold', .4, w=1.1)
+        for k in range(9): b = math.radians(-64 + 16 * k); cyl(1.6, 1, (34 * math.sin(b), 34 * math.cos(b), 8), glow(0xff5a8c, .9) if on and k > 4 else paint(0xd8e0de, .4, .2))
+        a = math.radians(-52 if not on else 52); d = Vector((math.sin(a), math.cos(a))); n = Vector((d.y, -d.x)); lathe([(0, 8), (12, 8), (11, 14), (0, 15)], plastic(0x15171a)); tube([(0, 0, 13), (*(d * 14), 18), (*(d * 24), 19)], 4.2, metal(0xc8ccd0, .2, .1))
+        P = [d * 18 + n * 8, d * 36 + n * 9, d * 41 + n * 4, d * 41 - n * 4, d * 36 - n * 9, d * 18 - n * 8]; plate([(q.x, q.y) for q in P[::-1]], 11, 13, glow(0xe8386c, .6) if on else plastic(0x23292b, .34), 4)
+    def horn():   # evergreen over white, the pink line between: the train's own colours
+        tube([(0, 80, 6), (0, PY + 14, 6)], 2.4, metal(0xc8ccd0, .2, .1), smooth=False); O = [(-42, PY + 2), (-34, PY + 11), (0, PY + 14), (34, PY + 11), (42, PY + 2), (39, PY - 12), (30, PY - 17), (-30, PY - 17), (-39, PY - 12)]; plate(O, 12, 3, plastic(0xdde2e4, .28), 5)
+        plate([(-36, PY + 1), (-31, PY + 8.4), (0, PY + 11), (31, PY + 8.4), (36, PY + 1)], 1.4, 14.6, paint(0x1f9a84, .16, 1), .5); plate(rect(72, 2.4, 1, 0, PY - .8), 1.2, 14.8, paint(0xe8508c, .2, .9), .2); text('HORN', 8.4, 0, PY - 9, 14.8, plastic(0x23404a), 'Inter:bold', .5, w=1.2)
+
 @engine('ice3', max=330, rect=[214, 122], piv=[66, 61], nrect=[110, 110], a0=-135, a1=135, digits=[dict(x=66, y=88, s=11, c='#12301e', a='c', f='sans', top=1)], lamps=[dict(k='thr', x=138, y=101, r=3.6, c='#7dff8a'), dict(k='brk', x=151, y=101, r=3.6, c='#ff5038')],
         words=[dict(k='dir', x=170, y=30, s=8, c='#cfe6ff', t=['VORWÄRTS', 'RÜCKWÄRTS']), dict(k='pw', x=149, y=66, s=11, c='#9affb0'), dict(k='br', x=190, y=66, s=11, c='#ffa080')])
 class ICE3:

@@ -136,7 +136,7 @@ func set_propel(on: bool) -> void:
 			ahead += v.len + 0.5
 
 ## trains with a driving cab at the far end too: a power car, a second end car or the Re 460's Bt driving trailer
-const PUSH_PULL := ["shinkansen", "hst", "zero", "re460", "tgv", "class710", "cta7000", "ice3"]
+const PUSH_PULL := ["shinkansen", "hst", "zero", "re460", "tgv", "class710", "cta7000", "ice3", "e5"]
 
 var grip: Node3D = null   # the cable car's grip lever (Cabs.cc_grip)
 
@@ -165,7 +165,7 @@ func build(job: Dictionary) -> void:
 	var ci := 0
 	for c in job.cars:
 		if c == "coach":
-			keys.append("coach|%s|%d" % [id, mini(ci, 1) if id == "jupiter" else (int(ci == 0 or ci == job.cars.size() - 1) if id == "ice3" else ci % 2)])   # the Jupiter: a baggage car, then coaches; the ICE 3: a pantograph on the second car from each end
+			keys.append("coach|%s|%d" % [id, mini(ci, 1) if id == "jupiter" else (int(ci == 0 or ci == job.cars.size() - 1) if id == "ice3" else (int(ci == 1) if id == "e5" else ci % 2))])   # the Jupiter: a baggage car, then coaches; the ICE 3: a pantograph on the second car from each end
 			ci += 1
 		else:
 			keys.append(c)
@@ -173,6 +173,10 @@ func build(job: Dictionary) -> void:
 		keys.append("rearcab")
 	elif id in PUSH_PULL:
 		keys.append("rearcab_" + id)
+	var n_main := keys.size()
+	if job.has("tail"):   # a second train coupled on behind (the E6 behind the E5): a cab at each end of it too
+		var t: String = job.tail
+		keys.append_array([t, "coach|%s|1" % t, "coach|%s|0" % t, "rearcab_" + t])
 	for k in keys:
 		var v := Veh.new(pk, V[k])
 		if k.begins_with("flat|"):   # a flatcar: the kind of load it carries
@@ -180,6 +184,8 @@ func build(job: Dictionary) -> void:
 		v.car = k.get_slice("|", 0)
 		add_child(v)
 		vehs.append(v)
+	main = vehs.slice(0, n_main)
+	tail = vehs.slice(n_main)
 	vehs[0].is_eng = true
 	var e: Veh = vehs[0]
 	if e.cab != null:
@@ -190,7 +196,7 @@ func build(job: Dictionary) -> void:
 		grip = Cabs.cc_grip()
 		e.add_child(grip)
 	if id == "electric" or id in PUSH_PULL:   # the cab at the other end, used after changing direction at Hornsby
-		var r: Veh = vehs[vehs.size() - 1]
+		var r: Veh = main[main.size() - 1]
 		# the same distance in from its end as the engine's cab: the far car may be longer (the Re 460's Bt)
 		var dl: float = (r.len - e.len) / 2
 		r.cab = Vector3(-e.cab.x, e.cab.y, -e.cab.z - dl)
@@ -206,15 +212,42 @@ func build(job: Dictionary) -> void:
 			var hr := Headlights.new()
 			hl.end_dir = 1
 			hr.end_dir = -1
-			var rv: Veh = vehs[vehs.size() - 1]
+			var rv: Veh = main[main.size() - 1]
 			hr.setup(rv, e.lamps)
 			hr.transform = Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0, -(rv.len - e.len) / 2))
+	if not tail.is_empty():   # its leading cab, for when it leads; lamps at both its ends
+		var te: Veh = tail[0]
+		te.cabin = Cabs.build(job.tail, te.cab)
+		te.cabin.visible = false
+		te.add_child(te.cabin)
+		for q in [[te, 1], [tail[tail.size() - 1], -1]]:
+			var hl := Headlights.new()
+			hl.end_dir = q[1]
+			hl.setup(q[0], te.lamps)
+			if q[1] < 0:
+				hl.transform = Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO)
 	for v in vehs:
 		v.blob.visible = LR.quality < 2
+	_measure()
+
+func _measure() -> void:
 	length = 0.0
 	for v in vehs:
 		length += v.len
 	length += (vehs.size() - 1) * 0.5
+
+var main: Array = []       # the engine's own train
+var tail: Array = []       # and the one coupled to it (job.tail)
+var tail_on := true        # it is coupled up; else it stands by itself where it was left (Jobs.left)
+
+## the train as it stands: the engine's own cars alone, or with the other train behind them or (tail_first) ahead of them
+func arrange(with_tail: bool, tail_first := false) -> void:
+	tail_on = with_tail and not tail.is_empty()
+	vehs = (tail + main if tail_first else main + tail) if tail_on else main.duplicate()
+	_measure()
+
+func tail_leads() -> bool:
+	return tail_on and vehs[0] == tail[0]
 
 ## G.s is always the front of the engine; dir is which way along the track it faces.
 func place(s: float, dir: int, turn = null) -> void:

@@ -59,6 +59,8 @@ const CLIMATE := {
 	# Paris to the Alps: changeable over the farmland, snow in the mountains, valley mist in the mornings and at night
 	# Zurich to Lugano: grey and wet north of the Alps, snow round the summit, sunny in Ticino
 	"gotthard": {"w": {"fine": 0.55, "rain": 0.2, "fog": 0.09, "thick": 0.02, "storm": 0.05, "snow": 0.09}, "dur": [130, 300], "night_fog": 1.3},
+	# Tokyo to Hokkaido in spring: fine and showery in the south, snow in the mountains and beyond the strait
+	"tohoku": {"w": {"fine": 0.58, "rain": 0.17, "fog": 0.07, "thick": 0.02, "storm": 0.04, "snow": 0.12}, "dur": [140, 320], "night_fog": 1.2},
 	"cologne": {"w": {"fine": 0.5, "rain": 0.27, "fog": 0.1, "thick": 0.02, "storm": 0.06, "snow": 0.05}, "dur": [150, 340], "night_fog": 1.4},
 	"tgvalpes": {"w": {"fine": 0.5, "rain": 0.24, "fog": 0.1, "thick": 0.03, "storm": 0.05, "snow": 0.08}, "dur": [180, 420], "night_fog": 1.4},
 	# Perth to Sydney: mostly fine and dry, winter rain at the ends, summer storms, mist in the mountains; never snow
@@ -80,6 +82,7 @@ const ZONES := {
 	"logging": [[0.0, 0.5, {"snow": 0.0}]],
 	"london": [[0.38, 0.62, {"fog": 1.8, "thick": 2.0}]],
 	"gotthard": [[0.0, 0.3, {"snow": 0.1}], [0.3, 0.6, {"snow": 2.5, "rain": 0.6}], [0.6, 1.0, {"snow": 0.0, "rain": 0.5, "fog": 0.3, "thick": 0.0}]],
+	"tohoku": [[0.0, 0.3, {"snow": 0.0}], [0.3, 0.52, {"snow": 0.4}], [0.53, 0.72, {"snow": 5.0, "rain": 0.3, "storm": 0.0}], [0.72, 1.0, {"snow": 1.6, "storm": 0.3}]],
 	"cologne": [[0.0, 0.18, {"snow": 0.1}], [0.2, 0.85, {"snow": 1.6, "fog": 1.4}], [0.87, 1.0, {"snow": 0.1}]],   # snow and mist on the hills, rarely down by the rivers
 	"tgvalpes": [[0.0, 0.5, {"snow": 0.15}], [0.62, 1.0, {"snow": 5.0, "rain": 0.35, "fine": 0.8}]],
 	"indianpacific": [[0.12, 0.5, {"rain": 0.15, "storm": 0.5, "fog": 0.0, "thick": 0.0}], [0.68, 0.84, {"rain": 0.3, "fog": 0.0, "thick": 0.0}], [0.84, 0.94, {"fog": 3.0, "rain": 1.6}]],

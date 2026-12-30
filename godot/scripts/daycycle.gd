@@ -74,6 +74,11 @@ const TIMETABLE := {
 		"day": [[0.0, 7.0], [1.0, 10.5], [1.55, 14.0], [2.0, 16.25], [3.0, 18.5], [3.12, 20.2], [3.5, 29.2], [4.0, 33.0], [4.6, 38.5], [5.0, 41.6]],
 		"night": [[0.0, 7.25], [0.4, 10.0], [1.0, 14.5], [1.5, 18.2], [1.62, 20.2], [1.88, 29.0], [2.0, 30.5], [3.0, 33.0], [3.5, 36.0], [4.0, 38.75], [5.0, 42.0]],
 	},
+	# Hayabusa 5, the 8:18 from Tokyo, as JR East's timetable has it; and the evening train back, in after dark
+	"tohoku": {
+		"day": [[0.0, 8.3], [1.0, 9.8], [2.0, 10.47], [3.0, 11.27], [4.0, 12.25]],
+		"night": [[0.0, 17.42], [1.0, 18.39], [2.0, 19.22], [3.0, 19.88], [4.0, 21.38]],
+	},
 	# the ten o'clock from King's Cross, and from Edinburgh the other way
 	"scotsman": {
 		"day": [[0.0, 10.0], [1.0, 12.75], [2.0, 14.5], [3.0, 17.0]],
@@ -97,11 +102,13 @@ const SOUTH := ["indianpacific"]
 const WEST := ["superchief", "coal", "overland"]
 ## clock lines laid out running south along +x (z is west)
 const SOUTHWARD := ["gotthard", "rathole"]
+## timetable lines laid out running north along +x (z is east)
+const NORTHWARD := ["tohoku"]
 static var stns: Array = []       # a timetable line's stations as [middle, how far past it the train's front stops]
 static var stops: Array = []      # where the train's front stops at each, on this leg
 static var table: Array = []      # the leg's timetable as [progress 0..1, hour]
 ## lines whose nights are lifted (0..1): brighter ambient, moon and fill, a lighter night sky
-const NIGHT_LIFT := {"cologne": 1.3, "lisboa": 0.8, "chicago": 0.9, "london": 1.0, "rathole": 1.7, "overland": 1.6, "coal": 1.4, "sanfrancisco": 0.3, "indianpacific": 1.0, "mountain": 1.0, "highlands": 2.0, "limiteds": 1.4, "superchief": 1.4, "pacific": 1.5, "gotthard": 1.4}
+const NIGHT_LIFT := {"tohoku": 1.4, "cologne": 1.3, "lisboa": 0.8, "chicago": 0.9, "london": 1.0, "rathole": 1.7, "overland": 1.6, "coal": 1.4, "sanfrancisco": 0.3, "indianpacific": 1.0, "mountain": 1.0, "highlands": 2.0, "limiteds": 1.4, "superchief": 1.4, "pacific": 1.5, "gotthard": 1.4}
 const RISE := 6.0
 const SET := 19.0
 const SET_BY := {"superchief": 20.3}   # high summer: the evening train sets out in golden light
@@ -305,6 +312,8 @@ func apply(world: Node, s: float) -> void:
 		d = Vector3(cos(th) * cos(el), sin(el), (sin(th) * cos(el) * 0.8 + 0.25) * (-1.0 if route_id in SOUTH else 1.0)).normalized()
 		if route_id in WEST:
 			d = Vector3(-d.x, d.y, -d.z)
+		elif route_id in NORTHWARD:
+			d = Vector3(-d.z, d.y, d.x)
 	# colours: day, golden hour, dusk, night
 	var dull := maxf(float(Weather.cur.cloud), float(Weather.cur.fog))   # under cloud there's no golden hour, a dim grey dusk
 	var gold := (clampf(1.0 - absf(e) / 0.28, 0.0, 1.0) if e > -0.05 else 0.0) * (1.0 - 0.85 * dull)
