@@ -70,6 +70,18 @@ class Crane extends Node3D:
 		nr = Props.mi(pack, int(a.rope))
 		for n in [nb, nh, ng, nl, nr]:
 			add_child(n)
+		rest = [s, th, hook_y]
+		upd(0)
+
+	var rest: Array = []
+
+	## back to where it stands idle, with nothing to do
+	func reset() -> void:
+		tasks.clear()
+		carry = false
+		s = rest[0]
+		th = rest[1]
+		hook_y = rest[2]
 		upd(0)
 
 	func F() -> Transform3D:
@@ -251,6 +263,10 @@ class Conveyor extends Node3D:
 			on.append(false)
 		upd(0)
 
+	func reset() -> void:
+		run = 0.0
+		feed = 0.0
+
 	func upd(dt: float) -> void:
 		run = maxf(0, run - dt)
 		hold.visible = fill > 0
@@ -324,6 +340,21 @@ class Gantry extends Node3D:
 			var f := LR.track.fr_s(float(pk[0]), float(pk[1]), 0)
 			b.transform = Transform3D(f.basis, Vector3(f.origin.x, float(pk[2]), f.origin.z))
 			picks.append({"s": float(pk[0]), "lat": float(pk[1]), "y": float(pk[2]), "k": int(pk[3]), "n": b, "used": false})
+		rest = [s, x, hook_y]
+		upd(0)
+
+	var rest: Array = []
+
+	## back to where it stands idle, with nothing to do and everything on its stack
+	func reset() -> void:
+		tasks.clear()
+		carry = false
+		s = rest[0]
+		x = rest[1]
+		hook_y = rest[2]
+		for p in picks:
+			p.used = false
+			p.n.visible = true
 		upd(0)
 
 	## the frame on the line at s (placed smoothly between the track's points)
@@ -487,7 +518,8 @@ class Freight extends Node3D:
 	var walks: Array = []
 	var chutes: Array = []
 	var jobs: Array = []
-	var pool: Array = [[], [], []]
+	var pool: Array = [[], [], []]   # those not walking just now
+	var every: Array = []            # [kind, walker], all of them
 
 	func _init(p: Dictionary, a: Dictionary) -> void:
 		pack = p
@@ -520,6 +552,7 @@ class Freight extends Node3D:
 			if n == null:
 				n = Props.mi(pack, int(ml[W.k]))
 				add_child(n)
+				every.append([W.k, n])
 			n.visible = false
 			ns.append(n)
 		var got := [0]
@@ -548,6 +581,13 @@ class Freight extends Node3D:
 			done.call()
 		jobs.append({"t": -wait, "dur": (L + gap * (ns.size() - 1)) / pace + 0.1, "step": step, "done": fin, "secs": true})
 
+	func reset() -> void:
+		jobs.clear()
+		pool = [[], [], []]
+		for e in every:
+			e[1].visible = false
+			pool[e[0]].append(e[1])
+
 	func upd(dt: float) -> void:
 		for J in jobs.duplicate():
 			J.t += dt
@@ -555,5 +595,8 @@ class Freight extends Node3D:
 				continue
 			J.step.call(J.t if J.get("secs", false) else minf(1.0, J.t / J.dur))
 			if J.t >= J.dur:
-				jobs.erase(J)
+				for i in jobs.size():
+					if is_same(jobs[i], J):
+						jobs.remove_at(i)
+						break
 				J.done.call()

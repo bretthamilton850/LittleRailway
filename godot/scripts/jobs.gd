@@ -259,6 +259,9 @@ func start(j: Dictionary) -> void:
 	yard_all = []
 	cut2 = {}
 	DayCycle.ret = false
+	for a in w.anims:   # started again in the middle of loading: the cranes and the men drop what they were doing
+		if a.has_method("reset"):
+			a.reset()
 	g.train.arrange(true)
 	if not g.train.tail.is_empty():
 		cap += TAIL_CAP
@@ -1460,6 +1463,8 @@ func _recouple() -> void:
 		set_obj("Drive out of the yard and down to %s" % load_site().name, zone_front(load_site()), txt.slow)
 	elif phase == "toLoad" and job.cargo == "logs" and job.get("yard", false):
 		set_obj("Drive out of the yard and up to the logging camp", zone_front(w.sites.load), txt.slow_load)
+	elif phase == "toLoad" and job.cargo == "coal" and job.get("yard", false):   # (now the whole train is on, its middle is known)
+		set_obj("Take the empty wagons over the pass to the mine", zone_front(w.sites.load), txt.slow)
 	LR.hud.update_hud(true)
 
 # ---------- passengers ----------

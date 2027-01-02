@@ -32,7 +32,7 @@ var cat_id := "steam"
 var job_id := "scotsman"
 var eng_id := "steam"
 var seen := {}             # the engine last looked at in each category
-var tex := {}
+var hero_id := ""   # whose picture fills the screen (only that one is kept: all of them together take 140 MB)
 var icons := {}
 var hero: TextureRect
 var hero_prev: TextureRect
@@ -95,10 +95,6 @@ func _ready() -> void:
 	f_caps = _font(700, 2)
 	for k in _order() + LR.engines.map(func(e): return e.id):
 		icons[k] = LRData.ui_texture("icon_" + k)
-	for e in LR.engines:
-		tex[e.id] = LRData.ui_texture("hero_" + e.id)
-	for j in LR.job_list:
-		tex[j.id] = LRData.ui_texture("hero_" + j.id)
 	var bg := ColorRect.new()
 	bg.color = BG
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -474,15 +470,30 @@ func _stat(name: String, v: float) -> Control:
 	row.add_child(bar)
 	return row
 
-func _set_hero(t: Texture2D) -> void:
-	if hero.texture == t:
+func _set_hero(id: String) -> void:
+	if hero_id == id:
 		return
+	hero_id = id
 	hero_prev.texture = hero.texture
 	hero_prev.modulate.a = 1.0
-	hero.texture = t
+	hero.texture = LRData.ui_texture("hero_" + id)
 	hero.modulate.a = 0.0
-	var tw := create_tween()
-	tw.tween_property(hero, "modulate:a", 1.0, 0.35)
+	if hero_tw:
+		hero_tw.kill()
+	hero_tw = create_tween()
+	hero_tw.tween_property(hero, "modulate:a", 1.0, 0.35)
+	hero_tw.tween_callback(func(): hero_prev.texture = null)
+
+var hero_tw: Tween
+
+## a train is setting off: let the pictures go, the line needs the memory (render() fetches one again)
+func put_away() -> void:
+	visible = false
+	if hero_tw:
+		hero_tw.kill()
+	hero_id = ""
+	hero.texture = null
+	hero_prev.texture = null
 
 
 func _select_cat(id: String) -> void:
@@ -513,7 +524,7 @@ func render() -> void:
 		for id in CAT_ORDER:
 			if not engines_in(id).is_empty():
 				list.add_child(_cat_tile(id))
-		_set_hero(tex[CAT_PIC[cat_id]])
+		_set_hero(CAT_PIC[cat_id])
 		call_deferred("_fit")
 		return
 	var ok := engines_in(cat_id)
@@ -533,7 +544,7 @@ func _details() -> void:
 		job_id = js[0]
 	var E := _eng(eng_id)
 	var J := _job(job_id)
-	_set_hero(tex[eng_id])
+	_set_hero(eng_id)
 	count.text = ("%s  ·  %d of %d" % [CATS[cat_id], ok.find(eng_id) + 1, ok.size()]).to_upper()
 	for id in ok:
 		var p := Panel.new()

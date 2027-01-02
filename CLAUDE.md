@@ -348,6 +348,11 @@ The dial's range is `dial` here and `max` in the engine's instruments (tools/hud
 - The Godot APK is signed with one fixed key (`.github/signing/debug.keystore`, alias `androiddebugkey`, password `android`) and the workflow sets `version/code` to 100 + the run number, so each new APK installs over the last as an update (keeping the saved settings). Don't regenerate the key: a new key means uninstalling the app once.
 - Keep the APK under 400 MB (the most the chat can send): `python3 tools/shrink_data.py [route ...]` packs the pictures and meshes tighter; run it after exports, before a release. The arrays in the `.bin`s are zstandard (`tools/packing.py`, unpacked in data.gd `arr`), and shrink_data rounds normals to 1/512 and places to half a millimetre, whose random last digits took most of the room (a third of all the mesh data).
 
+## Memory (the game closing by itself on a phone)
+- A phone closes a game that takes too much memory, with no message. Nothing may pile up from one train to the next: main.gd `_clear` drops the last train's pictures (`LR.veh_pack.tex`: about 20 MB each, 1.7 GB for all), and the menu keeps only the picture it is showing (`_set_hero`, `put_away`). Anything new that caches pictures or meshes must let go there too.
+- test.gd `mem()` gives the memory in use (the fourth number is the pictures, in MiB): start many trains in one session and it should stay under about 200. `["monkey", seconds, seed]` taps at random.
+- "Start again" can come in the middle of loading: every moving prop with jobs of its own has a `reset()` (props.gd), called by jobs.gd `start`.
+
 ## Graphics settings and fine detail
 - The game starts on Low (`Settings.load_all`; saves from before settings version 3 start on Low once, then the player's choice is kept). Medium and High add the trains' fine detail, shadows (High) and the rest (`Settings.pick`).
 - A vehicle's fine detail is drawn into `v.fg` (trains.js `newV`), exported as `fine` and shown only on Medium and High (train.gd `Veh.fine`, game.gd `apply_quality` and the cab-view shell toggle). Put small parts there (pipes, rivets, stanchions, brackets, steps), not in `v.g`.

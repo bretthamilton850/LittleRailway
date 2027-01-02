@@ -59,6 +59,8 @@ func run(m, path: String) -> void:
 				await RenderingServer.frame_post_draw
 				get_viewport().get_texture().get_image().save_png("/tmp/gshots/%s.png" % st[1])
 				print("shot ", st[1], "  fps ", Engine.get_frames_per_second())
+			"monkey":
+				print("MONKEY ", await monkey(st[1], st[2] if st.size() > 2 else 1))
 			"quit":
 				get_tree().quit()
 
@@ -926,3 +928,71 @@ func limits(step: float) -> Array:
 		out.append(int(lo))
 		s += step
 	return out
+
+## memory in MiB: scripts and data, its peak, meshes and other buffers, textures; then the process, and how many objects and nodes
+func mem() -> Array:
+	var rss := 0
+	var f := FileAccess.open("/proc/self/status", FileAccess.READ)
+	if f:
+		for l in f.get_buffer(8192).get_string_from_ascii().split("\n"):
+			if l.begins_with("VmRSS"):
+				rss = int(l) / 1024
+	var M := 1048576.0
+	return [snappedf(OS.get_static_memory_usage() / M, 0.1), snappedf(OS.get_static_memory_peak_usage() / M, 0.1),
+		snappedf(Performance.get_monitor(Performance.RENDER_BUFFER_MEM_USED) / M, 0.1), snappedf(Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / M, 0.1),
+		rss, int(Performance.get_monitor(Performance.OBJECT_COUNT)), int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)), g.smk.size() if g else 0]
+
+## drive on to target with the picture drawn: each call goes half a second or so further (use with "wait" between)
+func creep_on(target: float, k := 1.0) -> Array:
+	for n in 10:
+		var d := (target - g.s) * g.dir
+		var want := minf(LR.eng.vmax * k, sqrt(2.0 * 0.5 * maxf(d, 0.0)))
+		g.gear = 1
+		g.brk_hold = absf(g.v) > want + 0.5 or d < 0.3
+		g.thr = 1.0 if absf(g.v) < want and not g.brk_hold else 0.0
+		g.sim_step(0.05)
+	g.brk_hold = false
+	return [snappedf(g.s, 1), snappedf(g.v, 0.1)]
+
+## tap, drag and hold at random all over the screen for sec seconds, as a child would, the picture drawn all the while
+## (never the pause button or the menu). Returns how many things it did.
+func monkey(sec: float, seed_n := 1) -> int:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_n
+	var vs := get_viewport().get_visible_rect().size
+	var n := 0
+	var end := Time.get_ticks_msec() + int(sec * 1000)
+	while Time.get_ticks_msec() < end and is_instance_valid(g):
+		var idx := rng.randi() % 3
+		var p := Vector2(rng.randf() * vs.x, rng.randf() * vs.y)
+		if p.x > vs.x * 0.85 and p.y < vs.y * 0.2:
+			continue
+		_touch(idx, p, true)
+		for q in rng.randi() % 4:
+			var d := InputEventScreenDrag.new()
+			d.index = idx
+			d.relative = Vector2(rng.randf_range(-60, 60), rng.randf_range(-60, 60))
+			p += d.relative
+			d.position = p
+			Input.parse_input_event(d)
+			await get_tree().process_frame
+		if rng.randf() < 0.9:
+			_touch(idx, p, false)
+		match rng.randi() % 9:
+			0: hud.set_cam(rng.randi() % 4)
+			1: hud.toggle_dir()
+			2: j.press_action()
+			3: hud.set_lever(rng.randf())
+			4: LR.sfx.horn_tap()
+			5: j.switch_points()
+			6: LR.sfx.horn_on()
+		n += 1
+		await get_tree().process_frame
+	return n
+
+func _touch(idx: int, p: Vector2, on: bool) -> void:
+	var e := InputEventScreenTouch.new()
+	e.index = idx
+	e.position = p
+	e.pressed = on
+	Input.parse_input_event(e)

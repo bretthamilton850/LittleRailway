@@ -551,6 +551,23 @@ func _cutting_walls(mb, sp: float, out: int) -> void:
 				mb.box(Vector3(w.x, top + 0.12, w.z), Vector3(0.75, 0.24, L + 0.05), 0xb8b0a0, 0.85, 3, 0, 0, B)
 		q += 2.0
 
+## put these trees (rows of 16 numbers) in a set that is refilled as the camera moves. Its graphics buffer only ever grows
+## and is written over in place: throwing it away and making another every 30 m is what phones' graphics drivers like least.
+func _refill(n: MultiMeshInstance3D, rows: PackedFloat32Array) -> void:
+	var mm := n.multimesh
+	var k := rows.size() / 16
+	n.visible = k > 0
+	if k == 0:
+		return
+	if k > mm.instance_count:
+		mm.visible_instance_count = -1
+		mm.instance_count = (k * 5 / 4 / 32 + 1) * 32
+	var spare := PackedFloat32Array()
+	spare.resize(mm.instance_count * 16 - rows.size())
+	spare.fill(0.0)
+	mm.visible_instance_count = k
+	mm.buffer = rows + spare
+
 # ---------- tree shadows ----------
 # The shadow map only covers ~160 m around the camera, but a tree tile casts as a whole, so every tree in every tile
 # touching that area was drawn again into the shadow map. Instead the tiles cast nothing, and one shadow-only copy per
@@ -610,11 +627,7 @@ func _tree_shadows(cam: Vector3) -> void:
 				if S.cells.has(c):
 					for i in S.cells[c]:
 						out.append_array(S.buf.slice(i * 16, i * 16 + 16))
-		var mm: MultiMesh = ts_nodes[key].multimesh
-		mm.instance_count = 0
-		mm.instance_count = out.size() / 16
-		if out.size() > 0:
-			mm.buffer = out
+		_refill(ts_nodes[key], out)
 
 # ---------- tree detail by distance ----------
 # Most of a route's trees are far away, yet each was drawn with its full leaf cards, every card cut out pixel by pixel.
@@ -795,11 +808,7 @@ func _tree_lod(cam: Vector3) -> void:
 					var ctr := Vector2((cx + 0.5) * LOD_CELL - cam.x, (cz + 0.5) * LOD_CELL - cam.z)
 					if ctr.length() < R + LOD_CELL * 0.71:
 						out.append_array(cells[cc])
-		var mm: MultiMesh = lod_nodes[key].multimesh
-		mm.instance_count = 0
-		mm.instance_count = out.size() / 16
-		if out.size() > 0:
-			mm.buffer = out
+		_refill(lod_nodes[key], out)
 
 ## A stand-in for a tree seen from afar: a solid six-sided shape that follows the outline of the real tree at five
 ## heights, coloured from its vertex colours and the average colour of its leaf texture.

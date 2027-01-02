@@ -105,7 +105,7 @@ func start(job_id: String, eng_id := "") -> void:
 	hud.build_mini()
 	jobs.start(job)
 	hud.set_lever(0)
-	menu.visible = false
+	menu.put_away()
 	load_l.text = "%s\nGetting up steam…" % job.name
 	await _prewarm()
 	hud.visible = true
@@ -193,6 +193,10 @@ func _clear() -> void:
 		jobs = null
 		LR.jobs = null
 	Mats.cache.clear()
+	# the last train's paintwork: 20 MB a picture, and each train has its own. Kept, they add up from train to train
+	# until the phone runs out of memory and closes the game
+	LR.veh_pack.tex.clear()
+	LR.veh_pack.erase("inst_mesh")
 
 func to_menu() -> void:
 	_clear()
